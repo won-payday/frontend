@@ -94,6 +94,8 @@ src/
 | 커밋·PR 제목 | `feat: 긴급 지출 입력 화면 추가 (#31)` |
 | merge | 작업 브랜치 → develop은 Squash, develop → main은 Merge commit |
 | 리뷰 | 1명 이상 승인 + PR 검사·CI 통과 (빨간 X가 있으면 merge하지 않음) |
+| 리뷰어 | PR을 열면 이채원(`cheiwonlee`)이 자동 지정됨 |
+| 리뷰 시간 | 요청받으면 30분 안에 확인. 늦으면 Slack 호출 (호출에 짜증내지 않기) |
 | API 연동 | 응답은 공통 형식 `{ success, data, error }`. API가 바뀌면 백엔드와 Swagger 기준으로 맞춤 |
 | 화면 변경 | PR에 스크린샷 첨부 |
 | 보고서 PDF | 서버에 보관하지 않음. 보고서 화면 + 브라우저 "PDF로 저장"(인쇄용 CSS) |
@@ -117,8 +119,7 @@ Nginx는 정적 파일을 서비스하고 `/api` 요청을 BE A/B로 넘깁니�
 | 영역 | 담당 |
 |---|---|
 | 프론트엔드 전체, 디자인 | 최낙준 |
-| 리뷰 백업 | 박신영 |
-| API 연동부(`src/api/`) 리뷰 | 이채원 |
+| 리뷰 | 이채원 |
 | 배포 설정(Dockerfile, nginx.conf, workflows) | 성루비 |
 
-리뷰 담당 경로는 `.github/CODEOWNERS`를 따릅니다.
+리뷰어는 `.github/workflows/auto-reviewer.yml`이 PR을 열 때 자동으로 지정합니다.
