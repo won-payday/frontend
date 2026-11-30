@@ -1,0 +1,2 @@
+import { useId } from 'react';
+export function AmountInput({ label, value, onChange, disabled = false }: { label: string; value: string; onChange: (value: string) => void; disabled?: boolean }) { const id = useId(); return <div className="field"><label htmlFor={id}>{label}</label><div className="amount-input"><input id={id} inputMode="numeric" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ''))} /><span>원</span></div></div>; }

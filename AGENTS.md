@@ -11,11 +11,11 @@
 
 ## 명령
 
-React 앱 초기화 전에는 아래 명령을 실행할 수 없다. 초기화는 팀 승인 후 별도 PR로 진행한다.
+React TypeScript 앱은 초기화 PR에서 구성한다. lockfile 등록 전에는 npm install, 등록 후에는 npm ci를 사용한다.
 
 | 목적 | 명령 |
 |---|---|
-| 설치 | `npm ci` |
+| 설치 | `npm install` (lockfile 등록 후 `npm ci`) |
 | 개발 서버 | `npm run dev` |
 | 검사 | `npm run lint` |
 | 빌드 | `npm run build` |
@@ -34,7 +34,7 @@ React 앱 초기화 전에는 아래 명령을 실행할 수 없다. 초기화�
 
 ## 코드 스타일
 
-- 함수형 컴포넌트와 훅만 씁니다. 컴포넌트 파일 이름은 PascalCase(`AllocationCard.jsx`), 훅은 `use`로 시작합니다.
+- 함수형 컴포넌트와 훅만 씁니다. 컴포넌트 파일 이름은 PascalCase(`AllocationCard.tsx`), 훅은 `use`로 시작합니다.
 - 화면은 모바일 우선입니다. 기준 너비 360~430px에서 깨지지 않게 만듭니다.
 - 로딩·에러·빈 데이터 상태를 항상 처리합니다.
 - 버튼·입력에는 접근 가능한 이름(label, aria-label)을 붙입니다.
