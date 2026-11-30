@@ -1,0 +1,11 @@
+import { http, HttpResponse } from 'msw';
+import { expect, it } from 'vitest';
+import { server } from '../test/server';
+import { apiClient, getApiData } from './client';
+import { beforeEach, afterEach } from 'vitest';
+const base = 'http://localhost:8080/api/v1';
+const original = apiClient.defaults.baseURL;
+beforeEach(() => { apiClient.defaults.baseURL = base; });
+afterEach(() => { apiClient.defaults.baseURL = original; });
+it('성공 응답의 data를 반환한다', async () => { server.use(http.get(base + '/__test__/sample', () => HttpResponse.json({ success: true, data: { amount: 1000 }, error: null }))); await expect(getApiData('/__test__/sample')).resolves.toEqual({ amount: 1000 }); });
+it('실패 응답을 성공으로 처리하지 않는다', async () => { server.use(http.get(base + '/__test__/sample', () => HttpResponse.json({ success: false, data: null, error: { message: '조회 실패' } }))); await expect(getApiData('/__test__/sample')).rejects.toThrow('조회 실패'); });

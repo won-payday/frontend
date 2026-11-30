@@ -12,10 +12,16 @@
 npm ci
 npm run dev
 npm run lint
+npm test
 npm run build
 ```
 Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8080으로 프록시한다. 배포 환경은 Nginx에서 SPA fallback 및 /api 프록시를 설정한다.
 .env.example의 VITE_API_BASE_URL은 공개 경로만 사용하며 비밀값은 넣지 않는다.
+
+## 추가 라이브러리
+- lucide-react, date-fns, react-hook-form, zod, @hookform/resolvers: 아이콘, 날짜, 폼/입력 검증
+- motion, zustand: 필요할 때만 사용 (서버 상태는 TanStack Query)
+- Vitest, Testing Library, MSW, Playwright: [테스트 가이드](docs/testing.md)
 
 ## 구조
 - src/app: Router 및 QueryClient
