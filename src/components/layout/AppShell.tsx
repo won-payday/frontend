@@ -1,0 +1,2 @@
+import { Link, NavLink, Outlet } from 'react-router-dom';
+export function AppShell() { return <div className="app-shell"><header className="app-header"><Link to="/">우리WON 페이데이</Link><span>개발용</span></header><main className="app-main"><Outlet /></main><nav className="app-nav" aria-label="주 메뉴"><NavLink to="/" end>홈</NavLink><NavLink to="/payday">월급 배분</NavLink><NavLink to="/dashboard">대시보드</NavLink></nav></div>; }
