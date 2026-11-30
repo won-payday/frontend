@@ -34,6 +34,13 @@ Node 24에서 npm ci를 사용한다. 승인된 의존성 변경 시에만 npm i
 6. **토큰·개인정보를 `console.log`로 남기지 않습니다.** 디버깅용 로그는 작업 끝에 지웁니다.
 7. **요청받은 범위만 수정합니다.** 관련 없는 파일의 포맷팅, 이름 변경, 구조 변경을 하지 않습니다.
 
+## 인프라 연동
+
+- 로컬 Vite는 `/api`를 localhost:8080으로 프록시한다. DEV에서는 대표 Gateway가 WAS로 라우팅하고 WEB Nginx는 정적 파일 및 SPA fallback만 담당한다.
+- 브라우저 API 기본 경로는 동일 출처 `/api/v1`로 유지한다. WAS 주소·비밀값을 프론트 빌드에 포함하지 않는다.
+- GitHub Actions는 lint/test/build/E2E, Jenkins는 develop 이미지 빌드·Push·digest 배포를 담당한다. Windows 로컬 E2E는 Vite를 별도 터미널에서 실행한다.
+- Dockerfile, Jenkinsfile, Gateway, 배포 스크립트의 운영 계약을 임의 변경하지 않는다. 변경 필요 시 인프라 담당자와 협의한다.
+
 ## 코드 스타일
 
 - 함수형 컴포넌트와 훅만 씁니다. 컴포넌트 파일 이름은 PascalCase(`AllocationCard.tsx`), 훅은 `use`로 시작합니다.

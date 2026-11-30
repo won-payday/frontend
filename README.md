@@ -15,7 +15,7 @@ npm run lint
 npm test
 npm run build
 ```
-Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8080으로 프록시한다. 배포 환경은 Nginx에서 SPA fallback 및 /api 프록시를 설정한다.
+Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8080으로 프록시한다. DEV 배포는 대표 Gateway가 `/api` 및 `/api/` 하위 요청을 WAS로 전달하고, WEB Nginx는 React 정적 파일과 SPA fallback만 담당한다. WEB에 API 프록시를 중복 구성하지 않는다.
 .env.example의 VITE_API_BASE_URL은 공개 경로만 사용하며 비밀값은 넣지 않는다.
 
 ## 추가 라이브러리
@@ -45,3 +45,10 @@ UI 컬러는 잠정 기본값이며 은비님의 디자인 설계에 맞춰 수�
 ## 의존성 및 검증
 - 의존성 변경 시 Node 24에서 npm install 후 package.json과 package-lock.json을 함께 커밋한다. npm audit 결과를 검토한다.
 - 로컬 브라우저 및 CI 검증, API/인증 계약 확정, 배포 설정은 인프라 담당과 협의.
+
+## 배포 연동 (DEV)
+- GitHub Actions: Node 24, npm ci, lint, 단위/컴포넌트 테스트, build, Chromium E2E.
+- Jenkins: 관리자 관리 일반 Pipeline에서 develop Checkout → Docker 이미지 빌드 → Docker Hub SHA 태그 Push → digest 기반 WEB 배포. Webhook 자동 실행은 별도 검증 후 적용한다.
+- VITE_API_BASE_URL=/api/v1은 동일 출처 공개 경로이며 실제 비밀값을 포함하지 않는다.
+- DEV 검증: Gateway에서 SPA 경로 새로고침, 정적 자산, /api/v1 실제 요청 및 응답 유형 확인. WEB 직접 접근 시 /api 요청이 404인 것은 의도된 동작이다.
+- 배포 설정 기준: [FE PR #19](https://github.com/won-payday/frontend/pull/19), [infra #8](https://github.com/won-payday/infra/issues/8). 해당 PR의 병합 및 실제 DEV 배포 상태는 별도로 확인한다.
