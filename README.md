@@ -1,8 +1,8 @@
-# WON Life Planning · Frontend
+# 우리WON 페이데이 · Frontend
 
-우리WON뱅킹 안에서 열리는 모바일 웹 화면입니다. 고객의 재무 현황과 목표를 보여 주고, 현금흐름 분석 결과와 대안을 비교·선택하게 하며, 보고서와 PB 상담 신청까지 이어 줍니다.
+우리WON뱅킹을 가정한 모바일 웹 화면입니다. 급여 입금 알림에서 시작해 생활비·대출상환·저축투자 배분, AI 질문·답변, 확정·모의 실행, 금융 캘린더 및 히스토리를 제공합니다. MVP는 월급만 대상으로 합니다.
 
-- 관련 레포: [backend](https://github.com/won-life-planning/backend) · [infra](https://github.com/won-life-planning/infra)
+- 관련 레포: [backend](https://github.com/won-payday/backend) · [infra](https://github.com/won-payday/infra)
 - 팀 컨벤션(브랜치·커밋·PR·AI 협업 규칙): [노션 팀 컨벤션](https://app.notion.com/p/4213c9cbb5a480ecaf7df88391ea5bf6)
 
 ---
@@ -58,24 +58,15 @@ npm run dev     # http://localhost:5173
 
 ---
 
-## 폴더 구조
+## 화면 및 폴더 구조 (제안)
 
-```
-src/
-├─ main.jsx  App.jsx
-├─ app/          라우터, QueryClient 등 전역 설정
-├─ api/          axios 인스턴스(JWT 헤더·공통 응답 처리), 도메인별 API 함수
-├─ pages/        화면 단위 (서비스 흐름 P번호와 대응)
-├─ features/     도메인별 컴포넌트·훅 (goal, analysis, alternative, report …)
-├─ components/   공통 UI (Button, Modal, Layout, 차트 래퍼)
-├─ hooks/        공통 훅
-├─ utils/        금액·날짜 포맷 등
-├─ constants/    라우트 경로, 카테고리 이름
-└─ styles/  assets/
-```
+- `src/app`, `src/api`, `src/components`, `src/hooks`, `src/utils`: 공통 구성
+- `src/features/onboarding`, `payday`, `allocation`, `execution`, `dashboard`: 최초 설정, 월급 입금, AI 배분, 실행, 대시보드
+- `src/pages`: 화면 진입점
 
-| 화면(pages) | 서비스 흐름 |
-|---|---|
+화면 ID 및 API는 팀 확정 명세에 맞춘다. 현재 저장소에는 React 앱이 아직 초기화되지 않았다. 초기 설치 및 lockfile 등록은 별도 작업이다.
+
+---|---|
 | 서비스 진입·동의 확인 | P01 P02 |
 | 마이데이터 불러오기·추가 정보 등록 | P03 P04 |
 | 대시보드 | P05 P18 |
@@ -91,14 +82,13 @@ src/
 | 항목 | 규칙 |
 |---|---|
 | 브랜치 | `main`(배포) ← `develop`(통합) ← `feat/#이슈번호-설명` |
-| 커밋·PR 제목 | `feat: 긴급 지출 입력 화면 추가 (#31)` |
+| 커밋·PR 제목 | `feat: 월급 배분 시작 화면 추가 (#31)` |
 | merge | 작업 브랜치 → develop은 Squash, develop → main은 Merge commit |
 | 리뷰 | 1명 이상 승인 + PR 검사·CI 통과 (빨간 X가 있으면 merge하지 않음) |
 | 리뷰어 | PR을 열면 이채원(`cheiwonlee`)이 자동 지정됨 |
 | 리뷰 시간 | 요청받으면 30분 안에 확인. 늦으면 Slack 호출 (호출에 짜증내지 않기) |
 | API 연동 | 응답은 공통 형식 `{ success, data, error }`. API가 바뀌면 백엔드와 Swagger 기준으로 맞춤 |
 | 화면 변경 | PR에 스크린샷 첨부 |
-| 보고서 PDF | 서버에 보관하지 않음. 보고서 화면 + 브라우저 "PDF로 저장"(인쇄용 CSS) |
 | AI 도구 | 작업 전 `AGENTS.md`를 따릅니다 |
 
 ---
