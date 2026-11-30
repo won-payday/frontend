@@ -11,11 +11,11 @@
 
 ## 명령
 
-React TypeScript 앱은 초기화 PR에서 구성한다. lockfile 등록 전에는 npm install, 등록 후에는 npm ci를 사용한다.
+Node 24에서 npm ci를 사용한다. 승인된 의존성 변경 시에만 npm install로 lockfile을 갱신한다.
 
 | 목적 | 명령 |
 |---|---|
-| 설치 | `npm install` (lockfile 등록 후 `npm ci`) |
+| 설치 | `npm ci` |
 | 개발 서버 | `npm run dev` |
 | 검사 | `npm run lint` |
 | 빌드 | `npm run build` |
