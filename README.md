@@ -40,7 +40,7 @@ UI 컬러는 잠정 기본값이며 은비님의 디자인 설계에 맞춰 수�
 - 프론트엔드 구현: 이채원, UI/UX 설계: 박은비(업무 분담 제안), 기획: 최낙준, 배포: 성루비
 - main(배포) ← develop(통합) ← 작업 브랜치. 작업 PR은 Squash, release는 Merge commit.
 - PR 리뷰 1명 이상, 규칙 검사 및 CI 성공 확인 후 merge. 화면 변경은 캡처 첨부.
-- [팀 컨벤션](https://app.notion.com/p/4213c9cbb5a480ecaf7df88391ea5bf6) · [backend](https://github.com/won-payday/backend) · [infra](https://github.com/won-payday/infra)
+- [팀 컨벤션 (GitHub, 조직 PR #4 병합 후)](https://github.com/won-payday/.github/blob/main/CONTRIBUTING.md) · [Notion 기존 합의](https://app.notion.com/p/4213c9cbb5a480ecaf7df88391ea5bf6) · [backend](https://github.com/won-payday/backend) · [infra](https://github.com/won-payday/infra)
 
 ## 의존성 및 검증
 - 의존성 변경 시 Node 24에서 npm install 후 package.json과 package-lock.json을 함께 커밋한다. npm audit 결과를 검토한다.
