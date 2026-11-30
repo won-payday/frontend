@@ -22,6 +22,7 @@ Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8
 - lucide-react, date-fns, react-hook-form, zod, @hookform/resolvers: 아이콘, 날짜, 폼/입력 검증
 - motion, zustand: 필요할 때만 사용 (서버 상태는 TanStack Query)
 - Vitest, Testing Library, MSW, Playwright: [테스트 가이드](docs/testing.md)
+- Windows 로컬 E2E: 터미널 하나에서 `npm run dev`, 다른 터미널에서 `npm run test:e2e` 실행. CI는 자동으로 서버를 관리한다.
 
 ## 구조
 - src/app: Router 및 QueryClient
