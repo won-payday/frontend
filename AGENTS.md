@@ -1,7 +1,7 @@
 # AGENTS.md · frontend
 
 이 파일은 이 레포에서 일하는 AI 코딩 도구(Claude Code, Cursor, Copilot, Codex 등)가 따를 규칙입니다.
-사람용 설명은 README.md, 공통 규칙은 [조직 CONTRIBUTING.md](https://github.com/won-payday/.github/blob/main/CONTRIBUTING.md)에 있습니다. [공통 AGENTS.md](https://github.com/won-payday/.github/blob/main/AGENTS.md)도 읽습니다. 공통 PR #4 병합 전에는 [기존 Notion 합의](https://app.notion.com/p/4213c9cbb5a480ecaf7df88391ea5bf6) 및 최신 팀 결정이 기준이며 [개정 PR](https://github.com/won-payday/.github/pull/4)을 참조합니다.
+사람용 설명은 README.md, 공통 규칙은 [조직 CONTRIBUTING.md](https://github.com/won-payday/.github/blob/main/CONTRIBUTING.md)에 있습니다. [공통 AGENTS.md](https://github.com/won-payday/.github/blob/main/AGENTS.md)도 읽습니다. 공통 PR #4 병합 전에는 최신 팀 결정이 기준이며 [개정 PR](https://github.com/won-payday/.github/pull/4)을 참조합니다.
 
 ## 작업 시작 전 필수 확인 (모든 AI 도구 및 GitHub API 작업)
 
