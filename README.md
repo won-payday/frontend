@@ -2,9 +2,9 @@
 
 모바일 우선 React + TypeScript + Vite 개발 기반. 실제 금융거래는 실행하지 않습니다.
 
-- Node.js 24, React 19.1.0, Vite 6.3.5, TypeScript 5.8.3
-- React Router 7.6.2, TanStack Query 5.80.7, Axios 1.9.0, Recharts 2.15.3
-- CSS 디자인 토큰, ESLint, Prettier
+- Node.js 24, React 19.1.0, Vite 6.4.6, TypeScript 5.8.3
+- React Router 7.18.7, TanStack Query 5.80.7, Axios 1.21.1, Recharts 3.11.3
+- CSS 디자인 토큰, ESLint 10.16.0, Prettier
 - package.json과 package-lock.json을 함께 관리하며 npm ci로 설치한다.
 
 ## 실행
@@ -35,6 +35,6 @@ UI 컬러는 잠정 기본값이며 은비님의 디자인 설계에 맞춰 수�
 - PR 리뷰 1명 이상, 규칙 검사 및 CI 성공 확인 후 merge. 화면 변경은 캡처 첨부.
 - [팀 컨벤션](https://app.notion.com/p/4213c9cbb5a480ecaf7df88391ea5bf6) · [backend](https://github.com/won-payday/backend) · [infra](https://github.com/won-payday/infra)
 
-## 초기화 후 남은 확인
+## 의존성 및 검증
 - 의존성 변경 시 Node 24에서 npm install 후 package.json과 package-lock.json을 함께 커밋한다. npm audit 결과를 검토한다.
 - 로컬 브라우저 및 CI 검증, API/인증 계약 확정, 배포 설정은 인프라 담당과 협의.
