@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../app/SessionContext';
 
@@ -7,16 +7,48 @@ export function LoginPage() {
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [errorField, setErrorField] = useState<'userId' | 'password'>('userId');
+  const userIdRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   const { signIn } = useSession();
   const navigate = useNavigate();
+
+  const restoreFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (error) {
+      confirmRef.current?.focus();
+    } else if (restoreFocusRef.current) {
+      // 배경의 inert가 해제된 뒤에 수정할 입력칸으로 포커스를 돌려준다.
+      restoreFocusRef.current = false;
+      (errorField === 'userId' ? userIdRef : passwordRef).current?.focus();
+    }
+  }, [error, errorField]);
+
+  function closeError() {
+    restoreFocusRef.current = true;
+    setError('');
+  }
+
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') closeError();
+    // 대화상자 안의 유일한 버튼에 포커스를 유지한다.
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      confirmRef.current?.focus();
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId.trim()) {
+      setErrorField('userId');
       setError('아이디를 입력해 주세요.');
       return;
     }
     if (!password) {
+      setErrorField('password');
       setError('비밀번호를 입력해 주세요.');
       return;
     }
@@ -26,11 +58,11 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="login-brand" aria-label="우리WON뱅킹">
+      <div className="login-brand" aria-label="우리WON뱅킹" inert={error ? true : undefined}>
         <span className="woori-symbol" aria-hidden="true">W</span>
         <span>우리WON뱅킹</span>
       </div>
-      <section className="login-content" aria-labelledby="login-title">
+      <section className="login-content" aria-labelledby="login-title" inert={error ? true : undefined}>
         <h1 id="login-title">아이디 로그인</h1>
         <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
         <form className="login-form" onSubmit={handleSubmit} noValidate>
@@ -38,6 +70,7 @@ export function LoginPage() {
             <span>아이디</span>
             <input
               autoComplete="username"
+              ref={userIdRef}
               maxLength={10}
               name="username"
               value={userId}
@@ -49,6 +82,7 @@ export function LoginPage() {
             <span>비밀번호</span>
             <input
               autoComplete="current-password"
+              ref={passwordRef}
               name="password"
               type="password"
               value={password}
@@ -67,10 +101,10 @@ export function LoginPage() {
       </section>
       {error && (
         <div className="login-alert-backdrop">
-          <section aria-labelledby="login-error-title" aria-modal="true" className="login-alert" role="alertdialog">
+          <section aria-labelledby="login-error-title" aria-describedby="login-error-message" aria-modal="true" className="login-alert" onKeyDown={handleDialogKeyDown} role="alertdialog">
             <h2 id="login-error-title">확인</h2>
-            <p>{error}</p>
-            <button className="button button--primary" onClick={() => setError('')} type="button">확인</button>
+            <p id="login-error-message">{error}</p>
+            <button className="button button--primary" onClick={closeError} ref={confirmRef} type="button">확인</button>
           </section>
         </div>
       )}

@@ -146,7 +146,6 @@ export function ConsentListPage() {
 
 export function ConsentDetailPage() {
   const { consentId } = useParams();
-  const navigate = useNavigate();
   const id = consentId as ConsentId;
   const item = consentDocuments[id];
   if (!item) return <Navigate to="/payday/consent" replace />;
@@ -168,7 +167,7 @@ export function ConsentDetailPage() {
       </div>
       <p className="legal-demo-note">보유기간과 법률 문구는 내부 검토 후 확정해야 합니다.</p>
       <div className="consent-action consent-action--detail">
-        <button className="button button--primary full-width" onClick={() => navigate('/payday/consent')} type="button">확인</button>
+        <Link className="button button--primary full-width" to="/payday/consent">확인</Link>
       </div>
     </section>
   );

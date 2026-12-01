@@ -113,6 +113,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .home-account-settings { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #82909d; font-size: 17px; font-weight: 800; letter-spacing: 1px; }
 .home-account-balance { display: flex; min-height: 43px; flex-direction: column; justify-content: center; gap: 2px; padding-left: 40px; }
 .home-account-balance span { color: #778391; font-size: 8px; }
+.demo-amount-badge { margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: #fff4e0; color: #a3600b; font-size: 8px; font-style: normal; font-weight: 700; }
 .home-account-balance strong { color: #263545; font-size: 15px; letter-spacing: -.2px; }
 .home-account-inquiry { width: 100%; min-height: 29px; border: 0; border-radius: 7px; background: #eaf5fb; color: #1769aa; font-size: 10px; font-weight: 700; }
 .home-all-accounts { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: center; gap: 4px; margin-top: 6px; border: 1px solid #e7edf1; border-radius: 8px; background: #fff; color: #5d6b79; font-size: 10px; }

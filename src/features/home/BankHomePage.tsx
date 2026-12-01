@@ -167,7 +167,7 @@ export function BankHomePage() {
             </button>
           </div>
           <div className="home-account-balance">
-            <span>계좌 잔액</span>
+            <span>계좌 잔액 <em className="demo-amount-badge">시연용 예시 금액</em></span>
             <strong>{balanceVisible ? '1,850,000원' : '•••••••원'}</strong>
           </div>
           <button className="home-account-inquiry" type="button" onClick={() => showFeatureNotice('계좌 조회')}>

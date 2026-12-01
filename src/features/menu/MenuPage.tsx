@@ -20,9 +20,10 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const paydayService = '우리WON 페이데이';
+const paydayPath = '/payday/intro';
 
 const quickLinks = [
   { icon: <ShieldCheck size={21} strokeWidth={1.8} />, label: '인증/보안' },
@@ -68,9 +69,15 @@ const searchTerms = [
 ];
 
 function MenuLink({ label, onSelect }: { label: string; onSelect: (label: string) => void }) {
-  const isPayday = label === paydayService;
+  if (label === paydayService) {
+    return (
+      <Link className="menu-link menu-link--featured" to={paydayPath} onClick={() => onSelect(label)}>
+        <span>{label}</span>
+      </Link>
+    );
+  }
   return (
-    <button className={isPayday ? 'menu-link menu-link--featured' : 'menu-link'} type="button" onClick={() => onSelect(label)}>
+    <button className="menu-link" type="button" onClick={() => onSelect(label)}>
       <span>{label}</span>
     </button>
   );
@@ -87,7 +94,6 @@ export function MenuPage() {
   const firstCategoryRef = useRef<HTMLElement | null>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
-  const navigate = useNavigate();
   const visibleServices = [...new Set([...recentServices, ...(isFavorite ? [paydayService] : [])])];
 
   useEffect(() => {
@@ -139,8 +145,8 @@ export function MenuPage() {
 
   function handleSelect(label: string) {
     if (label === paydayService) {
+      // 이동은 Link가 처리하고, 여기서는 최근 이용만 갱신한다.
       setRecentServices((recent) => [label, ...recent.filter((service) => service !== label)].slice(0, 4));
-      navigate('/payday/intro');
       return;
     }
     showNotice(`${label} 서비스는 시연 화면에서 제공되지 않아요.`);
@@ -180,7 +186,11 @@ export function MenuPage() {
                   <Pin aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} size={15} />
                 </button>
               )}
-              <button className="service-chip-label" onClick={() => handleSelect(service)} type="button">{service}</button>
+              {service === paydayService ? (
+                <Link className="service-chip-label" onClick={() => handleSelect(service)} to={paydayPath}>{service}</Link>
+              ) : (
+                <button className="service-chip-label" onClick={() => handleSelect(service)} type="button">{service}</button>
+              )}
               {recentServices.includes(service) && (
                 <button
                   aria-label={`최근 이용 ${service} 삭제`}
@@ -220,15 +230,14 @@ export function MenuPage() {
 
       {showCategoryBar && (
       <div className={`menu-category-sticky${categoriesExpanded ? ' is-expanded' : ''}`}>
-        <div className="menu-category-tabs" ref={categoryTabsRef} role="tablist" aria-label="메뉴 분류">
+        <div className="menu-category-tabs" ref={categoryTabsRef} role="group" aria-label="메뉴 분류 바로가기">
           {categories.map((item) => (
             <button
-              aria-selected={activeCategory === item.id}
+              aria-current={activeCategory === item.id ? 'location' : undefined}
               className={activeCategory === item.id ? 'category-tab is-active' : 'category-tab'}
               key={item.id}
               ref={(element) => { categoryButtonRefs.current[item.id] = element; }}
               onClick={() => selectCategory(item.id)}
-              role="tab"
               type="button"
             >
               {item.label}
@@ -273,7 +282,6 @@ export function MenuPage() {
 
 export function MenuSearchPage() {
   const [query, setQuery] = useState('');
-  const navigate = useNavigate();
   const normalized = query.trim().toLocaleLowerCase('ko-KR');
   const results = useMemo(() => {
     if (!normalized) return [];
@@ -306,11 +314,11 @@ export function MenuSearchPage() {
         <div className="search-results" aria-live="polite">
           <p className="result-count">검색 결과 <strong>{results.length}</strong>건</p>
           {results.map((item) => (
-            <button className="search-result" key={item.title} onClick={() => { navigate('/payday/intro'); }} type="button">
+            <Link className="search-result" key={item.title} to={paydayPath}>
               <span className="search-result-icon" aria-hidden="true"><Wallet size={19} /></span>
               <span><strong>{item.title}</strong><small>{item.path}</small></span>
               <ChevronRight aria-hidden="true" size={17} />
-            </button>
+            </Link>
           ))}
           {results.length === 0 && <p className="empty-search">검색 결과가 없어요.<br />다른 검색어를 입력해 주세요.</p>}
         </div>
