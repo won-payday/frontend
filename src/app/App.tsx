@@ -1,7 +1,52 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
-import { HomePage } from '../pages/HomePage';
+import { LoginPage } from '../features/auth/LoginPage';
+import { BankHomePage } from '../features/home/BankHomePage';
+import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
+import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
+import { SessionContext } from './SessionContext';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
-export function App() { return <QueryClientProvider client={queryClient}><BrowserRouter><Routes><Route element={<AppShell />}><Route index element={<HomePage />} /><Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} /><Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} /><Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} /><Route path="execution" element={<PlaceholderPage title="계획 실행" />} /><Route path="dashboard" element={<PlaceholderPage title="대시보드" />} /><Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} /></Route></Routes></BrowserRouter></QueryClientProvider>; }
+export function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const signIn = () => setIsAuthenticated(true);
+  const signOut = () => setIsAuthenticated(false);
+
+  return (
+    <SessionContext.Provider value={{ isAuthenticated, signIn, signOut }}>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
+            <Route element={<AppShell />}>
+              <Route index element={<BankHomePage />} />
+              <Route path="products" element={<Navigate to="/" replace />} />
+              <Route path="assets" element={<Navigate to="/" replace />} />
+              <Route path="stocks" element={<Navigate to="/" replace />} />
+              <Route path="benefits" element={<Navigate to="/" replace />} />
+              <Route path="easy-mode" element={<Navigate to="/" replace />} />
+              <Route path="mobile-id" element={<Navigate to="/" replace />} />
+              <Route path="assistant" element={<Navigate to="/" replace />} />
+              <Route path="notifications" element={<Navigate to="/" replace />} />
+              <Route path="menu" element={<MenuPage />} />
+              <Route path="menu/search" element={<MenuSearchPage />} />
+              <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
+              <Route path="payday/consent" element={<ConsentFlow />}>
+                <Route index element={<ConsentListPage />} />
+                <Route path=":consentId" element={<ConsentDetailPage />} />
+              </Route>
+              <Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} />
+              <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
+              <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
+              <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
+              <Route path="dashboard" element={<PlaceholderPage title="대시보드" />} />
+              <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </SessionContext.Provider>
+  );
+}
