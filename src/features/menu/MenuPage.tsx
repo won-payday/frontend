@@ -191,11 +191,14 @@ export function MenuPage() {
               ) : (
                 <button className="service-chip-label" onClick={() => handleSelect(service)} type="button">{service}</button>
               )}
-              {recentServices.includes(service) && (
+              {(recentServices.includes(service) || (service === paydayService && isFavorite)) && (
                 <button
-                  aria-label={`최근 이용 ${service} 삭제`}
+                  aria-label={`최근/즐겨찾기 ${service} 삭제`}
                   className="service-chip-remove"
-                  onClick={() => setRecentServices((recent) => recent.filter((item) => item !== service))}
+                  onClick={() => {
+                    setRecentServices((recent) => recent.filter((item) => item !== service));
+                    if (service === paydayService) setIsFavorite(false);
+                  }}
                   type="button"
                 >
                   <X size={14} />
