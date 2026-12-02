@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동한다', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('status', { name: '우리WON뱅킹 시작 화면' })).toBeVisible();
+  // 시작 화면(1.5초)은 시간에 따라 사라지므로 여기서는 로그인 화면만 기다린다. 표시 시간은 LoginPage 단위 테스트에서 확인한다.
   await expect(page.getByRole('heading', { name: '아이디 로그인' })).toBeVisible();
 
   await page.getByRole('button', { name: '로그인', exact: true }).click();
