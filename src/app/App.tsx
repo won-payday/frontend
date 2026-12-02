@@ -1,6 +1,7 @@
+import { SalaryJourney } from '../features/allocation/SalaryJourney';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PaydayShell } from '../components/layout/PaydayShell';
 import { AppShell } from '../components/layout/AppShell';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -10,10 +11,15 @@ import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/pay
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { SessionContext } from './SessionContext';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
+function SalaryLanding({ onEnter }: { onEnter: () => void }) {
+  useEffect(onEnter, [onEnter]);
+  return <Navigate to="/payday" replace />;
+}
 export function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [returnToSalary, setReturnToSalary] = useState(() => window.location.pathname === '/payday');
   const signIn = () => setIsAuthenticated(true);
-  const signOut = () => setIsAuthenticated(false);
+  const signOut = () => { setReturnToSalary(false); setIsAuthenticated(false); };
 
   return (
     <SessionContext.Provider value={{ isAuthenticated, signIn, signOut }}>
@@ -22,7 +28,7 @@ export function App() {
           <Routes>
             <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
             <Route element={<AppShell />}>
-              <Route index element={<BankHomePage />} />
+              <Route index element={returnToSalary && isAuthenticated ? <SalaryLanding onEnter={() => setReturnToSalary(false)} /> : <BankHomePage />} />
               <Route path="products" element={<Navigate to="/" replace />} />
               <Route path="assets" element={<Navigate to="/" replace />} />
               <Route path="stocks" element={<Navigate to="/" replace />} />
@@ -42,9 +48,11 @@ export function App() {
             <Route element={isAuthenticated ? <PaydayShell /> : <Navigate to="/login" replace />}>
               <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
               <Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} />
-              <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
-              <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
-              <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
+              <Route path="payday" element={<SalaryJourney />} />
+              <Route path="allocation" element={<SalaryJourney />} />
+              <Route path="allocation/meeting" element={<SalaryJourney />} />
+              <Route path="allocation/plan" element={<SalaryJourney />} />
+              <Route path="execution" element={<SalaryJourney />} />
               <Route path="dashboard" element={<PlaceholderPage title="대시보드" />} />
             </Route>
           </Routes>

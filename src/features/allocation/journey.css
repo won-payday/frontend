@@ -1,0 +1,130 @@
+.payday-content .plan-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.plan-detail-row small,
+.plan-detail-row strong {
+  display: block;
+}
+.plan-detail-row small {
+  font-size: var(--fs-caption);
+  color: var(--c-text-2);
+}
+.payday-content .card + .button,
+.payday-content section > .button + .button {
+  margin-top: 8px;
+}
+.analysis-stage-view {
+  min-height: calc(100dvh - 115px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.analysis-art {
+  width: 120px;
+  height: 130px;
+  object-fit: contain;
+  margin-bottom: 24px;
+}
+.analysis-friends {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.analysis-friends span {
+  display: grid;
+  justify-items: center;
+}
+.analysis-friends img {
+  width: 75px;
+  height: 78px;
+  object-fit: contain;
+}
+.analysis-stage-view progress,
+.execution-overview progress {
+  accent-color: var(--c-primary);
+  width: 80%;
+}
+.analysis-stage-view dialog button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.execution-overview > .card:first-child {
+  background: var(--c-soft-blue);
+  position: relative;
+}
+.execution-overview h1 {
+  max-width: 76%;
+}
+.execution-art {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 65px;
+}
+.payday-action > .button {
+  width: 100%;
+}
+.plan-owner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 14px 0;
+}
+.plan-owner img {
+  width: 58px;
+  height: 58px;
+  background: var(--c-fill);
+  border-radius: 50%;
+}
+.plan-owner small {
+  display: block;
+  color: var(--c-text-2);
+}
+.plan-total {
+  font-size: var(--fs-display);
+}
+.plan-stack {
+  display: flex;
+  height: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.slice-living {
+  background: var(--viz-living);
+}
+.slice-mandatory {
+  background: var(--viz-loan);
+}
+.slice-extra {
+  background: var(--viz-loan-extra);
+}
+.slice-saving {
+  background: var(--viz-saving);
+}
+.slice-invest {
+  background: var(--viz-invest);
+}
+.plan-edit-form {
+  display: grid;
+  gap: 12px;
+}
+.plan-edit-form label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-label);
+}
+.plan-edit-form input {
+  width: 100%;
+  min-height: var(--h-input);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-input);
+  padding: 0 12px;
+}
