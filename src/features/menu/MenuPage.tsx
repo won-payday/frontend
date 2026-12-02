@@ -171,7 +171,7 @@ export function MenuPage() {
       <section className="menu-recent" aria-label="최근 및 즐겨찾기">
         <div className="menu-recent-heading">
           <h2>최근/즐겨찾기</h2>
-          <button onClick={() => showNotice('등록된 최근/즐겨찾기 메뉴가 1개예요.')} type="button">더보기 <ChevronRight aria-hidden="true" size={16} /></button>
+          <button onClick={() => showNotice('최근/즐겨찾기 더보기는 이번 시연에서 제공하지 않아요.')} type="button">더보기 <ChevronRight aria-hidden="true" size={16} /></button>
         </div>
         <div className="service-chips">
           {visibleServices.map((service) => (
@@ -191,11 +191,14 @@ export function MenuPage() {
               ) : (
                 <button className="service-chip-label" onClick={() => handleSelect(service)} type="button">{service}</button>
               )}
-              {recentServices.includes(service) && (
+              {(recentServices.includes(service) || (service === paydayService && isFavorite)) && (
                 <button
-                  aria-label={`최근 이용 ${service} 삭제`}
+                  aria-label={`최근/즐겨찾기 ${service} 삭제`}
                   className="service-chip-remove"
-                  onClick={() => setRecentServices((recent) => recent.filter((item) => item !== service))}
+                  onClick={() => {
+                    setRecentServices((recent) => recent.filter((item) => item !== service));
+                    if (service === paydayService) setIsFavorite(false);
+                  }}
                   type="button"
                 >
                   <X size={14} />
