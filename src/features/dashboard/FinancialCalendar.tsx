@@ -1,0 +1,115 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import type { CalendarEntry } from '../../api/payday';
+import { formatDayLabel, formatManWon } from '../../utils/format';
+import { useCalendar } from './useDashboardQueries';
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const pad = (n: number) => String(n).padStart(2, '0');
+const isPlanned = (e: CalendarEntry) => e.state !== 'POSTED';
+
+function shiftMonth(month: string, delta: number) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+}
+
+// 칸에 보여줄 줄: 서버가 준 같은 날 항목을 수입/지출 · 실제/예정으로 묶어 표시만 한다.
+function dayLines(entries: CalendarEntry[]) {
+  const groups = [
+    { key: 'in', direction: 'IN', planned: false, label: '수입' },
+    { key: 'in-plan', direction: 'IN', planned: true, label: '예정 수입' },
+    { key: 'out', direction: 'OUT', planned: false, label: '지출' },
+    { key: 'out-plan', direction: 'OUT', planned: true, label: '예정 지출' },
+  ] as const;
+  return groups.flatMap((g) => {
+    const items = entries.filter((e) => e.direction === g.direction && isPlanned(e) === g.planned && e.amountKrw != null);
+    if (!items.length) return [];
+    const total = items.reduce((acc, e) => acc + (e.amountKrw ?? 0), 0);
+    const text = `${g.direction === 'IN' ? '+' : '-'}${formatManWon(total)}`;
+    return [{ ...g, text }];
+  });
+}
+
+export function FinancialCalendar({ today, paydays }: { today: string; paydays: string[] }) {
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [selected, setSelected] = useState(today);
+  const { data, isPending, isError, refetch } = useCalendar(month);
+
+  const [y, m] = month.split('-').map(Number);
+  const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const trailing = (7 - ((firstWeekday + lastDay) % 7)) % 7;
+  const byDate = new Map((data?.days ?? []).map((d) => [d.date, d.entries]));
+
+  function moveMonth(delta: number) {
+    const next = shiftMonth(month, delta);
+    setMonth(next);
+    setSelected(next === today.slice(0, 7) ? today : `${next}-01`);
+  }
+
+  const selectedEntries = [...(byDate.get(selected) ?? [])].sort(
+    (a, b) => Number(b.direction === 'IN') - Number(a.direction === 'IN') || Number(isPlanned(a)) - Number(isPlanned(b)),
+  );
+
+  return (
+    <section className="pd-card cal-card" aria-labelledby="calendarTitle">
+      <h2 id="calendarTitle">금융 캘린더</h2>
+      <div className="calhead">
+        <button className="cal-nav" onClick={() => moveMonth(-1)} aria-label="이전 달" type="button"><ChevronLeft aria-hidden="true" size={18} /></button>
+        <b>{y}년 {m}월</b>
+        <button className="cal-nav" onClick={() => moveMonth(1)} aria-label="다음 달" type="button"><ChevronRight aria-hidden="true" size={18} /></button>
+      </div>
+      <div className="cal-legend" aria-hidden="true">
+        <span><i className="lg-in" />수입</span><span><i className="lg-out" />지출</span><span><i className="lg-plan" />예정</span><span><i className="lg-pay" />월급일</span><span><i className="lg-today" />오늘</span>
+      </div>
+
+      {isError ? (
+        <div className="cal-status" role="alert">
+          <p>캘린더를 불러오지 못했어요.</p>
+          <button className="button pd-soft" onClick={() => refetch()} type="button">다시 시도</button>
+        </div>
+      ) : (
+        <div className="days" aria-busy={isPending}>
+          {WEEKDAYS.map((w, i) => <span key={w} className={`wk${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}`} aria-hidden="true">{w}</span>)}
+          {Array.from({ length: firstWeekday }, (_, i) => <span key={`lead-${i}`} aria-hidden="true" />)}
+          {Array.from({ length: lastDay }, (_, i) => {
+            const d = i + 1;
+            const date = `${month}-${pad(d)}`;
+            const wd = (firstWeekday + i) % 7;
+            const lines = dayLines(byDate.get(date) ?? []);
+            const isPayday = paydays.includes(date);
+            const words = [formatDayLabel(date), ...lines.map((l) => `${l.label} ${l.text.slice(1)}`)];
+            if (date === today) words.push('오늘');
+            if (isPayday) words.push('월급일');
+            const cls = ['cal-day', date === today && 'is-today', date > today && 'is-future', isPayday && 'is-payday', wd === 0 && 'is-sun', wd === 6 && 'is-sat'].filter(Boolean).join(' ');
+            return (
+              <button key={date} className={cls} aria-pressed={date === selected} aria-label={words.join(', ')} onClick={() => setSelected(date)} type="button">
+                <span className="cal-num">{d}</span>
+                {isPayday && <span className="cal-pay" aria-hidden="true">월급날</span>}
+                {lines.map((l) => <em key={l.key} className={`${l.direction === 'IN' ? 'in' : 'out'}${l.planned ? ' is-plan' : ''}`} aria-hidden="true">{l.text}</em>)}
+              </button>
+            );
+          })}
+          {Array.from({ length: trailing }, (_, i) => <span key={`trail-${i}`} aria-hidden="true" />)}
+        </div>
+      )}
+
+      <div className="cal-list" aria-live="polite">
+        <div className="cal-list-head"><b>{formatDayLabel(selected)}</b>{selected === today && <small>오늘</small>}</div>
+        {isPending ? (
+          <p className="cal-empty">불러오는 중이에요…</p>
+        ) : isError ? null : selectedEntries.length ? (
+          selectedEntries.map((e) => (
+            <div key={e.entryId} className="cal-tx">
+              <span><b>{e.label}</b>{isPlanned(e) && <i className="tx-tag">예정</i>}</span>
+              <strong className={e.direction === 'IN' ? 'in' : 'out'}>{e.amountKrw == null ? '금액 확인 중' : `${e.direction === 'IN' ? '+' : '-'}${formatManWon(e.amountKrw)}`}</strong>
+            </div>
+          ))
+        ) : (
+          <p className="cal-empty">거래 내역이 없어요.</p>
+        )}
+      </div>
+    </section>
+  );
+}

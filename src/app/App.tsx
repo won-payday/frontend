@@ -5,7 +5,10 @@ import { AppShell } from '../components/layout/AppShell';
 import { LoginPage } from '../features/auth/LoginPage';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
+import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
+import { PaydayTourPage } from '../features/payday/PaydayTourPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { SessionContext } from './SessionContext';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
@@ -32,7 +35,8 @@ export function App() {
               <Route path="notifications" element={<Navigate to="/" replace />} />
               <Route path="menu" element={<MenuPage />} />
               <Route path="menu/search" element={<MenuSearchPage />} />
-              <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
+              <Route path="payday/intro" element={<PaydayIntroPage />} />
+              <Route path="payday/tour" element={<PaydayTourPage />} />
               <Route path="payday/consent" element={<ConsentFlow />}>
                 <Route index element={<ConsentListPage />} />
                 <Route path=":consentId" element={<ConsentDetailPage />} />
@@ -41,7 +45,7 @@ export function App() {
               <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
               <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
               <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
-              <Route path="dashboard" element={<PlaceholderPage title="대시보드" />} />
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
             </Route>
           </Routes>
