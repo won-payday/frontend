@@ -1,0 +1,156 @@
+@font-face {
+  font-family: 'Pretendard Variable';
+  src: url('/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+.payday-shell {
+  --c-primary: #0067AC;
+  --c-primary-press: #00568F;
+  --c-secondary: #0083CA;
+  --c-accent: #20C4F4;
+  --c-soft-blue: #EAF5FF;
+  --c-soft-blue-press: #D8ECFC;
+  --c-page: #E9EBEE;
+  --c-bg: #F4F5F7;
+  --c-surface: #FFFFFF;
+  --c-surface-sub: #F9FAFB;
+  --c-fill: #F2F4F6;
+  --c-line: #E5E7EB;
+  --c-line-light: #F0F1F3;
+  --c-line-strong: #D1D5DB;
+  --c-text: #111827;
+  --c-text-2: #4B5563;
+  --c-text-3: #6B7280;
+  --c-text-disabled: #9CA3AF;
+  --c-on-primary: #FFFFFF;
+  --c-positive: #12805C;
+  --c-positive-bg: #E9F7F1;
+  --c-warning: #A95A06;
+  --c-warning-bg: #FFF5E3;
+  --c-danger: #D93B3B;
+  --c-danger-bg: #FDEEEE;
+  --c-income: #0067AC;
+  --c-income-bg: #EAF5FF;
+  --c-expense: #D93B3B;
+  --c-expense-bg: #FDEEEE;
+  --viz-living: #0067AC;
+  --viz-reserve: #8EC3EC;
+  --viz-loan: #5B5BD6;
+  --viz-loan-extra: #AEAEF0;
+  --viz-saving: #1EB7E9;
+  --viz-invest: #F08A3C;
+  --viz-risk-1: #0067AC;
+  --viz-risk-2: #3B8FD0;
+  --viz-risk-3: #93C6EE;
+  --viz-risk-4: #F6C28E;
+  --viz-risk-5: #EE9650;
+  --viz-risk-6: #D9622B;
+  --viz-scheduled: #9CA3AF;
+  --viz-available: #0083CA;
+  --viz-used: #DDE1E6;
+  --viz-track: #EEF0F3;
+  --font: 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --fs-display: 30px;
+  --fs-amount: 26px;
+  --fs-title: 22px;
+  --fs-heading: 17px;
+  --fs-body: 15px;
+  --fs-label: 14px;
+  --fs-caption: 13px;
+  --fs-micro: 13px;
+  --shell-max-width: 430px;
+  --gutter: clamp(16px, 5.13vw, 20px);
+  --pad-left: max(var(--gutter), env(safe-area-inset-left));
+  --pad-right: max(var(--gutter), env(safe-area-inset-right));
+  --action-pad: 10px;
+  --card-pad: 18px;
+  --gap: 12px;
+  --r-card: 20px;
+  --r-btn: 12px;
+  --r-input: 12px;
+  --r-inner: 14px;
+  --r-sheet: 24px;
+  --r-chip: 999px;
+  --h-btn: 54px;
+  --h-btn-sub: 48px;
+  --h-touch: 44px;
+  --h-input: 48px;
+  --shadow-float: 0 8px 28px rgb(17 24 39 / 16%);
+  --char-pudding-tint: #EEF1FA;
+  --char-pudding-accent: #536B9E;
+  --char-wibee-tint: var(--c-soft-blue);
+  --char-wibee-accent: var(--c-primary);
+  --char-dooji-tint: #FFF1E7;
+  --char-dooji-accent: #B65B2B;
+}
+
+.payday-shell {
+  --woori-blue: var(--c-primary);
+  --woori-blue-dark: var(--c-primary-press);
+  --ink: var(--c-text);
+  --muted: var(--c-text-2);
+  --line: var(--c-line);
+  --page: var(--c-bg);
+  --color-living: var(--viz-living);
+  --color-debt: var(--viz-loan);
+  --color-saving: var(--viz-saving);
+  --color-investment: var(--viz-invest);
+  --color-cash: var(--viz-reserve);
+  width: min(100%, var(--shell-max-width));
+  min-height: 100dvh;
+  margin-inline: auto;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: var(--fs-body)/1.55 var(--font);
+  word-break: keep-all;
+}
+.payday-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 54px;
+  padding: env(safe-area-inset-top) var(--pad-right) 0 max(8px, env(safe-area-inset-left));
+  background: var(--c-surface);
+}
+.payday-header a {
+  display: grid;
+  place-items: center;
+  width: var(--h-touch);
+  height: var(--h-touch);
+  color: var(--c-text-2);
+}
+.payday-header strong { font-size: var(--fs-heading); }
+.payday-header span {
+  margin-left: auto;
+  border-radius: var(--r-chip);
+  padding: 4px 10px;
+  background: var(--c-fill);
+  color: var(--c-text-2);
+  font-size: var(--fs-caption);
+}
+.payday-content { padding: var(--gap) var(--pad-right) calc(var(--gutter) + env(safe-area-inset-bottom)) var(--pad-left); }
+.payday-content h1 { margin-block: 0 var(--gap); font-size: var(--fs-title); line-height: 1.33; }
+.payday-content .button { min-height: var(--h-btn); border-radius: var(--r-btn); font-family: inherit; }
+.payday-content .button--secondary { min-height: var(--h-btn-sub); background: var(--c-soft-blue); color: var(--c-primary); }
+.payday-content .button:disabled { background: var(--c-fill); color: var(--c-text-3); }
+.payday-content .card { padding: var(--card-pad); background: var(--c-surface-sub); border-radius: var(--r-card); }
+.payday-content .payday-with-action { padding-bottom: calc(var(--h-btn) + 2 * var(--action-pad) + var(--gap)); }
+.payday-shell .payday-action {
+  z-index: 8;
+  left: 50%;
+  transform: translateX(-50%);
+  border-top: 1px solid var(--c-line);
+  position: fixed;
+  bottom: 0;
+  width: min(100%, var(--shell-max-width));
+  padding: var(--action-pad) var(--pad-right) calc(var(--action-pad) + env(safe-area-inset-bottom)) var(--pad-left);
+  background: var(--c-surface);
+}
+@media (min-width: 560px) {
+  .payday-shell { min-height: calc(100dvh - 40px); }
+}

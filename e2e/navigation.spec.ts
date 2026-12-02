@@ -42,6 +42,21 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /수집·이용 동의/ }).check({ force: true });
   await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
+  await page.getByRole('link', { name: /내용 확인/ }).first().click();
+  await page.getByRole('link', { name: '확인', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /수집·이용 동의/ })).toBeChecked();
+
+  for (const [width, height] of [[320, 568], [360, 640], [390, 693], [430, 932], [844, 390], [768, 1024], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    const action = page.getByRole('button', { name: '모든 항목에 동의해 주세요' });
+    await expect(action).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.payday-shell')).toHaveCSS('width', Math.min(width, 430) + 'px');
+    const shell = await page.locator('.payday-shell').boundingBox();
+    const bar = await page.locator('.payday-action').boundingBox();
+    expect(bar?.width).toBe(shell?.width);
+    expect(bar?.x).toBe(shell?.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   await page.getByRole('checkbox', { name: /전체 동의/ }).check({ force: true });
   await page.getByRole('button', { name: '연결하기' }).click();
   await expect(page.getByRole('heading', { name: '월급 배분 시작' })).toBeVisible();
