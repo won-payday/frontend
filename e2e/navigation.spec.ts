@@ -65,4 +65,14 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page.getByText('정기 생활비 · 이서진')).toBeVisible();
   await page.getByRole('button', { name: '내 대시보드 보기' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+
+  // 대시보드 첫 화면: 다음 월급날 D-day와 금융 캘린더 (#9, Mock)
+  await expect(page.getByText('내일은 월급날이에요!')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
+  await page.getByRole('button', { name: /11월 25일 수요일/ }).click();
+  await expect(page.getByText('우리기획 월급')).toBeVisible();
+
+  // 시연: 잠시 뒤 월급이 들어오면 D-1 카드가 월급 입금 배너로 바뀐다 (Mock 4초)
+  await expect(page.getByRole('heading', { name: '이번 달도 수고했어요' })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('우리기획에서 월급이 들어왔어요')).toBeVisible();
 });

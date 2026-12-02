@@ -5,6 +5,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { LoginPage } from '../features/auth/LoginPage';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
@@ -49,7 +50,7 @@ export function App() {
               <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
               <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
               <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
-              <Route path="dashboard" element={<PlaceholderPage title="대시보드" />} />
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
             </Route>
           </Routes>

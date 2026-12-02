@@ -12,7 +12,7 @@ export function AppShell() {
 
   const isBankArea = pathname === '/' || pathname.startsWith('/menu');
   const isMenuHome = pathname === '/menu';
-  const isPaydayArea = pathname.startsWith('/payday') || pathname.startsWith('/onboarding');
+  const isPaydayArea = pathname.startsWith('/payday') || pathname.startsWith('/onboarding') || pathname === '/dashboard';
   const title = isPaydayArea ? '우리WON 페이데이' : '우리WON뱅킹';
 
   function goBack() {
@@ -23,6 +23,7 @@ export function AppShell() {
     else if (pathname === '/payday/connect') navigate('/payday/consent');
     else if (pathname === '/onboarding') navigate('/payday/connect');
     else if (pathname === '/onboarding/setup') navigate('/onboarding');
+    else if (pathname === '/dashboard') navigate('/menu');
     else if (pathname === '/payday/intro') navigate('/menu');
     else navigate('/');
   }
