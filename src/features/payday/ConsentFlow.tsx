@@ -116,7 +116,7 @@ export function ConsentListPage() {
   }
 
   return (
-    <section className="consent-page payday-with-action" aria-labelledby="consent-title">
+    <section className="consent-page" aria-labelledby="consent-title">
       <p className="eyebrow">우리WON 페이데이</p>
       <h1 id="consent-title">금융정보 활용에<br />동의해 주세요</h1>
       <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
@@ -135,7 +135,7 @@ export function ConsentListPage() {
       <p className="legal-demo-note">
         동의서의 법률 문구와 정보 보유기간은 확정 전입니다. 상세 화면의 내용은 개발용 예시이며 정식 동의서가 아닙니다.
       </p>
-      <div className="consent-action payday-action">
+      <div className="consent-action">
         <button className="button button--primary full-width" disabled={!allChecked} onClick={connectInstitutions} type="button">
           {allChecked ? '연결하기' : '모든 항목에 동의해 주세요'}
         </button>
@@ -151,7 +151,7 @@ export function ConsentDetailPage() {
   if (!item) return <Navigate to="/payday/consent" replace />;
 
   return (
-    <section className="consent-detail-page payday-with-action" aria-labelledby="consent-detail-title">
+    <section className="consent-detail-page" aria-labelledby="consent-detail-title">
       <p className="eyebrow">금융정보 활용 동의</p>
       <h1 id="consent-detail-title">{item.institution}<br />{item.title}</h1>
       <span className="development-label">개발용 예시 · 정식 동의서 아님</span>
@@ -166,7 +166,7 @@ export function ConsentDetailPage() {
         <DocumentSection title="동의 철회 방법">서비스 내 설정 또는 우리은행 고객센터를 통해 철회를 요청할 수 있도록 기획 중입니다. 정확한 방법은 확정 후 안내합니다.</DocumentSection>
       </div>
       <p className="legal-demo-note">보유기간과 법률 문구는 내부 검토 후 확정해야 합니다.</p>
-      <div className="consent-action consent-action--detail payday-action">
+      <div className="consent-action consent-action--detail">
         <Link className="button button--primary full-width" to="/payday/consent">확인</Link>
       </div>
     </section>
