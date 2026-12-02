@@ -1,0 +1,157 @@
+/* 최초 설정 2/3 내 자산 · 3/3 급여와 정기지출 (#43)
+   시연 HTML(목업)의 setup·asset·bill·sheet 스타일을 옮겼다. 색은 payday-intro.css의 .payday-scope 변수를 쓴다.
+   공통 규격(#7, PR #41) 머지 후 PaydayShell로 옮긴다. */
+.ob-page {
+  --ob-cash: #8ec3ec;
+  --ob-saving: #1eb7e9;
+  --ob-invest: #f08a3c;
+  --ob-debt: #c63f4b;
+  --ob-track: #eef0f3;
+  --ob-surface-sub: #f9fafb;
+  --ob-danger: #d93b3b;
+}
+
+.app-main .ob-title { margin: 0 0 20px; font-size: 26px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; }
+.ob-section { padding: 24px 0; border-top: 1px solid var(--pd-line-light); }
+.ob-section.is-first { padding-top: 4px; border-top: 0; }
+.ob-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.app-main .ob-section-title { margin: 0 0 14px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.app-main .ob-section-head .ob-section-title { margin: 0; }
+.app-main .ob-note { margin: 10px 0 0; color: var(--pd-text-2); font-size: 13px; line-height: 1.6; }
+.app-main .ob-section-title + .ob-note { margin: -6px 0 12px; }
+.app-main .ob-empty { margin: 0; padding: 18px 0; color: var(--pd-text-3); font-size: 14px; text-align: center; }
+.app-main .ob-warning { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: #fff5e3; color: #a95a06; font-size: 13px; }
+
+/* 원그래프·범례 */
+.ob-donut { position: relative; width: 184px; height: 184px; margin: 0 auto 20px; }
+.ob-donut svg { display: block; width: 100%; height: 100%; }
+.ob-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ob-donut-center small { color: var(--pd-text-2); font-size: 12px; font-weight: 600; }
+.ob-donut-center strong { margin-top: 2px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ob-legend { padding: 4px 16px; border-radius: 14px; background: var(--ob-surface-sub); }
+.ob-legend-row { display: grid; grid-template-columns: 1fr auto 54px; align-items: center; gap: 8px; min-height: 42px; font-size: 14px; }
+.ob-legend-row + .ob-legend-row { border-top: 1px solid var(--pd-line); }
+.ob-legend-row b { font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ob-legend-row em { color: var(--pd-text-2); font-size: 12px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.ob-legend-row.is-debt b, .ob-holding strong.is-debt { color: var(--ob-debt); }
+.ob-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
+
+/* 펼치기: 상세 보유 상품 · 상품 등급 기준표 */
+.ob-disclosure { padding: 2px 0; border-bottom: 1px solid var(--pd-line); }
+.ob-disclosure summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; cursor: pointer; font-size: 15px; font-weight: 700; list-style: none; }
+.ob-disclosure summary::-webkit-details-marker { display: none; }
+.ob-disclosure summary::after { width: 8px; height: 8px; margin-right: 5px; border-right: 2px solid; border-bottom: 2px solid; content: ''; transform: rotate(45deg); }
+.ob-disclosure[open] summary::after { transform: rotate(225deg); }
+.app-main .ob-disclosure p { margin: 0 0 10px; color: var(--pd-text-2); font-size: 12px; line-height: 1.6; }
+.ob-disclosure table { width: 100%; margin-bottom: 10px; border-collapse: collapse; table-layout: fixed; font-size: 12px; line-height: 1.45; }
+.ob-disclosure caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ob-disclosure th, .ob-disclosure td { padding: 8px; border-bottom: 1px solid var(--pd-line-light); text-align: left; overflow-wrap: anywhere; }
+.ob-disclosure thead th { background: var(--ob-surface-sub); }
+.ob-disclosure tbody th { font-weight: 500; }
+.ob-disclosure tr > :last-child { width: 29%; text-align: right; }
+.ob-holding { display: flex; align-items: center; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--pd-line-light); }
+.ob-holding:last-child { border-bottom: 0; }
+.ob-holding .ob-swatch { flex-shrink: 0; align-self: flex-start; margin: 8px 0 0; }
+.ob-holding-name { flex: 1; min-width: 0; }
+.ob-holding-name b { display: block; font-size: 15px; font-weight: 600; word-break: keep-all; }
+.ob-holding-name small { display: block; margin-top: 1px; color: var(--pd-text-3); font-size: 12px; }
+.ob-holding strong { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 안정적~공격적 위치 막대 */
+.app-main .ob-profile-text { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.ob-profile-text small { color: var(--pd-text-3); font-size: 12px; }
+.ob-profile-scale { padding: 16px 8px 0; }
+.ob-profile-track { position: relative; height: 8px; border-radius: 8px; background: linear-gradient(90deg, #0067ac, #93c6ee 45%, #f6c28e 55%, #d9622b); }
+.ob-profile-track > span { position: absolute; top: -2px; width: 2px; height: 12px; background: #495867; }
+.ob-profile-track i { position: absolute; top: 50%; width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: #1e3958; box-shadow: 0 0 0 1px #35506d; transform: translate(-50%, -50%); }
+.ob-profile-ends { display: flex; justify-content: space-between; margin-top: 12px; color: var(--pd-text-2); font-size: 12px; }
+
+/* 3/3 안내·급여 정보 */
+.ob-guide { margin-bottom: 6px; padding: 12px 16px 12px 20px; border-radius: 16px; background: var(--pd-soft-blue); }
+.app-main .ob-guide p { margin: 0; color: var(--pd-text); font-size: 14px; font-weight: 600; line-height: 1.6; }
+.ob-guide b { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; color: var(--pd-primary); font-size: 15px; font-weight: 800; }
+.ob-edit-link { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; margin: -12px -6px -12px 0; padding: 0 6px; border: 0; background: none; color: var(--pd-primary); cursor: pointer; font-size: 14px; font-weight: 600; }
+.ob-salary-card { margin: 0; padding: 2px 18px; border-radius: 16px; background: var(--ob-surface-sub); }
+.ob-salary-card div { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--pd-line); }
+.ob-salary-card div:last-child { border-bottom: 0; }
+.ob-salary-card dt { flex-shrink: 0; color: var(--pd-text-2); font-size: 14px; }
+.ob-salary-card dd { margin: 0; font-size: 15px; font-weight: 700; text-align: right; word-break: keep-all; }
+.ob-salary-card dd small { display: block; margin-top: 2px; color: var(--pd-text-3); font-size: 12px; font-weight: 500; }
+.ob-notify { display: flex; min-height: 56px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.ob-switch { position: relative; display: inline-block; width: 52px; height: 32px; flex-shrink: 0; }
+.ob-switch input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0; }
+.ob-switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--pd-line-strong); transition: background .2s; }
+.ob-switch span::after { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(17 24 39 / 25%); content: ''; transition: transform .2s; }
+.ob-switch input:checked + span { background: var(--pd-primary); }
+.ob-switch input:checked + span::after { transform: translateX(20px); }
+.ob-switch input:focus-visible + span { outline: 2px solid var(--pd-accent); outline-offset: 2px; }
+
+/* 정기지출 목록 */
+.ob-bills-summary { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px 20px; border-radius: 16px; background: var(--pd-soft-blue); }
+.ob-bills-summary small { display: block; color: var(--pd-text-2); font-size: 12px; font-weight: 600; }
+.ob-bills-summary strong { display: block; margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ob-bills-summary .is-right { text-align: right; }
+.ob-bills-summary .is-right strong { color: var(--pd-primary); }
+.ob-bill-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.ob-bill-list > li { border-bottom: 1px solid var(--pd-line-light); }
+.ob-bill-list > li:last-child { border-bottom: 0; }
+.ob-bill { display: flex; width: 100%; min-height: 68px; align-items: center; gap: 12px; padding: 12px 0; border: 0; background: none; color: var(--pd-text); cursor: pointer; text-align: left; }
+.ob-bill.is-readonly { cursor: default; }
+.ob-bill:not(.is-readonly):hover .ob-bill-name b { color: var(--pd-primary); }
+.ob-bill-icon { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
+.ob-bill.is-readonly .ob-bill-icon { background: var(--pd-fill); color: var(--pd-text-2); }
+.ob-bill-name { flex: 1; min-width: 0; }
+.ob-bill-name b { display: block; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ob-bill-name small { display: block; margin-top: 1px; overflow: hidden; color: var(--pd-text-3); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-bill strong { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ob-bill-add { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; margin-top: 8px; border: 1px dashed var(--pd-line-strong); border-radius: 14px; background: none; color: var(--pd-primary); cursor: pointer; font-size: 14px; font-weight: 700; }
+.ob-bill-add:hover { background: var(--pd-soft-blue); }
+
+/* 하단 시트 */
+.ob-sheet-backdrop { position: fixed; z-index: 30; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(17 24 39 / 45%); }
+.ob-sheet { position: relative; width: min(100%, 480px); max-height: 85dvh; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 24px 24px 0 0; background: #fff; color: var(--pd-text); box-shadow: 0 -8px 30px rgb(17 24 39 / 12%); animation: obSheetUp .26s ease-out; }
+.ob-sheet::before { display: block; width: 40px; height: 4px; margin: 0 auto 18px; border-radius: 4px; background: var(--pd-line-strong); content: ''; }
+.ob-sheet:focus { outline: none; }
+.app-main .ob-sheet h2 { margin: 0 0 6px; padding-right: 40px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; line-height: 1.4; }
+.ob-sheet-close { position: absolute; top: 14px; right: 10px; display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--pd-text-2); cursor: pointer; }
+.ob-sheet-close:hover { background: var(--pd-fill); }
+.app-main .ob-sheet-lead { margin: 0 0 6px; color: var(--pd-primary); font-size: 14px; font-weight: 700; }
+.app-main .ob-sheet-error { margin: 10px 0 0; color: #a1332a; font-size: 13px; }
+.ob-record { margin: 12px 0; padding: 16px; border-radius: 14px; background: var(--ob-surface-sub); }
+.ob-record strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.ob-record dl { margin: 10px 0 0; }
+.ob-record dl div { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 14px; }
+.ob-record dt { color: var(--pd-text-2); }
+.ob-record dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.ob-choices { display: grid; gap: 8px; margin-top: 14px; }
+.ob-choice { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border: 1px solid var(--pd-line); border-radius: 14px; background: #fff; color: var(--pd-text); cursor: pointer; font-size: 15px; font-weight: 600; text-align: left; }
+.ob-choice:hover:not(:disabled) { border-color: var(--pd-primary); }
+.ob-choice:active { background: var(--pd-soft-blue); }
+.ob-choice:disabled { cursor: wait; opacity: .6; }
+.ob-choice-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
+.ob-choice-label { flex: 1; word-break: keep-all; }
+.ob-choice-label small { color: #66717c; font-weight: 400; }
+.ob-choice-chevron { flex-shrink: 0; color: var(--pd-text-3); }
+.ob-skip, .ob-danger { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 16px; border: 0; background: none; cursor: pointer; font-size: 14px; font-weight: 600; }
+.ob-skip { color: var(--pd-text-2); text-decoration: underline; text-underline-offset: 3px; }
+.ob-danger { color: var(--ob-danger); }
+
+/* 입력 시트 */
+.ob-form { display: grid; gap: 14px; margin-top: 16px; }
+.ob-fields { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+.ob-field, .ob-form .field label { display: grid; gap: 6px; color: var(--pd-text-2); font-size: 13px; font-weight: 600; }
+.ob-form .field { display: grid; gap: 6px; }
+.ob-field input, .ob-field select, .ob-form .amount-input { width: 100%; min-height: 50px; padding: 0 12px; border: 1px solid var(--pd-line-strong); border-radius: 12px; background: #fff; color: var(--pd-text); font: inherit; font-size: 15px; font-weight: 500; }
+.ob-form .amount-input { display: flex; align-items: center; gap: 6px; }
+.ob-form .amount-input input { width: 100%; min-width: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; }
+.ob-form .amount-input input:focus { outline: none; }
+.ob-form .amount-input:focus-within, .ob-field input:focus, .ob-field select:focus { border-color: var(--pd-primary); outline: 2px solid #cfe6f8; }
+.app-main .ob-form-note { margin: 0; color: var(--pd-text-3); font-size: 12px; }
+.ob-form .pd-primary { margin-top: 6px; }
+.ob-form .pd-primary:disabled { background: #9dc3e0; }
+
+@keyframes obSheetUp { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-sheet { animation: none; }
+  .ob-switch span, .ob-switch span::after { transition: none; }
+}

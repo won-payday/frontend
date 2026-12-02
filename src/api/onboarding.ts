@@ -1,0 +1,172 @@
+import { isAxiosError } from 'axios';
+import { apiClient, type ApiResponse } from './client';
+import type { InstitutionCode, ScopeResult } from './sync';
+
+// 최초 설정(#43) API 타입. 백엔드 OpenAPI(API-05, 07~11)와 같은 이름·형식만 사용하고 필드를 임의로 추가하지 않는다.
+// 금액·비중·점수는 서버가 계산한 값을 그대로 표시한다. null은 '미확인'이며 0원과 다르다.
+
+export type Certainty = 'CONFIRMED' | 'ESTIMATED' | 'CONDITIONAL' | 'UNKNOWN';
+
+export type Account = {
+  accountRef: string;
+  label: string;
+  maskedNumber: string | null;
+  institution: InstitutionCode;
+  kind: 'BANK' | 'SAVING' | 'SECURITIES';
+  balanceKrw: number | null;
+  withdrawableKrw: number | null;
+  asOf: string | null;
+  isSalaryAccount: boolean;
+  isLivingAccount: boolean;
+  certainty: Certainty;
+};
+
+export type Holding = {
+  holdingRef: string;
+  accountRef: string | null;
+  label: string;
+  currency: string;
+  valuationKrw: number | null;
+  internalScore: number | null;
+  officialRiskGrade: number | null;
+  gradeSource: string | null;
+  classification: 'CLASSIFIED' | 'UNCLASSIFIED' | 'EXCLUDED';
+  pastReturn: number | null;
+  asOf: string | null;
+};
+
+export type AssetGroupKind = 'CASH' | 'SAVING' | 'INVESTMENT' | 'DEBT';
+export type AssetGroup = { kind: AssetGroupKind; amountKrw: number | null; ratio: number | null };
+
+export type Assets = {
+  accounts: Account[];
+  holdings: Holding[];
+  groups: AssetGroup[];
+  financialAssetsKrw: number | null;
+  debtKrw: number | null;
+  netAssetsKrw: number | null;
+  /** 1~6. 화면에서는 숫자로 보여주지 않고 위치 막대에만 쓴다. */
+  currentScore: number | null;
+  classifiedKrw: number | null;
+  unclassifiedKrw: number | null;
+  excludedKrw: number | null;
+  scoreDistribution: { score: number; amountKrw: number }[];
+  scorePolicyVersion: string | null;
+  scopes: ScopeResult[];
+  asOf: string | null;
+};
+
+export type PaydayShiftRule = 'PREVIOUS_BUSINESS_DAY' | 'NEXT_BUSINESS_DAY' | 'CALENDAR_DAY' | 'UNKNOWN';
+
+export type PayrollSettings = {
+  salaryAccountRef: string;
+  livingAccountRef: string;
+  employer: string;
+  payday: number;
+  notifications: boolean;
+  paydayShiftRule: PaydayShiftRule;
+};
+
+export type ExpensePurpose = 'LIVING' | 'SAVING_INVESTMENT' | 'DEBT' | 'CARD' | 'OTHER';
+
+export type Expense = {
+  scheduleId: string;
+  counterpartyLabel: string;
+  amountKrw: number | null;
+  dueDay: number;
+  paymentMethod: string;
+  paymentAccountRef: string | null;
+  purpose: ExpensePurpose;
+  active: boolean;
+  certainty: Certainty;
+  expectedProcessingDate: string | null;
+  sourceType: 'MOCK_SOURCE' | 'CUSTOMER_INPUT' | 'CUSTOMER_OVERRIDE';
+  sourceAmountKrw: number | null;
+  sourceExpectedProcessingDate: string | null;
+};
+
+/** API-08이 돌려주는 '용도 확인이 필요한 거래'. */
+export type UnclearTransaction = { transactionId: string; date: string; label: string; amountKrw: number };
+
+export type Expenses = { schedules: Expense[]; needsClassification: UnclearTransaction[] };
+
+export type ExpenseEdit = {
+  scheduleId?: string;
+  counterpartyLabel: string;
+  amountKrw: number;
+  dueDay: number;
+  paymentMethod: 'BANK' | 'CARD';
+  paymentAccountRef: string;
+  purpose: ExpensePurpose;
+  active: boolean;
+};
+
+export type ClassificationCategory =
+  | 'FIXED_LIVING'
+  | 'FIXED_SAVING_INVESTMENT'
+  | 'FIXED_DEBT'
+  | 'VARIABLE_INCLUDED'
+  | 'VARIABLE_EXCLUDED'
+  | 'TRANSFER_DUPLICATE'
+  | 'UNKNOWN';
+
+export type Entry = { next: 'INTRO' | 'CONNECT' | 'SETTINGS' | 'DASHBOARD'; completed: boolean };
+
+/** 급여 정보 첫 화면에 미리 채울 값. 조회 API가 없어 실제 연동 시에는 빈 값에서 시작한다. */
+export type PayrollSuggestion = { employer: string; payday: number | null; paydayShiftRule: PaydayShiftRule; notifications: boolean };
+
+export class OnboardingApiError extends Error {
+  readonly code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = 'OnboardingApiError';
+    this.code = code;
+  }
+}
+
+export interface OnboardingService {
+  getAssets(signal?: AbortSignal): Promise<Assets>;
+  getExpenses(signal?: AbortSignal): Promise<Expenses>;
+  saveExpenses(changes: ExpenseEdit[], idempotencyKey: string): Promise<Expenses>;
+  classifyTransaction(transactionId: string, category: ClassificationCategory): Promise<{ transactionId: string; category: ClassificationCategory }>;
+  savePayroll(input: PayrollSettings): Promise<PayrollSettings>;
+  complete(idempotencyKey: string): Promise<Entry>;
+  getPayrollSuggestion(): Promise<PayrollSuggestion>;
+}
+
+function unwrap<T>(body: ApiResponse<T>): T {
+  if (!body.success || body.data === null) throw new OnboardingApiError(body.error?.message || '정보를 불러오지 못했어요.', body.error?.code);
+  return body.data;
+}
+
+async function call<T>(request: () => Promise<{ data: ApiResponse<T> }>): Promise<T> {
+  try {
+    const { data } = await request();
+    return unwrap(data);
+  } catch (error) {
+    if (error instanceof OnboardingApiError) throw error;
+    if (isAxiosError<ApiResponse<unknown>>(error)) {
+      const apiError = error.response?.data?.error;
+      throw new OnboardingApiError(apiError?.message || '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', apiError?.code);
+    }
+    throw error;
+  }
+}
+
+export const apiOnboardingService: OnboardingService = {
+  getAssets: (signal) => call(() => apiClient.get<ApiResponse<Assets>>('/assets', { signal })),
+  getExpenses: (signal) => call(() => apiClient.get<ApiResponse<Expenses>>('/expenses', { signal })),
+  saveExpenses: (changes, idempotencyKey) =>
+    call(() => apiClient.patch<ApiResponse<Expenses>>('/expenses', { changes }, { headers: { 'Idempotency-Key': idempotencyKey } })),
+  classifyTransaction: (transactionId, category) =>
+    call(() => apiClient.put<ApiResponse<{ transactionId: string; category: ClassificationCategory }>>(`/transactions/${encodeURIComponent(transactionId)}/classification`, { category })),
+  savePayroll: (input) => call(() => apiClient.put<ApiResponse<PayrollSettings>>('/settings/payroll', input)),
+  complete: (idempotencyKey) =>
+    call(() => apiClient.post<ApiResponse<Entry>>('/onboarding/complete', undefined, { headers: { 'Idempotency-Key': idempotencyKey } })),
+  // 급여 정보를 읽는 API가 아직 없다(백엔드 확인 필요). 고객이 직접 입력하도록 빈 값을 준다.
+  getPayrollSuggestion: async () => ({ employer: '', payday: null, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: true }),
+};
+
+export function newIdempotencyKey() {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `key-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}

@@ -5,6 +5,8 @@ import { AppShell } from '../components/layout/AppShell';
 import { LoginPage } from '../features/auth/LoginPage';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
+import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
+import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
 import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
@@ -42,7 +44,8 @@ export function App() {
                 <Route path=":consentId" element={<ConsentDetailPage />} />
               </Route>
               <Route path="payday/connect" element={<InstitutionConnectPage />} />
-              <Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} />
+              <Route path="onboarding" element={<AssetOverviewPage />} />
+              <Route path="onboarding/setup" element={<PayrollSetupPage />} />
               <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
               <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
               <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />

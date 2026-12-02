@@ -37,6 +37,9 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page).toHaveURL(/\/payday\/tour$/);
   // 장면 전환은 부드러운 스크롤이라, 마지막 장면 점을 눌러 이동한 뒤 버튼이 바뀔 때까지 기다린다.
   await page.getByRole('button', { name: '3번째 소개 보기' }).click();
+  // 스크롤이 끝나기 전에 누르면 앞 장면으로 되돌아가는 경우가 있어, 3번째 장면이 화면에 다 들어온 뒤 누른다.
+  await expect(page.getByRole('article', { name: '3 / 3' })).toBeInViewport({ ratio: 0.95 });
+  await expect(page.getByRole('button', { name: '3번째 소개 보기' })).toHaveAttribute('aria-current', 'true');
   await page.getByRole('button', { name: '약관 동의하기' }).click();
   await expect(page.getByRole('heading', { name: /금융정보 활용에/ })).toBeVisible();
 
@@ -53,4 +56,13 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page.getByLabel('연결 완료')).toHaveCount(3);
   await page.getByRole('button', { name: '내 자산 보기' }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
+
+  // 최초 설정: 내 자산 → 거래 용도 확인 → 급여와 정기지출 → 대시보드 (#43, Mock)
+  await expect(page.getByRole('heading', { name: '자산 구성 한 눈에 보기' })).toBeVisible();
+  await page.getByRole('button', { name: '급여와 정기지출 설정하기' }).click();
+  await page.getByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' }).getByRole('button', { name: '생활비로 보냈어요' }).click();
+  await expect(page).toHaveURL(/\/onboarding\/setup$/);
+  await expect(page.getByText('정기 생활비 · 이서진')).toBeVisible();
+  await page.getByRole('button', { name: '내 대시보드 보기' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
