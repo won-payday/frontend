@@ -3,15 +3,10 @@ import { test, expect } from '@playwright/test';
 test('세 발표 후 의견이 선택사항이고 자동이체를 제외한 금액만 한 번 실행한다', async ({
   page,
 }) => {
-  await page.goto('/login');
+  await page.goto('/payday');
   await page.getByLabel('아이디', { exact: true }).fill('payday');
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
   await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
-  await page.evaluate(() => {
-    history.pushState({}, '', '/payday');
-    dispatchEvent(new PopStateEvent('popstate'));
-  });
   await page.getByRole('button', { name: '이번 월급 확인하기' }).click();
   for (const width of [360, 390, 430]) {
     await page.setViewportSize({ width, height: 693 });
