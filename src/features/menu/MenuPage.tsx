@@ -1,0 +1,328 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  ArrowRightLeft,
+  BadgePercent,
+  ChevronDown,
+  ChevronRight,
+  CircleDollarSign,
+  CreditCard,
+  FileText,
+  Gift,
+  Headset,
+  Landmark,
+  Pin,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  ShoppingBag,
+  Sparkles,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+const paydayService = '우리WON 페이데이';
+const paydayPath = '/payday/intro';
+
+const quickLinks = [
+  { icon: <ShieldCheck size={21} strokeWidth={1.8} />, label: '인증/보안' },
+  { icon: <FileText size={21} strokeWidth={1.8} />, label: '증명서/서류' },
+  { icon: <CircleDollarSign size={21} strokeWidth={1.8} />, label: '환전주머니' },
+  { icon: <Headset size={21} strokeWidth={1.8} />, label: '전담직원' },
+];
+
+const categories = [
+  { id: 'transfer', label: '이체/출금', icon: <ArrowRightLeft size={15} />, items: ['계좌이체', '자동이체 등록/관리', '이체결과 조회', 'ATM/영업점 출금'] },
+  { id: 'accounts', label: '계좌조회/관리', icon: <Landmark size={15} />, items: ['전체계좌조회', '거래내역 조회', '계좌 별칭 관리', '오픈뱅킹'] },
+  { id: 'foreign', label: '외화/해외', icon: <CircleDollarSign size={15} />, items: ['환전주머니', '환율조회', '해외송금', '외화예금'] },
+  { id: 'bills', label: '공과금/세금', icon: <FileText size={15} />, items: ['공과금 납부', '지방세', '아파트 관리비', '국세 납부'] },
+  { id: 'products', label: '상품', icon: <ShoppingBag size={15} />, items: ['예금/적금', '대출', '펀드/신탁', '카드 신청'] },
+  { id: 'cards', label: '카드', icon: <CreditCard size={15} />, items: ['카드 이용내역', '카드 신청', '우리페이', '카드 관리'] },
+  { id: 'benefits', label: '혜택', icon: <BadgePercent size={15} />, items: ['이벤트', '쿠폰/혜택', '꿀머니', '우리WON멤버스'] },
+  {
+    id: 'convenience',
+    label: '편의 서비스',
+    icon: <Sparkles size={15} />,
+    items: [
+      paydayService,
+      '우리WON모바일',
+      '우리WON지갑',
+      '모바일 신분증',
+      '투디문 공연예매',
+      '모바일 차용증',
+      'WON하는 부동산',
+      '세금돌려받기',
+      '전월세 AI지킴이',
+      '상가오피스 AI지킴이',
+      '부동산매매 AI진단기',
+      '부동산 AI가이드',
+      'WON 아르떼 갤러리',
+      '우리WON페이',
+      '우리제로페이',
+    ],
+  },
+];
+
+const searchTerms = [
+  { title: paydayService, path: `편의 서비스 › ${paydayService}`, aliases: ['페이데이', paydayService, 'payday', '월급', '월급 관리', '월급 배분'] },
+];
+
+function MenuLink({ label, onSelect }: { label: string; onSelect: (label: string) => void }) {
+  if (label === paydayService) {
+    return (
+      <Link className="menu-link menu-link--featured" to={paydayPath} onClick={() => onSelect(label)}>
+        <span>{label}</span>
+      </Link>
+    );
+  }
+  return (
+    <button className="menu-link" type="button" onClick={() => onSelect(label)}>
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export function MenuPage() {
+  const [activeCategory, setActiveCategory] = useState('transfer');
+  const [recentServices, setRecentServices] = useState([paydayService]);
+  const [isFavorite, setIsFavorite] = useState(true);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const [showCategoryBar, setShowCategoryBar] = useState(false);
+  const [notice, setNotice] = useState('');
+  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const firstCategoryRef = useRef<HTMLElement | null>(null);
+  const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const categoryTabsRef = useRef<HTMLDivElement | null>(null);
+  const visibleServices = [...new Set([...recentServices, ...(isFavorite ? [paydayService] : [])])];
+
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      const current = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((first, second) => first.boundingClientRect.top - second.boundingClientRect.top)[0];
+      if (current) setActiveCategory(current.target.id);
+    }, { rootMargin: '-130px 0px -65% 0px' });
+
+    categories.forEach(({ id }) => {
+      const section = sectionRefs.current[id];
+      if (section) observer.observe(section);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const updateCategoryBar = () => {
+      const shouldShow = (firstCategoryRef.current?.getBoundingClientRect().top ?? Infinity) < 112;
+      setShowCategoryBar((visible) => visible === shouldShow ? visible : shouldShow);
+    };
+
+    updateCategoryBar();
+    window.addEventListener('scroll', updateCategoryBar, { passive: true });
+    window.addEventListener('resize', updateCategoryBar);
+    return () => {
+      window.removeEventListener('scroll', updateCategoryBar);
+      window.removeEventListener('resize', updateCategoryBar);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (categoriesExpanded) return;
+    const activeButton = categoryButtonRefs.current[activeCategory];
+    const tabs = categoryTabsRef.current;
+    if (!activeButton || !tabs) return;
+
+    const activeRect = activeButton.getBoundingClientRect();
+    const tabsRect = tabs.getBoundingClientRect();
+    if (activeRect.left < tabsRect.left || activeRect.right > tabsRect.right) {
+      tabs.scrollTo({
+        left: Math.max(0, tabs.scrollLeft + activeRect.left - tabsRect.left - (tabs.clientWidth - activeButton.offsetWidth) / 2),
+        behavior: 'smooth',
+      });
+    }
+  }, [activeCategory, categoriesExpanded]);
+
+  function handleSelect(label: string) {
+    if (label === paydayService) {
+      // 이동은 Link가 처리하고, 여기서는 최근 이용만 갱신한다.
+      setRecentServices((recent) => [label, ...recent.filter((service) => service !== label)].slice(0, 4));
+      return;
+    }
+    showNotice(`${label} 서비스는 시연 화면에서 제공되지 않아요.`);
+  }
+
+  function showNotice(message: string) {
+    setNotice(message);
+    window.setTimeout(() => setNotice(''), 2400);
+  }
+
+  function selectCategory(id: string) {
+    setActiveCategory(id);
+    sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  return (
+    <section className="menu-page" aria-label="전체 메뉴">
+      <Link className="menu-search-entry" to="/menu/search">
+        <Search aria-hidden="true" size={17} /><span>메뉴, 상품 등을 검색해 보세요</span><ChevronRight aria-hidden="true" size={16} className="entry-arrow" />
+      </Link>
+
+      <section className="menu-recent" aria-label="최근 및 즐겨찾기">
+        <div className="menu-recent-heading">
+          <h2>최근/즐겨찾기</h2>
+          <button onClick={() => showNotice('등록된 최근/즐겨찾기 메뉴가 1개예요.')} type="button">더보기 <ChevronRight aria-hidden="true" size={16} /></button>
+        </div>
+        <div className="service-chips">
+          {visibleServices.map((service) => (
+            <span className="service-chip" key={service}>
+              {service === paydayService && (
+                <button
+                  aria-label={isFavorite ? `${service} 즐겨찾기 해제` : `${service} 즐겨찾기 추가`}
+                  className={isFavorite ? 'service-chip-pin is-favorite' : 'service-chip-pin'}
+                  onClick={() => setIsFavorite((favorite) => !favorite)}
+                  type="button"
+                >
+                  <Pin aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} size={15} />
+                </button>
+              )}
+              {service === paydayService ? (
+                <Link className="service-chip-label" onClick={() => handleSelect(service)} to={paydayPath}>{service}</Link>
+              ) : (
+                <button className="service-chip-label" onClick={() => handleSelect(service)} type="button">{service}</button>
+              )}
+              {recentServices.includes(service) && (
+                <button
+                  aria-label={`최근 이용 ${service} 삭제`}
+                  className="service-chip-remove"
+                  onClick={() => setRecentServices((recent) => recent.filter((item) => item !== service))}
+                  type="button"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </span>
+          ))}
+          {!visibleServices.length && <p className="empty-favorites">등록된 서비스가 없어요.</p>}
+        </div>
+      </section>
+
+      <section className="menu-shortcuts" aria-label="바로가기">
+        {quickLinks.map((item) => (
+          <button key={item.label} onClick={() => showNotice(`${item.label} 서비스는 준비 중이에요.`)} type="button">
+            <span aria-hidden="true">{item.icon}</span>{item.label}
+          </button>
+        ))}
+      </section>
+
+      <div className="menu-promo-cards">
+        <button type="button" onClick={() => showNotice('모바일 신분증 서비스는 준비 중이에요.')}>
+          <span className="menu-promo-icon"><Smartphone size={21} /></span>
+          <span className="menu-promo-copy"><strong>모바일 신분증</strong><small>신분증 필요할 땐, 모바일 신분증으로</small></span>
+          <span className="menu-promo-badge menu-promo-badge--new">새로나온</span>
+        </button>
+        <button type="button" onClick={() => showNotice('꿀머니 혜택은 준비 중이에요.')}>
+          <span className="menu-promo-icon menu-promo-icon--point"><Gift size={21} /></span>
+          <span className="menu-promo-copy"><strong>꿀머니 혜택</strong><small>꿀머니 확인하고, 그룹사 혜택도!</small></span>
+          <span className="menu-promo-badge menu-promo-badge--popular">자주찾는</span>
+        </button>
+      </div>
+
+      {showCategoryBar && (
+      <div className={`menu-category-sticky${categoriesExpanded ? ' is-expanded' : ''}`}>
+        <div className="menu-category-tabs" ref={categoryTabsRef} role="group" aria-label="메뉴 분류 바로가기">
+          {categories.map((item) => (
+            <button
+              aria-current={activeCategory === item.id ? 'location' : undefined}
+              className={activeCategory === item.id ? 'category-tab is-active' : 'category-tab'}
+              key={item.id}
+              ref={(element) => { categoryButtonRefs.current[item.id] = element; }}
+              onClick={() => selectCategory(item.id)}
+              type="button"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          aria-expanded={categoriesExpanded}
+          aria-label={categoriesExpanded ? '메뉴 분류 접기' : '메뉴 분류 펼치기'}
+          className="menu-category-toggle"
+          onClick={() => setCategoriesExpanded((expanded) => !expanded)}
+          type="button"
+        >
+          <ChevronDown aria-hidden="true" size={16} />
+        </button>
+      </div>
+      )}
+
+      <div className="menu-category-sections">
+        {categories.map((item) => (
+          <section
+            aria-labelledby={`${item.id}-title`}
+            className="menu-category-panel"
+            id={item.id}
+            key={item.id}
+            ref={(element) => {
+              sectionRefs.current[item.id] = element;
+              if (item.id === 'transfer') firstCategoryRef.current = element;
+            }}
+          >
+            <h2 id={`${item.id}-title`}><span className={`menu-category-icon menu-category-icon--${item.id}`}>{item.icon}</span>{item.label}</h2>
+            <div className="menu-link-list">
+              {item.items.map((label) => <MenuLink key={label} label={label} onSelect={handleSelect} />)}
+            </div>
+          </section>
+        ))}
+      </div>
+      {notice && <div className="toast-message" role="status">{notice}</div>}
+    </section>
+  );
+}
+
+export function MenuSearchPage() {
+  const [query, setQuery] = useState('');
+  const normalized = query.trim().toLocaleLowerCase('ko-KR');
+  const results = useMemo(() => {
+    if (!normalized) return [];
+    return searchTerms.filter((item) => item.aliases.some((term) => term.toLocaleLowerCase('ko-KR').includes(normalized) || normalized.includes(term.toLocaleLowerCase('ko-KR'))));
+  }, [normalized]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+  }
+
+  return (
+    <section className="menu-search-page" aria-labelledby="search-title">
+      <div className="page-heading"><div><p className="eyebrow">전체 메뉴</p><h1 id="search-title">메뉴 검색</h1></div></div>
+      <form className="search-form" onSubmit={handleSubmit} role="search">
+        <label className="visually-hidden" htmlFor="menu-query">메뉴 검색어</label>
+        <Search aria-hidden="true" size={18} />
+        <input autoFocus id="menu-query" onChange={(event) => setQuery(event.target.value)} placeholder="검색어를 입력하세요" value={query} />
+        {query && <button aria-label="검색어 지우기" onClick={() => setQuery('')} type="button"><X size={16} /></button>}
+      </form>
+      {!normalized ? (
+        <div className="search-suggestions">
+          <h2>추천 검색어</h2>
+          <div className="search-chips">
+            {['페이데이', '우리WON 페이데이', 'PayDay', '월급 관리', '월급 배분'].map((term) => (
+              <button key={term} onClick={() => setQuery(term)} type="button">{term}</button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="search-results" aria-live="polite">
+          <p className="result-count">검색 결과 <strong>{results.length}</strong>건</p>
+          {results.map((item) => (
+            <Link className="search-result" key={item.title} to={paydayPath}>
+              <span className="search-result-icon" aria-hidden="true"><Wallet size={19} /></span>
+              <span><strong>{item.title}</strong><small>{item.path}</small></span>
+              <ChevronRight aria-hidden="true" size={17} />
+            </Link>
+          ))}
+          {results.length === 0 && <p className="empty-search">검색 결과가 없어요.<br />다른 검색어를 입력해 주세요.</p>}
+        </div>
+      )}
+    </section>
+  );
+}
