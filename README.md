@@ -25,6 +25,15 @@ Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8
 - Windows 로컬 E2E: 터미널 하나에서 `npm run dev`, 다른 터미널에서 `npm run test:e2e` 실행. CI는 자동으로 서버를 관리한다.
 
 ## 구조
+
+프론트엔드는 사용자 화면, 라우팅, 서버 상태 관리 및 API 통신을 담당합니다. 전체 소프트웨어 아키텍처에서 프론트엔드와 백엔드의 책임 및 데이터 흐름을 확인할 수 있습니다.
+
+![우리WON 페이데이 소프트웨어 아키텍처](https://github.com/won-payday/backend/blob/develop/docs/architecture/payday_architecture_vector.svg?raw=true)
+
+> 이미지는 backend 저장소에서 관리하는 MVP 목표 설계입니다. Private 저장소 권한으로 이미지가 표시되지 않는 경우 아래 원본 링크를 이용하세요.
+
+[소프트웨어 아키텍처 원본](https://github.com/won-payday/backend/blob/develop/docs/architecture/payday_architecture_vector.svg) · [draw.io 편집용 원본](https://github.com/won-payday/backend/blob/develop/docs/architecture/payday_architecture_vector.drawio)
+
 - src/app: Router 및 QueryClient
 - src/api: 공통 axios client, 응답 타입
 - src/components/ui: Button, Card, Money, AmountInput, StatusPanel, AllocationChart
