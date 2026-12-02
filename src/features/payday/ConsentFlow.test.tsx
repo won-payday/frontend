@@ -1,0 +1,56 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { expect, it } from 'vitest';
+import { ConsentFlow, ConsentListPage } from './ConsentFlow';
+
+function renderConsentList() {
+  return render(
+    <MemoryRouter initialEntries={['/payday/consent']}>
+      <Routes>
+        <Route path="/payday/consent" element={<ConsentFlow />}>
+          <Route index element={<ConsentListPage />} />
+        </Route>
+        <Route path="/payday" element={<h1>월급 배분 시작</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const itemNames = [/페이데이 서비스 이용약관/, /우리은행 · 수집·이용/, /우리카드 · 제3자 제공/, /우리투자증권 · 제3자 제공/];
+
+it('세 기관 항목을 모두 동의해야 연결하기 버튼이 활성화된다', async () => {
+  const user = userEvent.setup();
+  renderConsentList();
+
+  expect(screen.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
+  for (const name of itemNames.slice(0, 3)) await user.click(screen.getByRole('checkbox', { name }));
+  expect(screen.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
+
+  await user.click(screen.getByRole('checkbox', { name: itemNames[3] }));
+  await user.click(screen.getByRole('button', { name: '연결하기' }));
+  expect(screen.getByRole('heading', { name: '월급 배분 시작' })).toBeInTheDocument();
+});
+
+it('일부만 동의하면 전체 동의가 부분 선택으로 표시되고, 전체 동의로 모두 켜고 끈다', async () => {
+  const user = userEvent.setup();
+  renderConsentList();
+  const all = screen.getByRole('checkbox', { name: /전체 동의/ });
+
+  await user.click(screen.getByRole('checkbox', { name: itemNames[1] }));
+  expect(all).toBePartiallyChecked();
+
+  await user.click(all);
+  expect(all).toBeChecked();
+  for (const name of itemNames) expect(screen.getByRole('checkbox', { name })).toBeChecked();
+
+  await user.click(all);
+  for (const name of itemNames) expect(screen.getByRole('checkbox', { name })).not.toBeChecked();
+  expect(all).not.toBePartiallyChecked();
+});
+
+it('필수/선택 구분 배지를 표시하지 않는다', () => {
+  renderConsentList();
+  expect(screen.queryByText('필수')).not.toBeInTheDocument();
+  expect(screen.queryByText('선택')).not.toBeInTheDocument();
+});

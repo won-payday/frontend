@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../app/SessionContext';
+import { isDemoAccount, sanitizeUserId } from './demoAccount';
+
+const SPLASH_DURATION_MS = 1500;
 
 export function LoginPage() {
+  const [showSplash, setShowSplash] = useState(true);
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,6 +19,11 @@ export function LoginPage() {
   const navigate = useNavigate();
 
   const restoreFocusRef = useRef(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (error) {
@@ -52,8 +61,26 @@ export function LoginPage() {
       setError('비밀번호를 입력해 주세요.');
       return;
     }
+    // TODO: 로그인 API(API-28) 연동 전 임시 확인. 연동 후 서버 응답으로 대체한다.
+    if (!isDemoAccount(userId, password)) {
+      setPassword('');
+      setErrorField('userId');
+      setError('아이디 또는 비밀번호가 일치하지 않아요. 다시 입력해 주세요.');
+      return;
+    }
     signIn();
     navigate('/', { replace: true });
+  }
+
+  if (showSplash) {
+    return (
+      <main className="login-page">
+        <div className="login-splash" role="status" aria-label="우리WON뱅킹 시작 화면">
+          <span className="woori-symbol" aria-hidden="true">W</span>
+          <span>우리WON뱅킹</span>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -74,7 +101,7 @@ export function LoginPage() {
               maxLength={10}
               name="username"
               value={userId}
-              onChange={(event) => setUserId(event.target.value)}
+              onChange={(event) => setUserId(sanitizeUserId(event.target.value))}
               placeholder="최대 10자리 입력(영문+숫자)"
             />
           </label>

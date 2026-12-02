@@ -75,6 +75,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .login-help button { padding: 4px; border: 0; background: none; color: #667484; font-size: 12px; }
 .login-help span { width: 1px; height: 12px; background: #d6dce2; }
 .login-submit { width: 100%; height: 52px; }
+.login-splash { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #1e3348; font-size: 20px; font-weight: 800; }
+.login-splash .woori-symbol { transform: scale(1.6); }
 .demo-note { margin: 14px 0 0; color: #85909b; font-size: 11px; text-align: center; }
 .login-alert-backdrop { position: fixed; z-index: 30; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: #14213170; }
 .login-alert { width: min(100%, 320px); padding: 23px 20px 17px; border-radius: 16px; background: #fff; text-align: center; box-shadow: 0 12px 32px #0002; }
@@ -291,6 +293,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .custom-checkbox { position: relative; display: inline-grid; width: 21px; height: 21px; flex: none; place-items: center; border: 1.5px solid #b6c1cb; border-radius: 7px; background: #fff; }
 .consent-checkbox input:checked + .custom-checkbox, .consent-all input:checked + .custom-checkbox { border-color: var(--woori-blue); background: var(--woori-blue); }
 .consent-checkbox input:checked + .custom-checkbox::after, .consent-all input:checked + .custom-checkbox::after { color: #fff; content: '✓'; font-size: 14px; font-weight: 800; }
+.consent-all input:indeterminate + .custom-checkbox { border-color: var(--woori-blue); background: var(--woori-blue); }
+.consent-all input:indeterminate + .custom-checkbox::after { width: 9px; height: 2px; border-radius: 1px; background: #fff; content: ''; }
 .consent-checkbox input:focus-visible + .custom-checkbox, .consent-all input:focus-visible + .custom-checkbox { outline: 3px solid #5aa9e6; outline-offset: 3px; }
 .consent-list { margin-top: 9px; border-top: 1px solid #e8edf1; }
 .consent-row { padding: 13px 1px 9px; border-bottom: 1px solid #e8edf1; }
@@ -298,8 +302,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .consent-label { display: grid; flex: 1; min-width: 0; gap: 5px; }
 .consent-label small { color: #788592; font-size: 10px; }
 .consent-label strong { font-size: 12px; line-height: 1.4; }
-.consent-badge { flex: none; padding: 4px 7px; border-radius: 6px; background: #eff1f3; color: #687582; font-size: 10px; }
-.consent-badge.is-required { background: #e7f2fa; color: #1769aa; }
 .consent-detail-link { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0 31px; color: #72808d; font-size: 10px; }
 .consent-detail-link span { font-size: 15px; }
 .consent-notice { margin: 12px 0 8px; padding: 11px 12px; border-radius: 11px; background: #f5f7f8; color: #6c7986; font-size: 10px; line-height: 1.6 !important; }

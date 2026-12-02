@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동한다', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('status', { name: '우리WON뱅킹 시작 화면' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '아이디 로그인' })).toBeVisible();
 
   await page.getByRole('button', { name: '로그인', exact: true }).click();
@@ -12,8 +13,15 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page.getByRole('alertdialog')).toBeHidden();
   await expect(page.getByRole('textbox', { name: '아이디' })).toBeFocused();
 
-  await page.getByRole('textbox', { name: '아이디' }).fill('demo01');
-  await page.getByLabel('비밀번호', { exact: true }).fill('demo-password');
+  // 시연 계정과 다르면 다시 입력하게 한다.
+  await page.getByRole('textbox', { name: '아이디' }).fill('payday');
+  await page.getByLabel('비밀번호', { exact: true }).fill('wrong-password');
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('일치하지 않아요');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('비밀번호', { exact: true })).toHaveValue('');
+
+  await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
@@ -31,10 +39,10 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   });
   await expect(page.getByRole('heading', { name: /금융정보 활용에/ })).toBeVisible();
 
-  const submit = page.getByRole('button', { name: '필수 항목에 동의해 주세요' });
-  await expect(submit).toBeDisabled();
-  await page.getByRole('checkbox', { name: /페이데이 서비스 이용약관/ }).check({ force: true });
+  await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /수집·이용 동의/ }).check({ force: true });
-  await page.getByRole('button', { name: '동의하고 시작하기' }).click();
+  await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: /전체 동의/ }).check({ force: true });
+  await page.getByRole('button', { name: '연결하기' }).click();
   await expect(page.getByRole('heading', { name: '월급 배분 시작' })).toBeVisible();
 });
