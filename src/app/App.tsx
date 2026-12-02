@@ -6,6 +6,9 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
+import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
+import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
+import { PaydayTourPage } from '../features/payday/PaydayTourPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { SessionContext } from './SessionContext';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
@@ -32,11 +35,13 @@ export function App() {
               <Route path="notifications" element={<Navigate to="/" replace />} />
               <Route path="menu" element={<MenuPage />} />
               <Route path="menu/search" element={<MenuSearchPage />} />
-              <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
+              <Route path="payday/intro" element={<PaydayIntroPage />} />
+              <Route path="payday/tour" element={<PaydayTourPage />} />
               <Route path="payday/consent" element={<ConsentFlow />}>
                 <Route index element={<ConsentListPage />} />
                 <Route path=":consentId" element={<ConsentDetailPage />} />
               </Route>
+              <Route path="payday/connect" element={<InstitutionConnectPage />} />
               <Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} />
               <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
               <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
