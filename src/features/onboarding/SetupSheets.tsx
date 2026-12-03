@@ -86,6 +86,8 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
   const [accountRef, setAccountRef] = useState(expense?.paymentAccountRef ?? defaultAccountRef);
   const isOther = item === LIVING_OTHER;
   const label = isOther ? otherName.trim() : item;
+  // 목록에서 뺄 때는 기존 금액을 그대로 보낸다. 서버 금액이 미확인(null)이면 0으로 바꿔 보내지 않도록 빼기를 막는다.
+  const canRemove = expense?.amountKrw != null;
   const valid = label.length > 0 && amount !== '' && dueDay !== '' && accountRef !== '';
 
   function change(active: boolean): ExpenseEdit {
@@ -131,7 +133,8 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
         <p className="ob-form-note">실제 자동이체는 바뀌지 않아요. 날짜가 없는 달은 말일로 계산해요.</p>
         {error && <p className="ob-sheet-error" role="alert">{error}</p>}
         <button className="button button--primary pd-primary" disabled={!valid || saving} type="submit">{saving ? '저장하는 중…' : '저장하기'}</button>
-        {expense && <button className="ob-danger" disabled={saving} onClick={() => onSave(change(false))} type="button">목록에서 빼기</button>}
+        {expense && <button className="ob-danger" disabled={saving || !canRemove} onClick={() => { if (canRemove) onSave(change(false)); }} type="button">목록에서 빼기</button>}
+        {expense && !canRemove && <p className="ob-form-note">금액을 확인 중인 항목이라 지금은 뺄 수 없어요. 금액을 입력해 저장한 뒤 빼 주세요.</p>}
       </form>
     </BottomSheet>
   );

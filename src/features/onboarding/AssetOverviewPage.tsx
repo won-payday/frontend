@@ -31,7 +31,11 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   // ?mock=partial 같은 시연 시나리오가 설정 화면에서도 이어지도록 주소 뒷부분을 함께 넘긴다.
   const goNext = () => navigate(`/onboarding/setup${location.search}`, { state: location.state });
 
+  // 재조회가 실패하면 이전 자산 정보가 남아 있어도 다음 단계로 넘어가지 않는다. 다시 불러와 성공하면 진행할 수 있다.
+  const canProceed = Boolean(assets.data) && !assets.isError;
+
   async function startSetup() {
+    if (!canProceed) return;
     setMoving(true);
     setError(null);
     try {
@@ -96,7 +100,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
 
       <div className="consent-action connect-action">
         {error && !questions && <p className="connect-action-note" role="alert">{error}</p>}
-        <button className="button button--primary full-width" disabled={!assets.data || moving} onClick={() => void startSetup()} type="button">
+        <button className="button button--primary full-width" disabled={!canProceed || moving} onClick={() => void startSetup()} type="button">
           {moving ? '불러오는 중…' : '급여와 정기지출 설정하기'}
         </button>
       </div>

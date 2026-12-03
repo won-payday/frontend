@@ -1,15 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import type { OnboardingService } from '../../api/onboarding';
+import { OnboardingApiError, type OnboardingService } from '../../api/onboarding';
 import { AssetOverviewPage } from './AssetOverviewPage';
 import { createMockOnboardingService, type OnboardingMockScenario } from './mockOnboardingService';
 
 function renderPage(service: OnboardingService) {
+  return renderPageWithClient(service).view;
+}
+
+function renderPageWithClient(service: OnboardingService) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/onboarding']}>
         <Routes>
@@ -19,6 +23,7 @@ function renderPage(service: OnboardingService) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { view, client };
 }
 
 const mock = (scenario: OnboardingMockScenario = 'success') => createMockOnboardingService({ scenario, delayMs: 0 });
@@ -123,4 +128,25 @@ it('확인할 거래가 없으면 바로 다음 화면으로 간다', async () =
   await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
   expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('자산을 다시 불러오다 실패하면 이전 자산이 남아 있어도 다음 단계로 넘어가지 못한다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const realGetAssets = service.getAssets.bind(service);
+  let fail = false;
+  vi.spyOn(service, 'getAssets').mockImplementation(async (...args) => {
+    if (fail) throw new OnboardingApiError('자산을 확인하는 동안 금융정보가 바뀌었어요.', 'SYNC_CONFLICT');
+    return realGetAssets(...args);
+  });
+  const { client } = renderPageWithClient(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+
+  fail = true;
+  await act(async () => { await client.refetchQueries(); });
+  expect(await screen.findByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
+  expect(next).toBeDisabled();
+  await user.click(next);
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
 });
