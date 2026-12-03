@@ -37,7 +37,7 @@ export function LoginPage() {
     if (!canSubmit) return;
 
     // TODO: 로그인 API(API-28) 연동 후 서버 응답으로 대체한다.
-    if (!isDemoAccount(userId.toLowerCase(), password)) {
+    if (!isDemoAccount(userId, password)) {
       setLoginFailed(true);
       return;
     }

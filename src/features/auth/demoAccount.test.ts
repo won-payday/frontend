@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { isDemoAccount, sanitizeUserId } from './demoAccount';
 
 it('시연 계정과 일치할 때만 로그인을 허용한다', () => {
-  expect(isDemoAccount('payday', '1234abcd@')).toBe(true);
-  expect(isDemoAccount('payday', 'wrong-password')).toBe(false);
+  expect(isDemoAccount('PAYDAY', '1234abcd@')).toBe(true);
+  expect(isDemoAccount('PAYDAY', 'wrong-password')).toBe(false);
   expect(isDemoAccount('PayDay', '1234abcd@')).toBe(false);
   expect(isDemoAccount('', '')).toBe(false);
 });
