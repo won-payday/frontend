@@ -47,7 +47,11 @@ it('캘린더는 만 원 단위로 실제·예정을 나눠 보여주고, 날짜
   renderPage(mock('first'));
   const payday = await screen.findByRole('button', { name: /11월 25일 수요일, 예정 수입 320만/ });
   expect(within(payday).getByText('월급날')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /11월 5일 목요일/ })).toHaveAccessibleName(/지출 56.1만/);
+  // 같은 날 지출이 여러 건이면 화면에서 더하지 않고 건수만 보여준다(금액은 날짜별 내역에서 확인).
+  const day5 = screen.getByRole('button', { name: /11월 5일 목요일/ });
+  expect(day5).toHaveAccessibleName(/지출 2건/);
+  expect(within(day5).getByText('2건')).toBeInTheDocument();
+  expect(screen.queryByText('-56.1만')).not.toBeInTheDocument();
   expect(screen.getByText('거래 내역이 없어요.')).toBeInTheDocument();
   await user.click(payday);
   const list = screen.getByText('우리기획 월급').closest('.cal-list') as HTMLElement;
@@ -99,6 +103,15 @@ it('미확인(null) 생활비 금액은 0원이 아니라 확인 필요로 표�
   expect(within(living).getByText('확인 필요')).toBeInTheDocument();
   expect(within(living).queryByText('0원')).not.toBeInTheDocument();
   expect(within(living).getByText(/일부 금액을 확인하고 있어요/)).toBeInTheDocument();
+});
+
+it('생활비 세 금액이 모두 확인된 0원이면 확인 중 안내 없이 빈 막대로 보여준다', async () => {
+  const base = mock('planned');
+  const service: DashboardService = { ...base, getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), reservedKrw: 0, remainingLivingKrw: 0, spentKrw: 0 }) };
+  renderPage(service);
+  const living = await screen.findByRole('heading', { name: '이번 달 생활비' }).then((h) => h.closest('section') as HTMLElement);
+  expect(within(living).queryByText(/일부 금액을 확인하고 있어요/)).not.toBeInTheDocument();
+  expect(living.querySelector('.living-bar')).toBeInTheDocument();
 });
 
 it('일부 성공은 남은 금액을, 실패는 다시 실행을 보여주고 실행 화면으로 항목 정보를 넘긴다', async () => {

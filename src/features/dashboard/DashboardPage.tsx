@@ -135,8 +135,9 @@ function LivingCard({ home, planId, service }: { home: Home; planId: string | nu
     { key: 'remaining', label: '남은 생활비', value: home.remainingLivingKrw, color: BAR_COLORS.remaining },
     { key: 'spent', label: '사용한 생활비', value: home.spentKrw, color: BAR_COLORS.spent },
   ];
-  // 막대는 세 값의 비율만 그린다(flex-grow). 하나라도 미확인(null)이면 막대 대신 안내 문구를 보여준다.
-  const showBar = parts.every((part) => part.value != null) && parts.some((part) => (part.value ?? 0) > 0);
+  // 막대는 세 값의 비율만 그린다(flex-grow). 하나라도 미확인(null)일 때만 막대 대신 안내 문구를 보여준다.
+  // 세 값이 모두 확인된 0원이면 빈 막대로 보여준다.
+  const hasUnknown = parts.some((part) => part.value == null);
 
   return (
     <section className="pd-card living-card" aria-labelledby="livingTitle">
@@ -144,7 +145,7 @@ function LivingCard({ home, planId, service }: { home: Home; planId: string | nu
       <span className="living-label">남은 생활비</span>
       <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
       {living && <span className="living-sub">이번 달 생활비 {formatWon(living.amountKrw)} 중</span>}
-      {showBar ? (
+      {!hasUnknown ? (
         <div className="living-bar" aria-hidden="true">
           {parts.map((part) => (part.value ? <i key={part.key} style={{ flexGrow: part.value, background: part.color }} /> : null))}
         </div>

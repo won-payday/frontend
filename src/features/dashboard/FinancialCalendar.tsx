@@ -17,6 +17,8 @@ function shiftMonth(month: string, delta: number) {
 }
 
 // 칸에 보여줄 줄: 서버가 준 같은 날 항목을 수입/지출 · 실제/예정으로 묶어 표시만 한다.
+// 금액은 화면에서 더하지 않는다. 한 건이면 그 금액, 여러 건이면 건수만 보여주고 금액은 아래 날짜별 내역에서 확인한다.
+// (서버가 날짜별 합계를 주면 그 값을 쓴다. 백엔드 확인 필요)
 function dayLines(entries: CalendarEntry[]) {
   const groups = [
     { key: 'in', direction: 'IN', planned: false, label: '수입' },
@@ -25,11 +27,13 @@ function dayLines(entries: CalendarEntry[]) {
     { key: 'out-plan', direction: 'OUT', planned: true, label: '예정 지출' },
   ] as const;
   return groups.flatMap((g) => {
-    const items = entries.filter((e) => e.direction === g.direction && isPlanned(e) === g.planned && e.amountKrw != null);
+    const items = entries.filter((e) => e.direction === g.direction && isPlanned(e) === g.planned);
     if (!items.length) return [];
-    const total = items.reduce((acc, e) => acc + (e.amountKrw ?? 0), 0);
-    const text = `${g.direction === 'IN' ? '+' : '-'}${formatManWon(total)}`;
-    return [{ ...g, text }];
+    if (items.length > 1) return [{ ...g, text: `${items.length}건`, spoken: `${items.length}건` }];
+    const amount = items[0].amountKrw;
+    // 미확인 금액은 0원으로 보이지 않게 '확인 중'으로 표시한다.
+    if (amount == null) return [{ ...g, text: '확인 중', spoken: '금액 확인 중' }];
+    return [{ ...g, text: `${g.direction === 'IN' ? '+' : '-'}${formatManWon(amount)}`, spoken: formatManWon(amount) }];
   });
 }
 
@@ -82,7 +86,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
             const wd = (firstWeekday + i) % 7;
             const lines = dayLines(byDate.get(date) ?? []);
             const isPayday = paydays.includes(date);
-            const words = [formatDayLabel(date), ...lines.map((l) => `${l.label} ${l.text.slice(1)}`)];
+            const words = [formatDayLabel(date), ...lines.map((l) => `${l.label} ${l.spoken}`)];
             if (date === today) words.push('오늘');
             if (isPayday) words.push('월급일');
             const cls = ['cal-day', date === today && 'is-today', date > today && 'is-future', isPayday && 'is-payday', wd === 0 && 'is-sun', wd === 6 && 'is-sat'].filter(Boolean).join(' ');
