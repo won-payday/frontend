@@ -13,6 +13,10 @@ const ConsentContext = createContext<ConsentContextValue | null>(null);
 const initialConsents: ConsentState = { terms: false, bank: false, card: false, investment: false };
 const consentOrder: ConsentId[] = ['terms', 'bank', 'card', 'investment'];
 
+function isConsentId(value: string | undefined): value is ConsentId {
+  return consentOrder.some((id) => id === value);
+}
+
 const consentDocuments: Record<ConsentId, {
   institution: string;
   title: string;
@@ -146,9 +150,9 @@ export function ConsentListPage() {
 
 export function ConsentDetailPage() {
   const { consentId } = useParams();
-  const id = consentId as ConsentId;
+  if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
+  const id = consentId;
   const item = consentDocuments[id];
-  if (!item) return <Navigate to="/payday/consent" replace />;
 
   return (
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">
