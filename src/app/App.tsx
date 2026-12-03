@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useState } from 'react';
+import { PaydayShell } from '../components/layout/PaydayShell';
 import { AppShell } from '../components/layout/AppShell';
 import { LoginPage } from '../features/auth/LoginPage';
 import { BankHomePage } from '../features/home/BankHomePage';
@@ -32,17 +33,19 @@ export function App() {
               <Route path="notifications" element={<Navigate to="/" replace />} />
               <Route path="menu" element={<MenuPage />} />
               <Route path="menu/search" element={<MenuSearchPage />} />
-              <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
               <Route path="payday/consent" element={<ConsentFlow />}>
                 <Route index element={<ConsentListPage />} />
                 <Route path=":consentId" element={<ConsentDetailPage />} />
               </Route>
+              <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
+            </Route>
+            <Route element={isAuthenticated ? <PaydayShell /> : <Navigate to="/login" replace />}>
+              <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
               <Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} />
               <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
               <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
               <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
               <Route path="dashboard" element={<PlaceholderPage title="대시보드" />} />
-              <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
             </Route>
           </Routes>
         </BrowserRouter>
