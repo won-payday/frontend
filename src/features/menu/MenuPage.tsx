@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   ArrowRightLeft,
@@ -91,18 +91,18 @@ export function MenuPage() {
   const [showCategoryBar, setShowCategoryBar] = useState(false);
   const [notice, setNotice] = useState('');
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const searchRef = useRef<HTMLAnchorElement | null>(null);
+  const searchRef = useRef<HTMLDivElement | null>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
   const visibleServices = [...new Set([...recentServices, ...(isFavorite ? [paydayService] : [])])];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function updateCategory() {
       const firstSection = sectionRefs.current.transfer;
       const search = searchRef.current;
       if (!firstSection || !search) return;
 
-      const readingLine = search.getBoundingClientRect().bottom + 70;
+      const readingLine = search.getBoundingClientRect().bottom + 64;
       const visible = firstSection.getBoundingClientRect().top <= readingLine;
       setShowCategoryBar(visible);
       if (!visible) {
@@ -120,6 +120,7 @@ export function MenuPage() {
       setActiveCategory(atBottom ? categories[categories.length - 1].id : current);
     }
 
+    sectionRefs.current.convenience?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
     updateCategory();
     window.addEventListener('scroll', updateCategory, { passive: true });
     window.addEventListener('resize', updateCategory);
@@ -167,10 +168,12 @@ export function MenuPage() {
 
   return (
     <section className="menu-page" aria-label="전체 메뉴">
-      <Link className="menu-search-entry" ref={searchRef} to="/menu/search">
-        <Search aria-hidden="true" size={22} />
-        <span>메뉴, 상품 등을 검색해 보세요</span>
-      </Link>
+      <div className="menu-search-sticky" ref={searchRef}>
+        <Link className="menu-search-entry" to="/menu/search">
+          <Search aria-hidden="true" size={22} />
+          <span>메뉴, 상품 등을 검색해 보세요</span>
+        </Link>
+      </div>
 
       <section className="menu-recent" aria-label="최근 및 즐겨찾기">
         <div className="menu-recent-heading">
