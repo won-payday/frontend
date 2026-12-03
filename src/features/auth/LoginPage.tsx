@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { CircleX } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
 
 const SPLASH_DURATION_MS = 1500;
 const USER_ID_MAX_LENGTH = 10;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 15;
 
 export function LoginPage() {
   const [showSplash, setShowSplash] = useState(true);
@@ -12,8 +15,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [loginFailed, setLoginFailed] = useState(false);
   const { signIn } = useSession();
-  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Za-z0-9]/.test(userId);
-  const canSubmit = Boolean(userId && password && !invalidUserId);
+  const userIdRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const missingIdDialogRef = useRef<HTMLDialogElement>(null);
+  const missingIdDialogActive = useRef(false);
+  const canSubmit = Boolean(userId && password.length >= PASSWORD_MIN_LENGTH);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
@@ -25,7 +31,7 @@ export function LoginPage() {
     if (!canSubmit) return;
 
     // TODO: 로그인 API(API-28) 연동 후 서버 응답으로 대체한다.
-    if (!isDemoAccount(userId, password)) {
+    if (!isDemoAccount(userId.toLowerCase(), password)) {
       setLoginFailed(true);
       return;
     }
@@ -57,36 +63,66 @@ export function LoginPage() {
             <span>아이디</span>
             <input
               autoComplete="username"
+              ref={userIdRef}
+              className="login-user-id"
               name="username"
+              maxLength={USER_ID_MAX_LENGTH}
               value={userId}
-              aria-invalid={invalidUserId || loginFailed}
-              aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
-              onChange={(event) => {
-                setUserId(event.target.value);
-                setLoginFailed(false);
-              }}
-              placeholder="최대 10자리 입력(영문+숫자)"
-            />
-          </label>
-          {invalidUserId && (
-            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.</p>
-          )}
-          <label className="form-field">
-            <span>비밀번호</span>
-            <input
-              autoComplete="current-password"
-              name="password"
-              type="password"
-              value={password}
               aria-invalid={loginFailed}
               aria-describedby={loginFailed ? 'login-credentials-error' : undefined}
               onChange={(event) => {
-                setPassword(event.target.value);
+                setUserId(event.target.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, USER_ID_MAX_LENGTH));
                 setLoginFailed(false);
               }}
-              placeholder="비밀번호 입력"
+              placeholder="대문자 영문 최대 10자"
             />
           </label>
+          <div className="form-field">
+            <label htmlFor="login-password">비밀번호</label>
+            <div className="login-password-entry">
+              <input
+                id="login-password"
+                autoComplete="current-password"
+                ref={passwordRef}
+                name="password"
+                type="password"
+                maxLength={PASSWORD_MAX_LENGTH}
+                value={password}
+                readOnly={!userId}
+                aria-invalid={loginFailed}
+                aria-describedby={loginFailed ? 'login-credentials-error' : undefined}
+                onFocus={() => {
+                  const dialog = missingIdDialogRef.current;
+                  if (!userId && dialog && !missingIdDialogActive.current) {
+                    missingIdDialogActive.current = true;
+                    dialog.showModal();
+                  }
+                }}
+                onChange={(event) => {
+                  if (!userId) return;
+                  setPassword(event.target.value.replace(/[^!-~]/g, '').slice(0, PASSWORD_MAX_LENGTH));
+                  setLoginFailed(false);
+                }}
+                placeholder="영문·숫자·특수문자 8~15자"
+              />
+              {password.length > 0 && (
+                <div className="login-password-tools">
+                  <span aria-label="비밀번호 글자 수">{password.length}자</span>
+                  <button
+                    aria-label="비밀번호 전체 삭제"
+                    type="button"
+                    onClick={() => {
+                      setPassword('');
+                      setLoginFailed(false);
+                      passwordRef.current?.focus();
+                    }}
+                  >
+                    <CircleX aria-hidden="true" size={20} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
           {loginFailed && (
             <p className="login-field-error" id="login-credentials-error" role="alert">
               아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
@@ -101,6 +137,20 @@ export function LoginPage() {
         </form>
         <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>
       </section>
+      <dialog
+        aria-labelledby="login-id-required"
+        className="login-id-dialog"
+        ref={missingIdDialogRef}
+        onClose={() => {
+          userIdRef.current?.focus();
+          missingIdDialogActive.current = false;
+        }}
+      >
+        <p id="login-id-required">아이디를 입력해 주세요.</p>
+        <form method="dialog">
+          <button className="button button--primary" type="submit">확인</button>
+        </form>
+      </dialog>
     </main>
   );
 }

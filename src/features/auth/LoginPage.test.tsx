@@ -45,15 +45,28 @@ function renderLoginForm() {
   return screen.getByRole('textbox', { name: '아이디' });
 }
 
-it.each(['pay데이', 'pay-day', 'payday12345'])('잘못된 아이디 입력값 %s를 유지하고 로그인을 막는다', (value) => {
+it('아이디를 대문자 영문 10자까지만 받는다', () => {
   const userId = renderLoginForm();
-  fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'wrong-password' } });
-  fireEvent.change(userId, { target: { value } });
 
-  expect(userId).toHaveValue(value);
-  expect(userId).toHaveAttribute('aria-invalid', 'true');
-  expect(screen.getByRole('alert')).toHaveTextContent('아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.');
+  fireEvent.change(userId, { target: { value: 'u1가-abcdefghijk' } });
+
+  expect(userId).toHaveValue('UABCDEFGHI');
+  expect(userId).toHaveAttribute('maxlength', '10');
+});
+
+it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: 'payday' } });
+  const password = screen.getByLabelText('비밀번호');
+  fireEvent.change(password, { target: { value: 'Abcd!' } });
+
+  expect(screen.getByText('5자')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 전체 삭제' }));
+
+  expect(password).toHaveValue('');
+  expect(screen.queryByText('5자')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '비밀번호 전체 삭제' })).not.toBeInTheDocument();
 });
 
 it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래에 안내한다', () => {
@@ -64,7 +77,7 @@ it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래
   password.focus();
   fireEvent.click(screen.getByRole('button', { name: '로그인' }));
 
-  expect(userId).toHaveValue('payday');
+  expect(userId).toHaveValue('PAYDAY');
   expect(password).toHaveValue('wrong-password');
   expect(password).toHaveFocus();
   expect(screen.getByRole('alert')).toHaveTextContent('아이디 또는 비밀번호가 올바르지 않습니다.');

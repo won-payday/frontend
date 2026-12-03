@@ -11,13 +11,19 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   const loginButton = page.getByRole('button', { name: '로그인', exact: true });
 
   await expect(loginButton).toBeDisabled();
-  await password.fill('wrong-password');
-  await userId.fill('pay-데이');
-  await expect(userId).toHaveValue('pay-데이');
-  await expect(page.getByRole('alert')).toContainText('아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.');
-  await expect(loginButton).toBeDisabled();
+  await password.click();
+  const missingId = page.getByRole('dialog', { name: '아이디를 입력해 주세요.' });
+  await expect(missingId).toBeVisible();
+  await missingId.getByRole('button', { name: '확인' }).click();
+  await expect(userId).toBeFocused();
 
-  await userId.fill('payday');
+  await userId.fill('pay-day');
+  await expect(userId).toHaveValue('PAYDAY');
+  await password.fill('Abcd!');
+  await expect(page.getByText('5자')).toBeVisible();
+  await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
+  await expect(password).toBeEmpty();
+  await password.fill('wrong-password');
   await password.press('Enter');
   await expect(page.getByRole('alert')).toContainText('아이디 또는 비밀번호가 올바르지 않습니다.');
   await expect(password).toHaveValue('wrong-password');
