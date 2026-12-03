@@ -163,10 +163,16 @@ it('정기지출을 불러오는 사이 자산 재조회가 실패하면 설정 
     if (fail) throw new OnboardingApiError('자산을 확인하는 동안 금융정보가 바뀌었어요.', 'SYNC_CONFLICT');
     return realGetAssets(...args);
   });
-  vi.spyOn(service, 'getExpenses').mockImplementation(async (...args) => {
-    await gate;
-    const result = await realGetExpenses(...args);
-    return { ...result, needsClassification: [] };
+  // 정기지출 조회가 끝나는 시점을 기록해 두고, 처리가 다 끝난 뒤에 이동 여부를 확인한다.
+  let expensesDone: Promise<unknown> = Promise.resolve();
+  vi.spyOn(service, 'getExpenses').mockImplementation((...args) => {
+    const done = (async () => {
+      await gate;
+      const result = await realGetExpenses(...args);
+      return { ...result, needsClassification: [] };
+    })();
+    expensesDone = done;
+    return done;
   });
   const { client } = renderPageWithClient(service);
   const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
@@ -175,8 +181,10 @@ it('정기지출을 불러오는 사이 자산 재조회가 실패하면 설정 
   await user.click(next);
   fail = true;
   await act(async () => { await client.refetchQueries({ queryKey: ['onboarding', 'assets'] }); });
-  await act(async () => { release(); });
+  await act(async () => { release(); await expensesDone; });
+  // '불러오는 중…'이 원래 문구로 돌아오면 startSetup 처리가 끝난 것이다.
+  await vi.waitFor(() => expect(next).toHaveTextContent('급여와 정기지출 설정하기'));
 
-  expect(await screen.findByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
 });
