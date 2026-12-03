@@ -2,12 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
-import { LoginPage } from '../features/auth/LoginPage';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
-import { RequireAuth } from './RequireAuth';
+import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
 export function App() {
@@ -20,7 +19,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Routes>
-            <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
+            <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage />} />
