@@ -12,13 +12,15 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
 
   await expect(loginButton).toBeDisabled();
   await password.click();
-  const missingId = page.getByRole('dialog', { name: '아이디를 입력해 주세요.' });
+  const missingId = page.getByRole('dialog', { name: '아이디를 입력해주세요.' });
   await expect(missingId).toBeVisible();
   await missingId.getByRole('button', { name: '확인' }).click();
   await expect(userId).toBeFocused();
 
   await userId.fill('pay-day');
-  await expect(userId).toHaveValue('PAYDAY');
+  await expect(userId).toHaveValue('pay-day');
+  await expect(loginButton).toBeDisabled();
+  await userId.fill('PAYDAY');
   await password.fill('Abcd!');
   await expect(page.getByText('5자')).toBeVisible();
   await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();

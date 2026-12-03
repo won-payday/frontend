@@ -19,7 +19,13 @@ export function LoginPage() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const missingIdDialogRef = useRef<HTMLDialogElement>(null);
   const missingIdDialogActive = useRef(false);
-  const canSubmit = Boolean(userId && password.length >= PASSWORD_MIN_LENGTH);
+  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z]/.test(userId);
+  const invalidPassword = password.length > 0 && (
+    password.length < PASSWORD_MIN_LENGTH ||
+    password.length > PASSWORD_MAX_LENGTH ||
+    /[^!-~]/.test(password)
+  );
+  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
@@ -66,17 +72,19 @@ export function LoginPage() {
               ref={userIdRef}
               className="login-user-id"
               name="username"
-              maxLength={USER_ID_MAX_LENGTH}
               value={userId}
-              aria-invalid={loginFailed}
-              aria-describedby={loginFailed ? 'login-credentials-error' : undefined}
+              aria-invalid={invalidUserId || loginFailed}
+              aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
               onChange={(event) => {
-                setUserId(event.target.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, USER_ID_MAX_LENGTH));
+                setUserId(event.target.value);
                 setLoginFailed(false);
               }}
               placeholder="대문자 영문 최대 10자"
             />
           </label>
+          {invalidUserId && (
+            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 대문자 영문으로 최대 10자까지 입력해 주세요.</p>
+          )}
           <div className="form-field">
             <label htmlFor="login-password">비밀번호</label>
             <div className="login-password-entry">
@@ -86,11 +94,10 @@ export function LoginPage() {
                 ref={passwordRef}
                 name="password"
                 type="password"
-                maxLength={PASSWORD_MAX_LENGTH}
                 value={password}
                 readOnly={!userId}
-                aria-invalid={loginFailed}
-                aria-describedby={loginFailed ? 'login-credentials-error' : undefined}
+                aria-invalid={invalidPassword || loginFailed}
+                aria-describedby={invalidPassword ? 'login-password-error' : loginFailed ? 'login-credentials-error' : undefined}
                 onFocus={() => {
                   const dialog = missingIdDialogRef.current;
                   if (!userId && dialog && !missingIdDialogActive.current) {
@@ -100,7 +107,7 @@ export function LoginPage() {
                 }}
                 onChange={(event) => {
                   if (!userId) return;
-                  setPassword(event.target.value.replace(/[^!-~]/g, '').slice(0, PASSWORD_MAX_LENGTH));
+                  setPassword(event.target.value);
                   setLoginFailed(false);
                 }}
                 placeholder="영문·숫자·특수문자 8~15자"
@@ -123,6 +130,9 @@ export function LoginPage() {
               )}
             </div>
           </div>
+          {invalidPassword && (
+            <p className="login-field-error" id="login-password-error" role="alert">비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.</p>
+          )}
           {loginFailed && (
             <p className="login-field-error" id="login-credentials-error" role="alert">
               아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
@@ -146,7 +156,7 @@ export function LoginPage() {
           missingIdDialogActive.current = false;
         }}
       >
-        <p id="login-id-required">아이디를 입력해 주세요.</p>
+        <p id="login-id-required">아이디를 입력해주세요.</p>
         <form method="dialog">
           <button className="button button--primary" type="submit">확인</button>
         </form>
