@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, LoaderCircle } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import wibeeArt from '../../../assets/characters/wibee.svg';
@@ -45,16 +45,26 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
   const [opened, setOpened] = useState<InstitutionCode[]>([]);
   /** 방금 연결을 누른 기관. 목업처럼 잠깐 '불러오는 중'을 보여준다. */
   const [revealing, setRevealing] = useState<InstitutionCode[]>([]);
+  /** 조회 시작 요청이 응답을 기다리는 중인지. 다음 렌더링을 기다리지 않고 바로 막도록 ref로 둔다. */
+  const startingRef = useRef(false);
+  const [starting, setStarting] = useState(false);
 
   const allLinked = INSTITUTIONS.every((code) => linked[code]);
   const isRunning = sync !== null && RUNNING.includes(sync.state);
 
   async function start(input: SyncInput) {
+    // 첫 응답을 기다리는 동안 다른 기관 연결이나 다시 시도를 눌러도 조회는 한 번만 시작한다.
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
     setError(null);
     try {
       setSync(await syncService.start(input, newIdempotencyKey()));
     } catch (caught) {
       setError(caught instanceof SyncApiError ? caught : new SyncApiError('금융정보를 불러오지 못했어요.'));
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
   }
 
@@ -136,7 +146,7 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
           <p>{error.code === 'CONSENT_REQUIRED' ? '동의가 만료되었거나 철회되었어요. 다시 동의한 뒤 연결해 주세요.' : error.message}</p>
           {error.code === 'CONSENT_REQUIRED'
             ? <button className="button button--secondary" onClick={() => navigate('/payday/consent')} type="button">동의 화면으로 이동</button>
-            : <button className="button button--secondary" onClick={retryFailed} type="button">다시 시도</button>}
+            : <button className="button button--secondary" disabled={starting} onClick={retryFailed} type="button">다시 시도</button>}
         </div>
       )}
 

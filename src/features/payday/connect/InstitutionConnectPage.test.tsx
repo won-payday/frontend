@@ -33,6 +33,24 @@ describe('세 기관 금융정보 연결 화면', () => {
     expect(screen.getAllByRole('button', { name: /연결하기$/ })).toHaveLength(4);
   });
 
+  it('첫 조회 시작 응답을 기다리는 동안 다른 기관을 연결해도 조회는 한 번만 시작한다', async () => {
+    const user = userEvent.setup();
+    const service = mock('success');
+    const realStart = service.start.bind(service);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const start = vi.spyOn(service, 'start').mockImplementation(async (...args) => { await gate; return realStart(...args); });
+    renderPage(service);
+
+    await user.click(screen.getByRole('button', { name: '우리은행 연결하기' }));
+    await user.click(screen.getByRole('button', { name: '우리카드 연결하기' }));
+    expect(start).toHaveBeenCalledTimes(1);
+
+    release();
+    expect(await within(row('우리카드')).findByLabelText('연결 완료')).toBeInTheDocument();
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
   it('기관을 하나씩 연결하면 누른 기관부터 결과를 보여주고, 세 곳을 모두 연결해야 다음 단계로 이동한다', async () => {
     const user = userEvent.setup();
     const service = mock('success');

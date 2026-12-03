@@ -45,6 +45,26 @@ it('친구를 누르면 그 친구의 배분안을 보여준다', () => {
   expect(screen.getByText('위비의 월급 배분안')).toBeInTheDocument();
 });
 
+it('친구 버튼에 포커스가 들어오면 자동 넘김을 멈추고, 누른 뒤에도 포커스를 남은 친구 버튼에 둔다', async () => {
+  renderPage();
+  act(() => { screen.getByRole('button', { name: '2번째 소개 보기' }).click(); });
+
+  act(() => { screen.getByRole('button', { name: '위비의 배분안 보기' }).focus(); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+  expect(screen.getByText('푸딩의 월급 배분안')).toBeInTheDocument();
+
+  act(() => { screen.getByRole('button', { name: '위비의 배분안 보기' }).click(); });
+  expect(screen.getByText('위비의 월급 배분안')).toBeInTheDocument();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: '푸딩의 배분안 보기' }));
+});
+
+it('보이지 않는 장면은 키보드로 들어갈 수 없다', () => {
+  const { container } = renderPage();
+  const slides = container.querySelectorAll('.tour-slide');
+  expect(slides[0]).not.toHaveAttribute('inert');
+  expect(slides[1]).toHaveAttribute('inert');
+});
+
 it('다음을 눌러 마지막 장면까지 가면 약관 동의하기로 바뀌고 동의 화면으로 이동한다', () => {
   renderPage();
   expect(screen.queryByRole('button', { name: '약관 동의하기' })).not.toBeInTheDocument();
