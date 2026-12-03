@@ -29,7 +29,11 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const [error, setError] = useState<string | null>(null);
 
   // ?mock=partial 같은 시연 시나리오가 설정 화면에서도 이어지도록 주소 뒷부분을 함께 넘긴다.
-  const goNext = () => navigate(`/onboarding/setup${location.search}`, { state: location.state });
+  // 정기지출을 불러오거나 질문에 답하는 사이 자산 재조회가 실패했을 수 있으므로, 이동 직전에 최신 상태를 다시 확인한다.
+  const goNext = () => {
+    if (queryClient.getQueryState(ASSETS_KEY)?.status === 'error') return;
+    navigate(`/onboarding/setup${location.search}`, { state: location.state });
+  };
 
   // 재조회가 실패하면 이전 자산 정보가 남아 있어도 다음 단계로 넘어가지 않는다. 다시 불러와 성공하면 진행할 수 있다.
   const canProceed = Boolean(assets.data) && !assets.isError;

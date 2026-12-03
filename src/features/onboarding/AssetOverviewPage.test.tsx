@@ -150,3 +150,33 @@ it('자산을 다시 불러오다 실패하면 이전 자산이 남아 있어도
   await user.click(next);
   expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
 });
+
+it('정기지출을 불러오는 사이 자산 재조회가 실패하면 설정 화면으로 이동하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const realGetAssets = service.getAssets.bind(service);
+  const realGetExpenses = service.getExpenses.bind(service);
+  let fail = false;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  vi.spyOn(service, 'getAssets').mockImplementation(async (...args) => {
+    if (fail) throw new OnboardingApiError('자산을 확인하는 동안 금융정보가 바뀌었어요.', 'SYNC_CONFLICT');
+    return realGetAssets(...args);
+  });
+  vi.spyOn(service, 'getExpenses').mockImplementation(async (...args) => {
+    await gate;
+    const result = await realGetExpenses(...args);
+    return { ...result, needsClassification: [] };
+  });
+  const { client } = renderPageWithClient(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+
+  await user.click(next);
+  fail = true;
+  await act(async () => { await client.refetchQueries({ queryKey: ['onboarding', 'assets'] }); });
+  await act(async () => { release(); });
+
+  expect(await screen.findByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
+});
