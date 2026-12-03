@@ -5,7 +5,8 @@ import type { Calendar, CalendarEntry, DashboardService, ExecutionReceipt, Histo
  * 실제 API가 준비되면 DashboardPage의 기본 서비스를 apiDashboardService로 바꾼다.
  * 주소 뒤에 ?mock=시나리오 를 붙여 상태를 바꿔볼 수 있다.
  * - first(기본): 첫 설정 직후, 배분 계획 없음 · 내일 월급날(D-1).
- *   목업처럼 대시보드를 연 지 4초가 지나면 월급이 들어온 상태(payday와 같음)로 바뀐다. 화면은 주기적으로 다시 조회해 이를 알아챈다.
+ *   다음 담당 화면(월급 알림·배분 시작)으로 이 상태 그대로 넘기기로 해서, 시연에서는 D-1에 머문다.
+ *   월급 입금 배너는 ?mock=payday 로 확인한다. (arrivalMs를 주면 그 시간 뒤 월급이 들어온 상태로 바뀐다. 테스트용)
  * - payday: 월급이 들어왔고 아직 나누지 않음(월급 입금 배너)
  * - planned: 배분 계획 적용 후 아직 실행 전
  * - partial: 일부 실행(증권계좌 일부 성공)
@@ -107,8 +108,8 @@ const PLAN_STATUS: Record<DashboardMockScenario, PlanDetail['plan']['status']> =
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** 시연용 월급 입금 시점: first 상태에서 첫 조회 후 이 시간이 지나면 월급이 들어온 것으로 본다(목업 PAYDAY_ARRIVAL_DELAY). */
-export const MOCK_PAYDAY_ARRIVAL_MS = 4000;
+/** 시연용 월급 입금 시점: first 상태에서는 자동으로 월급이 들어오지 않는다(D-1 상태로 다음 화면에 넘김). */
+export const MOCK_PAYDAY_ARRIVAL_MS = Number.POSITIVE_INFINITY;
 
 export function createMockDashboardService({ scenario = 'first', delayMs = 300, arrivalMs = MOCK_PAYDAY_ARRIVAL_MS }: { scenario?: DashboardMockScenario; delayMs?: number; arrivalMs?: number } = {}): DashboardService {
   const hasPlan = !['first', 'payday'].includes(scenario);
