@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount, sanitizeUserId } from './demoAccount';
 
 const SPLASH_DURATION_MS = 1500;
+const USER_ID_MAX_LENGTH = 10;
+
+// 영문·숫자만 남긴 뒤 길이를 자른다. 한글이 섞여 붙여 넣어도 영문·숫자가 잘리지 않는다.
+function cleanUserId(value: string) {
+  return sanitizeUserId(value).slice(0, USER_ID_MAX_LENGTH);
+}
+
+function getRedirectPath(state: unknown) {
+  const from = (state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+  if (!from?.pathname || from.pathname === '/login') return '/';
+  return `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`;
+}
 
 export function LoginPage() {
   const [showSplash, setShowSplash] = useState(true);
@@ -17,6 +29,7 @@ export function LoginPage() {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const { signIn } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const restoreFocusRef = useRef(false);
 
@@ -51,7 +64,7 @@ export function LoginPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId.trim()) {
+    if (!userId) {
       setErrorField('userId');
       setError('아이디를 입력해 주세요.');
       return;
@@ -69,7 +82,7 @@ export function LoginPage() {
       return;
     }
     signIn();
-    navigate('/', { replace: true });
+    navigate(getRedirectPath(location.state), { replace: true });
   }
 
   if (showSplash) {
@@ -98,10 +111,9 @@ export function LoginPage() {
             <input
               autoComplete="username"
               ref={userIdRef}
-              maxLength={10}
               name="username"
               value={userId}
-              onChange={(event) => setUserId(sanitizeUserId(event.target.value))}
+              onChange={(event) => setUserId(cleanUserId(event.target.value))}
               placeholder="최대 10자리 입력(영문+숫자)"
             />
           </label>
@@ -118,9 +130,9 @@ export function LoginPage() {
             />
           </label>
           <div className="login-help" aria-label="로그인 도움말">
-            <button type="button">아이디 찾기</button>
+            <button disabled type="button">아이디 찾기</button>
             <span aria-hidden="true" />
-            <button type="button">비밀번호 찾기</button>
+            <button disabled type="button">비밀번호 찾기</button>
           </div>
           <button className="button button--primary login-submit" type="submit">로그인</button>
         </form>

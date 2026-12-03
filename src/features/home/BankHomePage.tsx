@@ -254,7 +254,8 @@ export function BankHomePage() {
         <ChevronRight size={17} />
       </section>
 
-      {notice && <div className="toast-message" role="status">{notice}</div>}
+      {/* 화면 낭독기가 안내를 놓치지 않도록 알림 영역은 항상 두고 내용만 바꾼다. */}
+      <div role="status">{notice && <div className="toast-message">{notice}</div>}</div>
     </div>
   );
 }
