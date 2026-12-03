@@ -52,7 +52,8 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
     // 월급이 들어오면(currentSalaryId) 배너로 바뀌어야 하므로, 그 전까지만 주기적으로 다시 조회한다.
     refetchInterval: (query) => (query.state.data && !query.state.data.hasPlan && !query.state.data.currentSalaryId ? salaryPollMs : false),
   });
-  const salaryId = home.data && !home.data.hasPlan ? home.data.currentSalaryId : null;
+  // 배분 기록(hasPlan)과 관계없이 현재 급여 id가 있으면 그 급여 상태를 확인한다. 새 월급이 들어와도 배너가 뜨게 한다.
+  const salaryId = home.data?.currentSalaryId ?? null;
   const salary = useQuery({ queryKey: [...DASHBOARD_KEY, 'salary', salaryId], queryFn: ({ signal }) => dashboard.getSalary(salaryId as string, signal), enabled: Boolean(salaryId) });
   const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
   const history = useQuery({ queryKey: [...DASHBOARD_KEY, 'history'], queryFn: ({ signal }) => dashboard.getHistory(signal), enabled: Boolean(home.data?.hasPlan) });
@@ -61,7 +62,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
   if (home.isError) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
-  // 아직 나누지 않은 월급이 있을 때만 배너를 보여준다. 배분 가능 여부는 서버 값(eligibility)을 따른다.
+  // 현재 급여에 적용된 배분안이 없고(existingPlanId) 배분 가능한 상태(eligibility)일 때만 배너를 보여준다. 이전 배분 기록은 보지 않는다.
   const unsplitSalary = salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
   const nextPaydayDate = nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
