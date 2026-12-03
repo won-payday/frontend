@@ -26,6 +26,30 @@ describe('MenuPage', () => {
     expect(within(recentAndFavorites).getByText('등록된 서비스가 없어요.')).toBeInTheDocument();
   });
 
+  it('메뉴에 처음 들어오면 편의 서비스 섹션으로 즉시 이동한다', () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    const scrollIntoView = vi.fn<(options: ScrollIntoViewOptions) => void>();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
+    try {
+      renderMenuPage();
+
+      const convenience = screen.getByRole('region', { name: '편의 서비스' });
+      expect(convenience.id).toBe('convenience');
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'instant' });
+      expect(scrollIntoView.mock.contexts[0]).toBe(convenience);
+    } finally {
+      if (original) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
+    }
+  });
+
   it('스크롤 위치에 맞는 분류를 선택하고 펼친 분류에서 해당 섹션으로 이동한다', () => {
     let scrollOffset = 0;
     const sectionPositions: Record<string, number> = {
