@@ -28,7 +28,8 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const goNext = () => navigate('/onboarding/setup', { state: location.state });
+  // ?mock=partial 같은 시연 시나리오가 설정 화면에서도 이어지도록 주소 뒷부분을 함께 넘긴다.
+  const goNext = () => navigate(`/onboarding/setup${location.search}`, { state: location.state });
 
   async function startSetup() {
     setMoving(true);
