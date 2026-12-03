@@ -43,7 +43,8 @@ it('카드대금·적금·증권 이체·대출 원리금은 조회 전용으로
 
   const bills = section('매달 나가는 돈');
   expect(within(bills).getByText('2건')).toBeInTheDocument();
-  expect(within(bills).getByText('592,000원')).toBeInTheDocument();
+  // 월 합계는 화면에서 더하지 않으므로 표시하지 않는다(서버 합계 제공 전).
+  expect(within(bills).queryByText('월 합계')).not.toBeInTheDocument();
 });
 
 it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서버 응답 목록을 다시 보여준다', async () => {

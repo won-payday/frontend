@@ -44,7 +44,7 @@ export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
   const schedules = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
   const living = schedules.filter(isLivingExpense);
   const institution = schedules.filter((expense) => !isLivingExpense(expense));
-  const livingTotal = living.some((expense) => expense.amountKrw == null) ? null : living.reduce((total, expense) => total + (expense.amountKrw ?? 0), 0);
+  // 월 합계는 화면에서 더하지 않는다. 서버(API-08)가 합계를 주면 그 값을 표시한다. (백엔드 확인 필요)
 
   async function saveExpense(change: ExpenseEdit) {
     setSavingExpense(true);
@@ -138,7 +138,7 @@ export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
         <>
           <section className="ob-section" aria-labelledby="ob-auto-title">
             <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
-            <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요. 아래 정기지출 합계에는 넣지 않아요.</p>
+            <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요. 아래 매달 나가는 돈에는 넣지 않아요.</p>
             {institution.length === 0 ? <p className="ob-empty">조회된 자동 이체·상환 일정이 없어요.</p> : (
               <ul className="ob-bill-list">
                 {institution.map((expense) => (
@@ -161,7 +161,6 @@ export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
             <h2 className="ob-section-title" id="ob-bills-title">매달 나가는 돈</h2>
             <div className="ob-bills-summary" aria-live="polite">
               <div><small>확인된 정기지출</small><strong>{living.length}건</strong></div>
-              <div className="is-right"><small>월 합계</small><strong>{formatWon(livingTotal)}</strong></div>
             </div>
             {living.length === 0 ? <p className="ob-empty">등록된 정기지출이 없어요.</p> : (
               <ul className="ob-bill-list">
@@ -201,7 +200,8 @@ export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
           defaultAccountRef={draft?.livingAccountRef ?? bankAccounts[0]?.accountRef ?? ''}
           error={expenseError}
           expense={editing.expense}
-          onClose={() => setEditing(null)}
+          // 저장 중에 닫으면 늦게 온 저장 응답이 새로 연 시트까지 닫을 수 있어, 저장이 끝날 때까지 닫지 않는다.
+          onClose={() => { if (!savingExpense) setEditing(null); }}
           onSave={(change) => void saveExpense(change)}
           saving={savingExpense}
         />
