@@ -198,19 +198,17 @@ export function MenuPage() {
               ) : (
                 <button className="service-chip-label" onClick={() => handleSelect(service)} type="button">{service}</button>
               )}
-              {(recentServices.includes(service) || (service === paydayService && isFavorite)) && (
-                <button
-                  aria-label={`최근/즐겨찾기 ${service} 삭제`}
-                  className="service-chip-remove"
-                  onClick={() => {
-                    setRecentServices((recent) => recent.filter((item) => item !== service));
-                    if (service === paydayService) setIsFavorite(false);
-                  }}
-                  type="button"
-                >
-                  <X size={14} />
-                </button>
-              )}
+              <button
+                aria-label={`최근/즐겨찾기 ${service} 삭제`}
+                className="service-chip-remove"
+                onClick={() => {
+                  setRecentServices((recent) => recent.filter((item) => item !== service));
+                  if (service === paydayService) setIsFavorite(false);
+                }}
+                type="button"
+              >
+                <X aria-hidden="true" size={14} />
+              </button>
             </span>
           ))}
           {!visibleServices.length && <p className="empty-favorites">등록된 서비스가 없어요.</p>}
@@ -286,7 +284,8 @@ export function MenuPage() {
           </section>
         ))}
       </div>
-      {notice && <div className="toast-message" role="status">{notice}</div>}
+      {/* 화면 낭독기가 안내를 놓치지 않도록 알림 영역은 항상 두고 내용만 바꾼다. */}
+      <div role="status">{notice && <div className="toast-message">{notice}</div>}</div>
     </section>
   );
 }

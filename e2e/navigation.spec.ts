@@ -6,20 +6,22 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   // 시작 화면(1.5초)은 시간에 따라 사라지므로 여기서는 로그인 화면만 기다린다. 표시 시간은 LoginPage 단위 테스트에서 확인한다.
   await expect(page.getByRole('heading', { name: '아이디 로그인' })).toBeVisible();
 
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await expect(page.getByRole('alertdialog')).toContainText('아이디를 입력해 주세요.');
-  await expect(page.getByRole('alertdialog').getByRole('button', { name: '확인' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('alertdialog')).toBeHidden();
-  await expect(page.getByRole('textbox', { name: '아이디' })).toBeFocused();
+  const userId = page.getByRole('textbox', { name: '아이디' });
+  const password = page.getByLabel('비밀번호', { exact: true });
+  const loginButton = page.getByRole('button', { name: '로그인', exact: true });
 
-  // 시연 계정과 다르면 다시 입력하게 한다.
-  await page.getByRole('textbox', { name: '아이디' }).fill('payday');
-  await page.getByLabel('비밀번호', { exact: true }).fill('wrong-password');
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await expect(page.getByRole('alertdialog')).toContainText('일치하지 않아요');
-  await page.keyboard.press('Enter');
-  await expect(page.getByLabel('비밀번호', { exact: true })).toHaveValue('');
+  await expect(loginButton).toBeDisabled();
+  await password.fill('wrong-password');
+  await userId.fill('pay-데이');
+  await expect(userId).toHaveValue('pay-데이');
+  await expect(page.getByRole('alert')).toContainText('아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.');
+  await expect(loginButton).toBeDisabled();
+
+  await userId.fill('payday');
+  await password.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('아이디 또는 비밀번호가 올바르지 않습니다.');
+  await expect(password).toHaveValue('wrong-password');
+  await expect(password).toBeFocused();
 
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
   await page.getByRole('button', { name: '로그인', exact: true }).click();

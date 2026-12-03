@@ -1,14 +1,12 @@
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Bot, ChartNoAxesCombined, ChartPie, ChevronLeft, House, IdCard, Menu, Search, Settings, ShoppingBag, Smile } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
 
 export function AppShell() {
-  const { isAuthenticated, signOut } = useSession();
+  const { signOut } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname;
-
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   const isBankArea = pathname === '/' || pathname.startsWith('/menu');
   const isMenuHome = pathname === '/menu';
