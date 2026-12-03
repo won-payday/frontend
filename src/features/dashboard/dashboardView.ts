@@ -1,0 +1,53 @@
+import type { ExecutionReceipt, PendingAction, PlanLine, PlanStatus } from '../../api/dashboard';
+
+// 대시보드 화면 문구 변환. 서버 상태값을 고객이 읽는 말로 바꾸기만 하고 금액 계산은 하지 않는다.
+
+export type StatusView = { label: string; tone: '' | 'is-done' | 'is-todo' | 'is-warn' | 'is-fail' };
+
+export const PENDING_STATUS: Record<PendingAction['status'], StatusView> = {
+  PENDING: { label: '실행 전', tone: 'is-todo' },
+  PARTIALLY_EXECUTED: { label: '일부 성공', tone: 'is-warn' },
+  DEFERRED: { label: '보류', tone: 'is-todo' },
+  FAILED: { label: '실패', tone: 'is-fail' },
+};
+
+/** 실행일이 지났거나 오늘이면 바로 실행, 아직이면 일정 보기. 실패는 다시 실행. */
+export function pendingButton(item: PendingAction, today: string): { label: string; primary: boolean } {
+  if (item.status === 'FAILED') return { label: '다시 실행', primary: true };
+  if (!item.dueDate || item.dueDate <= today) return { label: '이어서 실행', primary: true };
+  return { label: '일정 보기', primary: false };
+}
+
+export const LINE_LABEL: Record<PlanLine['category'], string> = {
+  LIVING: '생활비',
+  EXTRA_CASH: '추가 여유금',
+  REQUIRED_DEBT: '필수 상환',
+  EXTRA_DEBT: '대출 추가 상환',
+  SAVING: '저축',
+  INVESTMENT: '투자',
+};
+
+export const HISTORY_STATUS: Record<PlanStatus, string> = {
+  READY_FOR_CONFIRMATION: '확정을 기다리고 있어요.',
+  APPROVED: '배분안을 확정했어요.',
+  PARTIALLY_EXECUTED: '일부 항목을 실행했어요.',
+  COMPLETED: '모든 항목을 실행했어요.',
+  BLOCKED: '실행이 멈춰 있어요. 확인이 필요해요.',
+  CANCELLED: '취소된 배분이에요.',
+};
+
+const RECEIPT_STATUS: Record<ExecutionReceipt['status'], StatusView> = {
+  SUCCEEDED: { label: '완료', tone: 'is-done' },
+  PARTIALLY_SUCCEEDED: { label: '일부 성공', tone: 'is-warn' },
+  PENDING: { label: '진행 중', tone: 'is-todo' },
+  FAILED: { label: '실패', tone: 'is-fail' },
+  DEFERRED: { label: '보류', tone: 'is-todo' },
+  UNKNOWN: { label: '결과 확인 필요', tone: 'is-warn' },
+};
+
+/** 항목별 실행 상태. KEEP(통장에 유지)은 이체가 아니므로 성공으로 표시하지 않는다. */
+export function lineStatus(line: PlanLine, executions: ExecutionReceipt[]): StatusView {
+  if (line.timing === 'KEEP') return { label: '통장에 유지', tone: '' };
+  const receipt = executions.filter((item) => item.lineId === line.lineId).at(-1);
+  return receipt ? RECEIPT_STATUS[receipt.status] : { label: '미실행', tone: 'is-todo' };
+}
