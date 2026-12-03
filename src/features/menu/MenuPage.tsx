@@ -33,12 +33,12 @@ const quickLinks = [
 ];
 
 const categories = [
-  { id: 'transfer', label: '이체/출금', icon: <ArrowRightLeft size={15} />, items: ['계좌이체', '자동이체 등록/관리', '이체결과 조회', 'ATM/영업점 출금'] },
-  { id: 'accounts', label: '계좌조회/관리', icon: <Landmark size={15} />, items: ['전체계좌조회', '거래내역 조회', '계좌 별칭 관리', '오픈뱅킹'] },
-  { id: 'foreign', label: '외화/해외', icon: <CircleDollarSign size={15} />, items: ['환전주머니', '환율조회', '해외송금', '외화예금'] },
+  { id: 'transfer', label: '이체/출금', icon: <ArrowRightLeft size={15} />, items: ['즉시/예약이체', '다건이체', '자동이체 등록/관리', '이체내역조회', '이체관리', '더치페이'] },
+  { id: 'accounts', label: '계좌조회/관리', icon: <Landmark size={15} />, items: ['전체계좌조회', '해지계좌조회', '계좌통합관리서비스', '대출관리', '퇴직연금관리', '청약관리', '휴면예금/보험금 찾기', '연금 수급계좌 변경', '오픈뱅킹관리', '마이데이터관리'] },
+  { id: 'foreign', label: '외화/해외', icon: <CircleDollarSign size={15} />, items: ['환전주머니', '외화통장', '해외송금', '환율조회', '외화예금'] },
   { id: 'bills', label: '공과금/세금', icon: <FileText size={15} />, items: ['공과금 납부', '지방세', '아파트 관리비', '국세 납부'] },
-  { id: 'products', label: '상품', icon: <ShoppingBag size={15} />, items: ['예금/적금', '대출', '펀드/신탁', '카드 신청'] },
-  { id: 'cards', label: '카드', icon: <CreditCard size={15} />, items: ['카드 이용내역', '카드 신청', '우리페이', '카드 관리'] },
+  { id: 'products', label: '상품', icon: <ShoppingBag size={15} />, items: ['ISA', '외화상품', '골드/실버', '보험', '개인사업자', '노란우산', '우리금융그룹'] },
+  { id: 'cards', label: '카드', icon: <CreditCard size={15} />, items: ['우리카드 둘러보기', '우리카드 이용내역/관리', '대학학생증카드 발급', '삼성카드 둘러보기'] },
   { id: 'benefits', label: '혜택', icon: <BadgePercent size={15} />, items: ['이벤트', '쿠폰/혜택', '꿀머니', '우리WON멤버스'] },
   {
     id: 'convenience',
@@ -91,39 +91,41 @@ export function MenuPage() {
   const [showCategoryBar, setShowCategoryBar] = useState(false);
   const [notice, setNotice] = useState('');
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const firstCategoryRef = useRef<HTMLElement | null>(null);
+  const searchRef = useRef<HTMLAnchorElement | null>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
   const visibleServices = [...new Set([...recentServices, ...(isFavorite ? [paydayService] : [])])];
 
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      const current = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((first, second) => first.boundingClientRect.top - second.boundingClientRect.top)[0];
-      if (current) setActiveCategory(current.target.id);
-    }, { rootMargin: '-130px 0px -65% 0px' });
+    function updateCategory() {
+      const firstSection = sectionRefs.current.transfer;
+      const search = searchRef.current;
+      if (!firstSection || !search) return;
 
-    categories.forEach(({ id }) => {
-      const section = sectionRefs.current[id];
-      if (section) observer.observe(section);
-    });
+      const readingLine = search.getBoundingClientRect().bottom + 70;
+      const visible = firstSection.getBoundingClientRect().top <= readingLine;
+      setShowCategoryBar(visible);
+      if (!visible) {
+        setCategoriesExpanded(false);
+        setActiveCategory(categories[0].id);
+        return;
+      }
 
-    return () => observer.disconnect();
-  }, []);
+      const atBottom = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+      let current: string = categories[0].id;
+      for (const { id } of categories) {
+        const section = sectionRefs.current[id];
+        if (section && section.getBoundingClientRect().top <= readingLine) current = id;
+      }
+      setActiveCategory(atBottom ? categories[categories.length - 1].id : current);
+    }
 
-  useEffect(() => {
-    const updateCategoryBar = () => {
-      const shouldShow = (firstCategoryRef.current?.getBoundingClientRect().top ?? Infinity) < 112;
-      setShowCategoryBar((visible) => visible === shouldShow ? visible : shouldShow);
-    };
-
-    updateCategoryBar();
-    window.addEventListener('scroll', updateCategoryBar, { passive: true });
-    window.addEventListener('resize', updateCategoryBar);
+    updateCategory();
+    window.addEventListener('scroll', updateCategory, { passive: true });
+    window.addEventListener('resize', updateCategory);
     return () => {
-      window.removeEventListener('scroll', updateCategoryBar);
-      window.removeEventListener('resize', updateCategoryBar);
+      window.removeEventListener('scroll', updateCategory);
+      window.removeEventListener('resize', updateCategory);
     };
   }, []);
 
@@ -135,10 +137,10 @@ export function MenuPage() {
 
     const activeRect = activeButton.getBoundingClientRect();
     const tabsRect = tabs.getBoundingClientRect();
-    if (activeRect.left < tabsRect.left || activeRect.right > tabsRect.right) {
-      tabs.scrollTo({
+    if (activeRect.left < tabsRect.left || activeRect.right > tabsRect.right - 24) {
+      tabs.scrollTo?.({
         left: Math.max(0, tabs.scrollLeft + activeRect.left - tabsRect.left - (tabs.clientWidth - activeButton.offsetWidth) / 2),
-        behavior: 'smooth',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
     }
   }, [activeCategory, categoriesExpanded]);
@@ -158,14 +160,16 @@ export function MenuPage() {
   }
 
   function selectCategory(id: string) {
+    setCategoriesExpanded(false);
     setActiveCategory(id);
-    sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sectionRefs.current[id]?.scrollIntoView({ block: 'start' });
   }
 
   return (
     <section className="menu-page" aria-label="전체 메뉴">
-      <Link className="menu-search-entry" to="/menu/search">
-        <Search aria-hidden="true" size={17} /><span>메뉴, 상품 등을 검색해 보세요</span><ChevronRight aria-hidden="true" size={16} className="entry-arrow" />
+      <Link className="menu-search-entry" ref={searchRef} to="/menu/search">
+        <Search aria-hidden="true" size={22} />
+        <span>메뉴, 상품 등을 검색해 보세요</span>
       </Link>
 
       <section className="menu-recent" aria-label="최근 및 즐겨찾기">
@@ -233,7 +237,7 @@ export function MenuPage() {
 
       {showCategoryBar && (
       <div className={`menu-category-sticky${categoriesExpanded ? ' is-expanded' : ''}`}>
-        <div className="menu-category-tabs" ref={categoryTabsRef} role="group" aria-label="메뉴 분류 바로가기">
+        <div className="menu-category-tabs" ref={categoryTabsRef} id="menu-category-tabs" role="group" aria-label="메뉴 분류 바로가기">
           {categories.map((item) => (
             <button
               aria-current={activeCategory === item.id ? 'location' : undefined}
@@ -248,6 +252,7 @@ export function MenuPage() {
           ))}
         </div>
         <button
+          aria-controls="menu-category-tabs"
           aria-expanded={categoriesExpanded}
           aria-label={categoriesExpanded ? '메뉴 분류 접기' : '메뉴 분류 펼치기'}
           className="menu-category-toggle"
@@ -268,7 +273,7 @@ export function MenuPage() {
             key={item.id}
             ref={(element) => {
               sectionRefs.current[item.id] = element;
-              if (item.id === 'transfer') firstCategoryRef.current = element;
+
             }}
           >
             <h2 id={`${item.id}-title`}><span className={`menu-category-icon menu-category-icon--${item.id}`}>{item.icon}</span>{item.label}</h2>
