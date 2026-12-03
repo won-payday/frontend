@@ -10,9 +10,9 @@ export const salary = {
   available: 3200000,
 };
 export const question = {
-  title: '주말에 여행 갈 돈을 챙기고 여유가 생겼어요.',
+  title: '월급날, 내 통장에 여유가 생겼어요.',
   scenario:
-    '남은 20만 원은 당장 쓸 일이 없어요. 값이 오르내려도 얼마까지 투자해 둘래요?',
+    '쓸 돈을 다 챙기고 20만 원이 남았다고 해봐요. 이 중 얼마까지 투자해 보고 싶어요?',
   choices: ['10만 원은 남겨둘래요!', '20만 원 모두 투자할래요!'],
 } as const;
 const names = ['푸딩', '위비', '두지'];
@@ -26,22 +26,22 @@ const colors = [
 ];
 const copy = [
   [
-    '급지출을 대비한',
-    '비상금 확보',
+    '갑작스런 지출엔',
+    '여유금',
     '갑자기 쓸 돈이 생겨도 적금을 깨지 않아요.',
     '지금 저축할 수 있는 돈이 줄어요.',
     '저는 비상금을 조금 더 남기고 싶어요... 갑자기 쓸 일이 생길 수도 있잖아요.',
   ],
   [
-    '수수료 아끼는',
-    '추가 상환',
+    '',
+    '수수료 없이',
     '대출 원금을 일찍 줄여요.',
     '지금 쓸 수 있는 현금은 줄어요.',
     '약정 상환부터 챙겨야죠. 추가 상환은 수수료 조건까지 확인해요.',
   ],
   [
-    '길게 보고 키우는',
-    '투자 자금',
+    '미래를 위한',
+    '투자금',
     '기존 정기이체에 투자금을 더 보태요.',
     '매수 뒤에는 가격이 떨어질 수 있어요.',
     '당장 쓸 돈은 남겼어. 기다릴 수 있는 돈만 투자계좌로 옮겨!',
@@ -105,6 +105,7 @@ export function demoCandidates(
     image: '/payday/' + role + '.svg',
     title: copy[i][0],
     highlight: copy[i][1],
+    ending: ['', '대출 상환', '마련'][i],
     advantage: copy[i][2],
     drawback: copy[i][3],
     opening: copy[i][4],
@@ -163,18 +164,26 @@ export function demoPreview(plan: PlanView, lines: PlanLine[]): PreviewResult {
     lines.reduce((sum, l) => sum + l.amount, 0) !== plan.total
   )
     return { ok: false, reason: '합계를 이번 배분액에 맞춰 주세요.' };
-  if (
-    lines[0].amount < 1400000 ||
-    lines[1].amount !== 180000 ||
-    lines[2].amount > 600000 ||
-    lines[3].amount > 1500000 ||
-    lines[4].amount < 100000
-  )
-    return {
-      ok: false,
-      reason:
-        '생활비 140만 원, 약정 원리금 18만 원, 정기이체 10만 원을 확인해 주세요. 추가 상환 한도는 60만 원, 적금 한도는 150만 원이에요.',
-    };
+  for (const transfer of demoAutoTransfers) {
+    const line = lines.find((item) => item.id === transfer.id);
+    if (!line || line.amount < transfer.amount)
+      return {
+        ok: false,
+        reason:
+          transfer.name +
+          ' ' +
+          transfer.amount.toLocaleString('ko-KR') +
+          '원을 확보해 주세요.',
+      };
+  }
+  if (lines[0].amount < 1400000)
+    return { ok: false, reason: '생활비는 1,400,000원 이상 남겨 주세요.' };
+  if (lines[1].amount !== 180000)
+    return { ok: false, reason: '약정 원리금은 180,000원이에요.' };
+  if (lines[2].amount > 600000)
+    return { ok: false, reason: '추가 상환은 600,000원까지 가능해요.' };
+  if (lines[3].amount > 1500000)
+    return { ok: false, reason: '이번 달 적금 납입 한도는 1,500,000원이에요.' };
   if (lines[2].date < '2026-11-25' || lines[2].date >= '2026-12-25')
     return { ok: false, reason: '이번 급여 주기 안에서 상환일을 골라 주세요.' };
   return {
@@ -187,18 +196,32 @@ export function demoPreview(plan: PlanView, lines: PlanLine[]): PreviewResult {
     },
   };
 }
+export const demoAutoTransfers = [
+  {
+    id: 'saving',
+    name: '적금 자동납입',
+    account: '우리 자유적금 · 2094',
+    day: 26,
+    amount: 200000,
+  },
+  {
+    id: 'invest',
+    name: '증권계좌 정기이체',
+    account: '우리투자증권 종합계좌 · 6582',
+    day: 27,
+    amount: 100000,
+  },
+] as const;
 export function demoApplied(plan: PlanView): AppliedPlan {
   const items = plan.lines
     .filter((l) => l.id !== 'living')
     .map((l) => ({
       ...l,
       name: l.label,
-      amount:
-        l.id === 'saving'
-          ? Math.max(0, l.amount - 200000)
-          : l.id === 'invest'
-            ? l.amount - 100000
-            : l.amount,
+      amount: Math.max(
+        0,
+        l.amount - (demoAutoTransfers.find((t) => t.id === l.id)?.amount ?? 0),
+      ),
       available: l.date === '2026-11-25',
     }))
     .filter((l) => l.amount > 0);

@@ -1,0 +1,716 @@
+.salary-preview {
+  display: grid;
+  gap: var(--gap);
+}
+.salary-preview .card p {
+  color: var(--c-text-2);
+  margin: 8px 0;
+}
+.salary-preview-payday {
+  border-radius: var(--r-btn);
+  background: var(--c-soft-blue);
+  color: var(--c-primary);
+  font-weight: bold;
+}
+
+.salary-preview .card {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.salary-preview {
+  background: var(--c-bg);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter) var(--gutter);
+}
+.salary-preview .payday-banner {
+  margin-bottom: 0;
+}
+.salary-preview .card h2 {
+  font-size: var(--fs-heading);
+  margin: 0 0 16px;
+}
+.salary-countdown {
+  position: relative;
+  background: var(--c-soft-blue);
+  padding: 20px;
+  border-radius: var(--r-card);
+}
+.salary-countdown h2 {
+  font-size: var(--fs-heading);
+  margin: 6px 0;
+}
+.salary-countdown b {
+  position: absolute;
+  right: 18px;
+  top: 22px;
+  color: var(--c-primary);
+}
+.preview-summary + .preview-summary {
+  border-top: 1px solid var(--c-line-light);
+  padding-top: 12px;
+}
+.preview-summary h3 {
+  margin: 8px 0 0;
+  font-size: var(--fs-label);
+}
+.salary-countdown {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 16px 20px;
+}
+.salary-countdown small {
+  width: 100%;
+  font-size: var(--fs-caption);
+  color: var(--c-text-2);
+}
+.salary-countdown b {
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 34px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.salary-preview {
+  .living-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .living-label {
+    display: block;
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+  .living-amount {
+    display: block;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .living-sub {
+    display: block;
+    font-size: var(--fs-caption);
+    color: var(--c-text-2);
+  }
+  .living-card .track {
+    margin: 14px 0 4px;
+  }
+  .living-legend .row {
+    padding: 9px 0;
+  }
+  /* 미실행 항목 */
+  .todo-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .count-badge {
+    padding: 2px 9px;
+    border-radius: var(--r-chip);
+    background: var(--c-primary);
+    color: #fff;
+    font-size: var(--fs-micro);
+    font-weight: 700;
+  }
+  .todo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--c-line-light);
+  }
+  .todo-row:first-of-type {
+    border-top: 0;
+  }
+  .todo-row b {
+    display: block;
+    font-size: var(--fs-body);
+    font-weight: 700;
+  }
+  .todo-amt {
+    display: block;
+    margin-top: 1px;
+    font-size: var(--fs-body);
+    font-weight: 700;
+    color: var(--c-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .todo-row small {
+    display: block;
+    margin-top: 1px;
+  }
+  .todo-row .primary,
+  .todo-row .soft {
+    flex-shrink: 0;
+    width: auto;
+    min-height: var(--h-touch);
+    margin: 0;
+    padding: 0 14px;
+    font-size: var(--fs-caption);
+  }
+  .dash-done {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .dash-check {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--c-positive-bg);
+    color: var(--c-positive);
+  }
+  .dash-check svg {
+    width: 18px;
+    height: 18px;
+  }
+  .dash-done b,
+  .dash-row b {
+    display: block;
+    font-size: var(--fs-body);
+    font-weight: 700;
+  }
+  .dash-done p,
+  .dash-row p {
+    margin: 2px 0 0;
+    font-size: var(--fs-caption);
+    color: var(--c-text-2);
+  }
+  /* 배분 전 안내 (빈 상태를 한 장에) */
+  .dash .dash-list {
+    padding: 2px 18px;
+  }
+  .dash-row {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c-line-light);
+  }
+  .dash-row:last-child {
+    border-bottom: 0;
+  }
+  /* 월급 배분 기록 */
+  .history-item summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 6px 0;
+    list-style: none;
+    cursor: pointer;
+  }
+  .history-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .history-item summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin: -4px 4px 0 0;
+    border-right: 1.5px solid var(--c-text-3);
+    border-bottom: 1.5px solid var(--c-text-3);
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .history-item[open] summary::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+  .history-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--c-soft-blue);
+    color: var(--c-primary);
+  }
+  .history-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .history-name {
+    flex: 1;
+    min-width: 0;
+  }
+  .history-name b {
+    display: block;
+    font-size: var(--fs-body);
+    font-weight: 700;
+  }
+  .history-name small {
+    display: block;
+    margin-top: 1px;
+  }
+  .history-item summary strong {
+    flex-shrink: 0;
+    font-size: var(--fs-body);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-detail {
+    border-top: 1px solid var(--c-line-light);
+  }
+  .history-detail .row {
+    padding: 10px 0;
+  }
+  .history-val {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-chip {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--c-fill);
+    color: var(--c-text-2);
+    font-size: 12px;
+    font-weight: 700;
+    font-style: normal;
+  }
+  .status-chip.is-done {
+    background: var(--c-positive-bg);
+    color: var(--c-positive);
+  }
+  .status-chip.is-todo {
+    background: var(--c-warning-bg);
+    color: var(--c-warning);
+  }
+}
+.salary-preview {
+  gap: 12px;
+}
+.salary-preview .card {
+  padding: 18px;
+}
+.salary-preview h3 {
+  margin: 0;
+}
+.salary-countdown {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 16px 20px;
+}
+.salary-countdown h2 {
+  margin: 0;
+  grid-column: 1;
+}
+.salary-countdown b {
+  position: static;
+  transform: none;
+  grid-column: 2;
+  grid-row: 1/3;
+  align-self: center;
+}
+.salary-preview .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--c-line-light);
+}
+.living-track {
+  height: 10px;
+  background: var(--c-primary);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 14px 0 4px;
+}
+.living-track i {
+  display: block;
+  background: var(--c-line-strong);
+  height: 100%;
+}
+.salary-preview .todo-row a {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--c-soft-blue);
+  color: var(--c-primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+.salary-preview .preview-summary {
+  padding: 14px 0;
+}
+.salary-preview .preview-summary p {
+  margin: 2px 0 0;
+  font-size: var(--fs-caption);
+}
+@media (hover: hover) {
+}
+.payday-content:has(> .salary-preview) {padding-top:0;}
+.salary-preview {--dashboard-gap:12px;gap:var(--dashboard-gap);}
+.salary-preview>.salary-countdown {margin-top:var(--dashboard-gap);}
+.salary-preview .salary-arrival-slot {margin-inline:calc(-1 * var(--gutter));}
+.salary-preview .salary-arrival-content {padding:var(--dashboard-gap) var(--gutter) 0;}
+.salary-preview .salary-arrival-content:has(>.payday-banner) {padding:0;}
+.salary-preview .salary-arrival-content>.payday-banner {margin:0;}
+
+.payday-shell:has(.salary-preview),
+.payday-content:has(> .salary-preview) {
+  background: var(--c-bg);
+}
+.salary-preview {
+  .calhead {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0 2px;
+  }
+  .calhead b {
+    min-width: 112px;
+    text-align: center;
+    font-size: var(--fs-heading);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-nav {
+    display: grid;
+    place-items: center;
+    width: var(--h-touch);
+    height: var(--h-touch);
+    padding: 0;
+    border-radius: 50%;
+    color: var(--c-text-2);
+  }
+  .cal-nav:hover {
+    background: var(--c-fill);
+  }
+  .cal-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+  .cal-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+  .cal-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cal-legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .cal-legend .lg-in {
+    background: var(--c-income);
+  }
+  .cal-legend .lg-out {
+    background: var(--c-expense);
+  }
+  .cal-legend .lg-plan {
+    border: 1.5px dashed var(--c-text-3);
+  }
+  .cal-legend .lg-pay {
+    border-radius: 3px;
+    background: var(--c-soft-blue);
+    box-shadow: inset 0 0 0 1px #bfddf6;
+  }
+  .cal-legend .lg-today {
+    box-shadow: inset 0 0 0 1.5px var(--c-primary);
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    row-gap: 2px;
+  }
+  .days .wk {
+    padding: 4px 0 6px;
+    text-align: center;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    color: var(--c-text-3);
+  }
+  .days .wk.is-sun,
+  .cal-day.is-sun .cal-num {
+    color: #d9483f;
+  }
+  .days .wk.is-sat,
+  .cal-day.is-sat .cal-num {
+    color: #2f74c7;
+  }
+  .cal-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+    min-height: 58px;
+    margin: 0;
+    padding: 3px 0 6px;
+    border-radius: 12px;
+    color: var(--c-text);
+    font-weight: 500;
+  }
+  .cal-day:hover {
+    background: var(--c-fill);
+  }
+  .cal-day.is-payday {
+    background: var(--c-soft-blue);
+  }
+  .cal-num {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: var(--fs-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-day.is-today .cal-num {
+    box-shadow: inset 0 0 0 1.5px var(--c-primary);
+    color: var(--c-primary);
+    font-weight: 700;
+  }
+  .cal-day[aria-pressed='true'] .cal-num {
+    background: var(--c-primary);
+    box-shadow: none;
+    color: #fff;
+    font-weight: 700;
+  }
+  .cal-day em {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10px;
+    font-weight: 600;
+    font-style: normal;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-day em.in {
+    color: var(--c-income);
+  }
+  .cal-day em.out {
+    color: var(--c-expense);
+  }
+  .cal-day em.is-plan {
+    opacity: 0.6;
+    text-decoration: underline dashed 1px;
+    text-underline-offset: 2px;
+  }
+  /* 금융 캘린더: 흰 배경 + 주 사이 얇은 가로선만(세로선 없음) + 날짜 숫자 > 금액 위계 */
+  .cal-card {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .days {
+    gap: 0;
+  }
+  .days .wk {
+    padding: 4px 0 8px;
+  }
+  .days > :not(.wk) {
+    border-top: 1px solid #e9ebee;
+  } /* 주 단위 구분선: 빈 칸 포함 한 줄로 이어져요 */
+  .days > span:not(.wk) {
+    min-height: 62px;
+  }
+  .cal-day {
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 1px 10px;
+  }
+  .cal-day:hover {
+    background: #f7f8fa;
+  }
+  .cal-num {
+    margin-bottom: 3px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .cal-day em {
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .cal-day em.out,
+  .cal-tx strong.out {
+    color: #30343b;
+  } /* 지출: 차콜 */
+  .cal-legend .lg-out {
+    background: #30343b;
+  }
+  .cal-day.is-future {
+    background: transparent;
+  }
+  .cal-day.is-future .cal-num {
+    color: #9ca3af;
+  }
+  .cal-day.is-payday,
+  .cal-day.is-future.is-payday {
+    border-radius: 8px;
+    background: var(--c-soft-blue);
+  }
+  .cal-day[aria-pressed='true']:not(.is-payday) {
+    background: transparent;
+  }
+  .cal-day.is-future[aria-pressed='true'] .cal-num {
+    color: #fff;
+  }
+  /* 월급날: 파란 날짜 숫자 + 아래 '월급날' 라벨(금액 줄과 같은 크기라 셀 높이는 그대로). 월급날 자체의 원형 표시는 없어요 */
+  .cal-pay {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+    color: var(--c-primary);
+  }
+  .cal-day.is-payday:not([aria-pressed='true']) .cal-num {
+    color: var(--c-primary);
+    font-weight: 800;
+    box-shadow: none;
+  }
+  .cal-list {
+    margin-top: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--c-line-light);
+  }
+  .cal-list-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  .cal-list-head b {
+    font-size: var(--fs-body);
+  }
+  .cal-list-head small {
+    padding: 1px 7px;
+    border-radius: var(--r-chip);
+    background: var(--c-soft-blue);
+    color: var(--c-primary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .cal-tx {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--c-line-light);
+    font-size: var(--fs-label);
+  }
+  .cal-tx:last-child {
+    border-bottom: 0;
+  }
+  .cal-tx > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .cal-tx > span b {
+    overflow: hidden;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .tx-tag {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border: 1px dashed var(--c-line-strong);
+    border-radius: 5px;
+    color: var(--c-text-2);
+    font-size: 12px;
+    font-weight: 600;
+    font-style: normal;
+  }
+  .cal-tx strong {
+    flex-shrink: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-tx strong.in {
+    color: var(--c-income);
+  }
+  .cal-tx strong.out {
+    color: var(--c-expense);
+  }
+  .cal-empty {
+    padding: 16px 0 6px;
+    text-align: center;
+    font-size: var(--fs-label);
+    color: var(--c-text-3);
+  }
+  .cal-legend {
+    justify-content: flex-start;
+  }
+  .cal-nav,
+  .cal-day {
+    border: 0;
+    cursor: pointer;
+    background-color: transparent;
+    font-family: inherit;
+  }
+  .cal-nav:hover {
+    background: var(--c-fill);
+  }
+  .cal-day {
+    border-top: 1px solid #e9ebee;
+  }
+  .cal-day.is-payday {
+    background: var(--c-soft-blue);
+  }
+  .cal-card,
+  .history-card {
+    padding: var(--card-pad);
+    background: var(--c-surface-sub);
+  }
+  .cal-card h3,
+  .history-card h3 {
+    margin: 0 0 10px;
+    font-size: var(--fs-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .history-detail .swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+  }
+  .history-detail .row {
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    font-size: var(--fs-label);
+  }
+  .history-detail .row:last-child {
+    border: 0;
+  }
+  .history-val b {
+    font-size: var(--fs-body);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.salary-preview .cal-card .cal-empty {margin:0 0 8px;color:var(--c-text-3);}
+.salary-preview .history-item summary {font-weight:700;}

@@ -13,6 +13,10 @@ const ConsentContext = createContext<ConsentContextValue | null>(null);
 const initialConsents: ConsentState = { terms: false, bank: false, card: false, investment: false };
 const consentOrder: ConsentId[] = ['terms', 'bank', 'card', 'investment'];
 
+function isConsentId(value: string | undefined): value is ConsentId {
+  return consentOrder.some((id) => id === value);
+}
+
 const consentDocuments: Record<ConsentId, {
   institution: string;
   title: string;
@@ -92,7 +96,7 @@ function ConsentRow({ id }: { id: ConsentId }) {
           </span>
         </label>
       </div>
-      <Link className="consent-detail-link" to={'/payday/consent/' + id}>내용 확인 <span aria-hidden="true">›</span></Link>
+      <Link className="consent-detail-link" to={id}>내용 확인 <span aria-hidden="true">›</span></Link>
     </article>
   );
 }
@@ -146,9 +150,9 @@ export function ConsentListPage() {
 
 export function ConsentDetailPage() {
   const { consentId } = useParams();
-  const id = consentId as ConsentId;
+  if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
+  const id = consentId;
   const item = consentDocuments[id];
-  if (!item) return <Navigate to="/payday/consent" replace />;
 
   return (
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">

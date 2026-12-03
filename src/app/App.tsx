@@ -1,3 +1,4 @@
+import { SalaryArrival, useSalaryEvent, type SubscribeSalary } from '../features/salary/SalaryArrival';
 import { SalaryJourney } from '../features/allocation/SalaryJourney';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -15,9 +16,10 @@ function SalaryLanding({ onEnter }: { onEnter: () => void }) {
   useEffect(onEnter, [onEnter]);
   return <Navigate to="/payday" replace />;
 }
-export function App() {
+export function App({ subscribeSalary }: { subscribeSalary?: SubscribeSalary } = {}) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [returnToSalary, setReturnToSalary] = useState(() => window.location.pathname === '/payday');
+  const salaryEvent = useSalaryEvent(isAuthenticated ? subscribeSalary : undefined);
   const signIn = () => setIsAuthenticated(true);
   const signOut = () => { setReturnToSalary(false); setIsAuthenticated(false); };
 
@@ -48,12 +50,12 @@ export function App() {
             <Route element={isAuthenticated ? <PaydayShell /> : <Navigate to="/login" replace />}>
               <Route path="payday/intro" element={<PlaceholderPage title="페이데이 소개" />} />
               <Route path="onboarding" element={<PlaceholderPage title="첫 이용 설정" />} />
-              <Route path="payday" element={<SalaryJourney />} />
-              <Route path="allocation" element={<SalaryJourney />} />
-              <Route path="allocation/meeting" element={<SalaryJourney />} />
-              <Route path="allocation/plan" element={<SalaryJourney />} />
-              <Route path="execution" element={<SalaryJourney />} />
-              <Route path="dashboard" element={<PlaceholderPage title="대시보드" />} />
+              <Route path="payday" element={<SalaryJourney key={salaryEvent?.id} event={salaryEvent} />} />
+              <Route path="allocation" element={<SalaryJourney key={salaryEvent?.id} event={salaryEvent} />} />
+              <Route path="allocation/meeting" element={<SalaryJourney key={salaryEvent?.id} event={salaryEvent} />} />
+              <Route path="allocation/plan" element={<SalaryJourney key={salaryEvent?.id} event={salaryEvent} />} />
+              <Route path="execution" element={<SalaryJourney key={salaryEvent?.id} event={salaryEvent} />} />
+              <Route path="dashboard" element={<><SalaryArrival event={salaryEvent} /><PlaceholderPage title="대시보드" /></>} />
             </Route>
           </Routes>
         </BrowserRouter>

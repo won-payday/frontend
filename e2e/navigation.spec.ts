@@ -44,5 +44,6 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /전체 동의/ }).check({ force: true });
   await page.getByRole('button', { name: '연결하기' }).click();
-  await expect(page.getByRole('heading', { name: '월급이 들어왔어요' })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('heading', { name: '이번 달도 수고했어요' })).toHaveCount(0);
 });

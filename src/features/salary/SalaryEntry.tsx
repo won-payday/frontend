@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import { Delete } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
+import { Delete, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { formatWon } from '../../utils/format';
+import { changePaydayScreen } from '../allocation/transition';
 import './salary.css';
 
 export interface SalaryNotice {
@@ -18,9 +21,16 @@ export function SalaryEntry({
   salary: SalaryNotice;
   onStart: (value: number) => void;
 }) {
-  const [opened, setOpened] = useState(false);
+  usePaydayLabel('월급 입금');
+  const navigate = useNavigate();
   const [amount, setAmount] = useState(salary.available);
   const [fresh, setFresh] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [digits, setDigits] = useState('');
+  const amountField = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (editing) amountField.current?.select();
+  }, [editing]);
   function press(key: string) {
     const digits =
       key === 'back'
@@ -31,37 +41,60 @@ export function SalaryEntry({
       setFresh(false);
     }
   }
-  if (!opened)
-    return (
-      <section className="salary-notice">
-        <small>월급 입금 알림</small>
-        <h1>월급이 들어왔어요</h1>
-        <p>
-          {salary.employer} · {salary.creditedDate}
-        </p>
-        <strong>{formatWon(salary.amount)}</strong>
-        <div className="payday-action">
-          <Button onClick={() => setOpened(true)}>이번 월급 확인하기</Button>
-        </div>
-      </section>
-    );
   return (
     <section
       className="salary-input"
       onKeyDown={(e) => {
-        if (e.altKey || e.metaKey || e.ctrlKey) return;
+        if (
+          e.target instanceof HTMLInputElement ||
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey
+        )
+          return;
         if (/^\d$/.test(e.key) || e.key === 'Backspace') {
           e.preventDefault();
           press(e.key === 'Backspace' ? 'back' : e.key);
         }
       }}
     >
+      <button
+        className="salary-close"
+        aria-label="닫기"
+        onClick={() => changePaydayScreen(() => navigate('/dashboard'))}
+      >
+        <X size={20} />
+      </button>
       <h1>이번 월급, 얼마를 나눠볼까요?</h1>
       <p>
         {salary.employer} · {salary.creditedDate} 입금 ·{' '}
         <b>{formatWon(salary.amount)}</b>
       </p>
-      <output aria-label="나눌 금액">{formatWon(amount)}</output>
+      <input
+        ref={amountField}
+        className="salary-amount"
+        aria-label="나눌 금액"
+        inputMode="numeric"
+        type="text"
+        autoComplete="off"
+        enterKeyHint="done"
+        value={editing ? digits : formatWon(amount)}
+        onFocus={() => {
+          setDigits(amount ? String(amount) : '');
+          setEditing(true);
+        }}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          if (!/^[0-9]{0,10}$/.test(next)) return;
+          setDigits(next);
+          setAmount(Number(next));
+          setFresh(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur();
+        }}
+        onBlur={() => setEditing(false)}
+      />
       <div className="salary-hint" aria-live="polite">
         {amount > salary.available
           ? '배분 가능액은 ' + formatWon(salary.available) + '이에요.'

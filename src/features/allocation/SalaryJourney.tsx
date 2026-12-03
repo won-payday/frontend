@@ -1,51 +1,119 @@
-import { useState } from 'react';
+import { RequestIndicator } from '../allocation/RequestIndicator';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { SalaryEntry } from '../salary/SalaryEntry';
 import { AnalysisStage } from '../analysis/AnalysisStage';
-import { FriendsMeeting } from '../meeting/FriendsMeeting';
+import { FriendsMeeting, type Presentation } from '../meeting/FriendsMeeting';
 import { PlanReview } from '../plan/PlanReview';
 import { ExecutionFlow, type AppliedPlan } from '../execution/ExecutionFlow';
 import {
-  salary,
   question,
   demoCandidates,
   demoPlan,
   demoPreview,
   demoApplied,
 } from './demo';
+import type { SalaryEvent } from '../salary/SalaryArrival';
+import { mockResponse } from './mockResponse';
+import { changePaydayScreen } from './transition';
 import './journey.css';
 
-const appliedKey = 'payday.mock.applied.salary-2026-11-25.v1';
-function readApplied(): AppliedPlan | null {
+// The current demo ledger has no unresolved objective-analysis questions.
+function loadObjectiveQuestion(signal: AbortSignal) {
+  return mockResponse(undefined, 900, signal);
+}
+
+function readApplied(appliedKey: string): AppliedPlan | null {
   try {
     return JSON.parse(localStorage.getItem(appliedKey) ?? 'null');
   } catch {
     return null;
   }
 }
-export function SalaryJourney() {
+export function SalaryJourney({
+  event,
+  preview = false,
+  previewPlan,
+  onPreviewSave,
+}: {
+  event: SalaryEvent | null;
+  preview?: boolean;
+  previewPlan?: AppliedPlan | null;
+  onPreviewSave?: (plan: AppliedPlan) => void;
+}) {
   const location = useLocation(),
     navigate = useNavigate();
-  const [applied, setApplied] = useState(readApplied);
+  const appliedKey = `payday.mock.applied.${event?.id}.v1`;
+  const [applied, setApplied] = useState(() =>
+    preview ? (previewPlan ?? null) : readApplied(appliedKey),
+  );
+  const alternatives = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState('');
   const draft = location.state as {
     principal?: number;
     answer?: number;
     selected?: number;
     review?: boolean;
+    plans?: Presentation[];
   } | null;
   const principal = draft?.principal ?? 0;
   const stage = location.pathname;
-  function save(p: AppliedPlan) {
+  const available = event?.salary.available;
+  const loadQuestion = useCallback(
+    (signal: AbortSignal) =>
+      mockResponse(principal === available ? question : undefined, 900, signal),
+    [principal, available],
+  );
+  const loadPlans = useCallback(
+    (answer: number | null, signal: AbortSignal) =>
+      mockResponse(demoCandidates(principal, answer), 1200, signal),
+    [principal],
+  );
+  const showMeeting = useCallback(
+    (answer: number | null, plans: Presentation[]) =>
+      navigate('/allocation/meeting', {
+        replace: true,
+        state: { principal, answer, plans },
+      }),
+    [navigate, principal],
+  );
+  const [saving, setSaving] = useState('');
+  const request = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      request.current?.abort();
+    },
+    [stage],
+  );
+  async function save(p: AppliedPlan) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setSaving(
+      !applied
+        ? '계획을 적용하고 있어요'
+        : !applied.approved
+          ? '승인을 확인하고 있어요'
+          : '모의 실행 결과를 기다리고 있어요',
+    );
     try {
-      localStorage.setItem(appliedKey, JSON.stringify(p));
+      await mockResponse(null, 650, controller.signal);
+      if (controller.signal.aborted) return;
+      onPreviewSave?.(p);
+      if (!preview) localStorage.setItem(appliedKey, JSON.stringify(p));
       setApplied(p);
       setError('');
-      navigate('/execution', { replace: true });
+      if (stage !== '/execution') navigate('/execution', { replace: true });
     } catch {
-      setError('저장 공간을 확인한 뒤 다시 시도해 주세요.');
+      if (!controller.signal.aborted)
+        setError('저장 공간을 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setSaving('');
     }
   }
+  if (!event) return <Navigate to="/dashboard" replace />;
+  const { salary } = event;
   if (error)
     return (
       <p role="alert">
@@ -54,11 +122,16 @@ export function SalaryJourney() {
     );
   if (stage === '/execution')
     return applied ? (
-      <ExecutionFlow
-        plan={applied}
-        onChange={save}
-        onDashboard={() => navigate('/dashboard')}
-      />
+      <>
+        <div inert={!!saving}>
+          <ExecutionFlow
+            plan={applied}
+            onChange={save}
+            onDashboard={() => changePaydayScreen(() => navigate('/dashboard'))}
+          />
+        </div>
+        {saving && <RequestIndicator />}
+      </>
     ) : (
       <Navigate to="/payday" replace />
     );
@@ -73,7 +146,8 @@ export function SalaryJourney() {
       />
     );
   if (!principal) return <Navigate to="/payday" replace />;
-  const plans = demoCandidates(principal, draft?.answer ?? null);
+  const plans =
+    draft?.plans ?? demoCandidates(principal, draft?.answer ?? null);
   if (!plans.length)
     return (
       <section>
@@ -85,13 +159,10 @@ export function SalaryJourney() {
   if (stage === '/allocation')
     return (
       <AnalysisStage
-        question={principal === salary.available ? question : undefined}
-        onReady={(answer) =>
-          navigate('/allocation/meeting', {
-            replace: true,
-            state: { principal, answer },
-          })
-        }
+        loadObjectiveQuestion={loadObjectiveQuestion}
+        loadQuestion={loadQuestion}
+        loadPlans={loadPlans}
+        onReady={showMeeting}
       />
     );
   if (stage === '/allocation/meeting')
@@ -101,7 +172,9 @@ export function SalaryJourney() {
         excluded={draft?.review ? draft.selected : undefined}
         plans={plans}
         onSelect={(selected) =>
-          navigate('/allocation/plan', { state: { ...draft, selected } })
+          changePaydayScreen(() =>
+            navigate('/allocation/plan', { state: { ...draft, selected } }),
+          )
         }
       />
     );
@@ -109,13 +182,47 @@ export function SalaryJourney() {
   if (!p) return <Navigate to="/allocation/meeting" state={draft} replace />;
   const plan = demoPlan(p, principal);
   return (
-    <PlanReview
-      plan={plan}
-      onPreview={(lines) => demoPreview(plan, lines)}
-      onApply={(view) => save(demoApplied(view))}
-      onReselect={() =>
-        navigate('/allocation/meeting', { state: { ...draft, review: true } })
-      }
-    />
+    <>
+      <div inert={!!saving}>
+        <PlanReview
+          plan={plan}
+          onPreview={(lines, signal) =>
+            mockResponse(demoPreview(plan, lines), 700, signal)
+          }
+          onApply={(view) => save(demoApplied(view))}
+          key={p.role}
+          onReselect={() => alternatives.current?.showModal()}
+        />
+      </div>
+      <dialog
+        ref={alternatives}
+        className="friend-picker alternative-picker"
+        aria-label="다른 안 선택하기"
+      >
+        <h2>다른 안 선택하기</h2>
+        {plans.map(
+          (candidate, selected) =>
+            candidate.role !== p.role && (
+              <button
+                key={candidate.role}
+                className="choice"
+                onClick={() => {
+                  alternatives.current?.close();
+                  navigate('/allocation/plan', {
+                    replace: true,
+                    state: { ...draft, selected },
+                  });
+                }}
+              >
+                <img src={candidate.image} alt="" />
+                <b>{candidate.name}</b>
+                <small>{candidate.highlight}</small>
+              </button>
+            ),
+        )}
+        <button onClick={() => alternatives.current?.close()}>닫기</button>
+      </dialog>
+      {saving && <RequestIndicator />}
+    </>
   );
 }
