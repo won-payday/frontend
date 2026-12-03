@@ -99,6 +99,16 @@ function MeetingPreview({ active }: { active: boolean }) {
   const [current, setCurrent] = useState(0);
   const [tapKey, setTapKey] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
+  const friendsRef = useRef<HTMLDivElement>(null);
+  /** 친구 버튼을 눌러 그 버튼이 목록에서 빠질 때, 포커스를 남은 친구 버튼으로 옮겨야 하는지 */
+  const refocus = useRef(false);
+
+  // 누른 친구는 발표자로 올라가며 버튼 목록에서 빠지므로, 키보드 포커스를 남은 첫 친구 버튼으로 옮긴다.
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    friendsRef.current?.querySelector('button')?.focus();
+  }, [current]);
 
   useEffect(() => {
     if (!active || picked) return;
@@ -152,14 +162,21 @@ function MeetingPreview({ active }: { active: boolean }) {
           <div className="tour-bubble-head"><b>{friend.name}</b>의 발표</div>
           <p><Speech text={friend.line} /></p>
         </div>
-        <div className="tour-friends">
+        {/* 키보드 포커스가 들어오면 자동 넘김을 멈춰, 고르는 도중에 버튼이 바뀌지 않게 한다 */}
+        <div className="tour-friends" ref={friendsRef} onFocusCapture={() => { setPicked(true); setTapKey(null); }}>
           {FRIENDS.filter((f) => f.key !== friend.key).map((f) => (
             <button
               key={f.key}
               type="button"
               className={`tour-friend tour-tone-${f.key}${tapKey === f.key ? ' is-tap' : ''}`}
               aria-label={`${f.name}의 배분안 보기`}
-              onClick={() => { setPicked(true); setTapKey(null); setCurrent(FRIENDS.indexOf(f)); }}
+              onClick={(e) => {
+                setPicked(true);
+                setTapKey(null);
+                // 키보드로 눌렀을 때만(포커스가 이 버튼에 있을 때) 포커스를 옮긴다
+                refocus.current = document.activeElement === e.currentTarget;
+                setCurrent(FRIENDS.indexOf(f));
+              }}
             >
               <span><img src={f.art} alt="" /></span>
               <small>{f.name}</small>
@@ -242,7 +259,7 @@ export function PaydayTourPage() {
           const Preview = PREVIEWS[i];
           const active = i === index;
           return (
-            <article key={slide.title[1]} className={`tour-slide${active ? ' is-on' : ''}`} aria-label={`${i + 1} / ${SLIDES.length}`} aria-hidden={!active}>
+            <article key={slide.title[1]} className={`tour-slide${active ? ' is-on' : ''}`} aria-label={`${i + 1} / ${SLIDES.length}`} aria-hidden={!active} inert={!active}>
               <h1>{slide.title[0]}<br />{slide.title[1]}</h1>
               {/* 장면에 들어올 때마다 새로 그려서 연출을 처음부터 다시 보여준다 */}
               <div className="tour-media"><Preview key={active ? `on-${visit}` : 'off'} active={active} /></div>

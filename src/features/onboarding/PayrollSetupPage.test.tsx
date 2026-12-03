@@ -56,7 +56,7 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
   const sheet = screen.getByRole('dialog', { name: '정기지출 추가' });
   await user.selectOptions(within(sheet).getByRole('combobox', { name: '정기지출 항목' }), '생활비 · 기타');
   await user.type(within(sheet).getByRole('textbox', { name: '기타 항목 이름' }), '학원비');
-  await user.type(within(sheet).getByRole('textbox', { name: '금액' }), '-150000');
+  await user.type(within(sheet).getByRole('textbox', { name: '금액' }), '150000');
   await user.selectOptions(within(sheet).getByRole('combobox', { name: '매월 출금일' }), '10');
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
 
