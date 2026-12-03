@@ -1,0 +1,223 @@
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, CreditCard, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { newIdempotencyKey, OnboardingApiError, type Account, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
+import { formatWon } from '../../utils/format';
+import { ASSETS_KEY, EXPENSES_KEY } from './AssetOverviewPage';
+import { getDefaultOnboardingService } from './mockOnboardingService';
+import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL, isLivingExpense, SHIFT_RULE_LABEL } from './onboardingView';
+import { OnboardingStep } from './OnboardingStep';
+import { ExpenseSheet, PayrollSheet, type PayrollDraft } from './SetupSheets';
+import '../../styles/payday-intro.css';
+import '../../styles/payday-connect.css';
+import '../../styles/onboarding.css';
+
+const SUGGESTION_KEY = ['onboarding', 'payroll-suggestion'] as const;
+const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래내역에서 찾음', CUSTOMER_INPUT: '직접 추가', CUSTOMER_OVERRIDE: '직접 수정' };
+
+type EditingExpense = { expense: Expense | null } | null;
+
+/** 최초 설정 3/3 · 급여와 정기지출 (기획 F06·F07, API-07·08·09·11) */
+export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [onboarding] = useState(() => service ?? getDefaultOnboardingService(location.search));
+  useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
+  const assets = useQuery({ queryKey: ASSETS_KEY, queryFn: ({ signal }) => onboarding.getAssets(signal) });
+  const expenses = useQuery({ queryKey: EXPENSES_KEY, queryFn: ({ signal }) => onboarding.getExpenses(signal) });
+  const suggestion = useQuery({ queryKey: SUGGESTION_KEY, queryFn: () => onboarding.getPayrollSuggestion() });
+
+  const [edited, setEdited] = useState<PayrollDraft | null>(null);
+  const [payrollOpen, setPayrollOpen] = useState(false);
+  const [editing, setEditing] = useState<EditingExpense>(null);
+  const [savingExpense, setSavingExpense] = useState(false);
+  const [expenseError, setExpenseError] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+
+  // 급여·생활비 계좌는 조회된 본인 입출금 계좌에서만 고른다.
+  const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK');
+  const draft: PayrollDraft | null = edited ?? (assets.data && suggestion.data ? initialDraft(bankAccounts, suggestion.data) : null);
+
+  const schedules = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
+  const living = schedules.filter(isLivingExpense);
+  const institution = schedules.filter((expense) => !isLivingExpense(expense));
+  // 월 합계는 화면에서 더하지 않는다. 서버(API-08)가 합계를 주면 그 값을 표시한다. (백엔드 확인 필요)
+
+  async function saveExpense(change: ExpenseEdit) {
+    setSavingExpense(true);
+    setExpenseError(null);
+    try {
+      // 저장 응답은 서버가 다시 정리한 정기지출 목록이라 그대로 화면에 반영한다.
+      const result = await onboarding.saveExpenses([change], newIdempotencyKey());
+      queryClient.setQueryData(EXPENSES_KEY, result);
+      setEditing(null);
+    } catch (cause) {
+      setExpenseError(cause instanceof Error ? cause.message : '정기지출을 저장하지 못했어요.');
+    } finally {
+      setSavingExpense(false);
+    }
+  }
+
+  async function finish() {
+    if (!draft) return;
+    if (!draft.employer || !draft.payday || !draft.salaryAccountRef || !draft.livingAccountRef) {
+      setFinishError('급여 정보를 모두 입력해 주세요.');
+      setPayrollOpen(true);
+      return;
+    }
+    setFinishing(true);
+    setFinishError(null);
+    try {
+      const saved = await onboarding.savePayroll({
+        employer: draft.employer, payday: draft.payday, paydayShiftRule: draft.paydayShiftRule, notifications: draft.notifications,
+        salaryAccountRef: draft.salaryAccountRef, livingAccountRef: draft.livingAccountRef,
+      });
+      setEdited({ ...saved });
+      const entry = await onboarding.complete(newIdempotencyKey());
+      // 서버가 최초 설정 완료(completed=true)를 확인했을 때만 대시보드로 이동한다.
+      if (entry.completed) navigate('/dashboard', { replace: true });
+      else setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
+    } catch (cause) {
+      if (cause instanceof OnboardingApiError && cause.code === 'SETUP_INCOMPLETE') setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
+      else setFinishError(cause instanceof Error ? cause.message : '저장하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setFinishing(false);
+    }
+  }
+
+  const loading = assets.isPending || expenses.isPending || suggestion.isPending;
+  const failed = assets.isError || expenses.isError;
+  const accountLabel = (ref: string | null) => {
+    const account = assets.data?.accounts.find((item) => item.accountRef === ref);
+    return account ? accountName(account) : null;
+  };
+
+  return (
+    <div className="payday-scope connect-page ob-page">
+      <OnboardingStep label="3 / 3 · 급여와 정기지출" step={3} />
+      <h1 className="ob-title">매달 들어오고 나가는 돈을<br />확인해 주세요</h1>
+
+      <div className="ob-guide">
+        <p><b><RefreshCw aria-hidden="true" size={17} /> Payday가 먼저 찾은 급여와 정기지출이에요!</b>잘못된 정보가 있다면 수정하고,<br />빠진 지출은 추가해 주세요.</p>
+      </div>
+
+      {loading && <p className="pd-status" role="status">급여와 정기지출을 불러오는 중이에요…</p>}
+      {failed && (
+        <div className="connect-alert" role="alert">
+          <p>{(assets.error ?? expenses.error)?.message ?? '정보를 불러오지 못했어요.'}</p>
+          <button className="button button--secondary" onClick={() => { void assets.refetch(); void expenses.refetch(); }} type="button">다시 불러오기</button>
+        </div>
+      )}
+
+      {draft && (
+        <section className="ob-section is-first" aria-labelledby="ob-salary-title">
+          <div className="ob-section-head">
+            <h2 className="ob-section-title" id="ob-salary-title">급여 정보</h2>
+            <button aria-haspopup="dialog" className="ob-edit-link" onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
+          </div>
+          <dl className="ob-salary-card">
+            <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
+            <div><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}<small>{SHIFT_RULE_LABEL[draft.paydayShiftRule]}</small></dd></div>
+            <div><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
+            <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
+          </dl>
+          <label className="ob-notify">
+            <span>월급 입금 알림 받기</span>
+            <span className="ob-switch">
+              <input checked={draft.notifications} onChange={(event) => setEdited({ ...draft, notifications: event.target.checked })} role="switch" type="checkbox" />
+              <span aria-hidden="true" />
+            </span>
+          </label>
+        </section>
+      )}
+
+      {expenses.data && (
+        <>
+          <section className="ob-section" aria-labelledby="ob-auto-title">
+            <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
+            <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요. 아래 매달 나가는 돈에는 넣지 않아요.</p>
+            {institution.length === 0 ? <p className="ob-empty">조회된 자동 이체·상환 일정이 없어요.</p> : (
+              <ul className="ob-bill-list">
+                {institution.map((expense) => (
+                  <li className="ob-bill is-readonly" key={expense.scheduleId}>
+                    <span className="ob-bill-icon" aria-hidden="true"><ScheduleIcon purpose={expense.purpose} /></span>
+                    <span className="ob-bill-name">
+                      <b>{expense.counterpartyLabel}</b>
+                      <small>{expense.purpose === 'CARD'
+                        ? `이번 청구액 · ${formatMonthDay(expense.expectedProcessingDate) ?? '날짜 확인 중'} 결제 예정`
+                        : `${INSTITUTION_SCHEDULE_LABEL[expense.purpose as Exclude<Expense['purpose'], 'LIVING'>]} · 매월 ${expense.dueDay}일`}</small>
+                    </span>
+                    <strong>{formatWon(expense.amountKrw)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="ob-section" aria-labelledby="ob-bills-title">
+            <h2 className="ob-section-title" id="ob-bills-title">매달 나가는 돈</h2>
+            <div className="ob-bills-summary" aria-live="polite">
+              <div><small>확인된 정기지출</small><strong>{living.length}건</strong></div>
+            </div>
+            {living.length === 0 ? <p className="ob-empty">등록된 정기지출이 없어요.</p> : (
+              <ul className="ob-bill-list">
+                {living.map((expense) => (
+                  <li key={expense.scheduleId}>
+                    <button aria-haspopup="dialog" className="ob-bill" onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
+                      <span className="ob-bill-icon" aria-hidden="true"><Receipt size={20} /></span>
+                      <span className="ob-bill-name">
+                        <b>{expense.counterpartyLabel}</b>
+                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small>
+                      </span>
+                      <strong>{formatWon(expense.amountKrw)}</strong>
+                      <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button aria-haspopup="dialog" className="ob-bill-add" onClick={() => { setExpenseError(null); setEditing({ expense: null }); }} type="button">＋ 정기지출 추가</button>
+          </section>
+        </>
+      )}
+
+      <div className="consent-action connect-action">
+        {finishError && <p className="connect-action-note" role="alert">{finishError}</p>}
+        <button className="button button--primary full-width" disabled={!draft || !expenses.data || finishing} onClick={() => void finish()} type="button">
+          {finishing ? '저장하는 중…' : '내 대시보드 보기'}
+        </button>
+      </div>
+
+      {payrollOpen && draft && (
+        <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { setEdited(next); setPayrollOpen(false); setFinishError(null); }} />
+      )}
+      {editing && (
+        <ExpenseSheet
+          accounts={bankAccounts}
+          defaultAccountRef={draft?.livingAccountRef ?? bankAccounts[0]?.accountRef ?? ''}
+          error={expenseError}
+          expense={editing.expense}
+          // 저장 중에 닫으면 늦게 온 저장 응답이 새로 연 시트까지 닫을 수 있어, 저장이 끝날 때까지 닫지 않는다.
+          onClose={() => { if (!savingExpense) setEditing(null); }}
+          onSave={(change) => void saveExpense(change)}
+          saving={savingExpense}
+        />
+      )}
+    </div>
+  );
+}
+
+function initialDraft(accounts: Account[], suggestion: { employer: string; payday: number | null; paydayShiftRule: PayrollDraft['paydayShiftRule']; notifications: boolean }): PayrollDraft {
+  const salary = accounts.find((account) => account.isSalaryAccount) ?? accounts[0];
+  const living = accounts.find((account) => account.isLivingAccount) ?? salary;
+  return { ...suggestion, salaryAccountRef: salary?.accountRef ?? '', livingAccountRef: living?.accountRef ?? '' };
+}
+
+function ScheduleIcon({ purpose }: { purpose: Expense['purpose'] }) {
+  if (purpose === 'CARD') return <CreditCard size={20} />;
+  if (purpose === 'DEBT') return <Landmark size={20} />;
+  return <PiggyBank size={20} />;
+}

@@ -1,0 +1,190 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import { OnboardingApiError, type OnboardingService } from '../../api/onboarding';
+import { AssetOverviewPage } from './AssetOverviewPage';
+import { createMockOnboardingService, type OnboardingMockScenario } from './mockOnboardingService';
+
+function renderPage(service: OnboardingService) {
+  return renderPageWithClient(service).view;
+}
+
+function renderPageWithClient(service: OnboardingService) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/onboarding']}>
+        <Routes>
+          <Route path="/onboarding" element={<AssetOverviewPage service={service} />} />
+          <Route path="/onboarding/setup" element={<h1>급여와 정기지출 화면</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return { view, client };
+}
+
+const mock = (scenario: OnboardingMockScenario = 'success') => createMockOnboardingService({ scenario, delayMs: 0 });
+
+it('서버가 준 자산 구성 금액·비중과 순금융자산을 보여주고, 대출 잔액을 따로 표시한다', async () => {
+  renderPage(mock());
+  expect(await screen.findByRole('img', { name: /순금융자산 50,000원/ })).toBeInTheDocument();
+  const legend = within(document.querySelector('.ob-legend') as HTMLElement).getByText('대출 잔액').closest('.ob-legend-row') as HTMLElement;
+  expect(within(legend).getByText('4,500,000원')).toBeInTheDocument();
+  expect(within(legend).getByText('49.7%')).toBeInTheDocument();
+  expect(screen.getByText('급여통장·예수금')).toBeInTheDocument();
+});
+
+it('상세 보유 상품과 상품 등급 기준표를 각각 펼친다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock());
+  const holdings = (await screen.findByText('상세 보유 상품 보기')).closest('details') as HTMLDetailsElement;
+  const grades = screen.getByText('상품 등급 기준표').closest('details') as HTMLDetailsElement;
+
+  await user.click(screen.getByText('상세 보유 상품 보기'));
+  expect(holdings.open).toBe(true);
+  expect(grades.open).toBe(false);
+  expect(within(holdings).getByText('위험등급 대상 외 · 대출')).toBeInTheDocument();
+
+  await user.click(screen.getByText('상품 등급 기준표'));
+  expect(grades.open).toBe(true);
+  expect(within(grades).getByRole('table', { name: '상품별 위험등급 기준' })).toBeInTheDocument();
+});
+
+it('투자 위치는 막대로만 보여주고 점수 숫자는 노출하지 않는다', async () => {
+  renderPage(mock());
+  expect(await screen.findByRole('img', { name: /현재 보유 구성 위치/ })).toBeInTheDocument();
+  expect(screen.getByText(/11\/25 기준/)).toBeInTheDocument();
+  expect(screen.queryByText(/2\.07/)).not.toBeInTheDocument();
+});
+
+it('구성 지표가 아직 없으면 위치 막대 대신 확인 중이라고 안내한다', async () => {
+  renderPage(mock('score-pending'));
+  expect(await screen.findByText(/구성 지표 확인 중/)).toBeInTheDocument();
+  expect(screen.queryByRole('img', { name: /현재 보유 구성 위치/ })).not.toBeInTheDocument();
+});
+
+it('조회하지 못한 금액은 0원이 아니라 확인 필요로 표시한다', async () => {
+  renderPage(mock('partial'));
+  expect(await screen.findByText(/일부 금융정보를 불러오지 못했어요/)).toBeInTheDocument();
+  const investment = within(document.querySelector('.ob-legend') as HTMLElement).getByText('투자').closest('.ob-legend-row') as HTMLElement;
+  expect(within(investment).getByText('확인 필요')).toBeInTheDocument();
+  expect(within(investment).queryByText('0원')).not.toBeInTheDocument();
+});
+
+it('자산 조회에 실패하면 다시 불러오기를 안내하고 다음 단계로 가지 않는다', async () => {
+  renderPage(mock('assets-failed'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('자산 정보를 불러오지 못했어요');
+  expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '급여와 정기지출 설정하기' })).toBeDisabled();
+});
+
+it('용도를 확인할 거래를 하단 시트로 묻고, 고른 용도를 저장한 뒤 다음 화면으로 간다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  renderPage(service);
+
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  const sheet = await screen.findByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' });
+  expect(within(sheet).getByText('출금 30,000원')).toBeInTheDocument();
+  expect(within(sheet).getByText('우리 급여통장 · 4821')).toBeInTheDocument();
+  expect(within(sheet).getByText('이서진')).toBeInTheDocument();
+  expect(within(sheet).getByText('매월 12일 · 반복')).toBeInTheDocument();
+
+  await user.click(within(sheet).getByRole('button', { name: '생활비로 보냈어요' }));
+  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'FIXED_LIVING');
+  expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
+});
+
+it("'잘 모르겠어요'는 UNKNOWN으로 저장해 거래는 남기고 분석에서만 빼도록 한다", async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  renderPage(service);
+
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  await user.click(await screen.findByRole('button', { name: /잘 모르겠어요 \(분석에서 제외\)/ }));
+  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'UNKNOWN');
+});
+
+it('건너뛰면 아무것도 저장하지 않고(미확인 유지) 다음 화면으로 간다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  renderPage(service);
+
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  await user.click(await screen.findByRole('button', { name: '건너뛰기' }));
+  expect(classify).not.toHaveBeenCalled();
+  expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
+});
+
+it('확인할 거래가 없으면 바로 다음 화면으로 간다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock('no-question'));
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('자산을 다시 불러오다 실패하면 이전 자산이 남아 있어도 다음 단계로 넘어가지 못한다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const realGetAssets = service.getAssets.bind(service);
+  let fail = false;
+  vi.spyOn(service, 'getAssets').mockImplementation(async (...args) => {
+    if (fail) throw new OnboardingApiError('자산을 확인하는 동안 금융정보가 바뀌었어요.', 'SYNC_CONFLICT');
+    return realGetAssets(...args);
+  });
+  const { client } = renderPageWithClient(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+
+  fail = true;
+  await act(async () => { await client.refetchQueries(); });
+  expect(await screen.findByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
+  expect(next).toBeDisabled();
+  await user.click(next);
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
+});
+
+it('정기지출을 불러오는 사이 자산 재조회가 실패하면 설정 화면으로 이동하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const realGetAssets = service.getAssets.bind(service);
+  const realGetExpenses = service.getExpenses.bind(service);
+  let fail = false;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  vi.spyOn(service, 'getAssets').mockImplementation(async (...args) => {
+    if (fail) throw new OnboardingApiError('자산을 확인하는 동안 금융정보가 바뀌었어요.', 'SYNC_CONFLICT');
+    return realGetAssets(...args);
+  });
+  // 정기지출 조회가 끝나는 시점을 기록해 두고, 처리가 다 끝난 뒤에 이동 여부를 확인한다.
+  let expensesDone: Promise<unknown> = Promise.resolve();
+  vi.spyOn(service, 'getExpenses').mockImplementation((...args) => {
+    const done = (async () => {
+      await gate;
+      const result = await realGetExpenses(...args);
+      return { ...result, needsClassification: [] };
+    })();
+    expensesDone = done;
+    return done;
+  });
+  const { client } = renderPageWithClient(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+
+  await user.click(next);
+  fail = true;
+  await act(async () => { await client.refetchQueries({ queryKey: ['onboarding', 'assets'] }); });
+  await act(async () => { release(); await expensesDone; });
+  // '불러오는 중…'이 원래 문구로 돌아오면 startSetup 처리가 끝난 것이다.
+  await vi.waitFor(() => expect(next).toHaveTextContent('급여와 정기지출 설정하기'));
+
+  expect(screen.getByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
+});

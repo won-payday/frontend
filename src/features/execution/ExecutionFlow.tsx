@@ -85,7 +85,7 @@ export function ExecutionFlow({
 }) {
   const location = useLocation();
   const [active, setActive] = useState<string | null>(
-    location.state?.itemId ?? null,
+    location.state?.itemId ?? location.state?.lineId ?? null,
   );
   const pendingDetail = useRef<AbortController | null>(null);
   const [fetching, setFetching] = useState(false);

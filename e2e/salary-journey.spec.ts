@@ -9,7 +9,7 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
     if (new URL(request.url()).pathname.startsWith('/api/'))
       apiRequests.push(request.url());
   });
-  await page.goto('/preview/salary');
+  await page.goto('/preview/salary?part=salary');
   await expect(page.getByText('내일은 월급날이에요!')).toBeVisible();
   await expect(
     page.getByRole('button', { name: '월급 나누러 가기' }),

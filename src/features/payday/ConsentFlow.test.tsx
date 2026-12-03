@@ -12,7 +12,7 @@ function renderConsentPage(initialEntry = '/payday/consent', basePath = '/payday
           <Route index element={<ConsentListPage />} />
           <Route path=":consentId" element={<ConsentDetailPage />} />
         </Route>
-        <Route path="/payday" element={<h1>월급 배분 시작</h1>} />
+        <Route path="/payday/connect" element={<h1>기관 연결</h1>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -49,7 +49,7 @@ it('세 기관 항목을 모두 동의해야 연결하기 버튼이 활성화된
 
   await user.click(screen.getByRole('checkbox', { name: itemNames[3] }));
   await user.click(screen.getByRole('button', { name: '연결하기' }));
-  expect(screen.getByRole('heading', { name: '월급 배분 시작' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '기관 연결' })).toBeInTheDocument();
 });
 
 it('일부만 동의하면 전체 동의가 부분 선택으로 표시되고, 전체 동의로 모두 켜고 끈다', async () => {
