@@ -25,6 +25,7 @@ export function LoginPage() {
   const [loginFailed, setLoginFailed] = useState(false);
   const [loginNotice, setLoginNotice] = useState('');
   const { signIn } = useSession();
+  const loginNoticeTimerRef = useRef<number | null>(null);
   const userIdRef = useRef<HTMLInputElement>(null);
   const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -43,6 +44,10 @@ export function LoginPage() {
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [showSplash]);
+
+  useEffect(() => () => {
+    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
+  }, []);
 
   useLayoutEffect(() => {
     const input = userIdRef.current;
@@ -65,6 +70,22 @@ export function LoginPage() {
     signIn();
   }
 
+  function showAlternativeLoginNotice() {
+    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
+    setLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.');
+    loginNoticeTimerRef.current = window.setTimeout(() => {
+      setLoginNotice('');
+      loginNoticeTimerRef.current = null;
+    }, 1000);
+  }
+
+  function handleLoginBack() {
+    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
+    loginNoticeTimerRef.current = null;
+    setLoginNotice('');
+    setShowSplash(true);
+  }
+
   if (showSplash) {
     return (
       <main className="login-page">
@@ -78,10 +99,7 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <button className="login-back" aria-label="뒤로가기" type="button" onClick={() => {
-        setLoginNotice('');
-        setShowSplash(true);
-      }}>
+      <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleLoginBack}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <div className="login-brand" aria-label="우리WON뱅킹">
@@ -185,7 +203,7 @@ export function LoginPage() {
           <button
             className="button login-alternative"
             type="button"
-            onClick={() => setLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.')}
+            onClick={showAlternativeLoginNotice}
           >
             다른 방법으로 로그인
           </button>
