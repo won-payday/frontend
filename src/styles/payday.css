@@ -162,3 +162,18 @@
 .payday-action-buttons { display: grid; gap: 8px; }
 .payday-action-buttons:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }
 .payday-action-buttons > .button { width: 100%; }
+
+.phone-preview-stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--c-bg);
+}
+.phone-preview-stage iframe {
+  display: block;
+  width: min(390px, 100%, 56.25dvh);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  border: 0;
+}

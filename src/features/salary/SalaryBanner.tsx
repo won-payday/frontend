@@ -8,13 +8,15 @@ import './banner.css';
 export function SalaryBanner({
   salary,
   onOpen,
+  compact = false,
 }: {
   salary: SalaryNotice;
   onOpen: () => void;
+  compact?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [closing, setClosing] = useState(false);
-  if (collapsed)
+  if (collapsed || compact)
     return (
       <section className="payday-mini">
         <div>

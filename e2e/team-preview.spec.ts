@@ -54,5 +54,11 @@ test('세 담당자 화면을 실제 버튼으로 연결하고 실행 이력을 
   ).toBeVisible();
   await button('대시보드 보기').click();
   await page.locator('.history-item summary').click();
-  await expect(page.getByText('실제 실행 금액 100,000원')).toBeVisible();
+  await expect(
+    page.locator('.history-detail .row').filter({ hasText: '실제 실행 금액' }),
+  ).toContainText('100,000원');
+  await expect(page.locator('.todo-head')).toContainText('미실행 항목');
+  await expect(
+    page.locator('.todo-row').filter({ hasText: '투자계좌' }),
+  ).toHaveCount(0);
 });

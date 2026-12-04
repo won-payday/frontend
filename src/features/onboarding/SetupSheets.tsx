@@ -47,6 +47,7 @@ export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: Payr
             </select>
           </label>
         </div>
+        <p className="ob-form-note">급여일이 없는 달에는 그달 마지막 날을 기준으로 휴일 규칙을 적용해요.</p>
         <AccountSelect accounts={accounts} label="급여가 들어오는 계좌" onChange={setSalaryAccountRef} value={salaryAccountRef} />
         <AccountSelect accounts={accounts} label="생활비를 쓰는 계좌" onChange={setLivingAccountRef} value={livingAccountRef} />
         <button className="button button--primary pd-primary" disabled={!valid} type="submit">저장하기</button>
@@ -84,6 +85,7 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
   const [amount, setAmount] = useState(expense?.amountKrw != null ? String(expense.amountKrw) : '');
   const [dueDay, setDueDay] = useState(expense ? String(expense.dueDay) : '');
   const [accountRef, setAccountRef] = useState(expense?.paymentAccountRef ?? defaultAccountRef);
+  const [recipient, setRecipient] = useState(expense?.counterpartyName ?? '');
   const isOther = item === LIVING_OTHER;
   const label = isOther ? otherName.trim() : item;
   // 목록에서 뺄 때는 기존 금액을 그대로 보낸다. 서버 금액이 미확인(null)이면 0으로 바꿔 보내지 않도록 빼기를 막는다.
@@ -93,6 +95,7 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
   function change(active: boolean): ExpenseEdit {
     return {
       ...(expense ? { scheduleId: expense.scheduleId } : {}),
+      ...(recipient.trim() || expense?.counterpartyName ? { counterpartyName: recipient.trim() || null } : {}),
       counterpartyLabel: active ? label : expense?.counterpartyLabel ?? label,
       amountKrw: active ? Number(amount) : expense?.amountKrw ?? Number(amount),
       dueDay: active ? Number(dueDay) : expense?.dueDay ?? Number(dueDay),
@@ -119,6 +122,7 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
             </optgroup>
           </select>
         </label>
+        <label className="ob-field">받는 분·거래처 (선택)<input maxLength={100} value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         {isOther && <label className="ob-field">기타 항목 이름<input maxLength={100} onChange={(event) => setOtherName(event.target.value)} placeholder="예: 학원비" value={otherName} /></label>}
         <div className="ob-fields">
           <AmountInput label="금액" onChange={setAmount} value={amount} />

@@ -40,9 +40,11 @@ export function useSalaryEvent(subscribe?: SubscribeSalary) {
 export function SalaryArrival({
   event,
   children,
+  compact = false,
 }: {
   event: SalaryEvent | null;
   children?: ReactNode;
+  compact?: boolean;
 }) {
   const navigate = useNavigate();
   const [visibleId, setVisibleId] = useState(event?.id);
@@ -74,6 +76,7 @@ export function SalaryArrival({
         {event && visibleId === event.id ? (
           <SalaryBanner
             key={event.id}
+            compact={compact}
             salary={event.salary}
             onOpen={() => navigate('/payday')}
           />

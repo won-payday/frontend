@@ -6,7 +6,7 @@ import type { DashboardService, HistoryRow, Home, PendingAction } from '../../ap
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar } from './FinancialCalendar';
-import { getDefaultDashboardService, resetDashboardDemo } from './mockDashboardService';
+import { getDefaultDashboardService } from './mockDashboardService';
 import { DdayCard, PaydayBanner, PaydayMini } from './PaydayTopCard';
 import '../../styles/payday-intro.css';
 import '../../styles/dashboard.css';
@@ -30,7 +30,7 @@ function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }
 }
 
 /** 대시보드 (#9 · 기획 F24~F27, API-13·24~27) */
-export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, integrated = false }: { top?: ReactNode; integrated?: boolean; service?: DashboardService; salaryPollMs?: number }) {
+export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, notifications = true }: { top?: ReactNode; notifications?: boolean; service?: DashboardService; salaryPollMs?: number }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -43,7 +43,6 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, int
     return next;
   });
   const [bannerClosed, setBannerClosed] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
 
   const home = useQuery({
@@ -68,13 +67,6 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, int
   const paydays = [unsplitSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = () => navigate('/payday', { state: { salaryId: unsplitSalary?.salaryId } });
 
-  function resetDemo() {
-    // 실제 초기화(API)는 #35에서 연결한다. 지금은 화면에 담아 둔 대시보드 정보만 비우고 처음 화면으로 돌아간다.
-    queryClient.removeQueries({ queryKey: DASHBOARD_KEY });
-    resetDashboardDemo();
-    navigate('/payday/intro');
-  }
-
   return (
     <div className="payday-scope pd-dash">
       <div className="pd-top">
@@ -83,7 +75,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, int
         ) : salaryId && salary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => salary.refetch()} />
         ) : unsplitSalary ? (
-          bannerClosed ? <PaydayMini salary={unsplitSalary} onSplit={goSplit} /> : <PaydayBanner salary={unsplitSalary} today={today} onSplit={goSplit} onClose={() => setBannerClosed(true)} />
+          (bannerClosed || !notifications) ? <PaydayMini salary={unsplitSalary} onSplit={goSplit} /> : <PaydayBanner salary={unsplitSalary} today={today} onSplit={goSplit} onClose={() => setBannerClosed(true)} />
         ) : (
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
         ))}
@@ -107,18 +99,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, int
         </>
       )}
 
-      {!integrated && (confirmReset ? (
-        <div className="dash-reset-confirm" role="alertdialog" aria-labelledby="resetTitle">
-          <b id="resetTitle">시연을 처음부터 다시 할까요?</b>
-          <p>지금 보이는 대시보드 정보를 지우고 페이데이 소개 화면으로 돌아가요.</p>
-          <div>
-            <button className="button pd-soft" onClick={() => setConfirmReset(false)} type="button">취소</button>
-            <button className="button button--primary pd-primary" onClick={resetDemo} type="button">초기화</button>
-          </div>
-        </div>
-      ) : (
-        <button className="button pd-soft dash-reset" onClick={() => setConfirmReset(true)} type="button">시연 초기화</button>
-      ))}
+
     </div>
   );
 }

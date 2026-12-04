@@ -8,6 +8,7 @@ import type { InstitutionCode, ScopeResult } from './sync';
 export type Certainty = 'CONFIRMED' | 'ESTIMATED' | 'CONDITIONAL' | 'UNKNOWN';
 
 export type Account = {
+  maturity?: { date: string; amount: number };
   accountRef: string;
   label: string;
   maskedNumber: string | null;
@@ -72,6 +73,7 @@ export type ExpensePurpose = 'LIVING' | 'SAVING_INVESTMENT' | 'DEBT' | 'CARD' | 
 export type Expense = {
   scheduleId: string;
   counterpartyLabel: string;
+  counterpartyName?: string | null;
   amountKrw: number | null;
   dueDay: number;
   paymentMethod: string;
@@ -93,6 +95,7 @@ export type Expenses = { schedules: Expense[]; needsClassification: UnclearTrans
 export type ExpenseEdit = {
   scheduleId?: string;
   counterpartyLabel: string;
+  counterpartyName?: string | null;
   amountKrw: number;
   dueDay: number;
   paymentMethod: 'BANK' | 'CARD';

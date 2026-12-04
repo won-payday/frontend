@@ -1,3 +1,4 @@
+import { demoMaturity } from './demoMaturity';
 import {
   OnboardingApiError,
   type Assets,
@@ -37,7 +38,7 @@ function baseAssets(): Assets {
   return {
     accounts: [
       { accountRef: MOCK_SALARY_ACCOUNT, label: '우리 급여통장', maskedNumber: '4821', institution: 'BANK', kind: 'BANK', balanceKrw: 350000, withdrawableKrw: 350000, asOf: AS_OF, isSalaryAccount: true, isLivingAccount: false, certainty: 'CONFIRMED' },
-      { accountRef: 'P01-S001', label: '우리 자유적금', maskedNumber: '2094', institution: 'BANK', kind: 'SAVING', balanceKrw: 2600000, withdrawableKrw: null, asOf: AS_OF, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
+      { accountRef: demoMaturity.accountRef, maturity: { date: demoMaturity.date, amount: demoMaturity.amount }, label: '우리 자유적금', maskedNumber: '2094', institution: 'BANK', kind: 'SAVING', balanceKrw: 2600000, withdrawableKrw: null, asOf: AS_OF, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
       { accountRef: 'P01-SEC001', label: '우리투자증권 종합계좌', maskedNumber: '6582', institution: 'SECURITIES', kind: 'SECURITIES', balanceKrw: 100000, withdrawableKrw: 100000, asOf: AS_OF, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
     ],
     holdings: [
@@ -91,7 +92,7 @@ function scenarioAssets(scenario: OnboardingMockScenario): Assets {
 function source(scheduleId: string, counterpartyLabel: string, amountKrw: number, dueDay: number, purpose: Expense['purpose'], expected: string, paymentMethod = 'BANK'): Expense {
   const fromInstitution = purpose !== 'LIVING';
   return {
-    scheduleId, counterpartyLabel, amountKrw, dueDay, paymentMethod, paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose, active: true,
+    scheduleId, counterpartyLabel, ...(scheduleId === 'EXP-RENT' ? {counterpartyName: '김민서'} : {}), amountKrw, dueDay, paymentMethod, paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose, active: true,
     certainty: fromInstitution ? 'CONFIRMED' : 'ESTIMATED', expectedProcessingDate: expected, sourceType: 'MOCK_SOURCE',
     sourceAmountKrw: fromInstitution ? amountKrw : null, sourceExpectedProcessingDate: fromInstitution ? expected : null,
   };
@@ -102,10 +103,11 @@ function baseExpenses(scenario: OnboardingMockScenario): Expenses {
     schedules: [
       source('EXP-RENT', '월세', 550000, 5, 'LIVING', '2026-12-05'),
       source('EXP-GAS', '도시가스', 42000, 20, 'LIVING', '2026-12-21'),
+      source('EXP-ARREARS', '우리카드 이전 청구 미납 잔액', 40000, 25, 'CARD', '2026-11-25', 'CARD'),
       source('EXP-CARD', '우리카드 카드대금', 600000, 23, 'CARD', '2026-12-23', 'CARD'),
-      source('EXP-SAVING', '우리 자유적금 자동납입', 300000, 25, 'SAVING_INVESTMENT', '2026-12-25'),
-      source('EXP-SECURITIES', '증권계좌 정기이체', 200000, 26, 'SAVING_INVESTMENT', '2026-12-26'),
-      source('EXP-LOAN', '우리 신용대출 약정 원리금', 150000, 7, 'DEBT', '2026-12-07'),
+      source('EXP-SAVING', '우리 자유적금 자동납입', 200000, 26, 'SAVING_INVESTMENT', '2026-11-26'),
+      source('EXP-SECURITIES', '증권계좌 정기이체', 100000, 27, 'SAVING_INVESTMENT', '2026-11-27'),
+      source('EXP-LOAN', '우리 신용대출 약정 원리금', 180000, 30, 'DEBT', '2026-11-30'),
     ],
     needsClassification: scenario === 'no-question' ? [] : [{ transactionId: 'P01-TX-1112', date: '2026-11-12', label: '이서진', amountKrw: 30000 }],
   };
@@ -165,7 +167,7 @@ export function createMockOnboardingService({ scenario = 'success', delayMs = 40
       // 서버가 정기 생활비로 확정한 거래를 정기지출 목록에 올려 주는 상황을 흉내 낸다.
       if (category === 'FIXED_LIVING') {
         expenses.schedules.push({
-          scheduleId: `EXP-${transactionId}`, counterpartyLabel: `정기 생활비 · ${target.label}`, amountKrw: target.amountKrw, dueDay: Number(target.date.slice(8, 10)),
+          scheduleId: `EXP-${transactionId}`, counterpartyLabel: `정기 생활비 · ${target.label}`, counterpartyName: target.label, amountKrw: target.amountKrw, dueDay: Number(target.date.slice(8, 10)),
           paymentMethod: 'BANK', paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose: 'LIVING', active: true, certainty: 'CONFIRMED',
           expectedProcessingDate: null, sourceType: 'CUSTOMER_INPUT', sourceAmountKrw: null, sourceExpectedProcessingDate: null,
         });
@@ -189,7 +191,7 @@ export function createMockOnboardingService({ scenario = 'success', delayMs = 40
       return { next: 'DASHBOARD', completed: true };
     },
     async getPayrollSuggestion() {
-      return { employer: '우리기획', payday: 25, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: true };
+      return payroll ?? { employer: '우리기획', payday: 25, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: true };
     },
   };
 }

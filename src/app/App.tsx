@@ -7,12 +7,14 @@ import {
   type SubscribeSalary,
   type SalaryEvent,
 } from '../features/salary/SalaryArrival';
-import { salary } from '../features/allocation/demo';
-import { useEffect } from 'react';
+import { defaultFixedLiving, salary } from '../features/allocation/demo';
+import { useEffect, useMemo, useState } from 'react';
+import type { PayrollDraft } from '../features/onboarding/SetupSheets';
+import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { createMockDashboardService } from '../features/dashboard/mockDashboardService';
-import { appliedDashboardService } from '../features/dashboard/appliedDashboardService';
+import { SalaryDashboard } from '../features/salary/SalaryPreview';
 import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
 import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
@@ -26,7 +28,6 @@ import {
   Route,
   Routes,
 } from 'react-router-dom';
-import { useMemo, useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
@@ -48,35 +49,36 @@ function PreviewDashboard({
   event,
   plan,
   onArrival,
+  settings,
 }: {
   event: SalaryEvent | null;
   plan: AppliedPlan | null;
+  settings: PayrollDraft | null;
   onArrival: (event: SalaryEvent) => void;
 }) {
   useEffect(() => {
     if (event) return;
+    if (settings && (settings.employer !== salary.employer ||
+      scheduledPayday(2026, 11, settings.payday ?? 25, settings.paydayShiftRule) !== '2026-11-25')) return;
     const timer = window.setTimeout(
       () => onArrival({ id: 'P01-SAL-20261125', salary }),
       4000,
     );
     return () => window.clearTimeout(timer);
-  }, [event, onArrival]);
+  }, [event, onArrival, settings]);
   const service = useMemo(
-    () =>
-      plan
-        ? appliedDashboardService(plan)
-        : createMockDashboardService({ scenario: event ? 'payday' : 'first' }),
-    [event, plan],
+    () => createMockDashboardService({ scenario: event ? 'payday' : 'first', payroll: settings ?? undefined }),
+    [event, settings],
   );
+  if (plan) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25, settings?.paydayShiftRule)} />;
   return (
     <DashboardPage
       key={event?.id ?? 'first'}
       service={service}
-      integrated
       top={
         !plan && (
-          <SalaryArrival event={event}>
-            <DdayCard today="2026-11-24" nextPaydayDate="2026-11-25" />
+          <SalaryArrival event={event} compact={settings?.notifications === false}>
+            <DdayCard today="2026-11-24" nextPaydayDate={nextDemoPayday('2026-11-24', settings?.payday ?? 25, settings?.paydayShiftRule)} />
           </SalaryArrival>
         )
       }
@@ -90,13 +92,17 @@ export function App({
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
+  const [settings, setSettings] = useState<PayrollDraft | null>(null);
+  const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const liveEvent = useSalaryEvent(
     isAuthenticated && !teamPreview ? subscribeSalary : undefined,
   );
+  const configuredDashboard = useMemo(() => settings ? createMockDashboardService({ payroll: settings }) : undefined, [settings]);
   const journey = (
     <SalaryJourney
       event={teamPreview ? event : liveEvent}
+      fixedLiving={fixedLiving}
       preview={teamPreview}
       previewPlan={plan}
       onPreviewSave={setPlan}
@@ -107,6 +113,8 @@ export function App({
     setIsAuthenticated(false);
     setEvent(null);
     setPlan(null);
+    setSettings(null);
+    setFixedLiving(defaultFixedLiving);
     queryClient.clear();
   };
 
@@ -143,7 +151,10 @@ export function App({
                   element={<InstitutionConnectPage />}
                 />
                 <Route path="onboarding" element={<AssetOverviewPage />} />
-                <Route path="onboarding/setup" element={<PayrollSetupPage />} />
+                <Route path="onboarding/setup" element={<PayrollSetupPage onComplete={(next, schedules) => {
+                  setSettings(next);
+                  setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25, next.paydayShiftRule)));
+                }} />} />
                 <Route
                   path="*"
                   element={<PlaceholderPage title="페이지를 찾을 수 없어요" />}
@@ -157,11 +168,14 @@ export function App({
                       <PreviewDashboard
                         event={event}
                         plan={plan}
+                        settings={settings}
                         onArrival={setEvent}
                       />
                     ) : (
                       <DashboardPage
-                        top={liveEvent && <SalaryArrival event={liveEvent} />}
+                        service={configuredDashboard}
+                        notifications={settings?.notifications}
+                        top={liveEvent && <SalaryArrival event={liveEvent} compact={settings?.notifications === false} />}
                       />
                     )
                   }

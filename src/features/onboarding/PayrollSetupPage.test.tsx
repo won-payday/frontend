@@ -64,7 +64,7 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
   expect(save).toHaveBeenCalledWith([
     { counterpartyLabel: '학원비', amountKrw: 150000, dueDay: 10, paymentMethod: 'BANK', paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose: 'LIVING', active: true },
   ], expect.any(String));
-  expect(await screen.findByText('학원비')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /학원비.*미입력/ })).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(within(section('매달 나가는 돈')).getByText('3건')).toBeInTheDocument();
 });

@@ -82,23 +82,30 @@ const exchanges = [
     ['', ''],
   ],
 ];
+export const defaultFixedLiving = 550000 + 42000 + 30000 + 600000 + 40000;
+export const variableLiving = 600000;
+export function minimumPrincipal(fixedLiving: number) {
+  return fixedLiving + variableLiving + 180000 + 200000 + 100000;
+}
 export function demoCandidates(
   principal: number,
   answer: number | null,
+  fixedLiving = defaultFixedLiving,
 ): Presentation[] {
-  // 부분 원금과 질문 없는 응답까지 확인하기 위한 고정 fixture.
-  const smaller = principal === 3100000;
-  if (principal !== 3200000 && !smaller) return [];
-  const values = [
-    [smaller ? 1600000 : 1700000, 400000, 1000000, 100000],
-    [smaller ? 1400000 : 1500000, 780000, 820000, 100000],
-    [
-      smaller ? 1400000 : 1500000,
-      180000,
-      answer === 1 ? 1220000 : 1320000,
-      answer === 1 ? 300000 : 200000,
-    ],
-  ];
+  const flexible = principal - minimumPrincipal(fixedLiving);
+  if (!Number.isSafeInteger(principal) || flexible < 0 || principal > salary.available) return [];
+  const living = fixedLiving + variableLiving;
+  // Mock plans distribute only the remainder after all four commitments.
+  const values = roles.map(role => {
+    const reserve = role === 'pudding' ? Math.min(flexible, 200000) : 0;
+    let remaining = flexible - reserve;
+    const extraDebt = Math.min(remaining, role === 'wibee' ? 600000 : role === 'pudding' ? 220000 : 0);
+    remaining -= extraDebt;
+    const extraInvest = role === 'dooji' ? Math.min(remaining, answer === 1 ? 200000 : 100000) : 0;
+    const extraSaving = Math.min(remaining - extraInvest, 1300000);
+    const cash = living + reserve + remaining - extraInvest - extraSaving;
+    return [cash, 180000 + extraDebt, 200000 + extraSaving, 100000 + extraInvest];
+  });
   return roles.map((role, i) => ({
     role,
     name: names[i],
@@ -158,7 +165,7 @@ export function demoPlan(p: Presentation, total: number): PlanView {
   };
 }
 // 아래 두 함수는 모의 응답 생성 전용. 실연동 시 서버 미리보기·실행 항목 응답으로 교체한다.
-export function demoPreview(plan: PlanView, lines: PlanLine[]): PreviewResult {
+export function demoPreview(plan: PlanView, lines: PlanLine[], fixedLiving = defaultFixedLiving): PreviewResult {
   if (
     lines.some((l) => !Number.isSafeInteger(l.amount) || l.amount < 0) ||
     lines.reduce((sum, l) => sum + l.amount, 0) !== plan.total
@@ -176,8 +183,8 @@ export function demoPreview(plan: PlanView, lines: PlanLine[]): PreviewResult {
           '원을 확보해 주세요.',
       };
   }
-  if (lines[0].amount < 1400000)
-    return { ok: false, reason: '생활비는 1,400,000원 이상 남겨 주세요.' };
+  if (lines[0].amount < fixedLiving + variableLiving)
+    return { ok: false, reason: '생활비는 ' + (fixedLiving + variableLiving).toLocaleString('ko-KR') + '원 이상 남겨 주세요.' };
   if (lines[1].amount !== 180000)
     return { ok: false, reason: '약정 원리금은 180,000원이에요.' };
   if (lines[2].amount > 600000)

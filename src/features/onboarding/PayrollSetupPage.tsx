@@ -19,7 +19,7 @@ const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래
 type EditingExpense = { expense: Expense | null } | null;
 
 /** 최초 설정 3/3 · 급여와 정기지출 (기획 F06·F07, API-07·08·09·11) */
-export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
+export function PayrollSetupPage({ service, onComplete }: { service?: OnboardingService; onComplete?: (settings: PayrollDraft, schedules: Expense[]) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -78,7 +78,10 @@ export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
       setEdited({ ...saved });
       const entry = await onboarding.complete(newIdempotencyKey());
       // 서버가 최초 설정 완료(completed=true)를 확인했을 때만 대시보드로 이동한다.
-      if (entry.completed) navigate('/dashboard', { replace: true });
+      if (entry.completed) {
+        onComplete?.(saved, schedules);
+        navigate('/dashboard', { replace: true });
+      }
       else setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
     } catch (cause) {
       if (cause instanceof OnboardingApiError && cause.code === 'SETUP_INCOMPLETE') setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
@@ -170,7 +173,7 @@ export function PayrollSetupPage({ service }: { service?: OnboardingService }) {
                       <span className="ob-bill-icon" aria-hidden="true"><Receipt size={20} /></span>
                       <span className="ob-bill-name">
                         <b>{expense.counterpartyLabel}</b>
-                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small>
+                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small><small>받는 분·거래처 · {expense.counterpartyName || '미입력'}</small>
                       </span>
                       <strong>{formatWon(expense.amountKrw)}</strong>
                       <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />

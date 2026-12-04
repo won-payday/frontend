@@ -9,6 +9,7 @@ import { ExecutionFlow, type AppliedPlan } from '../execution/ExecutionFlow';
 import {
   question,
   demoCandidates,
+  defaultFixedLiving, minimumPrincipal,
   demoPlan,
   demoPreview,
   demoApplied,
@@ -35,9 +36,11 @@ export function SalaryJourney({
   preview = false,
   previewPlan,
   onPreviewSave,
+  fixedLiving = defaultFixedLiving,
 }: {
   event: SalaryEvent | null;
   preview?: boolean;
+  fixedLiving?: number;
   previewPlan?: AppliedPlan | null;
   onPreviewSave?: (plan: AppliedPlan) => void;
 }) {
@@ -61,13 +64,13 @@ export function SalaryJourney({
   const available = event?.salary.available;
   const loadQuestion = useCallback(
     (signal: AbortSignal) =>
-      mockResponse(principal === available ? question : undefined, 900, signal),
-    [principal, available],
+      mockResponse(principal === available && principal - minimumPrincipal(fixedLiving) >= 200000 ? question : undefined, 900, signal),
+    [principal, available, fixedLiving],
   );
   const loadPlans = useCallback(
     (answer: number | null, signal: AbortSignal) =>
-      mockResponse(demoCandidates(principal, answer), 1200, signal),
-    [principal],
+      mockResponse(demoCandidates(principal, answer, fixedLiving), 1200, signal),
+    [principal, fixedLiving],
   );
   const showMeeting = useCallback(
     (answer: number | null, plans: Presentation[]) =>
@@ -147,12 +150,12 @@ export function SalaryJourney({
     );
   if (!principal) return <Navigate to="/payday" replace />;
   const plans =
-    draft?.plans ?? demoCandidates(principal, draft?.answer ?? null);
+    draft?.plans ?? demoCandidates(principal, draft?.answer ?? null, fixedLiving);
   if (!plans.length)
     return (
       <section>
         <h1>배분안을 준비할 수 없어요</h1>
-        <p>현재 모의 응답은 320만 원과 310만 원을 지원해요.</p>
+        <p>생활비와 예정 납부액을 준비하려면 {(minimumPrincipal(fixedLiving) - principal).toLocaleString('ko-KR')}원이 더 필요해요.</p>
         <Link to="/payday">배분액 다시 입력하기</Link>
       </section>
     );
@@ -187,9 +190,9 @@ export function SalaryJourney({
         <PlanReview
           plan={plan}
           onPreview={(lines, signal) =>
-            mockResponse(demoPreview(plan, lines), 700, signal)
+            mockResponse(demoPreview(plan, lines, fixedLiving), 700, signal)
           }
-          onApply={(view) => save(demoApplied(view))}
+          onApply={(view) => save({ ...demoApplied(view), scheduledLiving: fixedLiving })}
           key={p.role}
           onReselect={() => alternatives.current?.showModal()}
         />

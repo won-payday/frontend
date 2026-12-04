@@ -148,14 +148,10 @@ it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유�
   expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
 });
 
-it('시연 초기화는 한 번 더 확인한 뒤 소개 화면으로 돌아간다', async () => {
-  const user = userEvent.setup();
+it('대시보드에서 시연 초기화를 제공하지 않는다', async () => {
   renderPage(mock('done'));
-  await user.click(await screen.findByRole('button', { name: '시연 초기화' }));
-  await user.click(screen.getByRole('button', { name: '취소' }));
-  await user.click(screen.getByRole('button', { name: '시연 초기화' }));
-  await user.click(screen.getByRole('button', { name: '초기화' }));
-  expect(await screen.findByRole('heading', { name: '페이데이 소개' })).toBeInTheDocument();
+  await screen.findByRole('heading', { name: '금융 캘린더' });
+  expect(screen.queryByRole('button', { name: '시연 초기화' })).not.toBeInTheDocument();
 });
 
 it('대시보드 조회 실패 시 다시 시도 버튼을 보여준다', async () => {

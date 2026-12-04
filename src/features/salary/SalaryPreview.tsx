@@ -1,3 +1,6 @@
+import { nextDemoPayday } from '../onboarding/demoSchedule';
+import { daysBetween } from '../../utils/format';
+import { demoMaturity } from '../onboarding/demoMaturity';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AppliedPlan } from '../execution/ExecutionFlow';
@@ -5,7 +8,7 @@ import { formatWon } from '../../utils/format';
 import { Link, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PaydayShell } from '../../components/layout/PaydayShell';
 import { Card } from '../../components/ui/Card';
-import { salary, demoAutoTransfers } from '../allocation/demo';
+import { defaultFixedLiving, salary, demoAutoTransfers } from '../allocation/demo';
 import { SalaryJourney } from '../allocation/SalaryJourney';
 import {
   SalaryArrival,
@@ -36,7 +39,8 @@ function calendarDay(
   month: number,
   day: number,
   arrived: boolean,
-  plan?: AppliedPlan | null,
+  plan: AppliedPlan | null,
+  nextPayday: string,
 ) {
   const rows: DayDetail[] = [];
   let total = '';
@@ -61,6 +65,15 @@ function calendarDay(
         (month === 10 && !arrived ? ' · 월급 예정' : ' · 월급 입금'),
       amount: total,
     });
+  }
+  const calendarDate = new Date(Date.UTC(2026, month, day)).toISOString().slice(0, 10);
+  if (calendarDate === nextPayday) {
+    total = '+' + salary.amount / 10000 + '만';
+    rows.push({ label: salary.employer + ' · 월급 예정', amount: total });
+  }
+  if (calendarDate === demoMaturity.date) {
+    total = '+' + demoMaturity.amount / 10000 + '만';
+    rows.push({ label: demoMaturity.label, amount: total });
   }
   if (month === 11) {
     const scheduled: Record<number, DayDetail> = {
@@ -103,10 +116,12 @@ function calendarDay(
 }
 
 function PreviewCalendar({
+  nextPayday,
   arrived,
   plan,
 }: {
   arrived: boolean;
+  nextPayday: string;
   plan: AppliedPlan | null;
 }) {
   const [month, setMonth] = useState(10);
@@ -114,7 +129,7 @@ function PreviewCalendar({
   const date = new Date(2026, month, 1);
   const today = arrived ? 25 : 24;
   const active = selected ?? (month === 10 ? today : 1);
-  const details = calendarDay(month, active, arrived, plan).rows;
+  const details = calendarDay(month, active, arrived, plan, nextPayday).rows;
   function move(delta: number) {
     setSelected(undefined);
     setMonth(month + delta);
@@ -165,9 +180,9 @@ function PreviewCalendar({
         {Array.from({ length: days }, (_, i) => {
           const day = i + 1,
             weekday = (date.getDay() + i) % 7,
-            payday = day === 25 && (month === 10 || month === 11);
+            payday = (day === 25 && month === 10) || new Date(Date.UTC(2026, month, day)).toISOString().slice(0, 10) === nextPayday;
           const groups = new Map<string, number>();
-          for (const row of calendarDay(month, day, arrived, plan).rows) {
+          for (const row of calendarDay(month, day, arrived, plan, nextPayday).rows) {
             const type =
               (row.amount.startsWith('+') ? 'in' : 'out') +
               (row.label.includes('예정') ? ' is-plan' : '');
@@ -249,11 +264,8 @@ function LivingAndPending({ plan }: { plan: AppliedPlan }) {
     (item) => !plan.completed.includes(item.id),
   );
   const total =
-    350000 +
-    salary.amount -
-    plan.total +
     (plan.lines.find((l) => l.id === 'living')?.amount ?? 0);
-  const scheduled = 1232000,
+  const scheduled = plan.scheduledLiving ?? defaultFixedLiving,
     available = Math.max(0, total - scheduled);
   return (
     <>
@@ -336,6 +348,18 @@ function History({ plan }: { plan: AppliedPlan }) {
           <strong>{formatWon(plan.total)}</strong>
         </summary>
         <div className="history-detail">
+          <div className="row">
+            <span>실제 실행 금액</span>
+            <b>
+              {formatWon(
+                plan.items.reduce(
+                  (sum, item) =>
+                    sum + (plan.completed.includes(item.id) ? item.amount : 0),
+                  0,
+                ),
+              )}
+            </b>
+          </div>
           {plan.lines
             .filter((l) => l.amount > 0)
             .map((l) => (
@@ -372,6 +396,54 @@ function History({ plan }: { plan: AppliedPlan }) {
     </section>
   );
 }
+export function SalaryDashboard({
+  nextPayday = nextDemoPayday('2026-11-25'),
+  event,
+  plan,
+}: {
+  nextPayday?: string;
+  event: ReturnType<typeof useSalaryEvent>;
+  plan: AppliedPlan | null;
+}) {
+  const daysLeft = daysBetween('2026-11-25', nextPayday);
+  return (
+    <div className="salary-preview">
+      {plan ? (
+        <section className="salary-countdown">
+          <small>다음 월급날까지</small>
+          <h2>월급날까지 {daysLeft}일 남았어요</h2>
+          <b>D-{daysLeft}</b>
+        </section>
+      ) : (
+        <SalaryArrival event={event}>
+          <section className="salary-countdown">
+            <small>다음 월급날까지</small>
+            <h2>내일은 월급날이에요!</h2>
+            <b>D-1</b>
+          </section>
+        </SalaryArrival>
+      )}
+      {plan && <LivingAndPending plan={plan} />}
+      <PreviewCalendar nextPayday={nextPayday} arrived={!!event} plan={plan} />
+      {plan ? (
+        <History plan={plan} />
+      ) : (
+        <Card>
+          {[
+            ['생활비 전망', '월급을 나누면 이번 달 생활비 전망을 보여드려요.'],
+            ['미실행 항목', '아직 실행할 항목이 없어요.'],
+            ['월급 배분 기록', '첫 월급을 나누면 여기에 기록돼요.'],
+          ].map(([title, detail]) => (
+            <section key={title} className="preview-summary">
+              <h3>{title}</h3>
+              <p>{detail}</p>
+            </section>
+          ))}
+        </Card>
+      )}
+    </div>
+  );
+}
 export default function SalaryPreview() {
   const event = useSalaryEvent(simulateDeposit);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
@@ -382,46 +454,7 @@ export default function SalaryPreview() {
         <Route element={<PaydayShell />}>
           <Route
             path="/dashboard"
-            element={
-              <div className="salary-preview">
-                {plan ? (
-                  <section className="salary-countdown">
-                    <small>다음 월급날까지</small>
-                    <h2>월급날까지 30일 남았어요</h2>
-                    <b>D-30</b>
-                  </section>
-                ) : (
-                  <SalaryArrival event={event}>
-                    <section className="salary-countdown">
-                      <small>다음 월급날까지</small>
-                      <h2>내일은 월급날이에요!</h2>
-                      <b>D-1</b>
-                    </section>
-                  </SalaryArrival>
-                )}
-                {plan && <LivingAndPending plan={plan} />}
-                <PreviewCalendar arrived={!!event} plan={plan} />
-                {plan ? (
-                  <History plan={plan} />
-                ) : (
-                  <Card>
-                    {[
-                      [
-                        '생활비 전망',
-                        '월급을 나누면 이번 달 생활비 전망을 보여드려요.',
-                      ],
-                      ['미실행 항목', '아직 실행할 항목이 없어요.'],
-                      ['월급 배분 기록', '첫 월급을 나누면 여기에 기록돼요.'],
-                    ].map(([title, detail]) => (
-                      <section key={title} className="preview-summary">
-                        <h3>{title}</h3>
-                        <p>{detail}</p>
-                      </section>
-                    ))}
-                  </Card>
-                )}
-              </div>
-            }
+            element={<SalaryDashboard event={event} plan={plan} />}
           />
           <Route
             path="*"

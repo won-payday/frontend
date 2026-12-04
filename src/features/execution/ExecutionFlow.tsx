@@ -30,6 +30,7 @@ export interface ExecutionItem {
   available: boolean;
 }
 export interface AppliedPlan {
+  scheduledLiving?: number;
   name: string;
   total: number;
   lines: readonly {
