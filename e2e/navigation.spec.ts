@@ -8,9 +8,6 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
 
   const userId = page.getByRole('textbox', { name: '아이디' });
   const password = page.getByLabel('비밀번호', { exact: true });
-  const loginButton = page.getByRole('button', { name: '로그인', exact: true });
-
-  await expect(loginButton).toBeDisabled();
   await password.click();
   const missingId = page.getByRole('dialog', { name: '아이디를 입력해주세요.' });
   await expect(missingId).toBeVisible();
@@ -18,8 +15,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(userId).toBeFocused();
 
   await userId.fill('페이데이pay-day1234');
-  await expect(userId).toHaveValue('PAYDAY');
-  await expect(loginButton).toBeDisabled();
+  await expect(userId).toHaveValue('PAYDAY1234');
   await password.fill('Abcd!');
   await expect(page.getByLabel('비밀번호 글자 수')).toBeVisible();
   await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
@@ -31,7 +27,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(password).toBeFocused();
 
   await password.fill('1234abcd@');
-  await loginButton.click();
+  await password.press('Enter');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
   await page.getByRole('link', { name: '전체 메뉴' }).click();

@@ -45,19 +45,19 @@ function renderLoginForm() {
   return screen.getByRole('textbox', { name: '아이디' });
 }
 
-it('아이디에는 영문 대문자만 남기고 한글·숫자·기호는 입력하지 않는다', () => {
+it('아이디에는 영문 대문자와 숫자만 남기고 한글·기호는 입력하지 않는다', () => {
   const userId = renderLoginForm();
   fireEvent.change(userId, { target: { value: 'pay-가1 day' } });
 
-  expect(userId).toHaveValue('PAYDAY');
+  expect(userId).toHaveValue('PAY1DAY');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('소문자 아이디를 대문자로 바꾸고 10자까지만 받는다', () => {
+it('소문자를 대문자로 바꾸고 영문·숫자 10자까지만 받는다', () => {
   const userId = renderLoginForm();
-  fireEvent.change(userId, { target: { value: '가나다라마바사아자차paydayabcdefXYZ' } });
+  fireEvent.change(userId, { target: { value: '가나다라마바사아자차payday123456XYZ' } });
 
-  expect(userId).toHaveValue('PAYDAYABCD');
+  expect(userId).toHaveValue('PAYDAY1234');
   expect(userId).not.toHaveAttribute('maxLength');
   expect(userId).toHaveAttribute('autocapitalize', 'characters');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -82,7 +82,7 @@ it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번�
 
   expect(password).toHaveValue(value);
   expect(screen.getByRole('alert')).toHaveTextContent('비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.');
-  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: '로그인' })).not.toBeInTheDocument();
 });
 
 it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
@@ -92,7 +92,7 @@ it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => 
   fireEvent.change(password, { target: { value: 'Abcd!' } });
 
   expect(screen.getByText('5자')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: '로그인' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '비밀번호 전체 삭제' }));
 
   expect(password).toHaveValue('');
@@ -106,7 +106,9 @@ it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래
   fireEvent.change(userId, { target: { value: 'PAYDAY' } });
   fireEvent.change(password, { target: { value: 'wrong-password' } });
   password.focus();
-  fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+  const form = password.closest('form');
+  if (!form) throw new Error('로그인 폼을 찾을 수 없습니다.');
+  fireEvent.submit(form);
 
   expect(userId).toHaveValue('PAYDAY');
   expect(password).toHaveValue('wrong-password');
@@ -116,4 +118,3 @@ it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래
   fireEvent.change(password, { target: { value: 'retry-password' } });
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
-

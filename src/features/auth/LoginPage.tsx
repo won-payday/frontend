@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CircleX } from 'lucide-react';
+import { ChevronLeft, CircleX } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
 
@@ -10,7 +10,7 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 15;
 
 function normalizeUserId(value: string) {
-  return value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, USER_ID_MAX_LENGTH);
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, USER_ID_MAX_LENGTH);
 }
 
 function getNormalizedCursorPosition(value: string, position: number) {
@@ -23,13 +23,14 @@ export function LoginPage() {
   const [userIdInputRevision, setUserIdInputRevision] = useState(0);
   const [password, setPassword] = useState('');
   const [loginFailed, setLoginFailed] = useState(false);
+  const [loginNotice, setLoginNotice] = useState('');
   const { signIn } = useSession();
   const userIdRef = useRef<HTMLInputElement>(null);
   const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const missingIdDialogRef = useRef<HTMLDialogElement>(null);
   const missingIdDialogActive = useRef(false);
-  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z]/.test(userId);
+  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z0-9]/.test(userId);
   const invalidPassword = password.length > 0 && (
     password.length < PASSWORD_MIN_LENGTH ||
     password.length > PASSWORD_MAX_LENGTH ||
@@ -38,9 +39,10 @@ export function LoginPage() {
   const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword);
 
   useEffect(() => {
+    if (!showSplash) return;
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [showSplash]);
 
   useLayoutEffect(() => {
     const input = userIdRef.current;
@@ -76,6 +78,12 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
+      <button className="login-back" aria-label="뒤로가기" type="button" onClick={() => {
+        setLoginNotice('');
+        setShowSplash(true);
+      }}>
+        <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
+      </button>
       <div className="login-brand" aria-label="우리WON뱅킹">
         <span className="woori-symbol" aria-hidden="true">W</span>
         <span>우리WON뱅킹</span>
@@ -107,11 +115,11 @@ export function LoginPage() {
                 setUserIdInputRevision((revision) => revision + 1);
                 setLoginFailed(false);
               }}
-              placeholder="대문자 영문 최대 10자"
+              placeholder="최대 10자리 입력(영문+숫자)"
             />
           </label>
           {invalidUserId && (
-            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 대문자 영문으로 최대 10자까지 입력해 주세요.</p>
+            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.</p>
           )}
           <div className="form-field">
             <label htmlFor="login-password">비밀번호</label>
@@ -124,6 +132,11 @@ export function LoginPage() {
                 type="password"
                 value={password}
                 readOnly={!userId}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return;
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }}
                 aria-invalid={invalidPassword || loginFailed}
                 aria-describedby={invalidPassword ? 'login-password-error' : loginFailed ? 'login-credentials-error' : undefined}
                 onFocus={() => {
@@ -138,7 +151,7 @@ export function LoginPage() {
                   setPassword(event.target.value);
                   setLoginFailed(false);
                 }}
-                placeholder="영문·숫자·특수문자 8~15자"
+                placeholder="비밀번호 입력"
               />
               {password.length > 0 && (
                 <div className="login-password-tools">
@@ -167,14 +180,19 @@ export function LoginPage() {
             </p>
           )}
           <div className="login-help" aria-label="로그인 도움말">
-            <button disabled type="button">아이디 찾기</button>
-            <span aria-hidden="true" />
-            <button disabled type="button">비밀번호 찾기</button>
+            <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
           </div>
-          <button className="button button--primary login-submit" disabled={!canSubmit} type="submit">로그인</button>
+          <button
+            className="button login-alternative"
+            type="button"
+            onClick={() => setLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.')}
+          >
+            다른 방법으로 로그인
+          </button>
         </form>
         <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>
       </section>
+      {loginNotice && <div className="toast-message login-alternative-notice" role="status">{loginNotice}</div>}
       <dialog
         aria-labelledby="login-id-required"
         className="login-id-dialog"
@@ -192,4 +210,3 @@ export function LoginPage() {
     </main>
   );
 }
-
