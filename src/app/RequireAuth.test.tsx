@@ -41,7 +41,7 @@ it('로그인하지 않고 들어온 주소로 로그인 후 돌아간다', () =
     vi.advanceTimersByTime(1500);
   });
 
-  fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'payday' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'PAYDAY' } });
   fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '1234abcd@' } });
   fireEvent.click(screen.getByRole('button', { name: '로그인' }));
 
@@ -54,7 +54,7 @@ it('저장된 주소 없이 로그인하면 홈으로 이동한다', () => {
     vi.advanceTimersByTime(1500);
   });
 
-  fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'payday' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'PAYDAY' } });
   fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '1234abcd@' } });
   fireEvent.click(screen.getByRole('button', { name: '로그인' }));
 

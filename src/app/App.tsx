@@ -73,6 +73,7 @@ function PreviewDashboard({
   if (plan) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25, settings?.paydayShiftRule)} />;
   return (
     <DashboardPage
+      preview
       key={event?.id ?? 'first'}
       service={service}
       top={
@@ -123,7 +124,7 @@ export function App({
       <QueryClientProvider client={queryClient}>
         <Router>
           <Routes>
-            <Route path="/login" element={<LoginRoute />} />
+            <Route path="/login" element={<LoginRoute preview={teamPreview} />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage />} />

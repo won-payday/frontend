@@ -30,7 +30,7 @@ function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }
 }
 
 /** 대시보드 (#9 · 기획 F24~F27, API-13·24~27) */
-export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, notifications = true }: { top?: ReactNode; notifications?: boolean; service?: DashboardService; salaryPollMs?: number }) {
+export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, preview = false, notifications = true }: { preview?: boolean; top?: ReactNode; notifications?: boolean; service?: DashboardService; salaryPollMs?: number }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -85,12 +85,12 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, not
         <>
           <LivingCard home={home.data} planId={latest?.planId ?? null} service={dashboard} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
-          <FinancialCalendar key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
+          <FinancialCalendar groupEstimates={preview} key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
         </>
       ) : (
         <>
-          <FinancialCalendar key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
+          <FinancialCalendar groupEstimates={preview} key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <section className="pd-card dash-list" aria-label="월급을 나누면 보이는 정보">
             <div className="dash-row"><b>생활비 전망</b><p>월급을 나누면 이번 달 생활비 전망을 보여드려요.</p></div>
             <div className="dash-row"><b>미실행 항목</b><p>아직 실행할 항목이 없어요.</p></div>

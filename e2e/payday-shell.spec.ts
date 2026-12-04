@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('페이데이 공통 틀의 반응형과 로그아웃을 검증한다', async ({ page }) => {
   await page.goto('/login');
-  await page.getByRole('textbox', { name: '아이디' }).fill('payday');
+  await page.getByRole('textbox', { name: '아이디' }).fill('PAYDAY');
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();

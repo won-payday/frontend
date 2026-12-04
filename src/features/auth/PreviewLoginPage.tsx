@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useSession } from '../../app/SessionContext';
+import { isDemoAccount } from './demoAccount';
+
+const SPLASH_DURATION_MS = 1500;
+const USER_ID_MAX_LENGTH = 10;
+
+export default function PreviewLoginPage() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginFailed, setLoginFailed] = useState(false);
+  const { signIn } = useSession();
+  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Za-z0-9]/.test(userId);
+  const canSubmit = Boolean(userId && password && !invalidUserId);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSubmit) return;
+
+    // TODO: 로그인 API(API-28) 연동 후 서버 응답으로 대체한다.
+    if (!isDemoAccount(userId.toUpperCase(), password) || userId !== userId.toLowerCase()) {
+      setLoginFailed(true);
+      return;
+    }
+    signIn();
+  }
+
+  if (showSplash) {
+    return (
+      <main className="login-page">
+        <div className="login-splash" role="status" aria-label="우리WON뱅킹 시작 화면">
+          <span className="woori-symbol" aria-hidden="true">W</span>
+          <span>우리WON뱅킹</span>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="login-page">
+      <div className="login-brand" aria-label="우리WON뱅킹">
+        <span className="woori-symbol" aria-hidden="true">W</span>
+        <span>우리WON뱅킹</span>
+      </div>
+      <section className="login-content" aria-labelledby="login-title">
+        <h1 id="login-title">아이디 로그인</h1>
+        <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
+        <form className="login-form" onSubmit={handleSubmit} noValidate>
+          <label className="form-field">
+            <span>아이디</span>
+            <input
+              autoComplete="username"
+              name="username"
+              value={userId}
+              aria-invalid={invalidUserId || loginFailed}
+              aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
+              onChange={(event) => {
+                setUserId(event.target.value);
+                setLoginFailed(false);
+              }}
+              placeholder="최대 10자리 입력(영문+숫자)"
+            />
+          </label>
+          {invalidUserId && (
+            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.</p>
+          )}
+          <label className="form-field">
+            <span>비밀번호</span>
+            <input
+              autoComplete="current-password"
+              name="password"
+              type="password"
+              value={password}
+              aria-invalid={loginFailed}
+              aria-describedby={loginFailed ? 'login-credentials-error' : undefined}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setLoginFailed(false);
+              }}
+              placeholder="비밀번호 입력"
+            />
+          </label>
+          {loginFailed && (
+            <p className="login-field-error" id="login-credentials-error" role="alert">
+              아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
+            </p>
+          )}
+          <div className="login-help" aria-label="로그인 도움말">
+            <button disabled type="button">아이디 찾기</button>
+            <span aria-hidden="true" />
+            <button disabled type="button">비밀번호 찾기</button>
+          </div>
+          <button className="button button--primary login-submit" disabled={!canSubmit} type="submit">로그인</button>
+        </form>
+        <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>
+      </section>
+    </main>
+  );
+}
