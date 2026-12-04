@@ -19,6 +19,7 @@ function isConsentId(value: string | undefined): value is ConsentId {
 
 const consentDocuments: Record<ConsentId, {
   institution: string;
+  recipient: string;
   title: string;
   type: string;
   purpose: string;
@@ -28,6 +29,7 @@ const consentDocuments: Record<ConsentId, {
 }> = {
   terms: {
     institution: '우리은행',
+    recipient: '해당 없음 (우리은행 자체 수집·이용)',
     title: '페이데이 서비스 이용약관',
     type: '서비스 약관',
     purpose: '우리WON 페이데이 서비스의 이용 조건과 제공 내용을 안내합니다.',
@@ -37,6 +39,7 @@ const consentDocuments: Record<ConsentId, {
   },
   bank: {
     institution: '우리은행',
+    recipient: '해당 없음 (우리은행 자체 수집·이용)',
     title: '개인(신용)정보 수집·이용 동의',
     type: '수집·이용',
     purpose: '월급 흐름과 생활비를 분석하고 페이데이 서비스를 제공합니다.',
@@ -46,6 +49,7 @@ const consentDocuments: Record<ConsentId, {
   },
   card: {
     institution: '우리카드',
+    recipient: '우리은행',
     title: '개인(신용)정보 제3자 제공 동의',
     type: '제3자 제공',
     purpose: '카드 결제 예정금액과 소비 흐름을 반영한 금융정보 분석',
@@ -55,6 +59,7 @@ const consentDocuments: Record<ConsentId, {
   },
   investment: {
     institution: '우리투자증권',
+    recipient: '우리은행',
     title: '개인(신용)정보 제3자 제공 동의',
     type: '제3자 제공',
     purpose: '증권 자산 현황을 반영한 금융정보 분석',
@@ -151,8 +156,7 @@ export function ConsentListPage() {
 export function ConsentDetailPage() {
   const { consentId } = useParams();
   if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
-  const id = consentId;
-  const item = consentDocuments[id];
+  const item = consentDocuments[consentId];
 
   return (
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">
@@ -161,7 +165,7 @@ export function ConsentDetailPage() {
       <span className="development-label">개발용 예시 · 정식 동의서 아님</span>
       <div className="legal-document">
         <DocumentSection title="정보를 제공하는 기관">{item.institution}</DocumentSection>
-        <DocumentSection title="정보를 제공받는 기관">{id === 'card' || id === 'investment' ? '우리은행' : '해당 없음 (우리은행 자체 수집·이용)'}</DocumentSection>
+        <DocumentSection title="정보를 제공받는 기관">{item.recipient}</DocumentSection>
         <DocumentSection title="정보 수집·이용 또는 제공 목적">{item.purpose}</DocumentSection>
         <DocumentSection title="정보 제공 항목">{item.items}</DocumentSection>
         <DocumentSection title="정보 보유 및 이용기간">{item.period}</DocumentSection>

@@ -1,75 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import type { FormEvent } from 'react';
+import { CircleX } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
-import { isDemoAccount, sanitizeUserId } from './demoAccount';
+import { isDemoAccount } from './demoAccount';
 
 const SPLASH_DURATION_MS = 1500;
+const USER_ID_MAX_LENGTH = 10;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 15;
 
 export function LoginPage() {
   const [showSplash, setShowSplash] = useState(true);
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [errorField, setErrorField] = useState<'userId' | 'password'>('userId');
+  const [loginFailed, setLoginFailed] = useState(false);
+  const { signIn } = useSession();
   const userIdRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const { signIn } = useSession();
-  const navigate = useNavigate();
-
-  const restoreFocusRef = useRef(false);
+  const missingIdDialogRef = useRef<HTMLDialogElement>(null);
+  const missingIdDialogActive = useRef(false);
+  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z]/.test(userId);
+  const invalidPassword = password.length > 0 && (
+    password.length < PASSWORD_MIN_LENGTH ||
+    password.length > PASSWORD_MAX_LENGTH ||
+    /[^!-~]/.test(password)
+  );
+  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (error) {
-      confirmRef.current?.focus();
-    } else if (restoreFocusRef.current) {
-      // 배경의 inert가 해제된 뒤에 수정할 입력칸으로 포커스를 돌려준다.
-      restoreFocusRef.current = false;
-      (errorField === 'userId' ? userIdRef : passwordRef).current?.focus();
-    }
-  }, [error, errorField]);
-
-  function closeError() {
-    restoreFocusRef.current = true;
-    setError('');
-  }
-
-  function handleDialogKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === 'Escape') closeError();
-    // 대화상자 안의 유일한 버튼에 포커스를 유지한다.
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      confirmRef.current?.focus();
-    }
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId.trim()) {
-      setErrorField('userId');
-      setError('아이디를 입력해 주세요.');
-      return;
-    }
-    if (!password) {
-      setErrorField('password');
-      setError('비밀번호를 입력해 주세요.');
-      return;
-    }
-    // TODO: 로그인 API(API-28) 연동 전 임시 확인. 연동 후 서버 응답으로 대체한다.
+    if (!canSubmit) return;
+
+    // TODO: 로그인 API(API-28) 연동 후 서버 응답으로 대체한다.
     if (!isDemoAccount(userId, password)) {
-      setPassword('');
-      setErrorField('userId');
-      setError('아이디 또는 비밀번호가 일치하지 않아요. 다시 입력해 주세요.');
+      setLoginFailed(true);
       return;
     }
     signIn();
-    navigate('/', { replace: true });
   }
 
   if (showSplash) {
@@ -85,11 +57,11 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="login-brand" aria-label="우리WON뱅킹" inert={error ? true : undefined}>
+      <div className="login-brand" aria-label="우리WON뱅킹">
         <span className="woori-symbol" aria-hidden="true">W</span>
         <span>우리WON뱅킹</span>
       </div>
-      <section className="login-content" aria-labelledby="login-title" inert={error ? true : undefined}>
+      <section className="login-content" aria-labelledby="login-title">
         <h1 id="login-title">아이디 로그인</h1>
         <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
         <form className="login-form" onSubmit={handleSubmit} noValidate>
@@ -98,43 +70,97 @@ export function LoginPage() {
             <input
               autoComplete="username"
               ref={userIdRef}
-              maxLength={10}
+              className="login-user-id"
               name="username"
               value={userId}
-              onChange={(event) => setUserId(sanitizeUserId(event.target.value))}
-              placeholder="최대 10자리 입력(영문+숫자)"
+              aria-invalid={invalidUserId || loginFailed}
+              aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
+              onChange={(event) => {
+                setUserId(event.target.value);
+                setLoginFailed(false);
+              }}
+              placeholder="대문자 영문 최대 10자"
             />
           </label>
-          <label className="form-field">
-            <span>비밀번호</span>
-            <input
-              autoComplete="current-password"
-              ref={passwordRef}
-              name="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="비밀번호 입력"
-            />
-          </label>
-          <div className="login-help" aria-label="로그인 도움말">
-            <button type="button">아이디 찾기</button>
-            <span aria-hidden="true" />
-            <button type="button">비밀번호 찾기</button>
+          {invalidUserId && (
+            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 대문자 영문으로 최대 10자까지 입력해 주세요.</p>
+          )}
+          <div className="form-field">
+            <label htmlFor="login-password">비밀번호</label>
+            <div className="login-password-entry">
+              <input
+                id="login-password"
+                autoComplete="current-password"
+                ref={passwordRef}
+                name="password"
+                type="password"
+                value={password}
+                readOnly={!userId}
+                aria-invalid={invalidPassword || loginFailed}
+                aria-describedby={invalidPassword ? 'login-password-error' : loginFailed ? 'login-credentials-error' : undefined}
+                onFocus={() => {
+                  const dialog = missingIdDialogRef.current;
+                  if (!userId && dialog && !missingIdDialogActive.current) {
+                    missingIdDialogActive.current = true;
+                    dialog.showModal();
+                  }
+                }}
+                onChange={(event) => {
+                  if (!userId) return;
+                  setPassword(event.target.value);
+                  setLoginFailed(false);
+                }}
+                placeholder="영문·숫자·특수문자 8~15자"
+              />
+              {password.length > 0 && (
+                <div className="login-password-tools">
+                  <span aria-label="비밀번호 글자 수">{password.length}자</span>
+                  <button
+                    aria-label="비밀번호 전체 삭제"
+                    type="button"
+                    onClick={() => {
+                      setPassword('');
+                      setLoginFailed(false);
+                      passwordRef.current?.focus();
+                    }}
+                  >
+                    <CircleX aria-hidden="true" size={20} />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-          <button className="button button--primary login-submit" type="submit">로그인</button>
+          {invalidPassword && (
+            <p className="login-field-error" id="login-password-error" role="alert">비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.</p>
+          )}
+          {loginFailed && (
+            <p className="login-field-error" id="login-credentials-error" role="alert">
+              아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
+            </p>
+          )}
+          <div className="login-help" aria-label="로그인 도움말">
+            <button disabled type="button">아이디 찾기</button>
+            <span aria-hidden="true" />
+            <button disabled type="button">비밀번호 찾기</button>
+          </div>
+          <button className="button button--primary login-submit" disabled={!canSubmit} type="submit">로그인</button>
         </form>
         <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>
       </section>
-      {error && (
-        <div className="login-alert-backdrop">
-          <section aria-labelledby="login-error-title" aria-describedby="login-error-message" aria-modal="true" className="login-alert" onKeyDown={handleDialogKeyDown} role="alertdialog">
-            <h2 id="login-error-title">확인</h2>
-            <p id="login-error-message">{error}</p>
-            <button className="button button--primary" onClick={closeError} ref={confirmRef} type="button">확인</button>
-          </section>
-        </div>
-      )}
+      <dialog
+        aria-labelledby="login-id-required"
+        className="login-id-dialog"
+        ref={missingIdDialogRef}
+        onClose={() => {
+          userIdRef.current?.focus();
+          missingIdDialogActive.current = false;
+        }}
+      >
+        <p id="login-id-required">아이디를 입력해주세요.</p>
+        <form method="dialog">
+          <button className="button button--primary" type="submit">확인</button>
+        </form>
+      </dialog>
     </main>
   );
 }

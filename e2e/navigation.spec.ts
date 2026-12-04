@@ -1,30 +1,44 @@
 import { expect, test } from '@playwright/test';
 
 test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동한다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/menu');
   await expect(page).toHaveURL(/\/login$/);
   // 시작 화면(1.5초)은 시간에 따라 사라지므로 여기서는 로그인 화면만 기다린다. 표시 시간은 LoginPage 단위 테스트에서 확인한다.
   await expect(page.getByRole('heading', { name: '아이디 로그인' })).toBeVisible();
 
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await expect(page.getByRole('alertdialog')).toContainText('아이디를 입력해 주세요.');
-  await expect(page.getByRole('alertdialog').getByRole('button', { name: '확인' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('alertdialog')).toBeHidden();
-  await expect(page.getByRole('textbox', { name: '아이디' })).toBeFocused();
+  const userId = page.getByRole('textbox', { name: '아이디' });
+  const password = page.getByLabel('비밀번호', { exact: true });
+  const loginButton = page.getByRole('button', { name: '로그인', exact: true });
 
-  // 시연 계정과 다르면 다시 입력하게 한다.
-  await page.getByRole('textbox', { name: '아이디' }).fill('payday');
-  await page.getByLabel('비밀번호', { exact: true }).fill('wrong-password');
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await expect(page.getByRole('alertdialog')).toContainText('일치하지 않아요');
-  await page.keyboard.press('Enter');
-  await expect(page.getByLabel('비밀번호', { exact: true })).toHaveValue('');
+  await expect(loginButton).toBeDisabled();
+  await password.click();
+  const missingId = page.getByRole('dialog', { name: '아이디를 입력해주세요.' });
+  await expect(missingId).toBeVisible();
+  await missingId.getByRole('button', { name: '확인' }).click();
+  await expect(userId).toBeFocused();
 
-  await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await userId.fill('pay-day');
+  await expect(userId).toHaveValue('pay-day');
+  await expect(loginButton).toBeDisabled();
+  await userId.fill('PAYDAY');
+  await password.fill('Abcd!');
+  await expect(page.getByLabel('비밀번호 글자 수')).toBeVisible();
+  await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
+  await expect(password).toBeEmpty();
+  await password.fill('wrong-password');
+  await password.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('아이디 또는 비밀번호가 올바르지 않습니다.');
+  await expect(password).toHaveValue('wrong-password');
+  await expect(password).toBeFocused();
+
+  await password.fill('1234abcd@');
+  await loginButton.click();
+  await expect(page).toHaveURL(/\/menu$/);
+  await expect(page.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
+
+  await page.getByRole('link', { name: '홈으로' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
 
   await page.getByRole('link', { name: '전체 메뉴' }).click();
   await expect(page.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
@@ -42,6 +56,12 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(page.getByRole('button', { name: '3번째 소개 보기' })).toHaveAttribute('aria-current', 'true');
   await page.getByRole('button', { name: '약관 동의하기' }).click();
   await expect(page.getByRole('heading', { name: /금융정보 활용에/ })).toBeVisible();
+
+  await page.getByRole('link', { name: /내용 확인/ }).nth(2).click();
+  await expect(page.getByRole('heading', { name: /우리카드/ })).toBeVisible();
+  await expect(page.locator('.document-section').filter({ hasText: '정보를 제공받는 기관' })).toContainText('우리은행');
+  await page.getByRole('link', { name: '확인' }).click();
+
 
   await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /수집·이용 동의/ }).check({ force: true });

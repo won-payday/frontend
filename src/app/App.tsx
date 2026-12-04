@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
-import { LoginPage } from '../features/auth/LoginPage';
+import { LoginRoute, RequireAuth } from './RequireAuth';
 import { BankHomePage } from '../features/home/BankHomePage';
 import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
@@ -25,8 +25,9 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Routes>
-            <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
-            <Route element={<AppShell />}>
+            <Route path="/login" element={<LoginRoute />} />
+            <Route element={<RequireAuth />}>
+              <Route element={<AppShell />}>
               <Route index element={<BankHomePage />} />
               <Route path="products" element={<Navigate to="/" replace />} />
               <Route path="assets" element={<Navigate to="/" replace />} />
@@ -52,6 +53,7 @@ export function App() {
               <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
+              </Route>
             </Route>
           </Routes>
         </BrowserRouter>
