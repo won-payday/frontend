@@ -121,7 +121,7 @@ export function ConsentListPage() {
   function connectInstitutions() {
     if (!allChecked) return;
     // TODO: 기관 연결 API 연동 후 조회 중 → 기관별 연결 결과 화면으로 이동한다. (후속 PR)
-    navigate('/payday');
+    navigate('/payday/connect', { state: { demoConsentComplete: true } });
   }
 
   return (

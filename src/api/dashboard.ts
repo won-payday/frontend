@@ -1,0 +1,144 @@
+import { isAxiosError } from 'axios';
+import { apiClient, type ApiResponse } from './client';
+import type { Certainty } from './onboarding';
+
+// 대시보드(#9) API 타입. 백엔드 OpenAPI(API-13, 24~27)와 같은 이름·형식만 쓰고 필드를 임의로 추가하지 않는다.
+// 금액·상태는 서버 값을 그대로 보여준다. null은 '미확인'이며 0원과 다르다.
+
+/** API-24 미실행 항목 */
+export type PendingAction = {
+  lineId: string;
+  planId: string;
+  label: string;
+  dueDate: string | null;
+  amountKrw: number;
+  remainingKrw: number;
+  status: 'PENDING' | 'PARTIALLY_EXECUTED' | 'DEFERRED' | 'FAILED';
+};
+
+/** API-24 · GET /dashboard */
+export type Home = {
+  hasPlan: boolean;
+  reservedKrw: number | null;
+  remainingLivingKrw: number | null;
+  spentKrw: number | null;
+  pending: PendingAction[];
+  currentSalaryId: string | null;
+  asOf: string | null;
+};
+
+export type SalaryEligibility = 'ELIGIBLE' | 'UNCONFIRMED' | 'UNAVAILABLE' | 'ALREADY_PLANNED';
+
+/** API-13 · GET /salaries/{salaryId} */
+export type Salary = {
+  salaryId: string;
+  employerLabel: string;
+  creditedAt: string | null;
+  creditedDate: string;
+  amountKrw: number;
+  selectableMaxKrw: number | null;
+  currency: 'KRW';
+  existingPlanId: string | null;
+  eligibility: SalaryEligibility;
+};
+
+export type CalendarEntry = {
+  entryId: string;
+  date: string;
+  direction: 'IN' | 'OUT';
+  amountKrw: number | null;
+  label: string;
+  state: 'SCHEDULED' | 'POSTED' | 'ESTIMATED';
+  certainty: Certainty;
+};
+
+export type CalendarDay = { date: string; marker: 'IN' | 'OUT' | 'NONE'; entries: CalendarEntry[] };
+
+/** API-25 · GET /calendar?month=YYYY-MM */
+export type Calendar = { month: string; entries: CalendarEntry[]; days: CalendarDay[] };
+
+export type PlanStatus = 'READY_FOR_CONFIRMATION' | 'APPROVED' | 'PARTIALLY_EXECUTED' | 'COMPLETED' | 'BLOCKED' | 'CANCELLED';
+
+/** API-26 월급 배분 이력 한 줄 (최종 적용 계획만) */
+export type HistoryRow = {
+  planId: string;
+  salaryId: string;
+  selectedRole: string | null;
+  principalKrw: number;
+  actualExecutedKrw: number;
+  status: PlanStatus;
+  salaryDate: string;
+};
+
+export type History = { items: HistoryRow[]; nextCursor: string | null };
+
+export type PlanLine = {
+  lineId: string;
+  category: 'LIVING' | 'EXTRA_CASH' | 'REQUIRED_DEBT' | 'EXTRA_DEBT' | 'SAVING' | 'INVESTMENT';
+  purpose: 'LIVING_RESERVE' | 'EXTRA_CASH_RESERVE' | 'REQUIRED_PAYMENT' | 'EXTRA_REPAYMENT' | 'SAVING_DEPOSIT' | 'SECURITIES_DEPOSIT';
+  targetAccountRef: string | null;
+  targetLabel: string | null;
+  targetRef: string | null;
+  amountKrw: number;
+  existingFundingKrw: number | null;
+  executionTotalKrw: number | null;
+  executionDate: string | null;
+  deadline: string | null;
+  /** KEEP은 통장에 남겨 두는 항목이라 이체 성공으로 보여주지 않는다. */
+  timing: 'KEEP' | 'NOW' | 'WAIT';
+  quoteRef: string | null;
+  conditions: string[];
+  effects: unknown[];
+  certainty: Certainty;
+};
+
+export type ExecutionReceipt = {
+  executionId: string;
+  lineId: string;
+  status: 'PENDING' | 'SUCCEEDED' | 'PARTIALLY_SUCCEEDED' | 'FAILED' | 'DEFERRED' | 'UNKNOWN';
+  requestedKrw: number;
+  executedKrw: number | null;
+  remainingKrw: number | null;
+  asOf: string;
+  reason: string | null;
+  investmentFollowupAvailable: boolean;
+};
+
+/** API-27 · GET /plans/{planId} */
+export type PlanDetail = {
+  plan: { planId: string; salaryId: string; principalKrw: number; unallocatedKrw: number; version: number; status: PlanStatus; approvalId: string | null };
+  latest: PlanLine[];
+  selectedRole: string | null;
+  executions: ExecutionReceipt[];
+  approvalQuotes: unknown[];
+};
+
+export interface DashboardService {
+  getDashboard(signal?: AbortSignal): Promise<Home>;
+  getSalary(salaryId: string, signal?: AbortSignal): Promise<Salary>;
+  getCalendar(month: string, signal?: AbortSignal): Promise<Calendar>;
+  getHistory(signal?: AbortSignal): Promise<History>;
+  getPlan(planId: string, signal?: AbortSignal): Promise<PlanDetail>;
+  /** 다음 월급날. API에 아직 필드가 없어 실제 연동 시에는 null(백엔드 확인 필요). */
+  getNextPaydayDate(): Promise<string | null>;
+}
+
+async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  try {
+    const { data } = await apiClient.get<ApiResponse<T>>(path, { signal });
+    if (!data.success || data.data === null) throw new Error(data.error?.message || '정보를 불러오지 못했어요.');
+    return data.data;
+  } catch (error) {
+    if (isAxiosError<ApiResponse<unknown>>(error)) throw new Error(error.response?.data?.error?.message || '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', { cause: error });
+    throw error;
+  }
+}
+
+export const apiDashboardService: DashboardService = {
+  getDashboard: (signal) => get('/dashboard', signal),
+  getSalary: (salaryId, signal) => get(`/salaries/${encodeURIComponent(salaryId)}`, signal),
+  getCalendar: (month, signal) => get(`/calendar?month=${encodeURIComponent(month)}`, signal),
+  getHistory: (signal) => get('/plans', signal),
+  getPlan: (planId, signal) => get(`/plans/${encodeURIComponent(planId)}`, signal),
+  getNextPaydayDate: async () => null,
+};

@@ -1,0 +1,249 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, LoaderCircle } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import wibeeArt from '../../../assets/characters/wibee.svg';
+import { SyncApiError, type InstitutionCode, type ScopeResult, type Sync, type SyncInput, type SyncService } from '../../../api/sync';
+import { formatWon } from '../../../utils/format';
+import { INSTITUTION_VIEWS, type InstitutionView } from './institutions';
+import { createMockSyncService, DEMO_CONSENT_IDS, readMockScenario } from './mockSyncService';
+import { canContinue, INSTITUTIONS, retryableScopes, summarizeInstitution, type InstitutionResult } from './syncStatus';
+import '../../../styles/payday-intro.css';
+import '../../../styles/payday-connect.css';
+
+/** 화면에 보이는 기관별 상태. 조회 결과(InstitutionResult)에 연결 전·조회 중을 더했다. */
+type RowState = 'IDLE' | 'LOADING' | InstitutionResult;
+
+type LocationState = { consentIds?: unknown } | null;
+type Props = { service?: SyncService; pollMs?: number; revealMs?: number };
+
+const RUNNING: Sync['state'][] = ['QUEUED', 'RUNNING'];
+
+function newIdempotencyKey() {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `key-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function readConsentIds(state: LocationState): string[] | null {
+  const ids = state?.consentIds;
+  return Array.isArray(ids) && ids.length === 3 && ids.every((id) => typeof id === 'string') ? ids : null;
+}
+
+export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }: Props) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // TODO(#8 협의): 동의 화면에서 기관별 동의 ID를 넘겨주면 그 값을 쓰고, 아직은 백엔드 예시 ID로 시연한다.
+  const consentIds = readConsentIds(location.state as LocationState) ?? DEMO_CONSENT_IDS;
+  // TODO(12/4): 실제 API가 준비되면 기본값을 apiSyncService로 바꾼다.
+  const syncService = useMemo(() => service ?? createMockSyncService({ scenario: readMockScenario(location.search) }), [service, location.search]);
+
+  const [linked, setLinked] = useState<Record<InstitutionCode, boolean>>({ BANK: false, CARD: false, SECURITIES: false });
+  const [sync, setSync] = useState<Sync | null>(null);
+  /** 마지막으로 끝난 조회 결과. 재조회하는 동안에도 이전 성공 기관은 그대로 보여준다. */
+  const [settled, setSettled] = useState<ScopeResult[]>([]);
+  /** 지금 다시 조회 중인 범위. null이면 최초 조회 */
+  const [retrying, setRetrying] = useState<string[] | null>(null);
+  const [error, setError] = useState<SyncApiError | null>(null);
+  const [opened, setOpened] = useState<InstitutionCode[]>([]);
+  /** 방금 연결을 누른 기관. 목업처럼 잠깐 '불러오는 중'을 보여준다. */
+  const [revealing, setRevealing] = useState<InstitutionCode[]>([]);
+  /** 조회 시작 요청이 응답을 기다리는 중인지. 다음 렌더링을 기다리지 않고 바로 막도록 ref로 둔다. */
+  const startingRef = useRef(false);
+  const [starting, setStarting] = useState(false);
+
+  const allLinked = INSTITUTIONS.every((code) => linked[code]);
+  const isRunning = sync !== null && RUNNING.includes(sync.state);
+
+  async function start(input: SyncInput) {
+    // 첫 응답을 기다리는 동안 다른 기관 연결이나 다시 시도를 눌러도 조회는 한 번만 시작한다.
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    setError(null);
+    try {
+      setSync(await syncService.start(input, newIdempotencyKey()));
+    } catch (caught) {
+      setError(caught instanceof SyncApiError ? caught : new SyncApiError('금융정보를 불러오지 못했어요.'));
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  }
+
+  /**
+   * 누른 기관을 연결한다.
+   * 동의 화면에서 세 기관 동의를 이미 받았으므로, 처음 누를 때 세 기관 조회(API-03)를 한 번에 시작하고
+   * 결과는 사용자가 연결한 기관부터 보여준다. (API-03은 세 기관 동의 ID를 함께 보내야 한다.)
+   */
+  function link(codes: InstitutionCode[]) {
+    const fresh = codes.filter((code) => !linked[code]);
+    if (fresh.length === 0) return;
+    setLinked((current) => {
+      const next = { ...current };
+      fresh.forEach((code) => { next[code] = true; });
+      return next;
+    });
+    if (sync === null && error === null) void start({ consentIds });
+    setRevealing((current) => [...current, ...fresh]);
+    window.setTimeout(() => setRevealing((current) => current.filter((code) => !fresh.includes(code))), revealMs);
+  }
+
+  // 조회가 끝날 때까지 상태(API-04)를 확인한다.
+  useEffect(() => {
+    if (!sync || !RUNNING.includes(sync.state)) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      syncService.get(sync.syncId, controller.signal).then((next) => {
+        setSync(next);
+        if (!RUNNING.includes(next.state)) { setSettled(next.scopes); setRetrying(null); }
+      }).catch((caught: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(caught instanceof SyncApiError ? caught : new SyncApiError('조회 상태를 확인하지 못했어요.'));
+      });
+    }, pollMs);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [sync, syncService, pollMs]);
+
+  function rowState(code: InstitutionCode): RowState {
+    if (!linked[code]) return 'IDLE';
+    if (revealing.includes(code)) return 'LOADING';
+    if (isRunning && (retrying === null || retrying.some((scope) => scope.startsWith(`${code}:`)))) return 'LOADING';
+    if (settled.length === 0) return error ? 'FAILED' : 'LOADING';
+    return summarizeInstitution(code, settled);
+  }
+
+  function retryFailed() {
+    const scopes = retryableScopes(settled);
+    if (!sync || scopes.length === 0) { void start({ consentIds }); return; }
+    setRetrying(scopes);
+    void start({ consentIds, retryOfSyncId: sync.syncId, retryScopes: scopes });
+  }
+
+  const ready = allLinked && revealing.length === 0 && !isRunning && settled.length > 0 && canContinue(settled);
+  const hasProblem = allLinked && revealing.length === 0 && !isRunning && settled.length > 0 && !ready;
+  const connecting = revealing.length > 0;
+
+  return (
+    <div className="payday-scope connect-page">
+      <div className="connect-step">
+        <span className="connect-step-label">1 / 3 · 계좌 연결</span>
+        <div className="connect-progress" aria-hidden="true"><i className="is-on" /><i /><i /></div>
+      </div>
+
+      <h1 id="connect-title">월급을 받는 통장을<br />연결해요</h1>
+
+      <div className="connect-hero">
+        <p>월급 관리의 첫걸음!<br />동의한 금융기관을 연결해 주세요.</p>
+        <img alt="" src={wibeeArt} />
+      </div>
+
+      {(!allLinked || connecting) && (
+        <button className="button connect-all" disabled={connecting} onClick={() => link(INSTITUTIONS)} type="button">
+          {connecting ? '연결하는 중…' : '전체 연결하기'}
+        </button>
+      )}
+
+      {error && (
+        <div className="connect-alert" role="alert">
+          <p>{error.code === 'CONSENT_REQUIRED' ? '동의가 만료되었거나 철회되었어요. 다시 동의한 뒤 연결해 주세요.' : error.message}</p>
+          {error.code === 'CONSENT_REQUIRED'
+            ? <button className="button button--secondary" onClick={() => navigate('/payday/consent')} type="button">동의 화면으로 이동</button>
+            : <button className="button button--secondary" disabled={starting} onClick={retryFailed} type="button">다시 시도</button>}
+        </div>
+      )}
+
+      <ul className="connect-list" aria-labelledby="connect-title">
+        {INSTITUTION_VIEWS.map((view) => (
+          <InstitutionRow
+            key={view.code}
+            onConnect={() => link([view.code])}
+            onRetry={retryFailed}
+            onReconnect={() => navigate('/payday/consent')}
+            onToggle={() => setOpened((current) => (current.includes(view.code) ? current.filter((code) => code !== view.code) : [...current, view.code]))}
+            open={opened.includes(view.code)}
+            state={rowState(view.code)}
+            view={view}
+          />
+        ))}
+      </ul>
+
+      <div className="consent-action connect-action">
+        {hasProblem && <p className="connect-action-note">모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.</p>}
+        <button
+          className="button button--primary full-width"
+          disabled={!ready}
+          onClick={() => navigate('/onboarding', { state: { syncId: sync?.syncId } })}
+          type="button"
+        >내 자산 보기</button>
+      </div>
+    </div>
+  );
+}
+
+type RowProps = {
+  view: InstitutionView;
+  state: RowState;
+  open: boolean;
+  onConnect: () => void;
+  onRetry: () => void;
+  onReconnect: () => void;
+  onToggle: () => void;
+};
+
+const STATE_TEXT: Partial<Record<RowState, string>> = {
+  LOADING: '정보를 불러오는 중…',
+  PARTIAL: '일부 정보를 불러오지 못했어요',
+  FAILED: '정보를 불러오지 못했어요',
+  NOT_CONNECTED: '연결되지 않았어요',
+};
+
+function InstitutionRow({ view, state, open, onConnect, onRetry, onReconnect, onToggle }: RowProps) {
+  const { Icon } = view;
+  const done = state === 'SUCCESS' || state === 'EMPTY';
+  const panelId = `connect-detail-${view.code}`;
+
+  return (
+    <li className={`connect-row connect-row--${state.toLowerCase()}`}>
+      <div className="connect-row-main">
+        <span className={`connect-icon connect-icon--${view.code.toLowerCase()}`} aria-hidden="true"><Icon size={20} strokeWidth={2} /></span>
+        <div className="connect-name">
+          <strong>{view.name}</strong>
+          {done && <span className="connect-check" aria-label="연결 완료"><Check size={13} strokeWidth={3} aria-hidden="true" /></span>}
+        </div>
+        {state === 'IDLE' && <button className="connect-button" onClick={onConnect} type="button" aria-label={`${view.name} 연결하기`}>연결하기</button>}
+        {(state === 'PARTIAL' || state === 'FAILED') && <button className="connect-button" onClick={onRetry} type="button" aria-label={`${view.name} 다시 조회`}>다시 조회</button>}
+        {state === 'NOT_CONNECTED' && <button className="connect-button" onClick={onReconnect} type="button" aria-label={`${view.name} 다시 연결`}>다시 연결</button>}
+      </div>
+
+      {STATE_TEXT[state] && (
+        <p className="connect-state" role={state === 'LOADING' ? 'status' : undefined}>
+          {state === 'LOADING' && <LoaderCircle className="connect-spinner" size={14} aria-hidden="true" />}
+          {STATE_TEXT[state]}
+        </p>
+      )}
+
+      {done && (
+        <div className="connect-detail">
+          <button aria-controls={panelId} aria-expanded={open} className="connect-detail-toggle" onClick={onToggle} type="button">
+            연결된 계좌 정보
+            <ChevronDown className={open ? 'is-open' : undefined} size={18} aria-hidden="true" />
+          </button>
+          {open && (
+            <div className="connect-detail-panel" id={panelId}>
+              {state === 'EMPTY'
+                ? <p className="connect-empty">정상적으로 조회했지만 보유한 상품이 없어요.</p>
+                : (
+                  <dl>
+                    {view.details.map((row) => (
+                      <div className="connect-detail-row" key={row.label}>
+                        <dt>{row.label}{row.sub && <small>{row.sub}</small>}</dt>
+                        <dd>{row.text ?? formatWon(row.amountKrw)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

@@ -10,12 +10,18 @@ export function AppShell() {
 
   const isBankArea = pathname === '/' || pathname.startsWith('/menu');
   const isMenuHome = pathname === '/menu';
-  const title = pathname.startsWith('/payday') ? '우리WON 페이데이' : '우리WON뱅킹';
+  const isPaydayArea = pathname.startsWith('/payday') || pathname.startsWith('/onboarding') || pathname === '/dashboard';
+  const title = isPaydayArea ? '우리WON 페이데이' : '우리WON뱅킹';
 
   function goBack() {
     if (pathname === '/menu/search') navigate('/menu');
     else if (pathname.startsWith('/payday/consent/')) navigate('/payday/consent');
-    else if (pathname === '/payday/consent') navigate('/payday/intro');
+    else if (pathname === '/payday/consent') navigate('/payday/tour');
+    else if (pathname === '/payday/tour') navigate('/payday/intro');
+    else if (pathname === '/payday/connect') navigate('/payday/consent');
+    else if (pathname === '/onboarding') navigate('/payday/connect');
+    else if (pathname === '/onboarding/setup') navigate('/onboarding');
+    else if (pathname === '/dashboard') navigate('/menu');
     else if (pathname === '/payday/intro') navigate('/menu');
     else navigate('/');
   }
@@ -61,17 +67,17 @@ export function AppShell() {
                 <button className="header-icon" aria-label="알림" disabled type="button"><Bell aria-hidden="true" size={21} /></button>
                 <Link className="header-icon" aria-label="전체 메뉴" to="/menu"><Menu aria-hidden="true" size={24} /></Link>
               </>}
-              {!isBankArea && pathname.startsWith('/payday') && (
+              {!isBankArea && isPaydayArea && (
                 <button className="header-icon" aria-label="닫기" onClick={goBack} type="button"><span aria-hidden="true">×</span></button>
               )}
-              {!isBankArea && !pathname.startsWith('/payday') && (
+              {!isBankArea && !isPaydayArea && (
                 <button className="header-icon" aria-label="로그아웃" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button"><span aria-hidden="true">↪</span></button>
               )}
             </div>
           </>
         )}
       </header>
-      <main className={pathname === '/' ? 'app-main app-main--home' : isMenuHome ? 'app-main app-main--menu' : isBankArea ? 'app-main app-main--bank' : 'app-main app-main--flow'}><Outlet /></main>
+      <main className={pathname === '/' ? 'app-main app-main--home' : isMenuHome ? 'app-main app-main--menu' : isBankArea ? 'app-main app-main--bank' : pathname === '/payday/intro' ? 'app-main app-main--brand' : 'app-main app-main--flow'}><Outlet /></main>
       {pathname === '/' && (
         <nav className="app-nav" aria-label="주 메뉴">
           <button disabled type="button"><ShoppingBag aria-hidden="true" size={24} strokeWidth={2} />상품</button>
