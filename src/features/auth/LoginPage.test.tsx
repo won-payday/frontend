@@ -71,7 +71,7 @@ it('아이디를 중간에 입력해도 정제 후 커서 위치를 유지한다
 
   expect(userId).toHaveValue('PXAYDAY');
   expect(userId).toHaveFocus();
-  expect(userId.selectionStart).toBe(2);
+  expect((userId as HTMLInputElement).selectionStart).toBe(2);
 });
 
 it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번호 %s를 그대로 둔다', (value) => {
