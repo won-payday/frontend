@@ -10,7 +10,7 @@ test('세 담당자 화면을 실제 버튼으로 연결하고 실행 이력을 
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
   const button = (name: string | RegExp) =>
     page.getByRole('button', { name, exact: typeof name === 'string' });
-  await button('로그인').click();
+  await page.getByLabel('비밀번호', { exact: true }).press('Enter');
   await page.getByRole('link', { name: '전체 메뉴' }).click();
   await page
     .getByRole('region', { name: '최근 및 즐겨찾기' })

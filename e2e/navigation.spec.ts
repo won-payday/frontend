@@ -26,6 +26,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(password).toHaveValue('wrong-password');
   await expect(password).toBeFocused();
 
+  await userId.fill('PAYDAY');
   await password.fill('1234abcd@');
   await password.press('Enter');
   await expect(page).toHaveURL(/\/$/);

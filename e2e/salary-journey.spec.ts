@@ -23,6 +23,7 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
           .bottom,
     ),
   ).toBe(12);
+  await expect(page.locator('.payday-banner')).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(() =>

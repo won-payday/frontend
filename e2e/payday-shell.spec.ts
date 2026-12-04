@@ -4,7 +4,7 @@ test('페이데이 공통 틀의 반응형과 홈 이동을 검증한다', async
   await page.goto('/login');
   await page.getByRole('textbox', { name: '아이디' }).fill('PAYDAY');
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await page.getByLabel('비밀번호', { exact: true }).press('Enter');
   await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
 
   // 실 화면 연결을 기다리는 대시보드 라우트에 기존 인증 세션으로 진입한다.
