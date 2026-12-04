@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CircleX } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
@@ -9,13 +9,23 @@ const USER_ID_MAX_LENGTH = 10;
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 15;
 
+function normalizeUserId(value: string) {
+  return value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, USER_ID_MAX_LENGTH);
+}
+
+function getNormalizedCursorPosition(value: string, position: number) {
+  return normalizeUserId(value.slice(0, position)).length;
+}
+
 export function LoginPage() {
   const [showSplash, setShowSplash] = useState(true);
   const [userId, setUserId] = useState('');
+  const [userIdInputRevision, setUserIdInputRevision] = useState(0);
   const [password, setPassword] = useState('');
   const [loginFailed, setLoginFailed] = useState(false);
   const { signIn } = useSession();
   const userIdRef = useRef<HTMLInputElement>(null);
+  const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const missingIdDialogRef = useRef<HTMLDialogElement>(null);
   const missingIdDialogActive = useRef(false);
@@ -31,6 +41,15 @@ export function LoginPage() {
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useLayoutEffect(() => {
+    const input = userIdRef.current;
+    const selection = userIdSelectionRef.current;
+    if (!input || !selection) return;
+
+    input.setSelectionRange(selection.start, selection.end);
+    userIdSelectionRef.current = null;
+  }, [userIdInputRevision]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +96,15 @@ export function LoginPage() {
               aria-invalid={invalidUserId || loginFailed}
               aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
               onChange={(event) => {
-                setUserId(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, USER_ID_MAX_LENGTH));
+                const { value } = event.currentTarget;
+                const selectionStart = event.currentTarget.selectionStart ?? value.length;
+                const selectionEnd = event.currentTarget.selectionEnd ?? selectionStart;
+                userIdSelectionRef.current = {
+                  start: getNormalizedCursorPosition(value, selectionStart),
+                  end: getNormalizedCursorPosition(value, selectionEnd),
+                };
+                setUserId(normalizeUserId(value));
+                setUserIdInputRevision((revision) => revision + 1);
                 setLoginFailed(false);
               }}
               placeholder="대문자 영문 최대 10자"
