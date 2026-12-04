@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Bot, ChartNoAxesCombined, ChartPie, ChevronLeft, House, IdCard, Menu, Search, Settings, ShoppingBag, Smile } from 'lucide-react';
+import { PaydayLogoutButton } from './PaydayLogoutButton';
 import { useSession } from '../../app/SessionContext';
 
 export function AppShell() {
@@ -28,7 +29,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      <header className={pathname === '/' ? 'app-header app-header--home' : 'app-header'}>
+      <header className={pathname === '/' ? 'app-header app-header--home' : isPaydayArea ? 'app-header app-header--payday' : 'app-header'}>
         {pathname === '/' ? (
           <div className="bank-home-header">
             <div className="home-mode-toggle" aria-label="화면 모드">
@@ -68,7 +69,7 @@ export function AppShell() {
                 <Link className="header-icon" aria-label="전체 메뉴" to="/menu"><Menu aria-hidden="true" size={24} /></Link>
               </>}
               {!isBankArea && isPaydayArea && (
-                <Link className="header-icon" aria-label="은행 홈으로" to="/"><House aria-hidden="true" size={24} strokeWidth={2} /></Link>
+                <PaydayLogoutButton />
               )}
               {!isBankArea && !isPaydayArea && (
                 <button className="header-icon" aria-label="로그아웃" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button"><span aria-hidden="true">↪</span></button>

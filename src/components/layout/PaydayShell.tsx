@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ChevronLeft, LogOut } from 'lucide-react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 
+import { PaydayLogoutButton } from './PaydayLogoutButton';
 import { useSession } from '../../app/SessionContext';
 
 // Direct entry and the in-app back control use the same stable destinations.
@@ -21,8 +22,7 @@ export function PaydayShell() {
   const { pathname, state } = useLocation();
   const path = pathname.replace(/\/$/, '').toLowerCase();
   const section = sections[path];
-  const { signOut, isAuthenticated } = useSession();
-  const navigate = useNavigate();
+  const { isAuthenticated } = useSession();
 
   return (
     <div className="payday-shell">
@@ -31,9 +31,7 @@ export function PaydayShell() {
         <strong>페이데이</strong>
         <span>{label ?? section.label}</span>
         {isAuthenticated && !path.startsWith('/payday') && (
-          <button type="button" aria-label="로그아웃" onClick={() => { signOut(); navigate('/login', { replace: true }); }}>
-            <LogOut size={22} aria-hidden="true" />
-          </button>
+          <PaydayLogoutButton />
         )}
       </header>
       <main className="payday-content"><Outlet context={setLabel} /></main>

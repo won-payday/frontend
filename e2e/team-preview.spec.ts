@@ -16,10 +16,13 @@ test('세 담당자 화면을 실제 버튼으로 연결하고 실행 이력을 
     .getByRole('region', { name: '최근 및 즐겨찾기' })
     .getByRole('link', { name: '우리WON 페이데이' })
     .click();
-  await page.getByRole('link', { name: '은행 홈으로' }).click();
-  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
-  await page.getByRole('link', { name: '전체 메뉴' }).click();
-  await page.getByRole('region', { name: '최근 및 즐겨찾기' }).getByRole('link', { name: '우리WON 페이데이' }).click();
+  const headerIcon = page.getByRole('button', { name: '로그아웃' }).locator('svg');
+  const introIconPosition = await headerIcon.boundingBox();
+  expect(introIconPosition).not.toBeNull();
+  await button('로그아웃').click();
+  await page.getByRole('textbox', { name: '아이디' }).fill('payday');
+  await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
+  await button('로그인').click();
   await button('페이데이 만나보기').click();
   await button('3번째 소개 보기').click();
   await expect(page.getByRole('article', { name: '3 / 3' })).toBeInViewport({
@@ -36,6 +39,7 @@ test('세 담당자 화면을 실제 버튼으로 연결하고 실행 이력을 
   await button('생활비로 보냈어요').click();
   await button('내 대시보드 보기').click();
   await expect(page.getByText('내일은 월급날이에요!')).toBeVisible();
+  expect(await headerIcon.boundingBox()).toEqual(introIconPosition);
   await expect(
     page.getByRole('heading', { name: '금융 캘린더' }),
   ).toBeVisible();

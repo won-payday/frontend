@@ -5,6 +5,26 @@
   font-display: swap;
 }
 
+:root {
+  --payday-header-inset: max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right));
+}
+.app-header--payday {
+  min-height: 54px;
+  padding-top: env(safe-area-inset-top);
+  padding-right: var(--payday-header-inset);
+  border-bottom: 0;
+}
+.app-header--payday .payday-logout {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4B5563;
+  cursor: pointer;
+}
 .payday-shell {
   --c-primary: #0067AC;
   --c-primary-press: #00568F;
@@ -114,7 +134,7 @@
   gap: 4px;
   align-items: center;
   min-height: 54px;
-  padding: env(safe-area-inset-top) var(--pad-right) 0 max(8px, env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) var(--payday-header-inset) 0 max(8px, env(safe-area-inset-left));
   background: var(--c-surface);
 }
 .payday-header :is(a, button) {
