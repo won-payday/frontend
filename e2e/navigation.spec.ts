@@ -32,6 +32,9 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
 
   await password.fill('1234abcd@');
   await loginButton.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await page.getByRole('link', { name: '전체 메뉴' }).click();
   await expect(page).toHaveURL(/\/menu$/);
   await expect(page.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
 
