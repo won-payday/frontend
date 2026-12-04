@@ -81,6 +81,37 @@ it('월급이 들어오면 배너를 보여주고, 닫으면 작은 카드로 �
   expect(JSON.parse(page.dataset.state ?? '{}')).toEqual({ salaryId: 'P01-SAL-20261125' });
 });
 
+it('배분 기록이 있어도 현재 급여에 배분안이 없고 배분 가능하면 월급 입금 배너를 보여준다', async () => {
+  const base = mock('done');
+  const service: DashboardService = {
+    ...base,
+    getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), currentSalaryId: 'P01-SAL-20261224' }),
+    getSalary: async (salaryId) => ({ ...(await base.getSalary(salaryId)), creditedDate: '2026-12-24', existingPlanId: null, eligibility: 'ELIGIBLE' }),
+  };
+  renderPage(service);
+  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '월급 배분 기록' })).toBeInTheDocument();
+});
+
+it('현재 급여에 이미 배분안이 있으면 배너 대신 D-day 카드를 보여준다', async () => {
+  renderPage(mock('done'));
+  expect(await screen.findByText('다음 월급날까지')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
+});
+
+it('캘린더는 추정 금액을 예정과 구분해 추정으로 보여준다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock('planned'));
+  await screen.findByRole('heading', { name: '금융 캘린더' });
+  await user.click(screen.getByRole('button', { name: '다음 달' }));
+  const estimated = await screen.findByRole('button', { name: /12월 24일 목요일, 추정 수입 320만/ });
+  expect(screen.getByRole('button', { name: /12월 5일 토요일, 예정 지출 55만/ })).toBeInTheDocument();
+  await user.click(estimated);
+  const list = screen.getByText('우리기획 월급').closest('.cal-tx') as HTMLElement;
+  expect(within(list).getByText('추정')).toBeInTheDocument();
+  expect(within(list).queryByText('예정')).not.toBeInTheDocument();
+});
+
 it('배분 후: 생활비는 서버 금액 그대로, 미실행 항목은 카드별로 보여준다', async () => {
   renderPage(mock('planned'));
   const living = await screen.findByRole('heading', { name: '이번 달 생활비' }).then((h) => h.closest('section') as HTMLElement);

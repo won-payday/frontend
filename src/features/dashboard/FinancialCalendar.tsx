@@ -8,7 +8,13 @@ export const CALENDAR_KEY = ['dashboard', 'calendar'] as const;
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (n: number) => String(n).padStart(2, '0');
-const isPlanned = (e: CalendarEntry) => e.state !== 'POSTED';
+// 서버 state 그대로 실제(POSTED)·예정(SCHEDULED)·추정(ESTIMATED)을 구분해 보여준다. 추정을 예정으로 묶지 않는다.
+const STATE_TAG: Record<CalendarEntry['state'], { tag: string | null; cls: string }> = {
+  POSTED: { tag: null, cls: '' },
+  SCHEDULED: { tag: '예정', cls: ' is-plan' },
+  ESTIMATED: { tag: '추정', cls: ' is-estimate' },
+};
+const STATE_ORDER: Record<CalendarEntry['state'], number> = { POSTED: 0, SCHEDULED: 1, ESTIMATED: 2 };
 
 function shiftMonth(month: string, delta: number) {
   const [y, m] = month.split('-').map(Number);
@@ -16,18 +22,20 @@ function shiftMonth(month: string, delta: number) {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
 }
 
-// 칸에 보여줄 줄: 서버가 준 같은 날 항목을 수입/지출 · 실제/예정으로 묶어 표시만 한다.
+// 칸에 보여줄 줄: 서버가 준 같은 날 항목을 수입/지출 · 실제/예정/추정으로 묶어 표시만 한다.
 // 금액은 화면에서 더하지 않는다. 한 건이면 그 금액, 여러 건이면 건수만 보여주고 금액은 아래 날짜별 내역에서 확인한다.
 // (서버가 날짜별 합계를 주면 그 값을 쓴다. 백엔드 확인 필요)
 function dayLines(entries: CalendarEntry[]) {
   const groups = [
-    { key: 'in', direction: 'IN', planned: false, label: '수입' },
-    { key: 'in-plan', direction: 'IN', planned: true, label: '예정 수입' },
-    { key: 'out', direction: 'OUT', planned: false, label: '지출' },
-    { key: 'out-plan', direction: 'OUT', planned: true, label: '예정 지출' },
+    { key: 'in', direction: 'IN', state: 'POSTED', label: '수입' },
+    { key: 'in-plan', direction: 'IN', state: 'SCHEDULED', label: '예정 수입' },
+    { key: 'in-est', direction: 'IN', state: 'ESTIMATED', label: '추정 수입' },
+    { key: 'out', direction: 'OUT', state: 'POSTED', label: '지출' },
+    { key: 'out-plan', direction: 'OUT', state: 'SCHEDULED', label: '예정 지출' },
+    { key: 'out-est', direction: 'OUT', state: 'ESTIMATED', label: '추정 지출' },
   ] as const;
   return groups.flatMap((g) => {
-    const items = entries.filter((e) => e.direction === g.direction && isPlanned(e) === g.planned);
+    const items = entries.filter((e) => e.direction === g.direction && e.state === g.state);
     if (!items.length) return [];
     if (items.length > 1) return [{ ...g, text: `${items.length}건`, spoken: `${items.length}건` }];
     const amount = items[0].amountKrw;
@@ -56,7 +64,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
   }
 
   const selectedEntries = [...(byDate.get(selected) ?? [])].sort(
-    (a, b) => Number(b.direction === 'IN') - Number(a.direction === 'IN') || Number(isPlanned(a)) - Number(isPlanned(b)),
+    (a, b) => Number(b.direction === 'IN') - Number(a.direction === 'IN') || STATE_ORDER[a.state] - STATE_ORDER[b.state],
   );
 
   return (
@@ -68,7 +76,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
         <button className="cal-nav" onClick={() => moveMonth(1)} aria-label="다음 달" type="button"><ChevronRight aria-hidden="true" size={18} /></button>
       </div>
       <div className="cal-legend" aria-hidden="true">
-        <span><i className="lg-in" />수입</span><span><i className="lg-out" />지출</span><span><i className="lg-plan" />예정</span><span><i className="lg-pay" />월급일</span><span><i className="lg-today" />오늘</span>
+        <span><i className="lg-in" />수입</span><span><i className="lg-out" />지출</span><span><i className="lg-plan" />예정</span><span><i className="lg-est" />추정</span><span><i className="lg-pay" />월급일</span><span><i className="lg-today" />오늘</span>
       </div>
 
       {isError ? (
@@ -94,7 +102,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
               <button key={date} className={cls} aria-pressed={date === selected} aria-label={words.join(', ')} onClick={() => setSelected(date)} type="button">
                 <span className="cal-num">{d}</span>
                 {isPayday && <span className="cal-pay" aria-hidden="true">월급날</span>}
-                {lines.map((l) => <em key={l.key} className={`${l.direction === 'IN' ? 'in' : 'out'}${l.planned ? ' is-plan' : ''}`} aria-hidden="true">{l.text}</em>)}
+                {lines.map((l) => <em key={l.key} className={`${l.direction === 'IN' ? 'in' : 'out'}${STATE_TAG[l.state].cls}`} aria-hidden="true">{l.text}</em>)}
               </button>
             );
           })}
@@ -109,7 +117,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
         ) : isError ? null : selectedEntries.length ? (
           selectedEntries.map((e) => (
             <div key={e.entryId} className="cal-tx">
-              <span><b>{e.label}</b>{isPlanned(e) && <i className="tx-tag">예정</i>}</span>
+              <span><b>{e.label}</b>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}</span>
               <strong className={e.direction === 'IN' ? 'in' : 'out'}>{e.amountKrw == null ? '금액 확인 중' : `${e.direction === 'IN' ? '+' : '-'}${formatManWon(e.amountKrw)}`}</strong>
             </div>
           ))

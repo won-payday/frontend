@@ -51,7 +51,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, not
     // 월급이 들어오면(currentSalaryId) 배너로 바뀌어야 하므로, 그 전까지만 주기적으로 다시 조회한다.
     refetchInterval: (query) => (query.state.data && !query.state.data.hasPlan && !query.state.data.currentSalaryId ? salaryPollMs : false),
   });
-  const salaryId = home.data && !home.data.hasPlan ? home.data.currentSalaryId : null;
+  const salaryId = home.data?.currentSalaryId ?? null;
   const salary = useQuery({ queryKey: [...DASHBOARD_KEY, 'salary', salaryId], queryFn: ({ signal }) => dashboard.getSalary(salaryId as string, signal), enabled: Boolean(salaryId) });
   const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
   const history = useQuery({ queryKey: [...DASHBOARD_KEY, 'history'], queryFn: ({ signal }) => dashboard.getHistory(signal), enabled: Boolean(home.data?.hasPlan) });
