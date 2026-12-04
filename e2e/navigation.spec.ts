@@ -22,7 +22,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(loginButton).toBeDisabled();
   await userId.fill('PAYDAY');
   await password.fill('Abcd!');
-  await expect(page.getByText('5자')).toBeVisible();
+  await expect(page.getByLabel('비밀번호 글자 수')).toBeVisible();
   await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
   await expect(password).toBeEmpty();
   await password.fill('wrong-password');
