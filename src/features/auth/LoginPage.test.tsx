@@ -45,14 +45,22 @@ function renderLoginForm() {
   return screen.getByRole('textbox', { name: '아이디' });
 }
 
-it.each(['payday', 'PAY-가1', 'ABCDEFGHIJK'])('조건에 맞지 않는 아이디 %s를 유지하고 로그인을 막는다', (value) => {
+it('아이디에는 영문 대문자만 남기고 한글·숫자·기호는 입력하지 않는다', () => {
   const userId = renderLoginForm();
-  fireEvent.change(userId, { target: { value } });
-  fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '1234abcd@' } });
+  fireEvent.change(userId, { target: { value: 'pay-가1 day' } });
 
-  expect(userId).toHaveValue(value);
-  expect(screen.getByRole('alert')).toHaveTextContent('아이디는 대문자 영문으로 최대 10자까지 입력해 주세요.');
-  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+  expect(userId).toHaveValue('PAYDAY');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('소문자 아이디를 대문자로 바꾸고 10자까지만 받는다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: '가나다라마바사아자차paydayabcdefXYZ' } });
+
+  expect(userId).toHaveValue('PAYDAYABCD');
+  expect(userId).not.toHaveAttribute('maxLength');
+  expect(userId).toHaveAttribute('autocapitalize', 'characters');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번호 %s를 그대로 둔다', (value) => {
@@ -97,3 +105,4 @@ it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래
   fireEvent.change(password, { target: { value: 'retry-password' } });
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+

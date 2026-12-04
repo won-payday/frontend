@@ -69,6 +69,7 @@ export function LoginPage() {
             <span>아이디</span>
             <input
               autoComplete="username"
+              autoCapitalize="characters"
               ref={userIdRef}
               className="login-user-id"
               name="username"
@@ -76,7 +77,7 @@ export function LoginPage() {
               aria-invalid={invalidUserId || loginFailed}
               aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
               onChange={(event) => {
-                setUserId(event.target.value);
+                setUserId(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, USER_ID_MAX_LENGTH));
                 setLoginFailed(false);
               }}
               placeholder="대문자 영문 최대 10자"
@@ -164,3 +165,4 @@ export function LoginPage() {
     </main>
   );
 }
+
