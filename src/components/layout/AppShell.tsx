@@ -68,7 +68,7 @@ export function AppShell() {
                 <Link className="header-icon" aria-label="전체 메뉴" to="/menu"><Menu aria-hidden="true" size={24} /></Link>
               </>}
               {!isBankArea && isPaydayArea && (
-                <button className="header-icon" aria-label="닫기" onClick={goBack} type="button"><span aria-hidden="true">×</span></button>
+                <Link className="header-icon" aria-label="은행 홈으로" to="/"><House aria-hidden="true" size={24} strokeWidth={2} /></Link>
               )}
               {!isBankArea && !isPaydayArea && (
                 <button className="header-icon" aria-label="로그아웃" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button"><span aria-hidden="true">↪</span></button>

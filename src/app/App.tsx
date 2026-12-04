@@ -124,7 +124,7 @@ export function App({
       <QueryClientProvider client={queryClient}>
         <Router>
           <Routes>
-            <Route path="/login" element={<LoginRoute preview={teamPreview} />} />
+            <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage />} />

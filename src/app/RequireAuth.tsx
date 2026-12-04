@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { useSession } from './SessionContext';
@@ -12,13 +11,10 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-const PreviewLogin = import.meta.env.DEV ? lazy(() => import('../features/auth/PreviewLoginPage')) : null;
-
-export function LoginRoute({ preview = false }: { preview?: boolean } = {}) {
+export function LoginRoute() {
   const { isAuthenticated } = useSession();
   const { state } = useLocation();
 
-  if (!isAuthenticated && preview && PreviewLogin) return <Suspense fallback={null}><PreviewLogin /></Suspense>;
   if (!isAuthenticated) return <LoginPage />;
 
   const from = (state as { from?: Partial<Location> } | null)?.from;
