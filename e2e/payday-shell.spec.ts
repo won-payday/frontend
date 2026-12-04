@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('페이데이 공통 틀의 반응형과 로그아웃을 검증한다', async ({ page }) => {
+test('페이데이 공통 틀의 반응형과 홈 이동을 검증한다', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('textbox', { name: '아이디' }).fill('PAYDAY');
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
@@ -15,9 +15,9 @@ test('페이데이 공통 틀의 반응형과 로그아웃을 검증한다', asy
   for (const [width, height] of [[320, 568], [360, 640], [390, 693], [430, 932], [844, 390], [768, 1024], [1280, 800]]) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('.payday-shell')).toHaveCSS('width', Math.min(width, 430) + 'px');
-    await expect(page.getByRole('button', { name: '로그아웃' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('link', { name: '은행 홈으로' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
-  await page.getByRole('button', { name: '로그아웃' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('link', { name: '은행 홈으로' }).click();
+  await expect(page).toHaveURL('/');
 });

@@ -5,26 +5,11 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AppliedPlan } from '../execution/ExecutionFlow';
 import { formatWon } from '../../utils/format';
-import { Link, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { PaydayShell } from '../../components/layout/PaydayShell';
+import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { defaultFixedLiving, salary, demoAutoTransfers } from '../allocation/demo';
-import { SalaryJourney } from '../allocation/SalaryJourney';
-import {
-  SalaryArrival,
-  useSalaryEvent,
-  type SubscribeSalary,
-} from './SalaryArrival';
+import { SalaryArrival, type SalaryEvent } from './SalaryArrival';
 import './preview.css';
-
-// Only this development entry simulates a matched salary deposit.
-const simulateDeposit: SubscribeSalary = (receive) => {
-  const timer = window.setTimeout(
-    () => receive({ id: 'salary-2026-11-25', salary }),
-    4000,
-  );
-  return () => clearTimeout(timer);
-};
 
 // Display-ready calendar rows from the MVP's November demo ledger.
 type DayDetail = { label: string; amount: string };
@@ -402,7 +387,7 @@ export function SalaryDashboard({
   plan,
 }: {
   nextPayday?: string;
-  event: ReturnType<typeof useSalaryEvent>;
+  event: SalaryEvent | null;
   plan: AppliedPlan | null;
 }) {
   const daysLeft = daysBetween('2026-11-25', nextPayday);
@@ -442,34 +427,5 @@ export function SalaryDashboard({
         </Card>
       )}
     </div>
-  );
-}
-export default function SalaryPreview() {
-  const event = useSalaryEvent(simulateDeposit);
-  const [plan, setPlan] = useState<AppliedPlan | null>(null);
-  return (
-    <MemoryRouter initialEntries={['/dashboard']}>
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route element={<PaydayShell />}>
-          <Route
-            path="/dashboard"
-            element={<SalaryDashboard event={event} plan={plan} />}
-          />
-          <Route
-            path="*"
-            element={
-              <SalaryJourney
-                key={event?.id}
-                event={event}
-                preview
-                previewPlan={plan}
-                onPreviewSave={setPlan}
-              />
-            }
-          />
-        </Route>
-      </Routes>
-    </MemoryRouter>
   );
 }

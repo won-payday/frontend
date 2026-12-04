@@ -14,7 +14,7 @@
   padding-right: var(--payday-header-inset);
   border-bottom: 0;
 }
-.app-header--payday .payday-logout {
+.app-header--payday .payday-home-link {
   display: grid;
   place-items: center;
   width: 44px;

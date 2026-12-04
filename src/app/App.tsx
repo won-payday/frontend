@@ -49,11 +49,13 @@ function PreviewDashboard({
   event,
   plan,
   onArrival,
+  salaryOnly,
   settings,
 }: {
   event: SalaryEvent | null;
   plan: AppliedPlan | null;
   settings: PayrollDraft | null;
+  salaryOnly: boolean;
   onArrival: (event: SalaryEvent) => void;
 }) {
   useEffect(() => {
@@ -70,7 +72,7 @@ function PreviewDashboard({
     () => createMockDashboardService({ scenario: event ? 'payday' : 'first', payroll: settings ?? undefined }),
     [event, settings],
   );
-  if (plan) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25, settings?.paydayShiftRule)} />;
+  if (plan || salaryOnly) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25, settings?.paydayShiftRule)} />;
   return (
     <DashboardPage
       preview
@@ -89,13 +91,15 @@ function PreviewDashboard({
 export function App({
   teamPreview = false,
   subscribeSalary,
-}: { teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
+  salaryOnly = false,
+}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
   const [settings, setSettings] = useState<PayrollDraft | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
+  const [isAuthenticated, setIsAuthenticated] = useState(startAtSalary);
   const liveEvent = useSalaryEvent(
     isAuthenticated && !teamPreview ? subscribeSalary : undefined,
   );
@@ -122,7 +126,7 @@ export function App({
   return (
     <SessionContext.Provider value={{ isAuthenticated, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        <Router>
+        <Router initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>
@@ -170,6 +174,7 @@ export function App({
                         event={event}
                         plan={plan}
                         settings={settings}
+                        salaryOnly={startAtSalary}
                         onArrival={setEvent}
                       />
                     ) : (

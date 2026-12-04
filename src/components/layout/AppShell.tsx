@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Bot, ChartNoAxesCombined, ChartPie, ChevronLeft, House, IdCard, Menu, Search, Settings, ShoppingBag, Smile } from 'lucide-react';
-import { PaydayLogoutButton } from './PaydayLogoutButton';
+import { PaydayHomeLink } from './PaydayHomeLink';
 import { useSession } from '../../app/SessionContext';
 
 export function AppShell() {
@@ -69,7 +69,7 @@ export function AppShell() {
                 <Link className="header-icon" aria-label="전체 메뉴" to="/menu"><Menu aria-hidden="true" size={24} /></Link>
               </>}
               {!isBankArea && isPaydayArea && (
-                <PaydayLogoutButton />
+                <PaydayHomeLink />
               )}
               {!isBankArea && !isPaydayArea && (
                 <button className="header-icon" aria-label="로그아웃" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button"><span aria-hidden="true">↪</span></button>
