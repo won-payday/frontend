@@ -17,10 +17,9 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await missingId.getByRole('button', { name: '확인' }).click();
   await expect(userId).toBeFocused();
 
-  await userId.fill('pay-day');
-  await expect(userId).toHaveValue('pay-day');
+  await userId.fill('페이데이pay-day1234');
+  await expect(userId).toHaveValue('PAYDAY');
   await expect(loginButton).toBeDisabled();
-  await userId.fill('PAYDAY');
   await password.fill('Abcd!');
   await expect(page.getByLabel('비밀번호 글자 수')).toBeVisible();
   await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
