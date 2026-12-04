@@ -62,7 +62,7 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
 
   expect(save).toHaveBeenCalledWith([
-    { counterpartyLabel: '학원비', amountKrw: 150000, dueDay: 10, paymentMethod: 'BANK', paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose: 'LIVING', active: true },
+    { itemType: 'LIVING_OTHER', itemName: '학원비', counterpartyLabel: null, amountKrw: 150000, dueDay: 10, paymentMethod: 'BANK', paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose: 'LIVING', active: true },
   ], expect.any(String));
   expect(await screen.findByRole('button', { name: /학원비.*미입력/ })).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -94,15 +94,15 @@ it('급여 정보를 수정하면 화면에 반영하고, 완료 시 수정한 �
   await user.clear(employer);
   await user.type(employer, '우리페이');
   await user.selectOptions(within(sheet).getByRole('combobox', { name: '매월 급여일' }), '10');
-  await user.selectOptions(within(sheet).getByRole('combobox', { name: '급여일이 휴일이면' }), 'NEXT_BUSINESS_DAY');
+  expect(within(sheet).queryByRole('combobox', { name: '급여일이 휴일이면' })).not.toBeInTheDocument();
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
   expect(screen.getByText('우리페이')).toBeInTheDocument();
-  expect(screen.getByText('휴일이면 다음 영업일')).toBeInTheDocument();
+  expect(screen.getByText(/지정한 날짜가 없는 달은 말일로/)).toBeInTheDocument();
 
   await user.click(screen.getByRole('switch', { name: '월급 입금 알림 받기' }));
   await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
   expect(savePayroll).toHaveBeenCalledWith({
-    employer: '우리페이', payday: 10, paydayShiftRule: 'NEXT_BUSINESS_DAY', notifications: false,
+    employer: '우리페이', payday: 10, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: false,
     salaryAccountRef: MOCK_SALARY_ACCOUNT, livingAccountRef: MOCK_SALARY_ACCOUNT,
   });
 });

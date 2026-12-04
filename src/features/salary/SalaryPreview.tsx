@@ -1,6 +1,6 @@
 import { nextDemoPayday } from '../onboarding/demoSchedule';
 import { daysBetween } from '../../utils/format';
-import { demoMaturity } from '../onboarding/demoMaturity';
+import { confirmedPayout, demoMaturity } from '../onboarding/demoMaturity';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AppliedPlan } from '../execution/ExecutionFlow';
@@ -42,7 +42,8 @@ function calendarDay(
       total = '−5.3만';
     }
   }
-  if ((month === 9 || month === 10) && day === 25) {
+  const calendarDate = new Date(Date.UTC(2026, month, day)).toISOString().slice(0, 10);
+  if (((month === 9 || month === 10) && day === 25) && calendarDate !== nextPayday) {
     total = '+' + salary.amount / 10000 + '만';
     rows.push({
       label:
@@ -51,13 +52,13 @@ function calendarDay(
       amount: total,
     });
   }
-  const calendarDate = new Date(Date.UTC(2026, month, day)).toISOString().slice(0, 10);
   if (calendarDate === nextPayday) {
     total = '+' + salary.amount / 10000 + '만';
     rows.push({ label: salary.employer + ' · 월급 예정', amount: total });
   }
-  if (calendarDate === demoMaturity.date) {
-    total = '+' + demoMaturity.amount / 10000 + '만';
+  const payout = confirmedPayout(demoMaturity.details);
+  if (payout && calendarDate === payout.date) {
+    total = '+' + payout.amount / 10000 + '만';
     rows.push({ label: demoMaturity.label, amount: total });
   }
   if (month === 11) {

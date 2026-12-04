@@ -1,6 +1,6 @@
 import { nextDemoPayday, scheduledPayday } from '../onboarding/demoSchedule';
 import type { PayrollSuggestion } from '../../api/onboarding';
-import { demoMaturity } from '../onboarding/demoMaturity';
+import { confirmedPayout, demoMaturity } from '../onboarding/demoMaturity';
 import type { Calendar, CalendarEntry, DashboardService, ExecutionReceipt, History, Home, PendingAction, PlanDetail, PlanLine, Salary } from '../../api/dashboard';
 
 /**
@@ -61,13 +61,14 @@ function calendarFor(month: string, scenario: DashboardMockScenario, arrived: bo
   }
   const employer = payroll?.employer ?? '우리기획';
   for (const nominalMonth of [11, 12]) {
-    const date = scheduledPayday(2026, nominalMonth, payroll?.payday ?? 25, payroll?.paydayShiftRule ?? 'PREVIOUS_BUSINESS_DAY');
+    const date = scheduledPayday(2026, nominalMonth, payroll?.payday ?? 25);
     if (date.startsWith(month + '-')) {
       entries.push(entry(date, employer + ' 월급', 3200000, 'IN', nominalMonth === 12 ? 'ESTIMATED' : paid ? 'POSTED' : 'SCHEDULED'));
     }
   }
-  if (demoMaturity.date.startsWith(month + '-')) {
-    entries.push(entry(demoMaturity.date, demoMaturity.label, demoMaturity.amount, 'IN', 'SCHEDULED'));
+  const payout = confirmedPayout(demoMaturity.details);
+  if (payout && payout.date.startsWith(month + '-')) {
+    entries.push(entry(payout.date, demoMaturity.label, payout.amount, 'IN', 'SCHEDULED'));
   }
   const dates = [...new Set(entries.map((item) => item.date))].sort();
   const days = dates.map((date) => {
@@ -174,7 +175,7 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
       };
     },
     async getNextPaydayDate() {
-      return nextDemoPayday(hasPlan ? '2026-11-25' : '2026-11-24', payroll?.payday ?? 25, payroll?.paydayShiftRule);
+      return nextDemoPayday(hasPlan ? '2026-11-25' : '2026-11-24', payroll?.payday ?? 25);
     },
   };
 }

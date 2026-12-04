@@ -61,7 +61,7 @@ function PreviewDashboard({
   useEffect(() => {
     if (event) return;
     if (settings && (settings.employer !== salary.employer ||
-      scheduledPayday(2026, 11, settings.payday ?? 25, settings.paydayShiftRule) !== '2026-11-25')) return;
+      scheduledPayday(2026, 11, settings.payday ?? 25) !== '2026-11-25')) return;
     const timer = window.setTimeout(
       () => onArrival({ id: 'P01-SAL-20261125', salary }),
       4000,
@@ -72,7 +72,7 @@ function PreviewDashboard({
     () => createMockDashboardService({ scenario: event ? 'payday' : 'first', payroll: settings ?? undefined }),
     [event, settings],
   );
-  if (plan || salaryOnly) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25, settings?.paydayShiftRule)} />;
+  if (plan || salaryOnly) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25)} />;
   return (
     <DashboardPage
       preview
@@ -81,7 +81,7 @@ function PreviewDashboard({
       top={
         !plan && (
           <SalaryArrival event={event} compact={settings?.notifications === false}>
-            <DdayCard today="2026-11-24" nextPaydayDate={nextDemoPayday('2026-11-24', settings?.payday ?? 25, settings?.paydayShiftRule)} />
+            <DdayCard today="2026-11-24" nextPaydayDate={nextDemoPayday('2026-11-24', settings?.payday ?? 25)} />
           </SalaryArrival>
         )
       }
@@ -158,7 +158,7 @@ export function App({
                 <Route path="onboarding" element={<AssetOverviewPage />} />
                 <Route path="onboarding/setup" element={<PayrollSetupPage onComplete={(next, schedules) => {
                   setSettings(next);
-                  setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25, next.paydayShiftRule)));
+                  setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
                 }} />} />
                 <Route
                   path="*"

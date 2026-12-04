@@ -81,7 +81,8 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await page.getByRole('button', { name: '급여와 정기지출 설정하기' }).click();
   await page.getByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' }).getByRole('button', { name: '생활비로 보냈어요' }).click();
   await expect(page).toHaveURL(/\/onboarding\/setup$/);
-  await expect(page.getByText('정기 생활비 · 이서진')).toBeVisible();
+  await expect(page.getByText('정기 생활비', { exact: true })).toBeVisible();
+  await expect(page.getByText('받는 분·거래처 · 이서진', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '내 대시보드 보기' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 

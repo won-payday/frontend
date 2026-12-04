@@ -5,7 +5,7 @@ import { ExpenseSheet } from './SetupSheets';
 
 const unknownAmount: Expense = {
   scheduleId: 'EXP-UNKNOWN',
-  counterpartyLabel: '관리비',
+  itemType: 'MAINTENANCE_FEE', itemName: '관리비', counterpartyLabel: null,
   amountKrw: null,
   dueDay: 20,
   paymentMethod: 'BANK',

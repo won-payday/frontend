@@ -141,7 +141,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
         <details className="ob-disclosure">
           <summary>상세 보유 상품 보기</summary>
           {assets.accounts.map(account => account.maturity && (
-            <p key={account.accountRef}>{account.label} 만기 예정 · {account.maturity.date} · {formatWon(account.maturity.amount)}</p>
+            <p key={account.accountRef}>{account.label} 계약 만기일 · {account.maturity.date}<br />지급 예정일 · {account.maturity.payoutDate ?? '미확인'} · 지급 예정액 · {account.maturity.amount == null ? '미확인' : formatWon(account.maturity.amount)}</p>
           ))}
           {rows.length === 0 ? <p>표시할 상품이 없어요.</p> : rows.map((row) => (
             <div className="ob-holding" key={row.key}>

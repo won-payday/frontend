@@ -21,7 +21,7 @@ describe('첫 월급 배분', () => {
   });
   it('31일이 없으면 말일을 잡은 뒤 휴일 규칙을 적용한다', () => {
     expect(scheduledPayday(2028, 2, 31)).toBe('2028-02-29');
-    expect(scheduledPayday(2026, 2, 31)).toBe('2026-02-28');
-    expect(scheduledPayday(2026, 2, 31, 'PREVIOUS_BUSINESS_DAY')).toBe('2026-02-27');
+    expect(scheduledPayday(2026, 2, 31)).toBe('2026-02-27');
+    expect(scheduledPayday(2026, 12, 25)).toBe('2026-12-24');
   });
 });

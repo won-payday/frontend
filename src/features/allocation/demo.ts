@@ -1,3 +1,4 @@
+import { nextDemoPayday } from '../onboarding/demoSchedule';
 import type { Presentation } from '../meeting/FriendsMeeting';
 import type { PlanView, PlanLine, PreviewResult } from '../plan/PlanReview';
 import type { AppliedPlan } from '../execution/ExecutionFlow';
@@ -191,7 +192,7 @@ export function demoPreview(plan: PlanView, lines: PlanLine[], fixedLiving = def
     return { ok: false, reason: '추가 상환은 600,000원까지 가능해요.' };
   if (lines[3].amount > 1500000)
     return { ok: false, reason: '이번 달 적금 납입 한도는 1,500,000원이에요.' };
-  if (lines[2].date < '2026-11-25' || lines[2].date >= '2026-12-25')
+  if (lines[2].date < '2026-11-25' || lines[2].date >= nextDemoPayday('2026-11-25'))
     return { ok: false, reason: '이번 급여 주기 안에서 상환일을 골라 주세요.' };
   return {
     ok: true,

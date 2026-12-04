@@ -8,7 +8,7 @@ import type { InstitutionCode, ScopeResult } from './sync';
 export type Certainty = 'CONFIRMED' | 'ESTIMATED' | 'CONDITIONAL' | 'UNKNOWN';
 
 export type Account = {
-  maturity?: { date: string; amount: number };
+  maturity?: { date: string; amount: number | null; payoutDate: string | null } | null;
   accountRef: string;
   label: string;
   maskedNumber: string | null;
@@ -70,10 +70,13 @@ export type PayrollSettings = {
 
 export type ExpensePurpose = 'LIVING' | 'SAVING_INVESTMENT' | 'DEBT' | 'CARD' | 'OTHER';
 
+export type ExpenseItemType = 'RENT' | 'MAINTENANCE_FEE' | 'GAS' | 'ELECTRICITY' | 'WATER' | 'TELECOM' | 'INSURANCE' | 'LIVING_TRANSFER' | 'LIVING_OTHER' | 'CARD_BILL' | 'SAVINGS_AUTO_DEPOSIT' | 'SECURITIES_TRANSFER' | 'SAVING_INVESTMENT_OTHER' | 'LOAN_INSTALLMENT' | 'DEBT_OTHER' | 'OTHER';
+
 export type Expense = {
   scheduleId: string;
-  counterpartyLabel: string;
-  counterpartyName?: string | null;
+  itemType: ExpenseItemType | null;
+  itemName: string;
+  counterpartyLabel: string | null;
   amountKrw: number | null;
   dueDay: number;
   paymentMethod: string;
@@ -90,12 +93,13 @@ export type Expense = {
 /** API-08이 돌려주는 '용도 확인이 필요한 거래'. */
 export type UnclearTransaction = { transactionId: string; date: string; label: string; amountKrw: number };
 
-export type Expenses = { schedules: Expense[]; needsClassification: UnclearTransaction[] };
+export type Expenses = { schedules: Expense[]; institutionSchedules: Expense[]; needsClassification: UnclearTransaction[] };
 
 export type ExpenseEdit = {
   scheduleId?: string;
-  counterpartyLabel: string;
-  counterpartyName?: string | null;
+  itemType: ExpenseItemType | null;
+  itemName: string;
+  counterpartyLabel: string | null;
   amountKrw: number;
   dueDay: number;
   paymentMethod: 'BANK' | 'CARD';

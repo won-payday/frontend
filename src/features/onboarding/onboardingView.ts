@@ -82,9 +82,17 @@ export function profilePosition(score: number | null) {
 }
 
 /** 정기지출 중 고객이 추가·수정하는 생활비만 (기획 F07). 기관 일정은 조회 전용. */
-export const isLivingExpense = (expense: Expense) => expense.purpose === 'LIVING';
-
-export const LIVING_ITEMS = ['월세', '관리비', '도시가스', '전기요금', '수도요금', '통신비', '보험료', '정기 생활비'];
+export const LIVING_CODES: Record<string, NonNullable<Expense['itemType']>> = {
+  월세: 'RENT',
+  관리비: 'MAINTENANCE_FEE',
+  도시가스: 'GAS',
+  전기요금: 'ELECTRICITY',
+  수도요금: 'WATER',
+  통신비: 'TELECOM',
+  보험료: 'INSURANCE',
+  '정기 생활비': 'LIVING_TRANSFER',
+};
+export const LIVING_ITEMS = Object.keys(LIVING_CODES);
 export const LIVING_OTHER = '생활비 · 기타';
 
 export const INSTITUTION_SCHEDULE_LABEL: Record<Exclude<Expense['purpose'], 'LIVING'>, string> = {
@@ -111,9 +119,4 @@ export const CATEGORY_CHOICES: Record<ClassificationCategory, string> = {
   UNKNOWN: '잘 모르겠어요',
 };
 
-export const SHIFT_RULE_LABEL = {
-  PREVIOUS_BUSINESS_DAY: '휴일이면 전 영업일',
-  NEXT_BUSINESS_DAY: '휴일이면 다음 영업일',
-  CALENDAR_DAY: '휴일이어도 그날',
-  UNKNOWN: '잘 모르겠어요',
-} as const;
+export const PAYDAY_RULE_NOTICE = '지정한 날짜가 없는 달은 말일로, 주말·공휴일은 직전 영업일로 적용해요.';

@@ -6,7 +6,7 @@ import { newIdempotencyKey, OnboardingApiError, type Account, type Expense, type
 import { formatWon } from '../../utils/format';
 import { ASSETS_KEY, EXPENSES_KEY } from './AssetOverviewPage';
 import { getDefaultOnboardingService } from './mockOnboardingService';
-import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL, isLivingExpense, SHIFT_RULE_LABEL } from './onboardingView';
+import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL, PAYDAY_RULE_NOTICE } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
 import { ExpenseSheet, PayrollSheet, type PayrollDraft } from './SetupSheets';
 import '../../styles/payday-intro.css';
@@ -41,9 +41,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK');
   const draft: PayrollDraft | null = edited ?? (assets.data && suggestion.data ? initialDraft(bankAccounts, suggestion.data) : null);
 
-  const schedules = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
-  const living = schedules.filter(isLivingExpense);
-  const institution = schedules.filter((expense) => !isLivingExpense(expense));
+  const living = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
+  const institution = (expenses.data?.institutionSchedules ?? []).filter((expense) => expense.active);
   // 월 합계는 화면에서 더하지 않는다. 서버(API-08)가 합계를 주면 그 값을 표시한다. (백엔드 확인 필요)
 
   async function saveExpense(change: ExpenseEdit) {
@@ -79,7 +78,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       const entry = await onboarding.complete(newIdempotencyKey());
       // 서버가 최초 설정 완료(completed=true)를 확인했을 때만 대시보드로 이동한다.
       if (entry.completed) {
-        onComplete?.(saved, schedules);
+        onComplete?.(saved, [...living, ...institution]);
         navigate('/dashboard', { replace: true });
       }
       else setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
@@ -123,7 +122,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
           </div>
           <dl className="ob-salary-card">
             <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
-            <div><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}<small>{SHIFT_RULE_LABEL[draft.paydayShiftRule]}</small></dd></div>
+            <div><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}<small>{PAYDAY_RULE_NOTICE}</small></dd></div>
             <div><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
             <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
@@ -148,7 +147,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                   <li className="ob-bill is-readonly" key={expense.scheduleId}>
                     <span className="ob-bill-icon" aria-hidden="true"><ScheduleIcon purpose={expense.purpose} /></span>
                     <span className="ob-bill-name">
-                      <b>{expense.counterpartyLabel}</b>
+                      <b>{expense.itemName}</b>
                       <small>{expense.purpose === 'CARD'
                         ? `이번 청구액 · ${formatMonthDay(expense.expectedProcessingDate) ?? '날짜 확인 중'} 결제 예정`
                         : `${INSTITUTION_SCHEDULE_LABEL[expense.purpose as Exclude<Expense['purpose'], 'LIVING'>]} · 매월 ${expense.dueDay}일`}</small>
@@ -172,8 +171,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                     <button aria-haspopup="dialog" className="ob-bill" onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
                       <span className="ob-bill-icon" aria-hidden="true"><Receipt size={20} /></span>
                       <span className="ob-bill-name">
-                        <b>{expense.counterpartyLabel}</b>
-                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small><small>받는 분·거래처 · {expense.counterpartyName || '미입력'}</small>
+                        <b>{expense.itemName}</b>
+                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small><small>받는 분·거래처 · {expense.counterpartyLabel || '미입력'}</small>
                       </span>
                       <strong>{formatWon(expense.amountKrw)}</strong>
                       <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
@@ -216,7 +215,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 function initialDraft(accounts: Account[], suggestion: { employer: string; payday: number | null; paydayShiftRule: PayrollDraft['paydayShiftRule']; notifications: boolean }): PayrollDraft {
   const salary = accounts.find((account) => account.isSalaryAccount) ?? accounts[0];
   const living = accounts.find((account) => account.isLivingAccount) ?? salary;
-  return { ...suggestion, salaryAccountRef: salary?.accountRef ?? '', livingAccountRef: living?.accountRef ?? '' };
+  return { ...suggestion, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', salaryAccountRef: salary?.accountRef ?? '', livingAccountRef: living?.accountRef ?? '' };
 }
 
 function ScheduleIcon({ purpose }: { purpose: Expense['purpose'] }) {

@@ -1,7 +1,13 @@
-// 조회 화면용 예시. 첫 월급의 배분 원금이나 선택 예산에 합산하지 않는다.
+import type { Account } from '../../api/onboarding';
+
+// P01의 계약 만기일만 확인됐다. 지급 예정액과 지급 예정일은 미확인이다.
 export const demoMaturity = {
   accountRef: 'P01-S001',
-  date: '2026-12-18',
   label: '우리 자유적금 만기 예정',
-  amount: 2600000,
+  details: { date: '2027-01-05', amount: null, payoutDate: null } as NonNullable<Account['maturity']>,
 };
+
+export function confirmedPayout(maturity: Account['maturity']) {
+  if (!maturity?.payoutDate || maturity.amount == null || maturity.amount <= 0) return null;
+  return { date: maturity.payoutDate, amount: maturity.amount };
+}
