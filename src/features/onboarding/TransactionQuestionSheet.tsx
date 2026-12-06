@@ -17,6 +17,7 @@ const ICONS: Record<ClassificationCategory, LucideIcon> = {
 
 type Props = {
   transaction: UnclearTransaction;
+  accountLabel?: string;
   saving: boolean;
   error: string | null;
   onChoose: (category: ClassificationCategory) => void;
@@ -30,24 +31,26 @@ function formatDate(date: string) {
 }
 
 /** 용도가 모호한 거래 확인 (기획 F08, API-10). 캐릭터 없이 거래 정보와 고정 선택지만 보여준다. */
-export function TransactionQuestionSheet({ transaction, saving, error, onChoose, onSkip }: Props) {
-  const detail = DEMO_TRANSACTION_DETAILS[transaction.transactionId];
-  const choices: ClassificationCategory[] = [...(detail?.candidates ?? ALL_CANDIDATES), 'UNKNOWN'];
+export function TransactionQuestionSheet({ transaction, accountLabel, saving, error, onChoose, onSkip }: Props) {
+  const detail = transaction.candidateCategories ? undefined : DEMO_TRANSACTION_DETAILS[transaction.transactionId];
+  const choices = new Set<ClassificationCategory>([...(transaction.candidateCategories ?? detail?.candidates ?? ALL_CANDIDATES), 'UNKNOWN']);
+  const repeatDay = transaction.recurringDay ?? detail?.repeatDay;
+  const account = accountLabel ?? detail?.account;
 
   return (
     <BottomSheet className="ob-question" closable={false} lead="잠깐, 확인하고 싶은 게 있어요!" onClose={() => { if (!saving) onSkip(); }} title="이 돈은 어디에 쓰셨나요?">
       <section className="ob-record" aria-label="확인할 거래">
         <strong>출금 {formatWon(transaction.amountKrw)}</strong>
         <dl>
-          {detail && <div><dt>출금 통장</dt><dd>{detail.account}</dd></div>}
+          {account && <div><dt>출금 통장</dt><dd>{account}</dd></div>}
           <div><dt>받는 분</dt><dd>{detail?.counterparty ?? transaction.label}</dd></div>
-          <div><dt>거래일</dt><dd>{detail?.repeatDay ? `매월 ${detail.repeatDay}일 · 반복` : formatDate(transaction.date)}</dd></div>
+          <div><dt>거래일</dt><dd>{repeatDay ? `매월 ${repeatDay}일 · 반복` : formatDate(transaction.date)}</dd></div>
           {detail?.memo && <div><dt>비고</dt><dd>{detail.memo}</dd></div>}
         </dl>
       </section>
       {error && <p className="ob-sheet-error" role="alert">{error}</p>}
       <div className="ob-choices">
-        {choices.map((category) => {
+        {[...choices].map((category) => {
           const Icon = ICONS[category];
           return (
             <button className="ob-choice" disabled={saving} key={category} onClick={() => onChoose(category)} type="button">

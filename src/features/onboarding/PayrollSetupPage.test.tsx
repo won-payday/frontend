@@ -63,7 +63,7 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
 
   expect(save).toHaveBeenCalledWith([
     { itemType: 'LIVING_OTHER', itemName: '학원비', counterpartyLabel: null, amountKrw: 150000, dueDay: 10, paymentMethod: 'BANK', paymentAccountRef: MOCK_SALARY_ACCOUNT, purpose: 'LIVING', active: true },
-  ], expect.any(String));
+  ], expect.any(String), expect.any(AbortSignal));
   expect(await screen.findByRole('button', { name: /학원비.*미입력/ })).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(within(section('매달 나가는 돈')).getByText('3건')).toBeInTheDocument();
@@ -77,7 +77,7 @@ it("'목록에서 빼기'는 삭제가 아니라 active=false로 저장한다", 
 
   await user.click(await screen.findByRole('button', { name: /도시가스/ }));
   await user.click(within(screen.getByRole('dialog', { name: '정기지출 수정' })).getByRole('button', { name: '목록에서 빼기' }));
-  expect(save).toHaveBeenCalledWith([expect.objectContaining({ scheduleId: 'EXP-GAS', active: false, purpose: 'LIVING' })], expect.any(String));
+  expect(save).toHaveBeenCalledWith([expect.objectContaining({ scheduleId: 'EXP-GAS', active: false, purpose: 'LIVING' })], expect.any(String), expect.any(AbortSignal));
   expect(await within(section('매달 나가는 돈')).findByText('1건')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /도시가스/ })).not.toBeInTheDocument();
 });
@@ -104,7 +104,7 @@ it('급여 정보를 수정하면 화면에 반영하고, 완료 시 수정한 �
   expect(savePayroll).toHaveBeenCalledWith({
     employer: '우리페이', payday: 10, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: false,
     salaryAccountRef: MOCK_SALARY_ACCOUNT, livingAccountRef: MOCK_SALARY_ACCOUNT,
-  });
+  }, expect.any(AbortSignal));
 });
 
 it('서버가 설정 완료(completed=true)를 확인하면 대시보드로 이동한다', async () => {
@@ -146,4 +146,19 @@ it('미리 채운 급여 정보가 없으면 저장하지 않고 입력 시트�
   await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
   expect(screen.getByRole('dialog', { name: '급여 정보 수정' })).toBeInTheDocument();
   expect(savePayroll).not.toHaveBeenCalled();
+});
+
+it('완료 응답이 끊기면 급여를 다시 저장하지 않고 같은 키로 완료를 재시도한다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const save = vi.spyOn(service, 'savePayroll');
+  const complete = vi.spyOn(service, 'complete').mockRejectedValueOnce(new Error('연결이 끊겼어요.'));
+  renderPage(service);
+  const finish = await screen.findByRole('button', { name: '내 대시보드 보기' });
+  await user.click(finish);
+  expect(await screen.findByRole('alert')).toHaveTextContent('연결이 끊겼어요.');
+  await user.click(finish);
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(complete.mock.calls.map(([key]) => key)).toEqual([expect.any(String), complete.mock.calls[0][0]]);
 });

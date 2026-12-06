@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiOnboardingService, assetsKey } from '../../../api/onboarding';
+import { accountGrade, accountName } from '../../onboarding/onboardingView';
 import { Check, ChevronDown, LoaderCircle } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import wibeeArt from '../../../assets/characters/wibee.svg';
@@ -189,6 +192,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
             onToggle={() => setOpened((current) => (current.includes(view.code) ? current.filter((code) => code !== view.code) : [...current, view.code]))}
             open={opened.includes(view.code)}
             state={rowState(view.code)}
+            assetSyncId={requireConsent ? sync?.syncId : undefined}
             view={view}
           />
         ))}
@@ -208,6 +212,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
 }
 
 type RowProps = {
+  assetSyncId?: string;
   view: InstitutionView;
   state: RowState;
   open: boolean;
@@ -224,7 +229,7 @@ const STATE_TEXT: Partial<Record<RowState, string>> = {
   NOT_CONNECTED: '연결되지 않았어요',
 };
 
-function InstitutionRow({ view, state, open, onConnect, onRetry, onReconnect, onToggle }: RowProps) {
+function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, onReconnect, onToggle }: RowProps) {
   const { Icon } = view;
   const done = state === 'SUCCESS' || state === 'EMPTY';
   const panelId = `connect-detail-${view.code}`;
@@ -257,7 +262,7 @@ function InstitutionRow({ view, state, open, onConnect, onRetry, onReconnect, on
           </button>
           {open && (
             <div className="connect-detail-panel" id={panelId}>
-              {state === 'EMPTY'
+              {assetSyncId ? <ConnectedAccounts institution={view.code} syncId={assetSyncId} /> : state === 'EMPTY'
                 ? <p className="connect-empty">정상적으로 조회했지만 보유한 상품이 없어요.</p>
                 : (
                   <dl>
@@ -275,4 +280,21 @@ function InstitutionRow({ view, state, open, onConnect, onRetry, onReconnect, on
       )}
     </li>
   );
+}
+
+function ConnectedAccounts({ institution, syncId }: { institution: InstitutionCode; syncId: string }) {
+  const assets = useQuery({ queryKey: assetsKey(syncId), queryFn: ({ signal }) => apiOnboardingService.getAssets(signal) });
+  if (assets.isPending) return <p role="status">계좌 정보를 확인하고 있어요.</p>;
+  if (assets.isError) return <div role="alert">
+    <p>계좌 정보를 불러오지 못했어요.</p>
+    <button type="button" disabled={assets.isFetching} onClick={() => void assets.refetch({ cancelRefetch: false })}>다시 불러오기</button>
+  </div>;
+  const accounts = assets.data.accounts.filter(account => account.institution === institution);
+  if (!accounts.length) return <p>조회된 계좌 정보가 없어요.</p>;
+  return <dl>{accounts.map(account => (
+    <div className="connect-detail-row" key={account.accountRef}>
+      <dt>{accountName(account)}<small>{accountGrade(account)}</small></dt>
+      <dd>{formatWon(account.balanceKrw)}</dd>
+    </div>
+  ))}</dl>;
 }

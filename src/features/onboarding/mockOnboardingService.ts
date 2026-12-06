@@ -37,9 +37,9 @@ export const MOCK_SALARY_ACCOUNT = 'P01-B001';
 function baseAssets(): Assets {
   return {
     accounts: [
-      { accountRef: MOCK_SALARY_ACCOUNT, label: '우리 급여통장', maskedNumber: '4821', institution: 'BANK', kind: 'BANK', balanceKrw: 350000, withdrawableKrw: 350000, asOf: AS_OF, isSalaryAccount: true, isLivingAccount: false, certainty: 'CONFIRMED' },
-      { accountRef: demoMaturity.accountRef, maturity: demoMaturity.details, label: '우리 자유적금', maskedNumber: '2094', institution: 'BANK', kind: 'SAVING', balanceKrw: 2600000, withdrawableKrw: null, asOf: AS_OF, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
-      { accountRef: 'P01-SEC001', label: '우리투자증권 종합계좌', maskedNumber: '6582', institution: 'SECURITIES', kind: 'SECURITIES', balanceKrw: 100000, withdrawableKrw: 100000, asOf: AS_OF, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
+      { accountRef: MOCK_SALARY_ACCOUNT, label: '우리 급여통장', maskedNumber: '4821', institution: 'BANK', kind: 'BANK', balanceKrw: 350000, withdrawableKrw: 350000, asOf: AS_OF, riskGrade: 6, isSalaryAccount: true, isLivingAccount: false, certainty: 'CONFIRMED' },
+      { accountRef: demoMaturity.accountRef, maturity: demoMaturity.details, label: '우리 자유적금', maskedNumber: '2094', institution: 'BANK', kind: 'SAVING', balanceKrw: 2600000, withdrawableKrw: null, asOf: AS_OF, riskGrade: 6, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
+      { accountRef: 'P01-SEC001', label: '우리투자증권 종합계좌', maskedNumber: '6582', institution: 'SECURITIES', kind: 'SECURITIES', balanceKrw: 100000, withdrawableKrw: 100000, asOf: AS_OF, riskGrade: 6, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
     ],
     holdings: [
       { holdingRef: 'P01-SEC001-BOND', accountRef: 'P01-SEC001', label: '국내 초단기 국채 ETF', currency: 'KRW', valuationKrw: 500000, internalScore: null, officialRiskGrade: 5, gradeSource: '상품 공시', classification: 'CLASSIFIED', pastReturn: null, asOf: AS_OF },

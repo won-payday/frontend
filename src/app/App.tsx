@@ -1,3 +1,4 @@
+import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
 import { PaydayShell } from '../components/layout/PaydayShell';
@@ -187,10 +188,10 @@ export function App({
                   path="payday/connect"
                   element={<InstitutionConnectPage service={teamPreview ? undefined : apiSyncService} requireConsent={!teamPreview} />}
                 />
-                <Route path="onboarding" element={<AssetOverviewPage />} />
-                <Route path="onboarding/setup" element={<PayrollSetupPage onComplete={(next, schedules) => {
+                <Route path="onboarding" element={<AssetOverviewPage service={teamPreview ? undefined : apiOnboardingService} />} />
+                <Route path="onboarding/setup" element={<PayrollSetupPage service={teamPreview ? undefined : apiOnboardingService} onComplete={(next, schedules) => {
                   setSettings(next);
-                  setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
+                  if (teamPreview) setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
                 }} />} />
                 <Route
                   path="*"

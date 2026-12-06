@@ -7,7 +7,10 @@ import type { InstitutionCode, ScopeResult } from './sync';
 
 export type Certainty = 'CONFIRMED' | 'ESTIMATED' | 'CONDITIONAL' | 'UNKNOWN';
 
+export const assetsKey = (syncId?: string) => ['onboarding', 'assets', syncId ?? null] as const;
+
 export type Account = {
+  riskGrade?: number | null;
   maturity?: { date: string; amount: number | null; payoutDate: string | null } | null;
   accountRef: string;
   label: string;
@@ -91,7 +94,15 @@ export type Expense = {
 };
 
 /** API-08이 돌려주는 '용도 확인이 필요한 거래'. */
-export type UnclearTransaction = { transactionId: string; date: string; label: string; amountKrw: number };
+export type UnclearTransaction = {
+  transactionId: string;
+  date: string;
+  label: string;
+  amountKrw: number;
+  accountRef?: string | null;
+  recurringDay?: number | null;
+  candidateCategories?: ClassificationCategory[];
+};
 
 export type Expenses = { schedules: Expense[]; institutionSchedules: Expense[]; needsClassification: UnclearTransaction[] };
 
@@ -134,10 +145,10 @@ export class OnboardingApiError extends Error {
 export interface OnboardingService {
   getAssets(signal?: AbortSignal): Promise<Assets>;
   getExpenses(signal?: AbortSignal): Promise<Expenses>;
-  saveExpenses(changes: ExpenseEdit[], idempotencyKey: string): Promise<Expenses>;
-  classifyTransaction(transactionId: string, category: ClassificationCategory): Promise<{ transactionId: string; category: ClassificationCategory }>;
-  savePayroll(input: PayrollSettings): Promise<PayrollSettings>;
-  complete(idempotencyKey: string): Promise<Entry>;
+  saveExpenses(changes: ExpenseEdit[], idempotencyKey: string, signal?: AbortSignal): Promise<Expenses>;
+  classifyTransaction(transactionId: string, category: ClassificationCategory, signal?: AbortSignal): Promise<{ transactionId: string; category: ClassificationCategory }>;
+  savePayroll(input: PayrollSettings, signal?: AbortSignal): Promise<PayrollSettings>;
+  complete(idempotencyKey: string, signal?: AbortSignal): Promise<Entry>;
   getPayrollSuggestion(): Promise<PayrollSuggestion>;
 }
 
@@ -163,13 +174,14 @@ async function call<T>(request: () => Promise<{ data: ApiResponse<T> }>): Promis
 export const apiOnboardingService: OnboardingService = {
   getAssets: (signal) => call(() => apiClient.get<ApiResponse<Assets>>('/assets', { signal })),
   getExpenses: (signal) => call(() => apiClient.get<ApiResponse<Expenses>>('/expenses', { signal })),
-  saveExpenses: (changes, idempotencyKey) =>
-    call(() => apiClient.patch<ApiResponse<Expenses>>('/expenses', { changes }, { headers: { 'Idempotency-Key': idempotencyKey } })),
-  classifyTransaction: (transactionId, category) =>
-    call(() => apiClient.put<ApiResponse<{ transactionId: string; category: ClassificationCategory }>>(`/transactions/${encodeURIComponent(transactionId)}/classification`, { category })),
-  savePayroll: (input) => call(() => apiClient.put<ApiResponse<PayrollSettings>>('/settings/payroll', input)),
-  complete: (idempotencyKey) =>
-    call(() => apiClient.post<ApiResponse<Entry>>('/onboarding/complete', undefined, { headers: { 'Idempotency-Key': idempotencyKey } })),
+  saveExpenses: (changes, idempotencyKey, signal) =>
+    call(() => apiClient.patch<ApiResponse<Expenses>>('/expenses', { changes },
+      { headers: { 'Idempotency-Key': idempotencyKey }, signal })),
+  classifyTransaction: (transactionId, category, signal) =>
+    call(() => apiClient.put<ApiResponse<{ transactionId: string; category: ClassificationCategory }>>(`/transactions/${encodeURIComponent(transactionId)}/classification`, { category }, { signal })),
+  savePayroll: (input, signal) => call(() => apiClient.put<ApiResponse<PayrollSettings>>('/settings/payroll', input, { signal })),
+  complete: (idempotencyKey, signal) =>
+    call(() => apiClient.post<ApiResponse<Entry>>('/onboarding/complete', undefined, { headers: { 'Idempotency-Key': idempotencyKey }, signal })),
   // 급여 정보를 읽는 API가 아직 없다(백엔드 확인 필요). 고객이 직접 입력하도록 빈 값을 준다.
   getPayrollSuggestion: async () => ({ employer: '', payday: null, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: true }),
 };
