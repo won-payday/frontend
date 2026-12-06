@@ -40,7 +40,7 @@ export function LoginPage() {
       password.length > PASSWORD_MAX_LENGTH ||
       /[^!-~]/.test(password)
     );
-  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword);
+  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword && !pending);
 
   useEffect(() => {
     if (!showSplash) return;
@@ -211,6 +211,10 @@ export function LoginPage() {
               )}
             </div>
           </div>
+          {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
+          {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
+          {pending && <p role="status">로그인 중…</p>}
+          {sessionExpired && !pending && <p className="login-field-error" role="status">로그인이 만료되었어요. 다시 로그인해 주세요.</p>}
           {invalidPassword && (
             <p className="login-field-error" id="login-password-error" role="alert">{liveAuth ? '비밀번호는 최대 128자까지 입력해 주세요.' : '비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.'}</p>
           )}
@@ -219,15 +223,9 @@ export function LoginPage() {
               아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
             </p>
           )}
-          {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
-          {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
-          {pending && <p role="status">로그인 중…</p>}
-          {sessionExpired && !pending && <p className="login-field-error" role="status">로그인이 만료되었어요. 다시 로그인해 주세요.</p>}
-          {liveAuth && (
-            <button className="button button--primary" disabled={!canSubmit || pending} type="submit">
-              로그인
-            </button>
-          )}
+          <button className="button button--primary" disabled={!canSubmit} type="submit">
+            로그인
+          </button>
           <div className="login-help" aria-label="로그인 도움말">
             <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
           </div>
