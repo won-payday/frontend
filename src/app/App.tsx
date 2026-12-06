@@ -1,3 +1,4 @@
+import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
 import { PaydayShell } from '../components/layout/PaydayShell';
 import { SalaryJourney } from '../features/allocation/SalaryJourney';
@@ -184,7 +185,7 @@ export function App({
                 </Route>
                 <Route
                   path="payday/connect"
-                  element={<InstitutionConnectPage />}
+                  element={<InstitutionConnectPage service={teamPreview ? undefined : apiSyncService} requireConsent={!teamPreview} />}
                 />
                 <Route path="onboarding" element={<AssetOverviewPage />} />
                 <Route path="onboarding/setup" element={<PayrollSetupPage onComplete={(next, schedules) => {

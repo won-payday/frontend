@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, LoaderCircle } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import wibeeArt from '../../../assets/characters/wibee.svg';
 import { SyncApiError, type InstitutionCode, type ScopeResult, type Sync, type SyncInput, type SyncService } from '../../../api/sync';
+import { newIdempotencyKey } from '../../../api/onboarding';
 import { formatWon } from '../../../utils/format';
 import { INSTITUTION_VIEWS, type InstitutionView } from './institutions';
 import { createMockSyncService, DEMO_CONSENT_IDS, readMockScenario } from './mockSyncService';
@@ -14,25 +15,19 @@ import '../../../styles/payday-connect.css';
 type RowState = 'IDLE' | 'LOADING' | InstitutionResult;
 
 type LocationState = { consentIds?: unknown } | null;
-type Props = { service?: SyncService; pollMs?: number; revealMs?: number };
+type Props = { service?: SyncService; requireConsent?: boolean; pollMs?: number; revealMs?: number };
 
 const RUNNING: Sync['state'][] = ['QUEUED', 'RUNNING'];
 
-function newIdempotencyKey() {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `key-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
 function readConsentIds(state: LocationState): string[] | null {
   const ids = state?.consentIds;
-  return Array.isArray(ids) && ids.length === 3 && ids.every((id) => typeof id === 'string') ? ids : null;
+  return Array.isArray(ids) && ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => typeof id === 'string' && id.trim().length > 0) ? ids : null;
 }
 
-export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }: Props) {
+export function InstitutionConnectPage({ service, requireConsent = false, pollMs = 800, revealMs = 540 }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
-  // TODO(#8 협의): 동의 화면에서 기관별 동의 ID를 넘겨주면 그 값을 쓰고, 아직은 백엔드 예시 ID로 시연한다.
-  const consentIds = readConsentIds(location.state as LocationState) ?? DEMO_CONSENT_IDS;
-  // TODO(12/4): 실제 API가 준비되면 기본값을 apiSyncService로 바꾼다.
+  const consentIds = readConsentIds(location.state as LocationState) ?? (requireConsent ? null : DEMO_CONSENT_IDS);
   const syncService = useMemo(() => service ?? createMockSyncService({ scenario: readMockScenario(location.search) }), [service, location.search]);
 
   const [linked, setLinked] = useState<Record<InstitutionCode, boolean>>({ BANK: false, CARD: false, SECURITIES: false });
@@ -46,7 +41,14 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
   /** 방금 연결을 누른 기관. 목업처럼 잠깐 '불러오는 중'을 보여준다. */
   const [revealing, setRevealing] = useState<InstitutionCode[]>([]);
   /** 조회 시작 요청이 응답을 기다리는 중인지. 다음 렌더링을 기다리지 않고 바로 막도록 ref로 둔다. */
-  const startingRef = useRef(false);
+  const startRequest = useRef<AbortController | null>(null);
+  const pendingStart = useRef<{ signature: string; key: string } | null>(null);
+  const revealTimers = useRef<number[]>([]);
+  const [pollAttempt, setPollAttempt] = useState(0);
+  useEffect(() => () => {
+    startRequest.current?.abort();
+    revealTimers.current.forEach(window.clearTimeout);
+  }, []);
   const [starting, setStarting] = useState(false);
 
   const allLinked = INSTITUTIONS.every((code) => linked[code]);
@@ -54,17 +56,32 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
 
   async function start(input: SyncInput) {
     // 첫 응답을 기다리는 동안 다른 기관 연결이나 다시 시도를 눌러도 조회는 한 번만 시작한다.
-    if (startingRef.current) return;
-    startingRef.current = true;
+    if (startRequest.current) return;
+    const controller = new AbortController();
+    startRequest.current = controller;
+    const signature = JSON.stringify(input);
+    if (pendingStart.current?.signature !== signature) pendingStart.current = { signature, key: newIdempotencyKey() };
     setStarting(true);
     setError(null);
     try {
-      setSync(await syncService.start(input, newIdempotencyKey()));
+      const next = await syncService.start(input, pendingStart.current.key, controller.signal);
+      if (controller.signal.aborted) return;
+      pendingStart.current = null;
+      setSync(next);
+      if (!RUNNING.includes(next.state)) { setSettled(next.scopes); setRetrying(null); }
     } catch (caught) {
-      setError(caught instanceof SyncApiError ? caught : new SyncApiError('금융정보를 불러오지 못했어요.'));
+      if (controller.signal.aborted) return;
+      const failure = caught instanceof SyncApiError ? caught : new SyncApiError('금융정보를 불러오지 못했어요.');
+      if (failure.code === 'SYNC_CONFLICT') {
+        pendingStart.current = null;
+        setSync(null);
+        setSettled([]);
+        setRetrying(null);
+      }
+      setError(failure);
     } finally {
-      startingRef.current = false;
-      setStarting(false);
+      startRequest.current = null;
+      if (!controller.signal.aborted) setStarting(false);
     }
   }
 
@@ -74,6 +91,7 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
    * 결과는 사용자가 연결한 기관부터 보여준다. (API-03은 세 기관 동의 ID를 함께 보내야 한다.)
    */
   function link(codes: InstitutionCode[]) {
+    if (!consentIds) return;
     const fresh = codes.filter((code) => !linked[code]);
     if (fresh.length === 0) return;
     setLinked((current) => {
@@ -83,7 +101,8 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
     });
     if (sync === null && error === null) void start({ consentIds });
     setRevealing((current) => [...current, ...fresh]);
-    window.setTimeout(() => setRevealing((current) => current.filter((code) => !fresh.includes(code))), revealMs);
+    const timer = window.setTimeout(() => setRevealing((current) => current.filter((code) => !fresh.includes(code))), revealMs);
+    revealTimers.current.push(timer);
   }
 
   // 조회가 끝날 때까지 상태(API-04)를 확인한다.
@@ -92,6 +111,8 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       syncService.get(sync.syncId, controller.signal).then((next) => {
+        if (controller.signal.aborted) return;
+        setError(null);
         setSync(next);
         if (!RUNNING.includes(next.state)) { setSettled(next.scopes); setRetrying(null); }
       }).catch((caught: unknown) => {
@@ -100,17 +121,23 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
       });
     }, pollMs);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [sync, syncService, pollMs]);
+  }, [sync, syncService, pollMs, pollAttempt]);
 
   function rowState(code: InstitutionCode): RowState {
     if (!linked[code]) return 'IDLE';
     if (revealing.includes(code)) return 'LOADING';
-    if (isRunning && (retrying === null || retrying.some((scope) => scope.startsWith(`${code}:`)))) return 'LOADING';
+    if (isRunning && !error && (retrying === null || retrying.some((scope) => scope.startsWith(`${code}:`)))) return 'LOADING';
     if (settled.length === 0) return error ? 'FAILED' : 'LOADING';
     return summarizeInstitution(code, settled);
   }
 
   function retryFailed() {
+    if (!consentIds || startRequest.current) return;
+    if (isRunning) {
+      setError(null);
+      setPollAttempt((attempt) => attempt + 1);
+      return;
+    }
     const scopes = retryableScopes(settled);
     if (!sync || scopes.length === 0) { void start({ consentIds }); return; }
     setRetrying(scopes);
@@ -120,6 +147,8 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
   const ready = allLinked && revealing.length === 0 && !isRunning && settled.length > 0 && canContinue(settled);
   const hasProblem = allLinked && revealing.length === 0 && !isRunning && settled.length > 0 && !ready;
   const connecting = revealing.length > 0;
+
+  if (!consentIds) return <Navigate to="/payday/consent" replace />;
 
   return (
     <div className="payday-scope connect-page">
@@ -170,7 +199,7 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
         <button
           className="button button--primary full-width"
           disabled={!ready}
-          onClick={() => navigate('/onboarding', { state: { syncId: sync?.syncId } })}
+          onClick={() => navigate('/onboarding', { state: { syncId: sync?.syncId, ...(requireConsent && { consentIds }) } })}
           type="button"
         >내 자산 보기</button>
       </div>

@@ -6,6 +6,34 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await page.route('**/api/v1/entry', (route) => route.fulfill({
     json: { success: true, data: { next: 'CONNECT', completed: false }, error: null },
   }));
+  const attempts: string[] = [];
+  const cardKeys: string[] = [];
+  await page.route('**/api/v1/consents', async (route) => {
+    expect(route.request().headers().authorization).toBe('Bearer test-access-token');
+    expect(route.request().headers()['idempotency-key']).toBeTruthy();
+    const { institution, accepted } = route.request().postDataJSON();
+    expect(accepted).toBe(true);
+    attempts.push(institution);
+    if (institution === 'CARD') {
+      cardKeys.push(route.request().headers()['idempotency-key']);
+      if (cardKeys.length === 1) {
+        await route.fulfill({ status: 503 });
+        return;
+      }
+    }
+    const consentId = `consent-${institution}`;
+    await route.fulfill({ json: { success: true, data: { consentId, institution, active: true }, error: null } });
+  });
+  await page.route('**/api/v1/syncs', async (route) => {
+    expect(route.request().postDataJSON().consentIds).toEqual(['consent-BANK', 'consent-CARD', 'consent-SECURITIES']);
+    await route.fulfill({ status: 202, json: { success: true, data: { syncId: 'sync-test', state: 'QUEUED', scopes: [] }, error: null } });
+  });
+  await page.route('**/api/v1/syncs/sync-test', (route) => route.fulfill({
+    json: { success: true, data: {
+      syncId: 'sync-test', state: 'COMPLETED',
+      scopes: ['BANK:ACCOUNT', 'CARD:BILL', 'SECURITIES:ACCOUNT'].map(scope => ({ scope, status: 'SUCCESS', allPagesFetched: true, asOf: null, itemCount: null, warning: null })),
+    }, error: null },
+  }));
   await page.goto('/menu');
   await expect(page).toHaveURL(/\/login$/);
   // 시작 화면(1.5초)은 시간에 따라 사라지므로 여기서는 로그인 화면만 기다린다. 표시 시간은 LoginPage 단위 테스트에서 확인한다.
@@ -73,10 +101,17 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await page.getByRole('checkbox', { name: /수집·이용 동의/ }).check({ force: true });
   await expect(page.getByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /전체 동의/ }).check({ force: true });
-  await page.getByRole('button', { name: '연결하기' }).click();
+  expect(attempts).toEqual([]);
+  const connect = page.getByRole('button', { name: '연결하기' });
+  await connect.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+  await expect(page.getByRole('alert')).toContainText('우리카드');
+  expect(attempts).toEqual(['BANK', 'CARD', 'SECURITIES']);
+  await page.getByRole('button', { name: '다시 시도' }).click();
 
-  // 세 기관 금융정보 연결 (#42, Mock 조회)
+  // 기관별 동의 응답을 받은 뒤 앞에서 확인하지 못한 기관만 다시 요청한다.
   await expect(page).toHaveURL(/\/payday\/connect$/);
+  expect(attempts).toEqual(['BANK', 'CARD', 'SECURITIES', 'CARD']);
+  expect(cardKeys[0]).toBe(cardKeys[1]);
   await expect(page.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
   await page.getByRole('button', { name: '전체 연결하기' }).click();
   await expect(page.getByLabel('연결 완료')).toHaveCount(3);
