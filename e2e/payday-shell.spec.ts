@@ -3,6 +3,8 @@ import { expectBearer, stubLogin } from './auth-fixtures';
 
 test('페이데이 공통 틀의 반응형과 홈 이동을 검증한다', async ({ page }) => {
   await stubLogin(page);
+  await page.route('**/api/v1/dashboard', route => route.fulfill({json:{success:true,data:{hasPlan:false, currentSalaryId:null, pending:[], asOf:null}}}));
+  await page.route('**/api/v1/calendar?*', route => route.fulfill({json:{success:true,data:{entries:[],days:[],month:'2026-12'}}}));
   await page.goto('/login');
   await page.getByRole('textbox', { name: '아이디' }).fill('payday');
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');

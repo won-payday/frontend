@@ -1,3 +1,6 @@
+import { LiveSalaryPage } from '../features/salary/LiveSalaryPage';
+import { LiveExecutionPage, LiveRunPage } from '../features/allocation/LiveFlow';
+import { apiDashboardService } from '../api/dashboard';
 import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
@@ -116,7 +119,7 @@ export function App({
   const liveEvent = useSalaryEvent(
     isAuthenticated && !teamPreview ? subscribeSalary : undefined,
   );
-  const configuredDashboard = useMemo(() => settings ? createMockDashboardService({ payroll: settings }) : undefined, [settings]);
+
   const journey = (
     <SalaryJourney
       event={teamPreview ? event : liveEvent}
@@ -211,9 +214,9 @@ export function App({
                       />
                     ) : (
                       <DashboardPage
-                        service={configuredDashboard}
+                        service={apiDashboardService}
                         notifications={settings?.notifications}
-                        top={liveEvent && <SalaryArrival event={liveEvent} compact={settings?.notifications === false} />}
+
                       />
                     )
                   }
@@ -225,7 +228,7 @@ export function App({
                   'allocation/plan',
                   'execution',
                 ].map((path) => (
-                  <Route key={path} path={path} element={journey} />
+                  <Route key={path} path={path} element={teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
                 ))}
               </Route>
             </Route>

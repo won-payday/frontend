@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import type { DashboardService, HistoryRow, Home, PendingAction } from '../../api/dashboard';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { apiDashboardService, type DashboardService, type HistoryRow, type Home, type PendingAction } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar } from './FinancialCalendar';
@@ -54,7 +54,13 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
   const salaryId = home.data?.currentSalaryId ?? null;
   const salary = useQuery({ queryKey: [...DASHBOARD_KEY, 'salary', salaryId], queryFn: ({ signal }) => dashboard.getSalary(salaryId as string, signal), enabled: Boolean(salaryId) });
   const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
-  const history = useQuery({ queryKey: [...DASHBOARD_KEY, 'history'], queryFn: ({ signal }) => dashboard.getHistory(signal), enabled: Boolean(home.data?.hasPlan) });
+  const history = useInfiniteQuery({
+    queryKey: [...DASHBOARD_KEY, 'history'],
+    initialPageParam: null as string|null,
+    queryFn: ({ signal,pageParam }) => dashboard.getHistory(signal,pageParam),
+    getNextPageParam: page => page.nextCursor ?? undefined,
+    enabled: Boolean(home.data?.hasPlan),
+  });
 
   if (home.isPending) return <StatusMessage text="대시보드를 불러오는 중이에요…" />;
   if (home.isError) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
@@ -63,9 +69,9 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
   // 아직 나누지 않은 월급이 있을 때만 배너를 보여준다. 배분 가능 여부는 서버 값(eligibility)을 따른다.
   const unsplitSalary = salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
   const nextPaydayDate = nextPayday.data ?? null;
-  const latest = history.data?.items[0] ?? null;
+  const latest = history.data?.pages[0]?.items[0] ?? null;
   const paydays = [unsplitSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
-  const goSplit = () => navigate('/payday', { state: { salaryId: unsplitSalary?.salaryId } });
+  const goSplit = () => navigate(unsplitSalary ? `/payday?salaryId=${encodeURIComponent(unsplitSalary.salaryId)}` : '/payday', { state: { salaryId: unsplitSalary?.salaryId } });
 
   return (
     <div className="payday-scope pd-dash">
@@ -86,7 +92,8 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
           <LivingCard home={home.data} planId={latest?.planId ?? null} service={dashboard} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          <HistorySection rows={history.data?.pages.flatMap(p=>p.items) ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
         <>
@@ -227,6 +234,7 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
                 ))}
               </div>
             )}
+            {service === apiDashboardService && <Link to={'/execution?planId='+encodeURIComponent(row.planId)}>계획 확인·승인·실행</Link>}
             <p className="history-total">실제 실행 금액 {formatWon(row.actualExecutedKrw)}</p>
           </>
         )}

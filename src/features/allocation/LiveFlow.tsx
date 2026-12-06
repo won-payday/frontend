@@ -1,0 +1,441 @@
+import './live-flow.css';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  apiAnalysisService,
+  workflowApi,
+  type AnalysisRun,
+  type Candidate,
+} from '../../api/analysis';
+import { formatWon } from '../../utils/format';
+import { LINE_LABEL } from '../dashboard/dashboardView';
+import { StatusPanel } from '../../components/ui/StatusPanel';
+import { useLiveAction } from './useLiveAction';
+export { LiveExecutionPage } from '../execution/LiveExecutionPage';
+
+const roleNames: Record<string, string> = {
+  PUDDING: '푸딩',
+  WIBEE: '위비',
+  DOOJI: '두지',
+};
+type Edit = { lineId: string; amountKrw: number; executionDate: string | null };
+export function LiveRunPage() {
+  const [params] = useSearchParams();
+  const id = params.get('runId');
+  if (!id) return <Link to="/dashboard">대시보드에서 월급 확인하기</Link>;
+  return <Run key={id} id={id} salaryId={params.get('salaryId') ?? ''} />;
+}
+function Run({ id, salaryId }: { id: string; salaryId: string }) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const action = useLiveAction();
+  const key = ['payday', 'run', id];
+  const run = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => apiAnalysisService.get(id, signal),
+    staleTime: 0,
+    refetchInterval: (q) =>
+      !q.state.error &&
+      (['RUNNING', 'NEEDS_CALCULATION'].includes(q.state.data?.state ?? '') ||
+        q.state.data?.opinions.some((o) => o.status === 'RUNNING'))
+        ? 1500
+        : false,
+  });
+  const r = run.data;
+  const candidates = useQuery({
+    queryKey: [...key, 'candidates', r?.revision, r?.factPackVersion],
+    queryFn: ({ signal }) => apiAnalysisService.getCandidates(id, signal),
+    enabled: Boolean(
+      r?.isCurrent && r.state === 'READY' && r.mode !== 'USER_EDIT',
+    ),
+  });
+  const [selected, setSelected] = useState<Candidate | null>(
+    () => client.getQueryData<Candidate>([...key, 'selection']) ?? null,
+  );
+  const [cancel, setCancel] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [amount, setAmount] = useState('');
+  if (run.isError)
+    return (
+      <StatusPanel
+        state="error"
+        message={run.error.message}
+        onRetry={() => void run.refetch()}
+      />
+    );
+  if (!r)
+    return (
+      <StatusPanel state="loading" message="분석 상태를 확인하고 있어요." />
+    );
+  const version = {
+    revision: r.revision,
+    planVersion: r.planVersion,
+    factPackVersion: r.factPackVersion,
+  };
+  const update = (data: AnalysisRun) => {
+    client.setQueryData(key, data);
+    void run.refetch();
+  };
+  const question = r.currentQuestion;
+  function answer(
+    type: 'OPTION' | 'DIRECT_AMOUNT' | 'SKIP',
+    optionId: string | null = null,
+  ) {
+    if (!question) return;
+    const body = {
+      revision: version.revision,
+      factPackVersion: version.factPackVersion,
+      answerType: type,
+      optionId,
+      amountKrw: type === 'DIRECT_AMOUNT' ? Number(amount) : null,
+      globalApplicationConfirmed: type !== 'SKIP' && confirmed,
+    };
+    void action.submit(
+      JSON.stringify([question.questionId, body]),
+      async (opts) => {
+        update(await workflowApi.answer(id, question.questionId, body, opts));
+        setConfirmed(false);
+        setAmount('');
+      },
+    );
+  }
+  function apply(preview: boolean) {
+    if (!selected || !r || !salaryId) return;
+    const body = {
+      salaryId,
+      expectedPlanVersion: r.planVersion,
+      revision: r.revision,
+      factPackVersion: r.factPackVersion,
+      candidateId: selected.candidateId,
+      source: preview ? ('PREVIEW' as const) : ('CANDIDATE' as const),
+      ...(preview && r.impact?.previewId
+        ? { previewId: r.impact.previewId }
+        : {}),
+    };
+    void action.submit(JSON.stringify(body), async (opts) => {
+      const plan = await workflowApi.apply(id, body, opts);
+      client.removeQueries({
+        queryKey: ['payday', 'active-run', salaryId],
+        exact: true,
+      });
+      void client.invalidateQueries({ queryKey: ['dashboard'] });
+      navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
+        replace: true,
+      });
+    });
+  }
+  return (
+    <section className="payday-scope pd-dash live-flow">
+      <h1>월급 배분 분석</h1>
+      <fieldset disabled={action.pending}>
+        {!r.isCurrent && (
+          <p>
+            이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
+          </p>
+        )}
+        {['RUNNING', 'NEEDS_CALCULATION'].includes(r.state) && (
+          <p role="status">분석하고 있어요…</p>
+        )}
+        {r.issues.map((i) => (
+          <p key={i.code} role="status">
+            {i.message}
+          </p>
+        ))}
+        {['BLOCKED', 'FAILED', 'NEEDS_REANALYSIS'].includes(r.state) && (
+          <>
+            <p>분석을 완료하지 못했어요.</p>
+            {r.isCurrent && r.issues.some((i) => i.retryable) && (
+              <button
+                onClick={() =>
+                  void action.submit(
+                    'start' + JSON.stringify(version),
+                    async (opts) =>
+                      update(
+                        await apiAnalysisService.start(
+                          r,
+                          opts.key,
+                          opts.signal,
+                        ),
+                      ),
+                  )
+                }
+              >
+                분석 다시 시도
+              </button>
+            )}
+          </>
+        )}
+        {r.isCurrent && r.state === 'NEEDS_INPUT' && question && (
+          <section className="pd-card">
+            <h2>{question.text}</h2>
+            {question.requiresGlobalConfirmation && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                모든 배분안에 적용
+              </label>
+            )}
+            {question.choices.map((c) => (
+              <button
+                key={c.optionId}
+                disabled={question.requiresGlobalConfirmation && !confirmed}
+                onClick={() => answer('OPTION', c.optionId)}
+              >
+                {c.label}
+              </button>
+            ))}
+            {question.allowDirectAmount && (
+              <label>
+                직접 입력할 금액
+                <input
+                  type="number"
+                  min="0"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+                <button
+                  disabled={
+                    !amount ||
+                    !Number.isSafeInteger(Number(amount)) ||
+                    Number(amount) < 0 ||
+                    (question.requiresGlobalConfirmation && !confirmed)
+                  }
+                  onClick={() => answer('DIRECT_AMOUNT')}
+                >
+                  답변하기
+                </button>
+              </label>
+            )}
+            {question.allowSkip && (
+              <button onClick={() => answer('SKIP')}>건너뛰기</button>
+            )}
+          </section>
+        )}
+        {r.speeches.map((s) => (
+          <p key={s.messageId}>
+            <b>{roleNames[s.role] ?? s.role}</b> {s.message}
+          </p>
+        ))}
+        {r.opinions
+          .flatMap((o) => o.issues)
+          .map((i, n) => (
+            <p key={n}>{i.message}</p>
+          ))}
+        {r.isCurrent &&
+          r.state === 'READY' &&
+          !selected &&
+          (candidates.isError ? (
+            <StatusPanel
+              state="error"
+              message={candidates.error.message}
+              onRetry={() => void candidates.refetch()}
+            />
+          ) : (
+            (candidates.data?.candidates.map((c) => (
+              <section className="pd-card" key={c.candidateId}>
+                <h2>{roleNames[c.role]}의 배분안</h2>
+                {c.lines.map((l) => (
+                  <p key={l.lineId}>
+                    {LINE_LABEL[l.category]} {formatWon(l.amountKrw)}
+                  </p>
+                ))}
+                {[
+                  ...c.advantages,
+                  ...c.drawbacks,
+                  ...c.issues.map((i) => i.message),
+                ].map((t, n) => (
+                  <p key={n}>{t}</p>
+                ))}
+                {Object.keys(roleNames)
+                  .filter((role) => role !== c.role)
+                  .map((role) => (
+                    <button
+                      key={role}
+                      onClick={() => {
+                        const body = {
+                          ...version,
+                          candidateId: c.candidateId,
+                          opponentRole: role,
+                        };
+                        void action.submit(JSON.stringify(body), async (opts) =>
+                          update(await workflowApi.opinion(id, body, opts)),
+                        );
+                      }}
+                    >
+                      {roleNames[role]} 의견 듣기
+                    </button>
+                  ))}
+                <button
+                  disabled={!c.selectable}
+                  onClick={() => {
+                    const body = { ...version, candidateId: c.candidateId };
+                    void action.submit(
+                      'select' + JSON.stringify(body),
+                      async (opts) => {
+                        const session = await workflowApi.select(
+                          id,
+                          body,
+                          opts,
+                        );
+                        client.setQueryData(key, {
+                          ...r,
+                          revision: session.revision,
+                          planVersion: session.planVersion,
+                        });
+                        client.setQueryData([...key, 'selection'], c);
+                        setSelected(c);
+                        void run.refetch();
+                      },
+                    );
+                  }}
+                >
+                  이 배분안 선택
+                </button>
+              </section>
+            )) ?? <p>배분안을 불러오고 있어요…</p>)
+          ))}
+        {r.isCurrent &&
+          selected &&
+          ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
+            <section className="pd-card">
+              <h2>{roleNames[selected.role]}의 선택한 배분안</h2>
+              {r.impact && (
+                <>
+                  {r.impact.edited.map((l) => (
+                    <p key={l.lineId}>
+                      {LINE_LABEL[l.category]} {formatWon(l.amountKrw)} ·{' '}
+                      {l.executionDate ?? '계좌에 유지'}
+                    </p>
+                  ))}
+                  {r.impact.changes.map((c) => (
+                    <p key={c.lineId}>{c.description}</p>
+                  ))}
+                  {[
+                    ...r.impact.benefits,
+                    ...r.impact.tradeoffs,
+                    ...r.impact.issues.map((i) => i.message),
+                  ].map((t, n) => (
+                    <p key={n}>{t}</p>
+                  ))}
+                </>
+              )}
+              {editing ? (
+                <EditForm
+                  candidate={selected}
+                  onSubmit={(items) => {
+                    const body = { ...version, items };
+                    void action.submit(
+                      'edit' + JSON.stringify(body),
+                      async (opts) => {
+                        update(await workflowApi.revise(id, body, opts));
+                        setEditing(false);
+                      },
+                    );
+                  }}
+                />
+              ) : (
+                <button onClick={() => setEditing(true)}>
+                  금액·실행일 수정
+                </button>
+              )}
+              <button onClick={() => apply(false)}>원안 최종 적용</button>
+              {r.state === 'READY' &&
+                r.impact?.executable &&
+                r.impact.previewId && (
+                  <button onClick={() => apply(true)}>수정안 최종 적용</button>
+                )}
+            </section>
+          )}
+        {cancel ? (
+          <>
+            <p>이 분석을 취소할까요?</p>
+            <button
+              onClick={() =>
+                void action.submit('cancel', async (opts) => {
+                  await workflowApi.cancel(id, opts);
+                  client.removeQueries({
+                    queryKey: ['payday', 'active-run', salaryId],
+                    exact: true,
+                  });
+                  navigate('/dashboard', { replace: true });
+                })
+              }
+            >
+              전체 분석 취소 확인
+            </button>
+            <button onClick={() => setCancel(false)}>돌아가기</button>
+          </>
+        ) : (
+          <button onClick={() => setCancel(true)}>전체 분석 취소</button>
+        )}
+      </fieldset>
+      {action.feedback}
+      <Link to="/dashboard">대시보드로</Link>
+    </section>
+  );
+}
+
+function EditForm({
+  candidate,
+  onSubmit,
+}: {
+  candidate: Candidate;
+  onSubmit: (items: Edit[]) => void;
+}) {
+  const [items, setItems] = useState(() =>
+    candidate.lines.map(({ lineId, amountKrw, executionDate }) => ({
+      lineId,
+      amountKrw,
+      executionDate,
+    })),
+  );
+  return (
+    <div>
+      {items.map((item, index) => (
+        <label key={item.lineId}>
+          {LINE_LABEL[candidate.lines[index].category]}
+          <input
+            aria-label="배분 금액"
+            type="number"
+            min="0"
+            value={Number.isNaN(item.amountKrw) ? '' : item.amountKrw}
+            onChange={(e) =>
+              setItems(
+                items.map((i) =>
+                  i === item ? { ...i, amountKrw: e.target.valueAsNumber } : i,
+                ),
+              )
+            }
+          />
+          <input
+            aria-label="실행일"
+            type="date"
+            value={item.executionDate ?? ''}
+            onChange={(e) =>
+              setItems(
+                items.map((i) =>
+                  i === item
+                    ? { ...i, executionDate: e.target.value || null }
+                    : i,
+                ),
+              )
+            }
+          />
+        </label>
+      ))}
+      <button
+        disabled={items.some(
+          (i) => !Number.isSafeInteger(i.amountKrw) || i.amountKrw < 0,
+        )}
+        onClick={() => onSubmit(items)}
+      >
+        수정안 비교 요청
+      </button>
+    </div>
+  );
+}
