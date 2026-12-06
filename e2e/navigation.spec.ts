@@ -18,8 +18,9 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(userId).toBeFocused();
 
   await userId.fill('페이데이pay-day1234');
-  await expect(userId).toHaveValue('PAYDAY');
+  await expect(userId).toHaveValue('PAYDAY1234');
   await expect(loginButton).toBeDisabled();
+  await userId.fill('PAYDAY');
   await password.fill('Abcd!');
   await expect(page.getByLabel('비밀번호 글자 수')).toBeVisible();
   await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
@@ -30,12 +31,9 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await expect(password).toHaveValue('wrong-password');
   await expect(password).toBeFocused();
 
+  // 로그인 전에 /menu로 들어왔어도 로그인 후에는 항상 홈으로 간다.
   await password.fill('1234abcd@');
   await loginButton.click();
-  await expect(page).toHaveURL(/\/menu$/);
-  await expect(page.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
-
-  await page.getByRole('link', { name: '홈으로' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
 

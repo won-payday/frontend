@@ -45,19 +45,19 @@ function renderLoginForm() {
   return screen.getByRole('textbox', { name: '아이디' });
 }
 
-it('아이디에는 영문 대문자만 남기고 한글·숫자·기호는 입력하지 않는다', () => {
+it('아이디에는 영문 대문자와 숫자만 남기고 한글·기호는 입력하지 않는다', () => {
   const userId = renderLoginForm();
-  fireEvent.change(userId, { target: { value: 'pay-가1 day' } });
+  fireEvent.change(userId, { target: { value: 'pay-가 day02' } });
 
-  expect(userId).toHaveValue('PAYDAY');
+  expect(userId).toHaveValue('PAYDAY02');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('소문자 아이디를 대문자로 바꾸고 10자까지만 받는다', () => {
+it('소문자를 대문자로 바꾸고 영문·숫자 10자까지만 받는다', () => {
   const userId = renderLoginForm();
-  fireEvent.change(userId, { target: { value: '가나다라마바사아자차paydayabcdefXYZ' } });
+  fireEvent.change(userId, { target: { value: '가나다라마바사아자차payday1234abcXYZ' } });
 
-  expect(userId).toHaveValue('PAYDAYABCD');
+  expect(userId).toHaveValue('PAYDAY1234');
   expect(userId).not.toHaveAttribute('maxLength');
   expect(userId).toHaveAttribute('autocapitalize', 'characters');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();

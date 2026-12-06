@@ -10,7 +10,7 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 15;
 
 function normalizeUserId(value: string) {
-  return value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, USER_ID_MAX_LENGTH);
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, USER_ID_MAX_LENGTH);
 }
 
 function getNormalizedCursorPosition(value: string, position: number) {
@@ -29,7 +29,7 @@ export function LoginPage() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const missingIdDialogRef = useRef<HTMLDialogElement>(null);
   const missingIdDialogActive = useRef(false);
-  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z]/.test(userId);
+  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z0-9]/.test(userId);
   const invalidPassword = password.length > 0 && (
     password.length < PASSWORD_MIN_LENGTH ||
     password.length > PASSWORD_MAX_LENGTH ||
@@ -107,11 +107,11 @@ export function LoginPage() {
                 setUserIdInputRevision((revision) => revision + 1);
                 setLoginFailed(false);
               }}
-              placeholder="대문자 영문 최대 10자"
+              placeholder="대문자 영문·숫자 최대 10자"
             />
           </label>
           {invalidUserId && (
-            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 대문자 영문으로 최대 10자까지 입력해 주세요.</p>
+            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 대문자 영문과 숫자로 최대 10자까지 입력해 주세요.</p>
           )}
           <div className="form-field">
             <label htmlFor="login-password">비밀번호</label>
