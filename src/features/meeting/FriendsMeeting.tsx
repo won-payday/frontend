@@ -526,7 +526,7 @@ export function FriendsMeeting({
           return (
             i !== excluded && (
               <button
-                className="choice"
+                className={'choice tone-' + v.role}
                 key={v.role}
                 onClick={() => {
                   picker.current?.close();
@@ -536,6 +536,7 @@ export function FriendsMeeting({
                 <img src={v.image} alt="" />
                 <b>{v.name}</b>
                 <small>{roles[v.role]}</small>
+                <ChevronRight className="choice-chevron" size={18} aria-hidden="true" />
               </button>
             )
           );

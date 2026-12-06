@@ -118,10 +118,10 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
             </optgroup>
           </select>
         </label>
-        <label className="ob-field">받는 분·거래처 (선택)<input maxLength={100} value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
+        <label className="ob-field">받는 분·거래처 (선택)<input maxLength={100} placeholder="예: 김민서" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         {isOther && <label className="ob-field">기타 항목 이름<input maxLength={100} onChange={(event) => setOtherName(event.target.value)} placeholder="예: 학원비" value={otherName} /></label>}
         <div className="ob-fields">
-          <AmountInput label="금액" onChange={setAmount} value={amount} />
+          <AmountInput label="금액" onChange={setAmount} placeholder="예: 550000" thousands value={amount} />
           <label className="ob-field">매월 출금일
             <select onChange={(event) => setDueDay(event.target.value)} value={dueDay}>
               <option value="">선택</option>

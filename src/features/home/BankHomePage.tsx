@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Building2,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
@@ -10,53 +12,29 @@ import {
   Landmark,
   Pause,
   Play,
-  ShieldCheck,
-  Smartphone,
   Snowflake,
-  Wallet,
   X,
 } from 'lucide-react';
 
 // Add images under public/images/home and set their public URLs here.
 const homeImageSources = {
   winterHero: '',
-  retirementEvent: '',
-  winterEvent: '',
-  mobileService: '',
-  walletService: '',
+  paydayEvent: '/payday/wibee-saving.png',
+  calendarEvent: '/payday/iu-calender.png',
 };
 
 const homeEvents = [
   {
-    label: '이번 주 추천',
-    title: '생활에 더해지는 금융 혜택',
-    description: '지금 확인할 수 있는 혜택과 소식을 만나보세요.',
-    image: homeImageSources.retirementEvent,
+    title: '이번 월급, 어떻게 나눌까?',
+    description: '우리WON 페이데이와 함께\n생활비와 저축을 나눠봐요!',
+    image: homeImageSources.paydayEvent,
     fallback: <Gift size={42} strokeWidth={1.5} />,
   },
   {
-    label: '이벤트',
-    title: '새로운 이벤트 소식',
-    description: '나에게 맞는 다양한 이벤트를 확인해 보세요.',
-    image: homeImageSources.winterEvent,
-    fallback: <Building2 size={42} strokeWidth={1.5} />,
-  },
-];
-
-const recommendedServices = [
-  {
-    title: '우리WON모바일',
-    description: '생활에 필요한 서비스를 편리하게',
-    links: ['환전주머니', '퇴직연금 한눈에'],
-    image: homeImageSources.mobileService,
-    fallback: <Smartphone size={40} strokeWidth={1.6} />,
-  },
-  {
-    title: '맞춤 금융 서비스',
-    description: '나에게 필요한 금융 정보를 확인해요',
-    links: ['자산 관리', '금융 혜택'],
-    image: homeImageSources.walletService,
-    fallback: <Wallet size={40} strokeWidth={1.6} />,
+    title: '아이유 탁상용 캘린더 증정',
+    description: '신년 달력과 함께\n2027년 금전운 드려요!',
+    image: homeImageSources.calendarEvent,
+    fallback: <CalendarDays size={44} strokeWidth={1.5} />,
   },
 ];
 
@@ -93,12 +71,23 @@ export function BankHomePage() {
   const [eventPaused, setEventPaused] = useState(false);
   const [notice, setNotice] = useState('');
   const event = homeEvents[activeEvent];
+  const groupListRef = useRef<HTMLDivElement>(null);
+
+  // 표시 전용: 처음 보일 때 '보험'·'캐피탈' 카드가 화면 가운데 오도록 가로 스크롤 시작 위치만 맞춘다.
+  useLayoutEffect(() => {
+    const list = groupListRef.current;
+    const first = list?.querySelector<HTMLElement>('.home-group-service--insurance');
+    if (!list || !first) return;
+    const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+    const peek = parseFloat(getComputedStyle(list).getPropertyValue('--group-peek')) || 0;
+    list.scrollLeft += first.getBoundingClientRect().left - list.getBoundingClientRect().left - peek - gap;
+  }, []);
 
   useEffect(() => {
     if (eventPaused) return undefined;
     const timer = window.setInterval(() => {
       setActiveEvent((current) => (current + 1) % homeEvents.length);
-    }, 6000);
+    }, 8000);
     return () => window.clearInterval(timer);
   }, [eventPaused]);
 
@@ -150,7 +139,7 @@ export function BankHomePage() {
           </button>
           <button type="button" onClick={() => setBalanceVisible((visible) => !visible)}>
             {balanceVisible ? <Eye size={16} /> : <EyeOff size={16} />}
-            {balanceVisible ? '잔액숨기기' : '잔액보기'}
+            {balanceVisible ? '잔액숨김' : '잔액보기'}
           </button>
         </div>
 
@@ -160,7 +149,7 @@ export function BankHomePage() {
             <div className="home-account-identity">
               <p>우리은행</p>
               <h2>저축예금</h2>
-              <span className="home-account-number">1002-****-****</span>
+              <span className="home-account-number">우리 1002-****-****</span>
             </div>
             <button className="home-account-settings" type="button" aria-label="계좌 설정" onClick={() => showFeatureNotice('계좌 설정')}>
               <span aria-hidden="true">···</span>
@@ -170,9 +159,6 @@ export function BankHomePage() {
             <span>계좌 잔액 <em className="demo-amount-badge">시연용 예시 금액</em></span>
             <strong>{balanceVisible ? '3,450,000원' : '•••••••원'}</strong>
           </div>
-          <button className="home-account-inquiry" type="button" onClick={() => showFeatureNotice('계좌 조회')}>
-            계좌 조회
-          </button>
         </article>
         <button className="home-all-accounts" type="button" onClick={() => showFeatureNotice('전체 계좌 보기')}>
           전체계좌보기 <ChevronRight size={17} />
@@ -181,7 +167,6 @@ export function BankHomePage() {
 
       <section className="home-feature-carousel" aria-label="이벤트 및 추천 서비스">
         <div className="home-feature-copy">
-          <span>{event.label}</span>
           <h2>{event.title}</h2>
           <p>{event.description}</p>
         </div>
@@ -211,26 +196,40 @@ export function BankHomePage() {
 
       <section className="home-recommendations">
         <div className="home-section-heading">
-          <h2>추천 서비스</h2>
+          <h2>추천서비스</h2>
           <button type="button" aria-label="추천 서비스 더 보기" onClick={() => showFeatureNotice('추천 서비스')}>
             <ChevronRight size={19} />
           </button>
         </div>
         <div className="home-recommendation-list">
-          {recommendedServices.map((service) => (
-            <article className="home-recommendation-card" key={service.title}>
-              <div className="home-recommendation-copy">
-                <span className="home-recommendation-icon">{service.fallback}</span>
-                <div><h3>{service.title}</h3><p>{service.description}</p></div>
-              </div>
-              <div className="home-recommendation-links">
-                {service.links.map((link) => (
-                  <div key={link}><span>{link}</span><ChevronRight size={15} /></div>
-                ))}
-              </div>
-              <HomeImageSlot src={service.image} alt={`${service.title} 이미지`} className="home-recommendation-image" fallback={<Snowflake size={30} />} />
-            </article>
-          ))}
+          <article className="home-recommendation-card home-recommendation-card--stack" aria-label="추천 서비스 모음">
+            <Link className="home-stack-row" to="/payday/intro">
+              <span className="home-stack-icon"><img src="/payday/home-icon-payday.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-copy"><strong>우리WON 페이데이</strong><small>세 친구와 이번 달 월급 나누기</small></span>
+            </Link>
+            <div className="home-stack-row">
+              <span className="home-stack-icon"><img src="/payday/home-icon-exchange.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-copy"><strong>환전주머니</strong><small>여행 환전을 손쉽게 준비하기</small></span>
+            </div>
+            <div className="home-stack-row">
+              <span className="home-stack-icon"><img src="/payday/home-icon-pension.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-copy"><strong>퇴직연금 한눈에</strong><small>수수료없는 퇴직연금 알아보기</small></span>
+            </div>
+          </article>
+          <article className="home-recommendation-card home-recommendation-card--stack" aria-label="생활 서비스 모음">
+            <div className="home-stack-row">
+              <span className="home-stack-icon"><img src="/payday/home-icon-wallet.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-copy"><strong>우리WON지갑</strong><small>내 지갑을 한눈에 확인하기</small></span>
+            </div>
+            <div className="home-stack-row">
+              <span className="home-stack-icon"><img src="/payday/home-icon-coupon.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-copy"><strong>쿠폰함</strong><small>모바일 쿠폰 모아보기</small></span>
+            </div>
+            <div className="home-stack-row">
+              <span className="home-stack-icon"><img src="/payday/home-icon-atm.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-copy"><strong>ATM 출금</strong><small>카드 없이 현금 찾기</small></span>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -241,16 +240,18 @@ export function BankHomePage() {
             <ChevronRight size={19} />
           </button>
         </div>
-        <div className="home-group-service-list">
+        <div className="home-group-service-list" ref={groupListRef}>
           <div><span className="home-group-service-icon home-group-service-icon--blue"><Building2 size={22} /></span><strong>증권</strong><small>새로운 투자의 시작</small></div>
           <div><span className="home-group-service-icon home-group-service-icon--pink"><Landmark size={22} /></span><strong>저축은행</strong><small>나에게 꼭 맞는 대출</small></div>
+          <div className="home-group-service--insurance"><img className="home-group-service-art" src="/payday/group-insurance.png" alt="" aria-hidden="true" /><strong>보험</strong><small>나를 지켜주는<br />든든한 보장</small></div>
+          <div className="home-group-service--capital"><img className="home-group-service-art" src="/payday/group-capital.png" alt="" aria-hidden="true" /><strong>캐피탈</strong><small>내 자동차<br />대출 한도</small></div>
           <div><span className="home-group-service-icon home-group-service-icon--gold"><CircleDollarSign size={22} /></span><strong>꿀머니</strong><small>우리금융그룹 통합 포인트</small></div>
         </div>
       </section>
 
       <section className="home-news">
-        <span className="home-news-icon"><ShieldCheck size={18} /></span>
-        <p><strong>우리WON뱅킹 생활 Tip</strong> 안전하고 편리한 금융생활을 위한 소식</p>
+        <span className="home-news-badge">공지</span>
+        <p><strong>우리WON 페이데이 서비스 오픈 안내</strong></p>
         <ChevronRight size={17} />
       </section>
 

@@ -1,17 +1,17 @@
 /* 페이데이 기관 금융정보 연결(/payday/connect) (#42)
    색상 값은 payday-intro.css의 .payday-scope 변수를 사용한다. 공통 규격(#7, PR #41) 머지 후 PaydayShell로 옮긴다. */
-.connect-page { min-height: calc(100dvh - 58px - 66px); margin: -20px -18px -108px; padding: 14px 20px 132px; background: #fff; }
+.connect-page { min-height: calc(100dvh - 58px - 66px); margin: -20px -18px -108px; padding: 14px max(var(--pd-gutter), env(safe-area-inset-right)) 132px max(var(--pd-gutter), env(safe-area-inset-left)); background: #fff; }
 
 .connect-step { margin-bottom: 26px; }
-.connect-step-label { display: table; margin-left: auto; padding: 5px 11px; border-radius: 999px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 12px; font-weight: 700; }
+.connect-step-label { display: table; margin-left: auto; padding: 5px 11px; border-radius: 999px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 13px; font-weight: 700; }
 .connect-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
 .connect-progress i { height: 4px; border-radius: 2px; background: var(--pd-fill); }
 .connect-progress i.is-on { background: var(--pd-primary); }
 
-.app-main .connect-page h1 { font-size: 26px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; }
+.app-main .connect-page h1 { font-size: 27px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; }
 
-.connect-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 20px 18px 20px 22px; border-radius: 22px; background: var(--pd-soft-blue); }
-.app-main .connect-hero p { margin: 0; color: var(--pd-text); font-size: 14px; font-weight: 500; line-height: 1.75; word-break: keep-all; }
+.connect-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 18px; border-radius: 16px; background: var(--pd-soft-blue); }
+.app-main .connect-hero p { margin: 0; color: var(--pd-text); font-size: 15px; font-weight: 500; line-height: 1.75; word-break: keep-all; }
 .connect-hero img { width: 62px; height: auto; flex-shrink: 0; }
 
 .connect-all { width: 100%; min-height: 50px; margin-top: 14px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 15px; font-weight: 700; }
@@ -22,7 +22,8 @@
 .connect-alert .button { width: 100%; min-height: 42px; border: 1px solid var(--pd-line-strong); background: #fff; color: var(--pd-text); font-size: 14px; }
 
 .connect-list { margin: 12px 0 0; padding: 0; list-style: none; }
-.connect-row { padding: 16px 0 18px; border-bottom: 1px solid var(--pd-line-light); }
+/* 행 내용만 좌우 6px 안쪽으로. 행 너비와 구분선(li의 border)은 그대로 전체 폭. */
+.connect-row { padding: 16px 6px 18px; border-bottom: 1px solid var(--pd-line-light); }
 .connect-row:last-child { border-bottom: 0; }
 .connect-row-main { display: flex; align-items: center; gap: 14px; }
 .connect-icon { display: grid; width: 44px; height: 44px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
@@ -45,13 +46,14 @@
 .connect-detail-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--pd-line-light); }
 .connect-detail-row:first-child { border-top: 0; }
 .connect-detail-row dt { color: var(--pd-text-2); font-size: 14px; word-break: keep-all; }
-.connect-detail-row dt small { display: block; margin-top: 2px; color: var(--pd-text-3); font-size: 12px; }
+.connect-detail-row dt small { display: block; margin-top: 2px; color: var(--pd-text-3); font-size: 13px; }
 .connect-detail-row dd { margin: 0; color: var(--pd-text); font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .app-main .connect-empty { margin: 4px 0 0; color: var(--pd-text-3); font-size: 13px; }
 
 .connect-action-note { margin: 0 0 8px; color: #c2410c; font-size: 13px; text-align: center; }
-.connect-action .button--primary { min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 16px; }
-.connect-action .button--primary:disabled { background: #9dc3e0; }
+.connect-action .button--primary { min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 15px; font-weight: 750; }
+.connect-action .button--primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+.connect-action .button--primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 
 @keyframes connectSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -59,7 +61,6 @@
   .connect-detail-toggle svg { transition: none; }
 }
 @media (max-width: 360px) {
-  .app-main .connect-page h1 { font-size: 24px; }
   .connect-row-main { gap: 10px; }
   .app-main .connect-state, .connect-detail { margin-left: 54px; }
 }

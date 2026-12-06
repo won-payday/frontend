@@ -19,7 +19,7 @@ import { demoAutoTransfers } from '../allocation/demo';
 import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { formatWon } from '../../utils/format';
+import { formatKoreanDate, formatWon } from '../../utils/format';
 
 export interface ExecutionItem {
   id: string;
@@ -47,18 +47,13 @@ export interface AppliedPlan {
 function ScheduledSummary({ item }: { item: ExecutionItem }) {
   return (
     <dl className="txn-scheduled">
-      <div>
-        <dt>예정 금액</dt>
-        <dd>{formatWon(item.amount)}</dd>
-      </div>
-      <div>
-        <dt>
-          <CalendarDays size={14} aria-hidden="true" /> 예정일
-        </dt>
-        <dd>
-          <time dateTime={item.date}>{item.date}</time>
-        </dd>
-      </div>
+      <dt>예정 금액</dt>
+      <dd className="txn-scheduled-amount">{formatWon(item.amount)}</dd>
+      <dt className="visually-hidden">예정일</dt>
+      <dd className="txn-scheduled-date">
+        <CalendarDays size={16} aria-hidden="true" />
+        <time dateTime={item.date}>{formatKoreanDate(item.date)}</time>
+      </dd>
     </dl>
   );
 }
@@ -171,17 +166,20 @@ export function ExecutionFlow({
   if (selected) {
     const later = !selected.available;
     return (
-      <section className="txn-screen payday-with-action">
+      <section className={'txn-screen payday-with-action' + (later && !done ? ' is-scheduled' : '')}>
         {done ? (
           <ExecutionSuccess amount={selected.amount} />
         ) : (
           <>
-            <h1>
-              {selected.name}
-              {later ? ' 일정을' : ' 내용을'}
-              <br />
-              확인해 주세요
-            </h1>
+            {later ? (
+              <h1>{selected.name} 납부 일정</h1>
+            ) : (
+              <h1>
+                {selected.name} 내용을
+                <br />
+                확인해 주세요
+              </h1>
+            )}
             <div className="txn-card">
               {later ? (
                 <ScheduledSummary item={selected} />

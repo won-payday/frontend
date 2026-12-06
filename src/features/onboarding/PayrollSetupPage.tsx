@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, CreditCard, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
+import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { newIdempotencyKey, OnboardingApiError, type Account, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { ASSETS_KEY, EXPENSES_KEY } from './AssetOverviewPage';
 import { getDefaultOnboardingService } from './mockOnboardingService';
-import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL, PAYDAY_RULE_NOTICE } from './onboardingView';
+import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
 import { ExpenseSheet, PayrollSheet, type PayrollDraft } from './SetupSheets';
 import '../../styles/payday-intro.css';
@@ -122,10 +122,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
           </div>
           <dl className="ob-salary-card">
             <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
-            <div><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}<small>{PAYDAY_RULE_NOTICE}</small></dd></div>
+            <div><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}</dd></div>
             <div><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
             <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
+          <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
           <label className="ob-notify">
             <span>월급 입금 알림 받기</span>
             <span className="ob-switch">
@@ -140,7 +141,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <>
           <section className="ob-section" aria-labelledby="ob-auto-title">
             <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
-            <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요. 아래 매달 나가는 돈에는 넣지 않아요.</p>
+            <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요.<br />아래 ‘매달 나가는 돈’에는 넣지 않아요.</p>
             {institution.length === 0 ? <p className="ob-empty">조회된 자동 이체·상환 일정이 없어요.</p> : (
               <ul className="ob-bill-list">
                 {institution.map((expense) => (

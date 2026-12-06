@@ -9,7 +9,7 @@
     #ffffff 0%,
     #f3f9ff 28%,
     #d3eafd 70%,
-    var(--c-bg) 100%
+    var(--c-surface) 100%
   );
   animation: bannerIn 0.6s ease-out both;
 }
@@ -54,9 +54,9 @@
 }
 .payday-banner .button {
   margin-top: 20px;
-  min-height: 56px;
-  border-radius: 14px;
-  font-size: 17px;
+  min-height: var(--h-btn);
+  border-radius: var(--r-btn);
+  font-size: 15px;
 }
 .banner-close {
   position: absolute;

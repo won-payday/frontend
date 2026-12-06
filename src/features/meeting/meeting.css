@@ -827,3 +827,16 @@
   flex: 1;
   padding: 0;
 }
+
+/* 회의 시작 화면: 제목 25px·800(공통 제목 22px·700보다 우선), 두 줄·가운데 그대로.
+   '회의 시작하기' 버튼은 높이 그대로, 너비는 콘텐츠의 60%(최대 260px), 글자 16px. 글자+화살표는 기존 flex 가운데 정렬로 한 묶음. */
+.payday-content .meeting-intro h1 { font-size: 25px; font-weight: 800; }
+.payday-content .meeting-intro > .button { width: min(60%, 260px); font-size: 16px; }
+
+/* 분배안 선택 시트: 캐릭터 → 이름(굵게) → 성향 배지(이름 옆 8px, 알약·12px) → 오른쪽 끝 회색 꺾쇠. 행 크기·여백·캐릭터 크기는 그대로. */
+.friend-picker .choice.tone-wibee { --badge-bg: var(--char-wibee-tint); --badge-fg: var(--char-wibee-accent); }
+.friend-picker .choice.tone-pudding { --badge-bg: #F1EDFB; --badge-fg: #5B47A8; }
+.friend-picker .choice.tone-dooji { --badge-bg: var(--char-dooji-tint); --badge-fg: var(--char-dooji-accent); }
+.friends .friend-picker .choice > small { margin-left: -2px; padding: 2px 8px; border-radius: 999px; background: var(--badge-bg); color: var(--badge-fg); font-size: 12px; font-weight: 700; line-height: 1.4; }
+.friend-picker .choice > .choice-chevron { flex-shrink: 0; margin-left: auto; color: var(--c-text-3); }
+.friends .friend-picker > button:last-child { margin-top: 12px; }

@@ -8,6 +8,7 @@ import { PlanBar } from './PlanBar';
 import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
 import { Card } from '../../components/ui/Card';
 import { formatWon } from '../../utils/format';
+import { CircleCheck, Info } from 'lucide-react';
 
 export interface PlanLine {
   id: string;
@@ -269,13 +270,19 @@ export function PlanReview({
           </div>
         ))}
       </section>
-      <Card title="이 안의 장단점">
-        <p className="plan-benefit">{plan.benefit}</p>
-        <p className="plan-cost">{plan.cost}</p>
+      <Card title="이 계획을 선택하면">
+        <div className="plan-tradeoff is-good">
+          <b><CircleCheck aria-hidden="true" size={16} />좋은 점</b>
+          <p>{plan.benefit}</p>
+        </div>
+        <div className="plan-tradeoff is-cost">
+          <b><Info aria-hidden="true" size={16} />고려할 점</b>
+          <p>{plan.cost}</p>
+        </div>
       </Card>
       <PaydayActions>
         <Button variant="secondary" onClick={onReselect}>
-          다른 안 선택하기
+          다른 안 보기
         </Button>
         <Button onClick={() => onApply(plan)}>이 계획으로 확정하기</Button>
       </PaydayActions>

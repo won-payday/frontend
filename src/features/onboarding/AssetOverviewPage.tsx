@@ -146,7 +146,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
           {rows.length === 0 ? <p>표시할 상품이 없어요.</p> : rows.map((row) => (
             <div className="ob-holding" key={row.key}>
               <i className="ob-swatch" style={{ background: GROUP_VIEWS[row.group].color }} />
-              <div className="ob-holding-name"><b>{row.name}</b><small>{row.grade}</small></div>
+              <div className="ob-holding-name"><b><HoldingName accounts={assets.accounts} row={row} /></b><small>{row.grade}</small></div>
               <strong className={row.group === 'DEBT' ? 'is-debt' : undefined}>{formatWon(row.amount)}</strong>
             </div>
           ))}
@@ -167,7 +167,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
         <h2 className="ob-section-title" id="ob-profile-title">현재 내 투자는 안정? 공격?</h2>
         {position ? (
           <>
-            <p className="ob-profile-text">{position.description}{asOf && <small> ({asOf})</small>}</p>
+            <p className="ob-profile-text">{position.description}{asOf && <span className="ob-asof">{asOf}</span>}</p>
             <div className="ob-profile-scale" role="img" aria-label="안정적인 투자와 공격적인 투자 사이의 현재 보유 구성 위치">
               <div className="ob-profile-track">
                 {[0, 25, 50, 75, 100].map((left) => <span key={left} style={{ left: `${left}%` }} />)}
@@ -179,11 +179,18 @@ function AssetSummary({ assets }: { assets: Assets }) {
         ) : (
           <p className="ob-profile-text">구성 지표 확인 중이에요. 위험등급을 확인한 저축·투자 자산과 기준 시각이 확정되면 위치를 보여드려요.</p>
         )}
-        <p className="ob-note">(*생활비 및 대출은 제외한 예적금, 투자만을 기준으로 잡습니다.)</p>
+        <p className="ob-note ob-note--basis">※ 예적금·투자만 반영해요. 생활비·대출은 제외해요.</p>
         {assets.unclassifiedKrw != null && assets.unclassifiedKrw > 0 && <p className="ob-note">등급 미확인 {formatWon(assets.unclassifiedKrw)}은 위치 계산에서 제외했어요.</p>}
       </section>
     </>
   );
+}
+
+/** 표시 전용: 증권 계좌만 '계좌명' / '끝번호 · 예수금' 두 줄로 보여준다. 이름 값은 holdingRows 그대로. */
+function HoldingName({ accounts, row }: { accounts: Assets['accounts']; row: ReturnType<typeof holdingRows>[number] }) {
+  const securities = accounts.find((account) => account.accountRef === row.key && account.kind === 'SECURITIES' && account.maskedNumber);
+  if (!securities) return <>{row.name}</>;
+  return <>{securities.label}<span className="ob-holding-sub">{securities.maskedNumber} · 예수금</span></>;
 }
 
 function DonutChart({ assets, groups }: { assets: Assets; groups: Assets['groups'] }) {
