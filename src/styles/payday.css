@@ -183,6 +183,14 @@
 .payday-action-buttons:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }
 .payday-action-buttons > .button { width: 100%; }
 
+@media (max-width: 430px), (pointer: coarse) {
+  .phone-preview-stage iframe[data-payday-phone-frame] {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+
 .phone-preview-stage {
   position: fixed;
   inset: 0;
@@ -196,12 +204,4 @@
   height: auto;
   aspect-ratio: 9 / 16;
   border: 0;
-}
-
-@media (max-width: 430px), (pointer: coarse) {
-  .phone-preview-stage iframe {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-  }
 }
