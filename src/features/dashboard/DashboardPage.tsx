@@ -30,7 +30,7 @@ function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }
 }
 
 /** 대시보드 (#9 · 기획 F24~F27, API-13·24~27) */
-export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, preview = false, notifications = true }: { preview?: boolean; top?: ReactNode; notifications?: boolean; service?: DashboardService; salaryPollMs?: number }) {
+export function DashboardPage({ useCurrentCalendarDate = false, service, salaryPollMs = SALARY_POLL_MS, top, preview = false, notifications = true }: { useCurrentCalendarDate?: boolean; preview?: boolean; top?: ReactNode; notifications?: boolean; service?: DashboardService; salaryPollMs?: number }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -42,6 +42,25 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
     }
     return next;
   });
+  const [currentDate, setCurrentDate] = useState(() => toKstDate(new Date()));
+  useEffect(() => {
+    if (!useCurrentCalendarDate) return;
+    let timer: number;
+    function refreshDate() {
+      window.clearTimeout(timer);
+      const now = new Date();
+      const date = toKstDate(now);
+      setCurrentDate(date);
+      const nextMidnight = Date.parse(date + 'T00:00:00+09:00') + 86_400_000;
+      timer = window.setTimeout(refreshDate, nextMidnight - now.getTime());
+    }
+    refreshDate();
+    window.addEventListener('focus', refreshDate);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refreshDate);
+    };
+  }, [useCurrentCalendarDate]);
   const [bannerClosed, setBannerClosed] = useState(false);
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
 
@@ -60,6 +79,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
   if (home.isError) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
+  const calendarDate = useCurrentCalendarDate ? currentDate : today;
   // 아직 나누지 않은 월급이 있을 때만 배너를 보여준다. 배분 가능 여부는 서버 값(eligibility)을 따른다.
   const unsplitSalary = salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
   const nextPaydayDate = nextPayday.data ?? null;
@@ -85,12 +105,12 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
         <>
           <LivingCard home={home.data} planId={latest?.planId ?? null} service={dashboard} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
-          <FinancialCalendar groupEstimates={preview} key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
+          <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
         </>
       ) : (
         <>
-          <FinancialCalendar groupEstimates={preview} key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
+          <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <section className="pd-card dash-list" aria-label="월급을 나누면 보이는 정보">
             <div className="dash-row"><b>생활비 전망</b><p>월급을 나누면 이번 달 생활비 전망을 보여드려요.</p></div>
             <div className="dash-row"><b>미실행 항목</b><p>아직 실행할 항목이 없어요.</p></div>

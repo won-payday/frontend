@@ -93,8 +93,8 @@ export function App({
   subscribeSalary,
   salaryOnly = false,
 }: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
-  // PC 시연 중에도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
-  const routerWindow = import.meta.env.DEV && window.frameElement?.hasAttribute('data-payday-phone-frame')
+  // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
+  const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
     ? window.parent
     : window;
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
@@ -183,6 +183,7 @@ export function App({
                       />
                     ) : (
                       <DashboardPage
+                        useCurrentCalendarDate
                         service={configuredDashboard}
                         notifications={settings?.notifications}
                         top={liveEvent && <SalaryArrival event={liveEvent} compact={settings?.notifications === false} />}
