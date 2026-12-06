@@ -2,4 +2,59 @@ import axios from 'axios';
 export interface ApiError { code?: string; message?: string }
 export interface ApiResponse<T> { success: boolean; data: T | null; error: ApiError | null }
 export const apiClient = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1', timeout: 15000, headers: { Accept: 'application/json' } });
+const transport = axios.getAdapter(apiClient.defaults.adapter);
+let pendingRequests = 0;
+const activityListeners = new Set<() => void>();
+
+export const apiActivity = {
+  isPending: () => pendingRequests > 0,
+  subscribe(listener: () => void) {
+    activityListeners.add(listener);
+    return () => { activityListeners.delete(listener); };
+  },
+};
+
+function updatePendingRequests(delta: number) {
+  const wasPending = apiActivity.isPending();
+  pendingRequests += delta;
+  if (wasPending !== apiActivity.isPending()) {
+    activityListeners.forEach((listener) => listener());
+  }
+}
+
+apiClient.defaults.adapter = async (config) => {
+  updatePendingRequests(1);
+  try {
+    return await transport(config);
+  } finally {
+    updatePendingRequests(-1);
+  }
+};
+
 export async function getApiData<T>(path: string, signal?: AbortSignal): Promise<T> { const { data } = await apiClient.get<ApiResponse<T>>(path, { signal }); if (!data.success || data.data === null) throw new Error(data.error?.message || '데이터를 불러오지 못했어요.'); return data.data; }
+
+let apiSession: { accessToken: string; onExpired: () => void } | null = null;
+
+export function setApiSession(session: typeof apiSession) {
+  apiSession = session;
+}
+
+function isProtectedPath(url?: string) {
+  return Boolean(url?.startsWith('/') && !url.startsWith('//') && url !== '/auth/login');
+}
+
+apiClient.interceptors.request.use((request) => {
+  if (apiSession && isProtectedPath(request.url)) {
+    request.headers.set('Authorization', `Bearer ${apiSession.accessToken}`);
+  }
+  return request;
+}, undefined, { synchronous: true });
+
+apiClient.interceptors.response.use(undefined, (error: unknown) => {
+  if (axios.isAxiosError(error) && error.response?.status === 401 && apiSession
+    && isProtectedPath(error.config?.url)
+    && error.config?.headers.get('Authorization') === `Bearer ${apiSession.accessToken}`) {
+    apiSession.onExpired();
+  }
+  return Promise.reject(error);
+});

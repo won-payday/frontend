@@ -1,11 +1,48 @@
 import { http, HttpResponse } from 'msw';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { server } from '../test/server';
-import { apiClient, getApiData } from './client';
-import { beforeEach, afterEach } from 'vitest';
+import { apiClient, getApiData, setApiSession } from './client';
 const base = 'http://localhost:8080/api/v1';
 const original = apiClient.defaults.baseURL;
 beforeEach(() => { apiClient.defaults.baseURL = base; });
-afterEach(() => { apiClient.defaults.baseURL = original; });
+afterEach(() => {
+  apiClient.defaults.baseURL = original;
+  setApiSession(null);
+});
 it('성공 응답의 data를 반환한다', async () => { server.use(http.get(base + '/__test__/sample', () => HttpResponse.json({ success: true, data: { amount: 1000 }, error: null }))); await expect(getApiData('/__test__/sample')).resolves.toEqual({ amount: 1000 }); });
 it('실패 응답을 성공으로 처리하지 않는다', async () => { server.use(http.get(base + '/__test__/sample', () => HttpResponse.json({ success: false, data: null, error: { message: '조회 실패' } }))); await expect(getApiData('/__test__/sample')).rejects.toThrow('조회 실패'); });
+
+it('보호 요청에 JWT를 붙이고 현재 세션의 401만 만료로 처리한다', async () => {
+  const expire = vi.fn();
+  setApiSession({ accessToken: 'current-token', onExpired: expire });
+  server.use(
+    http.post(base + '/auth/login', ({ request }) => {
+      expect(request.headers.get('Authorization')).toBeNull();
+      return new HttpResponse(null, { status: 401 });
+    }),
+    http.get(base + '/entry', ({ request }) => {
+      expect(request.headers.get('Authorization')).toBe('Bearer current-token');
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+
+  await expect(apiClient.post('/auth/login', {})).rejects.toMatchObject({ response: { status: 401 } });
+  expect(expire).not.toHaveBeenCalled();
+  await expect(apiClient.get('/entry')).rejects.toMatchObject({ response: { status: 401 } });
+  expect(expire).toHaveBeenCalledOnce();
+});
+
+it('이전 세션에 보낸 요청의 401이 새 세션을 만료시키지 않는다', async () => {
+  const previousExpired = vi.fn();
+  const currentExpired = vi.fn();
+  setApiSession({ accessToken: 'previous-token', onExpired: previousExpired });
+  server.use(http.get(base + '/entry', ({ request }) => {
+    expect(request.headers.get('Authorization')).toBe('Bearer previous-token');
+    setApiSession({ accessToken: 'current-token', onExpired: currentExpired });
+    return new HttpResponse(null, { status: 401 });
+  }));
+
+  await expect(apiClient.get('/entry')).rejects.toMatchObject({ response: { status: 401 } });
+  expect(previousExpired).not.toHaveBeenCalled();
+  expect(currentExpired).not.toHaveBeenCalled();
+});

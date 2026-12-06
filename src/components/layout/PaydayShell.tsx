@@ -18,14 +18,14 @@ const sections: Record<string, { label: string; back: string }> = {
 
 export function PaydayShell() {
   const [label,setLabel] = useState<string | null>(null);
-  const { pathname, state } = useLocation();
+  const { pathname, search, state } = useLocation();
   const path = pathname.replace(/\/$/, '').toLowerCase();
   const section = sections[path];
 
   return (
     <div className="payday-shell">
       <header className="payday-header">
-        <Link to={section.back} state={state} aria-label="뒤로가기"><ChevronLeft size={22} /></Link>
+        <Link to={section.back === '/payday' ? section.back + search : section.back} state={state} aria-label="뒤로가기"><ChevronLeft size={22} /></Link>
         <strong>페이데이</strong>
         <span>{label ?? section.label}</span>
         <PaydayHomeLink />

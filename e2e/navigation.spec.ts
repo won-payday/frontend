@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { expectBearer, stubLogin } from './auth-fixtures';
 
 test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동한다', async ({ page }) => {
+  await stubLogin(page);
+  await page.route('**/api/v1/entry', (route) => route.fulfill({
+    json: { success: true, data: { next: 'CONNECT', completed: false }, error: null },
+  }));
   await page.goto('/menu');
   await expect(page).toHaveURL(/\/login$/);
   // 시작 화면(1.5초)은 시간에 따라 사라지므로 여기서는 로그인 화면만 기다린다. 표시 시간은 LoginPage 단위 테스트에서 확인한다.
@@ -53,7 +58,9 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   // 스크롤이 끝나기 전에 누르면 앞 장면으로 되돌아가는 경우가 있어, 3번째 장면이 화면에 다 들어온 뒤 누른다.
   await expect(page.getByRole('article', { name: '3 / 3' })).toBeInViewport({ ratio: 0.95 });
   await expect(page.getByRole('button', { name: '3번째 소개 보기' })).toHaveAttribute('aria-current', 'true');
+  const bearer = expectBearer(page);
   await page.getByRole('button', { name: '약관 동의하기' }).click();
+  await bearer;
   await expect(page.getByRole('heading', { name: /금융정보 활용에/ })).toBeVisible();
 
   await page.getByRole('link', { name: /내용 확인/ }).nth(2).click();

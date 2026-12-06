@@ -1,5 +1,5 @@
 import { PaydayActions } from '../../components/layout/PaydayActions';
-import { RequestIndicator } from '../allocation/RequestIndicator';
+import { RequestIndicator } from '../../components/ui/RequestIndicator';
 import { changePaydayScreen } from '../allocation/transition';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
