@@ -1,6 +1,6 @@
 import { LiveSalaryPage } from '../features/salary/LiveSalaryPage';
 import { LiveExecutionPage, LiveRunPage } from '../features/allocation/LiveFlow';
-import { apiDashboardService } from '../api/dashboard';
+import { apiDashboardService as configuredDashboard } from '../api/dashboard';
 import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
@@ -214,9 +214,8 @@ export function App({
                       />
                     ) : (
                       <DashboardPage
-                        service={apiDashboardService}
+                        service={configuredDashboard}
                         notifications={settings?.notifications}
-
                       />
                     )
                   }

@@ -59,6 +59,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
     initialPageParam: null as string|null,
     queryFn: ({ signal,pageParam }) => dashboard.getHistory(signal,pageParam),
     getNextPageParam: page => page.nextCursor ?? undefined,
+    select: data => ({ items: data.pages.flatMap(page => page.items) }),
     enabled: Boolean(home.data?.hasPlan),
   });
 
@@ -69,7 +70,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
   // 아직 나누지 않은 월급이 있을 때만 배너를 보여준다. 배분 가능 여부는 서버 값(eligibility)을 따른다.
   const unsplitSalary = salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
   const nextPaydayDate = nextPayday.data ?? null;
-  const latest = history.data?.pages[0]?.items[0] ?? null;
+  const latest = history.data?.items[0] ?? null;
   const paydays = [unsplitSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = () => navigate(unsplitSalary ? `/payday?salaryId=${encodeURIComponent(unsplitSalary.salaryId)}` : '/payday', { state: { salaryId: unsplitSalary?.salaryId } });
 
@@ -92,7 +93,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS, top, pre
           <LivingCard home={home.data} planId={latest?.planId ?? null} service={dashboard} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <HistorySection rows={history.data?.pages.flatMap(p=>p.items) ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
           {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
