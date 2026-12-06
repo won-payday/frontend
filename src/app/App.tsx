@@ -152,7 +152,6 @@ export function App({
   return (
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        {!teamPreview && <ApiRequestIndicator />}
         <Router initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
@@ -232,6 +231,7 @@ export function App({
             </Route>
           </Routes>
         </Router>
+        {!teamPreview && <ApiRequestIndicator />}
       </QueryClientProvider>
     </SessionContext.Provider>
   );
