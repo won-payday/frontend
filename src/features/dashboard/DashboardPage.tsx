@@ -13,7 +13,7 @@ import '../../styles/dashboard.css';
 
 export const DASHBOARD_KEY = ['dashboard'] as const;
 
-/** 월급 입금 전(배분 계획·입금 월급 없음)에는 이 간격으로 대시보드를 다시 조회해 월급이 들어왔는지 확인한다. */
+/** 신규 급여 배너가 없는 동안 이전 배분 기록과 무관하게 다시 조회한다. */
 export const SALARY_POLL_MS = 4000;
 
 // 시연 중 ?mock= 으로 데이터 출처(Mock 상태)를 바꾸면 이전 상태의 캐시가 30초 동안 남는다. 출처가 바뀌면 대시보드 캐시를 비운다.
@@ -42,7 +42,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
     }
     return next;
   });
-  const [bannerClosed, setBannerClosed] = useState(false);
+  const [closedSalaryId, setClosedSalaryId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
 
@@ -50,10 +50,12 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
     queryKey: [...DASHBOARD_KEY, 'home'],
     queryFn: ({ signal }) => dashboard.getDashboard(signal),
     // 월급이 들어오면(currentSalaryId) 배너로 바뀌어야 하므로, 그 전까지만 주기적으로 다시 조회한다.
-    refetchInterval: (query) => (query.state.data && !query.state.data.hasPlan && !query.state.data.currentSalaryId ? salaryPollMs : false),
+    refetchInterval: (query) => (query.state.data && !query.state.data.currentSalaryId ? salaryPollMs : false),
   });
   // 배분 기록(hasPlan)과 관계없이 현재 급여 id가 있으면 그 급여 상태를 확인한다. 새 월급이 들어와도 배너가 뜨게 한다.
-  const salaryId = home.data?.currentSalaryId ?? null;
+  const currentSalaryId = home.data?.currentSalaryId ?? null;
+  const manualSalaryId = currentSalaryId ? null : home.data?.availableSalaryId ?? null;
+  const salaryId = currentSalaryId ?? manualSalaryId;
   const salary = useQuery({ queryKey: [...DASHBOARD_KEY, 'salary', salaryId], queryFn: ({ signal }) => dashboard.getSalary(salaryId as string, signal), enabled: Boolean(salaryId) });
   const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
   const history = useQuery({ queryKey: [...DASHBOARD_KEY, 'history'], queryFn: ({ signal }) => dashboard.getHistory(signal), enabled: Boolean(home.data?.hasPlan) });
@@ -63,7 +65,9 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
 
   const today = toKstDate(home.data.asOf ?? new Date());
   // 현재 급여에 적용된 배분안이 없고(existingPlanId) 배분 가능한 상태(eligibility)일 때만 배너를 보여준다. 이전 배분 기록은 보지 않는다.
-  const unsplitSalary = salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
+  const unsplitSalary = currentSalaryId && salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
+  const manualSalary = manualSalaryId && salary.data?.salaryId === manualSalaryId && !salary.data.existingPlanId
+    && salary.data.eligibility === 'ELIGIBLE' && (salary.data.selectableMaxKrw ?? 0) > 0 ? salary.data : null;
   const nextPaydayDate = nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
   const paydays = [unsplitSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
@@ -79,16 +83,29 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
   return (
     <div className="payday-scope pd-dash">
       <div className="pd-top">
-        {salaryId && salary.isPending ? (
+        {currentSalaryId && salary.isPending ? (
           <StatusMessage text="월급 정보를 확인하는 중이에요…" />
-        ) : salaryId && salary.isError ? (
+        ) : currentSalaryId && salary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => salary.refetch()} />
         ) : unsplitSalary ? (
-          bannerClosed ? <PaydayMini salary={unsplitSalary} onSplit={goSplit} /> : <PaydayBanner salary={unsplitSalary} today={today} onSplit={goSplit} onClose={() => setBannerClosed(true)} />
+          closedSalaryId === unsplitSalary.salaryId ? <PaydayMini salary={unsplitSalary} onSplit={goSplit} /> : <PaydayBanner salary={unsplitSalary} today={today} onSplit={goSplit} onClose={() => setClosedSalaryId(unsplitSalary.salaryId)} />
         ) : (
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
         )}
       </div>
+
+      {manualSalaryId && (
+        <section className="pd-card dash-list" aria-label="기존 월급 배분">
+          {salary.isPending ? <StatusMessage text="기존 월급의 배분 가능액을 확인하고 있어요." /> : salary.isError ? (
+            <StatusMessage text="기존 월급 정보를 불러오지 못했어요." onRetry={() => salary.refetch()} />
+          ) : manualSalary ? (
+            <>
+              <div className="dash-row"><b>이미 받은 월급을 나눠볼까요?</b><p>{manualSalary.creditedDate} 입금 · 배분 가능액 {formatWon(manualSalary.selectableMaxKrw)}</p></div>
+              <button className="button button--primary pd-primary" type="button" onClick={() => navigate('/payday', { state: { salaryId: manualSalary.salaryId } })}>기존 월급 배분하기</button>
+            </>
+          ) : <div className="dash-row"><p>현재 기존 월급의 배분 가능액을 확인할 수 없어요.</p></div>}
+        </section>
+      )}
 
       {home.data.hasPlan ? (
         <>

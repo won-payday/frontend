@@ -195,3 +195,43 @@ it('대시보드 조회 실패 시 다시 시도 버튼을 보여준다', async 
   expect(await screen.findByText('대시보드를 불러오지 못했어요.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
 });
+
+it('최초 설정 직후 기존 급여가 있어도 자동 배너 없이 수동 배분 버튼으로 진입한다', async () => {
+  const base = mock('first');
+  const service: DashboardService = {
+    ...base,
+    getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), currentSalaryId: null, availableSalaryId: 'OLD-SALARY' }),
+  };
+  const user = userEvent.setup();
+  renderPage(service);
+  expect(await screen.findByText('내일은 월급날이에요!')).toBeInTheDocument();
+  const button = await screen.findByRole('button', { name: '기존 월급 배분하기' });
+  expect(screen.queryByText('우리기획에서 월급이 들어왔어요')).not.toBeInTheDocument();
+  await user.click(button);
+  const page = await screen.findByRole('heading', { name: '월급 배분 시작' });
+  expect(JSON.parse(page.dataset.state ?? '{}')).toEqual({ salaryId: 'OLD-SALARY' });
+});
+
+it('가용액 미확인 기존 급여는 수동 배분 진입을 허용하지 않는다', async () => {
+  const base = mock('first');
+  renderPage({
+    ...base,
+    getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), currentSalaryId: null, availableSalaryId: 'OLD-SALARY' }),
+    getSalary: async (id) => ({ ...(await base.getSalary(id)), eligibility: 'UNCONFIRMED', selectableMaxKrw: null }),
+  });
+  expect(await screen.findByText('현재 기존 월급의 배분 가능액을 확인할 수 없어요.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '기존 월급 배분하기' })).not.toBeInTheDocument();
+});
+
+it('기존 급여 수동 배분 대기 중 신규 급여가 확인되면 자동 배너로 전환한다', async () => {
+  const base = mock('first');
+  let arrived = false;
+  renderPage({
+    ...base,
+    getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), currentSalaryId: arrived ? 'NEW-SALARY' : null, availableSalaryId: arrived ? 'NEW-SALARY' : 'OLD-SALARY' }),
+  }, 30);
+  expect(await screen.findByRole('button', { name: '기존 월급 배분하기' })).toBeInTheDocument();
+  arrived = true;
+  expect(await screen.findByText('우리기획에서 월급이 들어왔어요')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '기존 월급 배분하기' })).not.toBeInTheDocument();
+});

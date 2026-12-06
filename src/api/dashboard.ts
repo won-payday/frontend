@@ -24,6 +24,8 @@ export type Home = {
   spentKrw: number | null;
   pending: PendingAction[];
   currentSalaryId: string | null;
+  /** API-24 신규 계약. 구 배포에서는 없을 수 있으며, 자동 배너로 대체하지 않는다. */
+  availableSalaryId?: string | null;
   asOf: string | null;
 };
 
