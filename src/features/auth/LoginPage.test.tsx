@@ -82,7 +82,7 @@ it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번�
 
   expect(password).toHaveValue(value);
   expect(screen.getByRole('alert')).toHaveTextContent('비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.');
-  expect(screen.queryByRole('button', { name: '로그인' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
 });
 
 it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
@@ -92,7 +92,7 @@ it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => 
   fireEvent.change(password, { target: { value: 'Abcd!' } });
 
   expect(screen.getByText('5자')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '로그인' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: '비밀번호 전체 삭제' }));
 
   expect(password).toHaveValue('');

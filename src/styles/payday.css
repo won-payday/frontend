@@ -197,3 +197,11 @@
   aspect-ratio: 9 / 16;
   border: 0;
 }
+
+@media (max-width: 430px), (pointer: coarse) {
+  .phone-preview-stage iframe {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
