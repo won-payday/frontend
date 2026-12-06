@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiDashboardService, type PlanLine } from '../../api/dashboard';
-import { workflowApi, type Check } from '../../api/analysis';
+import { workflowApi, WorkflowConflict, type Check } from '../../api/analysis';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL } from '../dashboard/dashboardView';
@@ -27,7 +27,22 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     staleTime: 0,
   });
   const [check, setCheck] = useState<Check | null>(null);
+  const [notice, setNotice] = useState('');
+  const [unresolvedLine, setUnresolvedLine] = useState('');
   const [receiptId, setReceiptId] = useState('');
+  async function findExecution(lineId: string) {
+    const refreshed = await detail.refetch();
+    if (!refreshed.isSuccess) return;
+    const existing = refreshed.data.executions.find(
+      (e) =>
+        e.lineId === lineId &&
+        (e.status === 'PENDING' || e.status === 'UNKNOWN'),
+    );
+    if (existing) {
+      setReceiptId(existing.executionId);
+      setUnresolvedLine('');
+    }
+  }
   const receipt = useQuery({
     queryKey: ['payday', 'receipt', receiptId],
     enabled: Boolean(receiptId),
@@ -83,8 +98,14 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         const result = await workflowApi.check(id, line.lineId, body, opts);
         setCheck(result);
         if (result.requiresReapproval) void detail.refetch();
-        if (result.existingExecutionId)
+        if (result.existingExecutionId) {
           setReceiptId(result.existingExecutionId);
+        } else if (
+          result.issues.some((issue) => issue.code === 'EXECUTION_IN_PROGRESS')
+        ) {
+          setUnresolvedLine(line.lineId);
+          await findExecution(line.lineId);
+        }
       },
     );
   }
@@ -92,7 +113,14 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     <section className="payday-scope pd-dash live-flow">
       <h1>배분 계획 확인</h1>
       <p>배분 원금 {formatWon(plan.principalKrw)}</p>
-      <fieldset disabled={action.pending || awaitingReceipt}>
+      <fieldset
+        disabled={
+          action.pending ||
+          awaitingReceipt ||
+          Boolean(unresolvedLine) ||
+          detail.isFetching
+        }
+      >
         {entries.map((l) => (
           <section key={l.lineId} className="pd-card">
             <h2>{LINE_LABEL[l.category]}</h2>
@@ -128,7 +156,10 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                   disabled={executions.some(
                     (e) =>
                       e.lineId === l.lineId &&
-                      (e.remainingKrw == null || e.remainingKrw === 0),
+                      (e.status === 'PENDING' ||
+                        e.status === 'UNKNOWN' ||
+                        e.remainingKrw == null ||
+                        e.remainingKrw === 0),
                   )}
                   onClick={() => verify(l)}
                 >
@@ -159,9 +190,19 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               void action.submit(
                 'approve' + JSON.stringify(body),
                 async (opts) => {
-                  await workflowApi.approve(id, body, opts);
+                  try {
+                    await workflowApi.approve(id, body, opts);
+                    setNotice('');
+                  } catch (error) {
+                    if (!(error instanceof WorkflowConflict)) throw error;
+                    setNotice(
+                      error.code === 'QUOTE_CHANGED'
+                        ? '견적이 바뀌었어요. 최신 금액과 유효기한을 확인한 뒤 다시 승인해 주세요.'
+                        : error.message,
+                    );
+                  }
                   setCheck(null);
-                  void detail.refetch();
+                  await detail.refetch();
                 },
               );
             }}
@@ -194,13 +235,29 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                     void action.submit(
                       'execute' + JSON.stringify(body),
                       async (opts) => {
-                        const r = await workflowApi.execute(
-                          id,
-                          check.lineId,
-                          body,
-                          opts,
-                        );
-                        setReceiptId(r.executionId);
+                        try {
+                          const r = await workflowApi.execute(
+                            id,
+                            check.lineId,
+                            body,
+                            opts,
+                          );
+                          setReceiptId(r.executionId);
+                          setNotice('');
+                        } catch (error) {
+                          if (!(error instanceof WorkflowConflict)) throw error;
+                          setNotice(error.message);
+                          if (error.code === 'EXECUTION_IN_PROGRESS') {
+                            if (error.executionId)
+                              setReceiptId(error.executionId);
+                            else {
+                              setUnresolvedLine(check.lineId);
+                              await findExecution(check.lineId);
+                            }
+                          } else {
+                            await detail.refetch();
+                          }
+                        }
                         setCheck(null);
                       },
                     );
@@ -212,6 +269,15 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           </section>
         )}
       </fieldset>
+      {notice && <p role="status">{notice}</p>}
+      {unresolvedLine && (
+        <button
+          disabled={detail.isFetching}
+          onClick={() => void findExecution(unresolvedLine)}
+        >
+          기존 실행 내역 다시 조회
+        </button>
+      )}
       {action.feedback}
       {receiptId &&
         (receipt.isError ? (

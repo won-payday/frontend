@@ -1,5 +1,5 @@
 import axios from 'axios';
-export interface ApiError { code?: string; message?: string }
+export interface ApiError { code?: string; message?: string; executionId?: string }
 export interface ApiResponse<T> { success: boolean; data: T | null; error: ApiError | null }
 export const apiClient = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1', timeout: 15000, headers: { Accept: 'application/json' } });
 const transport = axios.getAdapter(apiClient.defaults.adapter);

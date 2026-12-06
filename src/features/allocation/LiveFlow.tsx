@@ -6,6 +6,7 @@ import {
   apiAnalysisService,
   workflowApi,
   type AnalysisRun,
+  type QuestionAnswer,
   type Candidate,
 } from '../../api/analysis';
 import { formatWon } from '../../utils/format';
@@ -30,6 +31,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const action = useLiveAction();
+  const [params, setParams] = useSearchParams();
   const key = ['payday', 'run', id];
   const run = useQuery({
     queryKey: key,
@@ -47,11 +49,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     queryKey: [...key, 'candidates', r?.revision, r?.factPackVersion],
     queryFn: ({ signal }) => apiAnalysisService.getCandidates(id, signal),
     enabled: Boolean(
-      r?.isCurrent && r.state === 'READY' && r.mode !== 'USER_EDIT',
+      r?.isCurrent && (r.state === 'READY' || r.mode === 'USER_EDIT'),
     ),
   });
-  const [selected, setSelected] = useState<Candidate | null>(
-    () => client.getQueryData<Candidate>([...key, 'selection']) ?? null,
+  const selected = candidates.data?.candidates.find(
+    (c) => c.candidateId === params.get('candidateId'),
   );
   const [cancel, setCancel] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -79,18 +81,13 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     void run.refetch();
   };
   const question = r.currentQuestion;
-  function answer(
-    type: 'OPTION' | 'DIRECT_AMOUNT' | 'SKIP',
-    optionId: string | null = null,
-  ) {
+  function answer(answerBody: QuestionAnswer) {
     if (!question) return;
     const body = {
       revision: version.revision,
       factPackVersion: version.factPackVersion,
-      answerType: type,
-      optionId,
-      amountKrw: type === 'DIRECT_AMOUNT' ? Number(amount) : null,
-      globalApplicationConfirmed: type !== 'SKIP' && confirmed,
+      ...answerBody,
+      globalApplicationConfirmed: answerBody.answerType !== 'SKIP' && confirmed,
     };
     void action.submit(
       JSON.stringify([question.questionId, body]),
@@ -184,7 +181,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               <button
                 key={c.optionId}
                 disabled={question.requiresGlobalConfirmation && !confirmed}
-                onClick={() => answer('OPTION', c.optionId)}
+                onClick={() =>
+                  answer({ answerType: 'OPTION', optionId: c.optionId })
+                }
               >
                 {c.label}
               </button>
@@ -205,14 +204,21 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     Number(amount) < 0 ||
                     (question.requiresGlobalConfirmation && !confirmed)
                   }
-                  onClick={() => answer('DIRECT_AMOUNT')}
+                  onClick={() =>
+                    answer({
+                      answerType: 'DIRECT_AMOUNT',
+                      amountKrw: Number(amount),
+                    })
+                  }
                 >
                   답변하기
                 </button>
               </label>
             )}
             {question.allowSkip && (
-              <button onClick={() => answer('SKIP')}>건너뛰기</button>
+              <button onClick={() => answer({ answerType: 'SKIP' })}>
+                건너뛰기
+              </button>
             )}
           </section>
         )}
@@ -227,7 +233,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             <p key={n}>{i.message}</p>
           ))}
         {r.isCurrent &&
-          r.state === 'READY' &&
+          (r.state === 'READY' || r.mode === 'USER_EDIT') &&
           !selected &&
           (candidates.isError ? (
             <StatusPanel
@@ -287,8 +293,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                           revision: session.revision,
                           planVersion: session.planVersion,
                         });
-                        client.setQueryData([...key, 'selection'], c);
-                        setSelected(c);
+                        const next = new URLSearchParams(params);
+                        next.set('candidateId', c.candidateId);
+                        setParams(next, { replace: true });
                         void run.refetch();
                       },
                     );
@@ -326,7 +333,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               )}
               {editing ? (
                 <EditForm
-                  candidate={selected}
+                  initialLines={
+                    r.impact?.executable ? r.impact.edited : selected.lines
+                  }
                   onSubmit={(items) => {
                     const body = { ...version, items };
                     void action.submit(
@@ -381,14 +390,14 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
 }
 
 function EditForm({
-  candidate,
+  initialLines,
   onSubmit,
 }: {
-  candidate: Candidate;
+  initialLines: Candidate['lines'];
   onSubmit: (items: Edit[]) => void;
 }) {
   const [items, setItems] = useState(() =>
-    candidate.lines.map(({ lineId, amountKrw, executionDate }) => ({
+    initialLines.map(({ lineId, amountKrw, executionDate }) => ({
       lineId,
       amountKrw,
       executionDate,
@@ -398,7 +407,7 @@ function EditForm({
     <div>
       {items.map((item, index) => (
         <label key={item.lineId}>
-          {LINE_LABEL[candidate.lines[index].category]}
+          {LINE_LABEL[initialLines[index].category]}
           <input
             aria-label="배분 금액"
             type="number"

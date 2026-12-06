@@ -14,6 +14,10 @@ export function RequireAuth() {
 export function LoginRoute() {
   const { isAuthenticated } = useSession();
 
+  const { state } = useLocation();
   if (!isAuthenticated) return <LoginPage />;
+  const from = state?.from;
+  if (from?.pathname === '/allocation' && new URLSearchParams(from.search).has('runId'))
+    return <Navigate to={{ pathname: '/allocation', search: from.search }} replace />;
   return <Navigate to="/" replace />;
 }

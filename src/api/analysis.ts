@@ -85,6 +85,21 @@ export type Quote = {
   feeKrw: number | null;
   validUntil: string;
 };
+export class WorkflowConflict extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly executionId?: string,
+  ) {
+    super(message);
+  }
+}
+
+export type QuestionAnswer =
+  | { answerType: 'OPTION'; optionId: string }
+  | { answerType: 'DIRECT_AMOUNT'; amountKrw: number }
+  | { answerType: 'SKIP' };
+
 async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
   try {
     const { data } = await request;
@@ -92,6 +107,13 @@ async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
     throw new Error(data?.error?.message ?? '분석 정보를 확인하지 못했어요.');
   } catch (error) {
     if (!isAxiosError<ApiResponse<unknown>>(error)) throw error;
+    const conflict = error.response?.data?.error;
+    if (error.response?.status === 409 && conflict?.code)
+      throw new WorkflowConflict(
+        conflict.message ?? '최신 상태를 확인해 주세요.',
+        conflict.code,
+        conflict.executionId,
+      );
     throw new Error(
       error.response?.data?.error?.message ??
         '서버와 연결하지 못했어요. 다시 시도해 주세요.',
@@ -166,12 +188,8 @@ export const workflowApi = {
   answer: (
     id: string,
     question: string,
-    body: Pick<Version, 'revision' | 'factPackVersion'> & {
-      answerType: string;
-      optionId: string | null;
-      amountKrw: number | null;
-      globalApplicationConfirmed: boolean;
-    },
+    body: Pick<Version, 'revision' | 'factPackVersion'> &
+      QuestionAnswer & { globalApplicationConfirmed: boolean },
     opts: Options,
   ) =>
     write<AnalysisRun>(
