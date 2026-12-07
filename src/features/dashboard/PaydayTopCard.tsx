@@ -61,12 +61,18 @@ export function PaydayMini({ salary, onSplit, onPlan }: { salary: Salary; onSpli
 }
 
 /** 최초 설정 전 입금된 급여: 서버가 확인한 배분 한도를 안내한다. */
-export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggle }: { salary: Salary; onSplit: () => void; onPlan?: () => void; collapsed: boolean; onToggle: () => void }) {
+export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggle, onRetry, checking }: { salary: Salary; onSplit: () => void; onPlan?: () => void; collapsed: boolean; onToggle: () => void; onRetry: () => void; checking: boolean }) {
   const eligible = canAllocateSalary(salary);
   const planned = salary.eligibility === 'ALREADY_PLANNED' || Boolean(salary.existingPlanId);
   // 0원은 선택할 재원이 없으므로 신규 급여를 기다리는 D-day 화면만 유지한다.
   if (!planned && salary.selectableMaxKrw === 0) return null;
-  const title = planned ? '이미 월급 계획을 세웠어요' : eligible ? '다음 월급일까지 남은 돈을 나눠볼까요?' : '배분 가능한 금액을 확인해 주세요';
+  if (!planned && !eligible) return (
+    <div className="existing-salary-check">
+      <span role="status">{checking ? '배분 가능액 확인 중…' : salaryAllocationMessage(salary)}</span>
+      <button type="button" onClick={onRetry} disabled={checking}>다시 확인</button>
+    </div>
+  );
+  const title = planned ? '이미 월급 계획을 세웠어요' : '다음 월급일까지 남은 돈을 나눠볼까요?';
   return (
     <section className="pd-card existing-salary-card" aria-labelledby="existingSalaryTitle">
       <div className="existing-salary-head">
@@ -80,7 +86,6 @@ export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggl
           <small>배분 가능한 금액</small>
           <strong>{formatWon(salary.selectableMaxKrw)}</strong>
         </>}
-        {!eligible && !planned && <p role="status">{salaryAllocationMessage(salary)}</p>}
         {onPlan ? <Button variant="secondary" onClick={onPlan}>기존 배분 계획 확인하기</Button> : eligible ? <Button variant="primary" onClick={onSplit}>남은 돈 나누기</Button> : null}
       </div>
     </section>
