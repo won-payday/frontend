@@ -3,7 +3,8 @@ import type { PayrollDraft } from './SetupSheets';
 
 // 화면 내부 모델. GET 계약의 DTO가 아니며 API 확정 후 변환한다.
 // 기존 고객의 원문 회사명/알림 등 미확인 값은 null로 보존한다.
-export type SavedPayroll = { [K in keyof PayrollDraft]: PayrollDraft[K] | null };
+export type SavedPayroll = { [K in Exclude<keyof PayrollDraft, 'notifications'>]: PayrollDraft[K] | null } & { notifications: boolean };
+// 기존 알림 값이 미확인인 응답은 향후 어댑터에서 조회 실패로 처리한다.
 export type PayrollLookup = { loadSavedPayroll: (signal?: AbortSignal) => Promise<SavedPayroll | null> };
 export type PayrollLookupState =
   | { status: 'pending' | 'error' | 'unavailable' }
@@ -28,7 +29,7 @@ export function initialPayrollDraft(accounts: Account[], recommendation: Assets[
     salaryAccountRef: validPayrollAccount(salaryRef, accounts) ? salaryRef : '',
     livingAccountRef: validPayrollAccount(livingRef, accounts) ? livingRef : '',
     paydayShiftRule: saved?.paydayShiftRule ?? 'PREVIOUS_BUSINESS_DAY',
-    notifications: saved ? saved.notifications ?? false : true,
+    notifications: saved ? saved.notifications : true,
   };
 }
 
