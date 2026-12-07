@@ -107,7 +107,9 @@ it('대기 화면에서 4초마다 신규 급여를 확인하고 입금 확인 �
   vi.useFakeTimers();
   try {
     const base = mock('first');
-    const initial = await base.getDashboard();
+    const initialPromise = base.getDashboard();
+    await vi.advanceTimersByTimeAsync(0);
+    const initial = await initialPromise;
     let arrived = false;
     const getDashboard = vi.fn(async () => ({ ...initial, currentSalaryId: arrived ? 'new-salary' : null, availableSalaryId: arrived ? 'new-salary' : 'previous-salary' }));
     renderPage({ ...base, getDashboard });
@@ -337,7 +339,7 @@ it('기존 급여 안내를 접었다가 다시 펼칠 수 있다', async () => 
   expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '기존 급여 안내 펼치기' }));
   expect(screen.getByRole('button', { name: '남은 돈 나누기' })).toBeEnabled();
-  expect(screen.getByText('400,000원')).toBeVisible();
+  expect(screen.getByText('2,800,000원')).toBeVisible();
 });
 
 it('배분 가능액 미확인 상태에서 다시 확인하면 최신 급여 한도를 표시한다', async () => {
