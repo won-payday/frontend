@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { Bell, X } from 'lucide-react';
+import { pushApi, type PushConfig, type SalaryNotification } from '../api/push';
+import { disableDevicePush, enableDevicePush, getDeviceId, pushEnvironment, supportsSystemPush } from './pushDevice';
+import './push.css';
+
+export const PUSH_ENTRY = '/payday/entry?fromPush=1';
+export const HEARTBEAT_INTERVAL_MS = 5000;
+
+export function PushNavigation() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!pushEnvironment()) return;
+    const receive = (event: MessageEvent) => {
+      if (event.data?.type === 'PAYDAY_PUSH_OPEN') {
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        navigate(PUSH_ENTRY);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', receive);
+    return () => navigator.serviceWorker.removeEventListener('message', receive);
+  }, [navigate, queryClient]);
+  return null;
+}
+
+export function PushNotifications({ token }: { token: string }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [config, setConfig] = useState<PushConfig | null>(null);
+  const [deviceId, setDeviceId] = useState<string | null>(null);
+  const [subscribed, setSubscribed] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [toast, setToast] = useState<SalaryNotification | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const seen = useRef(new Set<string>());
+  const ack = useRef(new Set<string>());
+  const action = useRef<AbortController | null>(null);
+  const refresh = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    if (!pushEnvironment()) return;
+    const id = getDeviceId();
+    if (!id) return;
+    const clientId = crypto.randomUUID();
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let inFlight = false;
+    let enabled = false;
+    let active = false;
+    let rerun = false;
+
+    function inactive() {
+      active = false;
+      window.clearTimeout(timer);
+      if (enabled && !controller.signal.aborted) {
+        void pushApi.heartbeat(token, {
+          deviceId: id, clientId, active: false, acknowledgedNotificationIds: [...ack.current],
+        }, undefined, true).catch(() => undefined);
+      }
+    }
+    async function tick() {
+      window.clearTimeout(timer);
+      if (!enabled || controller.signal.aborted || document.visibilityState !== 'visible') return;
+      if (inFlight) { rerun = true; return; }
+      inFlight = true;
+      active = true;
+      const sentAck = [...ack.current];
+      try {
+        const result = await pushApi.heartbeat(token, {
+          deviceId: id, clientId, active: true, acknowledgedNotificationIds: sentAck,
+        }, controller.signal);
+        if (controller.signal.aborted) return;
+        sentAck.forEach(item => ack.current.delete(item));
+        setSubscribed(result.subscribed === true);
+        setNotificationsEnabled(result.notificationsEnabled === true);
+        if (result.notificationsEnabled !== true) setToast(null);
+        if (active && document.visibilityState === 'visible' && result.notificationsEnabled === true && Array.isArray(result.notifications)) {
+          for (const item of result.notifications) {
+            if (item.type !== 'SALARY_DEPOSIT' || typeof item.notificationId !== 'string' || !item.notificationId) continue;
+            if (seen.current.has(item.notificationId)) { ack.current.add(item.notificationId); continue; }
+            // 한 번에 한 건만 표시한다. 다음 알림은 다음 heartbeat에서 전달받는다.
+            seen.current.add(item.notificationId);
+            setToast(item);
+            void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+            break;
+          }
+        }
+      } catch {
+        // 선택 기능 오류는 기존 화면이나 세션에 영향을 주지 않는다.
+      } finally {
+        inFlight = false;
+        if (active && !controller.signal.aborted && document.visibilityState === 'visible') {
+          timer = window.setTimeout(() => void tick(), rerun ? 0 : HEARTBEAT_INTERVAL_MS);
+        }
+        rerun = false;
+      }
+    }
+    function visibility() {
+      if (document.visibilityState === 'visible') void tick();
+      else inactive();
+    }
+    refresh.current = () => void tick();
+    void pushApi.config(token, controller.signal).then(result => {
+      if (controller.signal.aborted || result.enabled !== true) return;
+      enabled = true;
+      setConfig(result);
+      setDeviceId(id);
+      visibility();
+    }).catch(() => undefined);
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', inactive);
+    window.addEventListener('pageshow', visibility);
+    return () => {
+      inactive();
+      controller.abort();
+      action.current?.abort();
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', inactive);
+      window.removeEventListener('pageshow', visibility);
+      refresh.current = () => undefined;
+    };
+  }, [token, queryClient]);
+
+  // 수신 확인은 화면에 실제 반영된 이후 다음 heartbeat에서 전달한다.
+  useEffect(() => {
+    if (!toast || document.visibilityState !== 'visible') return;
+    ack.current.add(toast.notificationId);
+    refresh.current();
+    const timer = window.setTimeout(() => setToast(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  async function changeSubscription() {
+    if (!deviceId || busy || !config?.vapidPublicKey) return;
+    const controller = new AbortController();
+    action.current = controller;
+    setBusy(true);
+    setError('');
+    try {
+      if (subscribed) await disableDevicePush(token, deviceId);
+      else await enableDevicePush(token, deviceId, config.vapidPublicKey, controller.signal);
+      if (!controller.signal.aborted) refresh.current();
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '알림 설정을 변경하지 못했어요.');
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+      if (action.current === controller) action.current = null;
+    }
+  }
+
+  if (!config) return null;
+  const showSettings = location.pathname === '/dashboard' && notificationsEnabled && supportsSystemPush() && !!config.vapidPublicKey;
+  return <>
+    {showSettings && <aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">
+      <button type="button" disabled={busy} onClick={() => void changeSubscription()}>
+        <Bell size={15} aria-hidden="true" />{busy ? '알림 설정 중…' : subscribed ? '이 기기 푸시 끄기' : '이 기기 푸시 켜기'}
+      </button>
+      {error && <p role="status">{error}</p>}
+    </aside>}
+    {toast && <aside className="payday-push-toast" role="status">
+      <button className="payday-push-message" type="button" onClick={() => {
+        setToast(null);
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        navigate(PUSH_ENTRY);
+      }}>
+        <Bell size={22} aria-hidden="true" />
+        <span><strong>월급이 들어왔어요!</strong><small>이번 달 월급을 나눠볼까요?</small></span>
+      </button>
+      <button className="payday-push-close" type="button" aria-label="급여 알림 닫기" onClick={() => setToast(null)}><X size={20} /></button>
+    </aside>}
+  </>;
+}

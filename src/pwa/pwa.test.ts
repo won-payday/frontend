@@ -23,7 +23,7 @@ it('manifest 및 설치 아이콘 크기와 시작 경로를 확인한다', () =
 function worker(network: typeof fetch) {
   let handler: (event: { request: { url: string; method: string; mode: string }; respondWith: ReturnType<typeof vi.fn> }) => void = () => { throw new Error('fetch handler missing'); };
   runInNewContext(read('public/sw.js').toString(), {
-    self: { location: { origin }, addEventListener: (_name: string, fn: typeof handler) => { handler = fn; } },
+    self: { location: { origin }, addEventListener: (name: string, fn: typeof handler) => { if (name === 'fetch') handler = fn; } },
     URL, Response, fetch: network,
   });
   return (path: string, method = 'GET', mode = 'navigate') => {

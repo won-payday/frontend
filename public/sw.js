@@ -17,3 +17,35 @@ self.addEventListener('fetch', (event) => {
     }),
   ));
 });
+
+// 서버가 활성 기기에는 push 자체를 보내지 않는다. 이미 도착한 push는
+// Safari 등 user-visible 정책을 준수하기 위해 시스템 알림으로 표시한다.
+self.addEventListener('push', event => {
+  let data;
+  try { data = event.data?.json(); } catch { return; }
+  if (data?.type !== 'SALARY_DEPOSIT' || typeof data.notificationId !== 'string' || !data.notificationId) return;
+  event.waitUntil(self.registration.showNotification('월급이 들어왔어요!', {
+    body: '이번 달 월급을 나눠볼까요?',
+    icon: '/icons/pwa-192.png',
+    tag: 'payday-salary-' + data.notificationId,
+    data: { type: 'SALARY_DEPOSIT' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  if (event.notification.data?.type !== 'SALARY_DEPOSIT') return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const target = windows.find(client => new URL(client.url).origin === self.location.origin &&
+      !new URL(client.url).pathname.startsWith('/preview/'));
+    if (target) {
+      try {
+        await target.focus();
+        target.postMessage({ type: 'PAYDAY_PUSH_OPEN' });
+        return;
+      } catch { /* 새 앱 창으로 이동 */ }
+    }
+    await self.clients.openWindow('/payday/entry?fromPush=1');
+  })());
+});

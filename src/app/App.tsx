@@ -48,6 +48,8 @@ import {
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
+import { PushNavigation, PushNotifications } from '../pwa/PushNotifications';
+import { revokePushDevice } from '../pwa/pushDevice';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
@@ -134,11 +136,13 @@ export function App({
     />
   );
   const signIn = (next?: LoginData) => {
+    if (session && session !== true && next && session.user.id !== next.user.id) revokePushDevice(session.accessToken);
     if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
     setSession(next ?? true);
     setSessionExpired(false);
   };
   const signOut = () => {
+    if (session && session !== true) revokePushDevice(session.accessToken);
     setApiSession(null);
     setSession(null);
     setSessionExpired(false);
@@ -160,6 +164,8 @@ export function App({
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+          {!teamPreview && <PushNavigation />}
+          {!teamPreview && session && session !== true && <PushNotifications key={session.accessToken} token={session.accessToken} />}
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>

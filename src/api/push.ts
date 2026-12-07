@@ -1,0 +1,57 @@
+import type { ApiResponse } from './client';
+
+// 백엔드 신규 계약: 기존 API와 동일한 JWT 및 응답 envelope 사용.
+// 선택 기능이므로 일반 API의 전역 로딩/401 로그아웃 인터셉터와 분리한다.
+export type PushConfig = { enabled: boolean; vapidPublicKey: string | null };
+export type PushSubscriptionInput = {
+  deviceId: string;
+  endpoint: string;
+  expirationTime: number | null;
+  keys: { p256dh: string; auth: string };
+};
+export type SalaryNotification = { notificationId: string; type: 'SALARY_DEPOSIT' };
+export type HeartbeatInput = {
+  deviceId: string;
+  clientId: string;
+  active: boolean;
+  acknowledgedNotificationIds: string[];
+};
+export type HeartbeatResult = {
+  notificationsEnabled: boolean;
+  subscribed: boolean;
+  notifications: SalaryNotification[];
+};
+type MutationResult = { success: boolean };
+
+async function request<T>(token: string, path: string, method: string, body?: unknown, signal?: AbortSignal, keepalive = false): Promise<T> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  const timer = window.setTimeout(abort, 4000);
+  try {
+    const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+    const response = await fetch(base + path, {
+      method, signal: controller.signal, keepalive, cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    if (!response.ok) throw new Error('알림 서버 연결 실패');
+    const envelope: ApiResponse<T> = await response.json();
+    if (envelope.success !== true || envelope.data == null) throw new Error('알림 요청 실패');
+    return envelope.data;
+  } finally {
+    window.clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
+}
+
+export const pushApi = {
+  config: (token: string, signal?: AbortSignal) => request<PushConfig>(token, '/push/config', 'GET', undefined, signal),
+  subscribe: (token: string, input: PushSubscriptionInput, signal?: AbortSignal) =>
+    request<MutationResult>(token, '/push/subscriptions', 'PUT', input, signal),
+  unsubscribe: (token: string, deviceId: string) =>
+    request<MutationResult>(token, '/push/subscriptions/' + encodeURIComponent(deviceId), 'DELETE', undefined, undefined, true),
+  heartbeat: (token: string, input: HeartbeatInput, signal?: AbortSignal, keepalive = false) =>
+    request<HeartbeatResult>(token, '/notifications/heartbeat', 'POST', input, signal, keepalive),
+};
