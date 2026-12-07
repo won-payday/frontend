@@ -3,17 +3,18 @@ import './loading-state.css';
 export function RequestIndicator({ onCancel, blocking = false }: { onCancel?: () => void; blocking?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState(false);
+  const cancellable = Boolean(onCancel);
   useEffect(() => {
     const dialog = ref.current;
     const timer = setTimeout(() => {
-      if (onCancel || blocking) dialog?.showModal();
+      if (cancellable || blocking) dialog?.showModal();
       else setVisible(true);
     }, blocking ? 0 : 250);
     return () => {
       clearTimeout(timer);
       dialog?.close();
     };
-  }, [onCancel, blocking]);
+  }, [cancellable, blocking]);
   if (!onCancel && !blocking) return <><div className="app-loading-sr" role="status">{visible ? "처리 중" : ""}</div><div className={`app-loading-progress${visible ? ' is-visible' : ''}`} role="progressbar" aria-label="처리 중" aria-hidden={!visible}><i /></div></>;
   return (
     <dialog
