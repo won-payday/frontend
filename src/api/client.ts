@@ -36,7 +36,7 @@ apiClient.defaults.adapter = async (config) => {
   }
 };
 
-export async function getApiData<T>(path: string, signal?: AbortSignal): Promise<T> { const { data } = await apiClient.get<ApiResponse<T>>(path, { signal }); if (!data.success || data.data === null) throw new Error(data.error?.message || '데이터를 불러오지 못했어요.'); return data.data; }
+export async function getApiData<T>(path: string, signal?: AbortSignal): Promise<T> { const { data } = await apiClient.get<ApiResponse<T>>(path, { signal }); if (data?.success !== true || data.data == null) throw new Error(data?.error?.message || '데이터를 불러오지 못했어요.'); return data.data; }
 
 type ApiSession = { accessToken: string; onExpired: () => void };
 let apiSession: ApiSession | null = null;
