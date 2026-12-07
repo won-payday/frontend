@@ -45,14 +45,33 @@ function renderLoginForm() {
   return screen.getByRole('textbox', { name: '아이디' });
 }
 
-it.each(['payday', 'PAY-가1', 'ABCDEFGHIJK'])('조건에 맞지 않는 아이디 %s를 유지하고 로그인을 막는다', (value) => {
+it('아이디에는 영문 대문자와 숫자만 남기고 한글·기호는 입력하지 않는다', () => {
   const userId = renderLoginForm();
-  fireEvent.change(userId, { target: { value } });
-  fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '1234abcd@' } });
+  fireEvent.change(userId, { target: { value: 'pay-가1 day' } });
 
-  expect(userId).toHaveValue(value);
-  expect(screen.getByRole('alert')).toHaveTextContent('아이디는 대문자 영문으로 최대 10자까지 입력해 주세요.');
-  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+  expect(userId).toHaveValue('PAY1DAY');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('소문자를 대문자로 바꾸고 영문·숫자 10자까지만 받는다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: '가나다라마바사아자차payday123456XYZ' } });
+
+  expect(userId).toHaveValue('PAYDAY1234');
+  expect(userId).not.toHaveAttribute('maxLength');
+  expect(userId).toHaveAttribute('autocapitalize', 'characters');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('아이디를 중간에 입력해도 정제 후 커서 위치를 유지한다', () => {
+  const userId = renderLoginForm();
+  userId.focus();
+  fireEvent.change(userId, { target: { value: 'PAYDAY', selectionStart: 1, selectionEnd: 1 } });
+  fireEvent.change(userId, { target: { value: 'PxAYDAY', selectionStart: 2, selectionEnd: 2 } });
+
+  expect(userId).toHaveValue('PXAYDAY');
+  expect(userId).toHaveFocus();
+  expect((userId as HTMLInputElement).selectionStart).toBe(2);
 });
 
 it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번호 %s를 그대로 둔다', (value) => {
@@ -87,7 +106,9 @@ it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래
   fireEvent.change(userId, { target: { value: 'PAYDAY' } });
   fireEvent.change(password, { target: { value: 'wrong-password' } });
   password.focus();
-  fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+  const form = password.closest('form');
+  if (!form) throw new Error('로그인 폼을 찾을 수 없습니다.');
+  fireEvent.submit(form);
 
   expect(userId).toHaveValue('PAYDAY');
   expect(password).toHaveValue('wrong-password');

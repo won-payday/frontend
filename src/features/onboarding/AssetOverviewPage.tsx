@@ -1,17 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { OnboardingApiError, type Assets, type ClassificationCategory, type OnboardingService, type UnclearTransaction } from '../../api/onboarding';
+import { assetsKey, OnboardingApiError, type Assets, type ClassificationCategory, type OnboardingService, type UnclearTransaction } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { getDefaultOnboardingService } from './mockOnboardingService';
-import { formatAsOf, formatRatio, GRADE_RULES, GROUP_ORDER, GROUP_VIEWS, holdingRows, profilePosition } from './onboardingView';
+import { accountName, formatAsOf, formatRatio, GRADE_RULES, GROUP_ORDER, GROUP_VIEWS, holdingRows, profilePosition } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
 import { TransactionQuestionSheet } from './TransactionQuestionSheet';
 import '../../styles/payday-intro.css';
 import '../../styles/payday-connect.css';
 import '../../styles/onboarding.css';
 
-export const ASSETS_KEY = ['onboarding', 'assets'] as const;
 export const EXPENSES_KEY = ['onboarding', 'expenses'] as const;
 
 /** 최초 설정 2/3 · 내 자산 (기획 F04·F05, API-05). 이어서 용도 확인 거래(F08)를 하단 시트로 묻는다. */
@@ -21,17 +20,23 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const queryClient = useQueryClient();
   const [onboarding] = useState(() => service ?? getDefaultOnboardingService(location.search));
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
-  const assets = useQuery({ queryKey: ASSETS_KEY, queryFn: ({ signal }) => onboarding.getAssets(signal) });
+  const assetQueryKey = assetsKey(location.state?.syncId);
+  const assets = useQuery({ queryKey: assetQueryKey, queryFn: ({ signal }) => onboarding.getAssets(signal) });
 
   const [questions, setQuestions] = useState<UnclearTransaction[] | null>(null);
   const [moving, setMoving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const classificationRequest = useRef<AbortController | null>(null);
+  const checkingExpenses = useRef(false);
+  useEffect(() => () => {
+    classificationRequest.current?.abort();
+  }, []);
 
   // ?mock=partial 같은 시연 시나리오가 설정 화면에서도 이어지도록 주소 뒷부분을 함께 넘긴다.
   // 정기지출을 불러오거나 질문에 답하는 사이 자산 재조회가 실패했을 수 있으므로, 이동 직전에 최신 상태를 다시 확인한다.
   const goNext = () => {
-    if (queryClient.getQueryState(ASSETS_KEY)?.status === 'error') return;
+    if (queryClient.getQueryState(assetQueryKey)?.status === 'error') return;
     navigate(`/onboarding/setup${location.search}`, { state: location.state });
   };
 
@@ -39,7 +44,8 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const canProceed = Boolean(assets.data) && !assets.isError;
 
   async function startSetup() {
-    if (!canProceed) return;
+    if (!canProceed || checkingExpenses.current) return;
+    checkingExpenses.current = true;
     setMoving(true);
     setError(null);
     try {
@@ -49,6 +55,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '정기지출 정보를 불러오지 못했어요.');
     } finally {
+      checkingExpenses.current = false;
       setMoving(false);
     }
   }
@@ -65,19 +72,36 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
 
   async function choose(category: ClassificationCategory) {
     const current = questions?.[0];
-    if (!current) return;
+    if (!current || classificationRequest.current) return;
+    const request = new AbortController();
+    classificationRequest.current = request;
     setSaving(true);
     setError(null);
     try {
-      await onboarding.classifyTransaction(current.transactionId, category);
-      nextQuestion();
+      await onboarding.classifyTransaction(current.transactionId, category, request.signal);
+      if (!request.signal.aborted) nextQuestion();
     } catch (cause) {
-      if (cause instanceof OnboardingApiError && cause.code === 'CLASSIFICATION_CONFLICT') nextQuestion();
+      if (request.signal.aborted) return;
+      if (cause instanceof OnboardingApiError && cause.code === 'CLASSIFICATION_CONFLICT') {
+        try {
+          const latest = await onboarding.getExpenses(request.signal);
+          if (request.signal.aborted) return;
+          queryClient.setQueryData(EXPENSES_KEY, latest);
+          if (latest.needsClassification.some(({ transactionId }) => transactionId === current.transactionId)) setError(cause.message);
+          else nextQuestion();
+        } catch (refreshError) {
+          if (!request.signal.aborted) setError(refreshError instanceof Error ? refreshError.message : cause.message);
+        }
+      }
       else setError(cause instanceof Error ? cause.message : '저장하지 못했어요. 다시 선택해 주세요.');
     } finally {
-      setSaving(false);
+      classificationRequest.current = null;
+      if (!request.signal.aborted) setSaving(false);
     }
   }
+
+  const question = questions?.[0];
+  const account = question?.accountRef ? assets.data?.accounts.find((item) => item.accountRef === question.accountRef) : undefined;
 
   return (
     <div className="payday-scope connect-page ob-page">
@@ -90,7 +114,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
           {assets.error instanceof OnboardingApiError && assets.error.code === 'SYNC_CONFLICT' ? (
             <>
               <p>자산을 확인하는 동안 금융정보가 바뀌었어요. 기관 연결을 다시 확인해 주세요.</p>
-              <button className="button button--secondary" onClick={() => navigate('/payday/connect')} type="button">기관 연결로 이동</button>
+              <button className="button button--secondary" onClick={() => navigate('/payday/connect', { state: location.state })} type="button">기관 연결로 이동</button>
             </>
           ) : (
             <>
@@ -110,7 +134,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       </div>
 
       {questions?.[0] && (
-        <TransactionQuestionSheet error={error} key={questions[0].transactionId} onChoose={(category) => void choose(category)} onSkip={nextQuestion} saving={saving} transaction={questions[0]} />
+        <TransactionQuestionSheet accountLabel={account ? accountName(account) : undefined} error={error} key={questions[0].transactionId} onChoose={(category) => void choose(category)} onSkip={nextQuestion} saving={saving} transaction={questions[0]} />
       )}
     </div>
   );
@@ -140,10 +164,13 @@ function AssetSummary({ assets }: { assets: Assets }) {
 
         <details className="ob-disclosure">
           <summary>상세 보유 상품 보기</summary>
+          {assets.accounts.map(account => account.maturity && (
+            <p key={account.accountRef}>{account.label} 계약 만기일 · {account.maturity.date}<br />지급 예정일 · {account.maturity.payoutDate ?? '미확인'} · 지급 예정액 · {account.maturity.amount == null ? '미확인' : formatWon(account.maturity.amount)}</p>
+          ))}
           {rows.length === 0 ? <p>표시할 상품이 없어요.</p> : rows.map((row) => (
             <div className="ob-holding" key={row.key}>
               <i className="ob-swatch" style={{ background: GROUP_VIEWS[row.group].color }} />
-              <div className="ob-holding-name"><b>{row.name}</b><small>{row.grade}</small></div>
+              <div className="ob-holding-name"><b><HoldingName accounts={assets.accounts} row={row} /></b><small>{row.grade}</small></div>
               <strong className={row.group === 'DEBT' ? 'is-debt' : undefined}>{formatWon(row.amount)}</strong>
             </div>
           ))}
@@ -164,7 +191,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
         <h2 className="ob-section-title" id="ob-profile-title">현재 내 투자는 안정? 공격?</h2>
         {position ? (
           <>
-            <p className="ob-profile-text">{position.description}{asOf && <small> ({asOf})</small>}</p>
+            <p className="ob-profile-text">{position.description}{asOf && <span className="ob-asof">{asOf}</span>}</p>
             <div className="ob-profile-scale" role="img" aria-label="안정적인 투자와 공격적인 투자 사이의 현재 보유 구성 위치">
               <div className="ob-profile-track">
                 {[0, 25, 50, 75, 100].map((left) => <span key={left} style={{ left: `${left}%` }} />)}
@@ -176,11 +203,18 @@ function AssetSummary({ assets }: { assets: Assets }) {
         ) : (
           <p className="ob-profile-text">구성 지표 확인 중이에요. 위험등급을 확인한 저축·투자 자산과 기준 시각이 확정되면 위치를 보여드려요.</p>
         )}
-        <p className="ob-note">(*생활비 및 대출은 제외한 예적금, 투자만을 기준으로 잡습니다.)</p>
+        <p className="ob-note ob-note--basis">※ 예적금·투자만 반영해요. 생활비·대출은 제외해요.</p>
         {assets.unclassifiedKrw != null && assets.unclassifiedKrw > 0 && <p className="ob-note">등급 미확인 {formatWon(assets.unclassifiedKrw)}은 위치 계산에서 제외했어요.</p>}
       </section>
     </>
   );
+}
+
+/** 표시 전용: 증권 계좌만 '계좌명' / '끝번호 · 예수금' 두 줄로 보여준다. 이름 값은 holdingRows 그대로. */
+function HoldingName({ accounts, row }: { accounts: Assets['accounts']; row: ReturnType<typeof holdingRows>[number] }) {
+  const securities = accounts.find((account) => account.accountRef === row.key && account.kind === 'SECURITIES' && account.maskedNumber);
+  if (!securities) return <>{row.name}</>;
+  return <>{securities.label}<span className="ob-holding-sub">{securities.maskedNumber} · 예수금</span></>;
 }
 
 function DonutChart({ assets, groups }: { assets: Assets; groups: Assets['groups'] }) {

@@ -4,11 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it } from 'vitest';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from './ConsentFlow';
 
-function renderConsentPage(initialEntry = '/payday/consent') {
+function renderConsentPage(initialEntry = '/payday/consent', basePath = '/payday/consent') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path="/payday/consent" element={<ConsentFlow />}>
+        <Route path={basePath} element={<ConsentFlow />}>
           <Route index element={<ConsentListPage />} />
           <Route path=":consentId" element={<ConsentDetailPage />} />
         </Route>
@@ -73,4 +73,12 @@ it('필수/선택 구분 배지를 표시하지 않는다', () => {
   renderConsentList();
   expect(screen.queryByText('필수')).not.toBeInTheDocument();
   expect(screen.queryByText('선택')).not.toBeInTheDocument();
+});
+
+it('동의 상세 링크 네 개를 현재 목록 경로 아래에 만든다', () => {
+  renderConsentPage('/setup/consents', '/setup/consents');
+  const links = screen.getAllByRole('link', { name: '내용 확인' });
+  expect(links.map(link => link.getAttribute('href'))).toEqual(
+    ['terms', 'bank', 'card', 'investment'].map(id => '/setup/consents/' + id),
+  );
 });

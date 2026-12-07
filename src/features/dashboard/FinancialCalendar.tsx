@@ -46,7 +46,7 @@ function dayLines(entries: CalendarEntry[]) {
 }
 
 /** asOf(서버 기준 시각)가 바뀌면 캘린더도 새로 조회한다. 예: 월급이 들어와 예정 → 실제로 바뀐 경우 */
-export function FinancialCalendar({ today, asOf, paydays, service }: { today: string; asOf: string | null; paydays: string[]; service: DashboardService }) {
+export function FinancialCalendar({ today, asOf, paydays, service, groupEstimates = false }: { groupEstimates?: boolean; today: string; asOf: string | null; paydays: string[]; service: DashboardService }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const { data, isPending, isError, refetch } = useQuery({ queryKey: [...CALENDAR_KEY, month, asOf], queryFn: ({ signal }) => service.getCalendar(month, signal) });
@@ -55,7 +55,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
   const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const trailing = (7 - ((firstWeekday + lastDay) % 7)) % 7;
-  const byDate = new Map((data?.days ?? []).map((d) => [d.date, d.entries]));
+  const byDate = new Map((data?.days ?? []).map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
 
   function moveMonth(delta: number) {
     const next = shiftMonth(month, delta);
@@ -76,7 +76,7 @@ export function FinancialCalendar({ today, asOf, paydays, service }: { today: st
         <button className="cal-nav" onClick={() => moveMonth(1)} aria-label="다음 달" type="button"><ChevronRight aria-hidden="true" size={18} /></button>
       </div>
       <div className="cal-legend" aria-hidden="true">
-        <span><i className="lg-in" />수입</span><span><i className="lg-out" />지출</span><span><i className="lg-plan" />예정</span><span><i className="lg-est" />추정</span><span><i className="lg-pay" />월급일</span><span><i className="lg-today" />오늘</span>
+        <span><i className="lg-in" />수입</span><span><i className="lg-out" />지출</span><span><i className="lg-plan" />예정</span>{!groupEstimates && <span><i className="lg-est" />추정</span>}<span><i className="lg-pay" />월급일</span><span><i className="lg-today" />오늘</span>
       </div>
 
       {isError ? (

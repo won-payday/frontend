@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import type { DashboardService, HistoryRow, Home, PendingAction } from '../../api/dashboard';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { apiDashboardService, type DashboardService, type HistoryRow, type Home, type PendingAction } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar } from './FinancialCalendar';
-import { getDefaultDashboardService, resetDashboardDemo } from './mockDashboardService';
+import { getDefaultDashboardService } from './mockDashboardService';
 import { DdayCard, PaydayBanner, PaydayMini } from './PaydayTopCard';
 import '../../styles/payday-intro.css';
 import '../../styles/dashboard.css';
@@ -30,7 +30,7 @@ function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }
 }
 
 /** 대시보드 (#9 · 기획 F24~F27, API-13·24~27) */
-export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { service?: DashboardService; salaryPollMs?: number }) {
+export function DashboardPage({ useCurrentCalendarDate = false, service, salaryPollMs = SALARY_POLL_MS, top, preview = false, notifications = true }: { useCurrentCalendarDate?: boolean; preview?: boolean; top?: ReactNode; notifications?: boolean; service?: DashboardService; salaryPollMs?: number }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -42,8 +42,26 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
     }
     return next;
   });
+  const [currentDate, setCurrentDate] = useState(() => toKstDate(new Date()));
+  useEffect(() => {
+    if (!useCurrentCalendarDate) return;
+    let timer: number;
+    function refreshDate() {
+      window.clearTimeout(timer);
+      const now = new Date();
+      const date = toKstDate(now);
+      setCurrentDate(date);
+      const nextMidnight = Date.parse(date + 'T00:00:00+09:00') + 86_400_000;
+      timer = window.setTimeout(refreshDate, nextMidnight - now.getTime());
+    }
+    refreshDate();
+    window.addEventListener('focus', refreshDate);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refreshDate);
+    };
+  }, [useCurrentCalendarDate]);
   const [bannerClosed, setBannerClosed] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
 
   const home = useQuery({
@@ -52,54 +70,55 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
     // 월급이 들어오면(currentSalaryId) 배너로 바뀌어야 하므로, 그 전까지만 주기적으로 다시 조회한다.
     refetchInterval: (query) => (query.state.data && !query.state.data.hasPlan && !query.state.data.currentSalaryId ? salaryPollMs : false),
   });
-  // 배분 기록(hasPlan)과 관계없이 현재 급여 id가 있으면 그 급여 상태를 확인한다. 새 월급이 들어와도 배너가 뜨게 한다.
   const salaryId = home.data?.currentSalaryId ?? null;
   const salary = useQuery({ queryKey: [...DASHBOARD_KEY, 'salary', salaryId], queryFn: ({ signal }) => dashboard.getSalary(salaryId as string, signal), enabled: Boolean(salaryId) });
   const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
-  const history = useQuery({ queryKey: [...DASHBOARD_KEY, 'history'], queryFn: ({ signal }) => dashboard.getHistory(signal), enabled: Boolean(home.data?.hasPlan) });
+  const history = useInfiniteQuery({
+    queryKey: [...DASHBOARD_KEY, 'history'],
+    initialPageParam: null as string|null,
+    queryFn: ({ signal,pageParam }) => dashboard.getHistory(signal,pageParam),
+    getNextPageParam: page => page.nextCursor ?? undefined,
+    select: data => ({ items: data.pages.flatMap(page => page.items) }),
+    enabled: Boolean(home.data?.hasPlan),
+  });
 
   if (home.isPending) return <StatusMessage text="대시보드를 불러오는 중이에요…" />;
   if (home.isError) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
-  // 현재 급여에 적용된 배분안이 없고(existingPlanId) 배분 가능한 상태(eligibility)일 때만 배너를 보여준다. 이전 배분 기록은 보지 않는다.
+  const calendarDate = useCurrentCalendarDate ? currentDate : today;
+  // 아직 나누지 않은 월급이 있을 때만 배너를 보여준다. 배분 가능 여부는 서버 값(eligibility)을 따른다.
   const unsplitSalary = salary.data && !salary.data.existingPlanId && (salary.data.eligibility === 'ELIGIBLE' || salary.data.eligibility === 'UNCONFIRMED') ? salary.data : null;
   const nextPaydayDate = nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
   const paydays = [unsplitSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
-  const goSplit = () => navigate('/payday', { state: { salaryId: unsplitSalary?.salaryId } });
-
-  function resetDemo() {
-    // 실제 초기화(API)는 #35에서 연결한다. 지금은 화면에 담아 둔 대시보드 정보만 비우고 처음 화면으로 돌아간다.
-    queryClient.removeQueries({ queryKey: DASHBOARD_KEY });
-    resetDashboardDemo();
-    navigate('/payday/intro');
-  }
+  const goSplit = () => navigate(unsplitSalary ? `/payday?salaryId=${encodeURIComponent(unsplitSalary.salaryId)}` : '/payday', { state: { salaryId: unsplitSalary?.salaryId } });
 
   return (
     <div className="payday-scope pd-dash">
       <div className="pd-top">
-        {salaryId && salary.isPending ? (
+        {top || (salaryId && salary.isPending ? (
           <StatusMessage text="월급 정보를 확인하는 중이에요…" />
         ) : salaryId && salary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => salary.refetch()} />
         ) : unsplitSalary ? (
-          bannerClosed ? <PaydayMini salary={unsplitSalary} onSplit={goSplit} /> : <PaydayBanner salary={unsplitSalary} today={today} onSplit={goSplit} onClose={() => setBannerClosed(true)} />
+          (bannerClosed || !notifications) ? <PaydayMini salary={unsplitSalary} onSplit={goSplit} /> : <PaydayBanner salary={unsplitSalary} today={today} onSplit={goSplit} onClose={() => setBannerClosed(true)} />
         ) : (
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
-        )}
+        ))}
       </div>
 
       {home.data.hasPlan ? (
         <>
           <LivingCard home={home.data} planId={latest?.planId ?? null} service={dashboard} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
-          <FinancialCalendar key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
+          <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
         <>
-          <FinancialCalendar key={today} today={today} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
+          <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <section className="pd-card dash-list" aria-label="월급을 나누면 보이는 정보">
             <div className="dash-row"><b>생활비 전망</b><p>월급을 나누면 이번 달 생활비 전망을 보여드려요.</p></div>
             <div className="dash-row"><b>미실행 항목</b><p>아직 실행할 항목이 없어요.</p></div>
@@ -108,18 +127,7 @@ export function DashboardPage({ service, salaryPollMs = SALARY_POLL_MS }: { serv
         </>
       )}
 
-      {confirmReset ? (
-        <div className="dash-reset-confirm" role="alertdialog" aria-labelledby="resetTitle">
-          <b id="resetTitle">시연을 처음부터 다시 할까요?</b>
-          <p>지금 보이는 대시보드 정보를 지우고 페이데이 소개 화면으로 돌아가요.</p>
-          <div>
-            <button className="button pd-soft" onClick={() => setConfirmReset(false)} type="button">취소</button>
-            <button className="button button--primary pd-primary" onClick={resetDemo} type="button">초기화</button>
-          </div>
-        </div>
-      ) : (
-        <button className="button pd-soft dash-reset" onClick={() => setConfirmReset(true)} type="button">시연 초기화</button>
-      )}
+
     </div>
   );
 }
@@ -247,6 +255,7 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
                 ))}
               </div>
             )}
+            {service === apiDashboardService && <Link to={'/execution?planId='+encodeURIComponent(row.planId)}>계획 확인·승인·실행</Link>}
             <p className="history-total">실제 실행 금액 {formatWon(row.actualExecutedKrw)}</p>
           </>
         )}

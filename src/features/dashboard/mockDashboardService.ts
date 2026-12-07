@@ -1,3 +1,6 @@
+import { nextDemoPayday, scheduledPayday } from '../onboarding/demoSchedule';
+import type { PayrollSuggestion } from '../../api/onboarding';
+import { confirmedPayout, demoMaturity } from '../onboarding/demoMaturity';
 import type { Calendar, CalendarEntry, DashboardService, ExecutionReceipt, History, Home, PendingAction, PlanDetail, PlanLine, Salary } from '../../api/dashboard';
 
 /**
@@ -38,12 +41,12 @@ function entry(date: string, label: string, amountKrw: number, direction: 'IN' |
   return { entryId: `${date}-${label}-${direction}-${amountKrw}`, date, direction, amountKrw, label, state, certainty: state === 'POSTED' ? 'CONFIRMED' : 'ESTIMATED' };
 }
 
-function calendarFor(month: string, scenario: DashboardMockScenario, arrived: boolean): Calendar {
+function calendarFor(month: string, scenario: DashboardMockScenario, arrived: boolean, payroll?: PayrollSuggestion): Calendar {
   const entries: CalendarEntry[] = [];
   const paid = scenario !== 'first' || arrived;
   if (month === '2026-11') {
     NOVEMBER_SPENDING.forEach(([day, label, amount]) => entries.push(entry(`2026-11-${pad(day)}`, label, amount, 'OUT', 'POSTED')));
-    entries.push(entry('2026-11-25', '우리기획 월급', 3200000, 'IN', paid ? 'POSTED' : 'SCHEDULED'));
+
     entries.push(entry('2026-11-25', '우리카드 미납금', 40000, 'OUT', 'SCHEDULED'));
     if (scenario === 'partial' || scenario === 'done') entries.push(entry('2026-11-25', '우리 자유적금 이체', 300000, 'OUT', 'POSTED'));
   } else if (month === '2026-10') {
@@ -54,7 +57,18 @@ function calendarFor(month: string, scenario: DashboardMockScenario, arrived: bo
     entries.push(entry('2026-12-05', '월세 · 김민서', 550000, 'OUT', 'SCHEDULED'));
     entries.push(entry('2026-12-07', '우리 신용대출 상환', 600000, 'OUT', 'SCHEDULED'));
     entries.push(entry('2026-12-23', '우리카드 카드대금', 600000, 'OUT', 'SCHEDULED'));
-    entries.push(entry('2026-12-24', '우리기획 월급', 3200000, 'IN', 'ESTIMATED'));
+
+  }
+  const employer = payroll?.employer ?? '우리기획';
+  for (const nominalMonth of [11, 12]) {
+    const date = scheduledPayday(2026, nominalMonth, payroll?.payday ?? 25);
+    if (date.startsWith(month + '-')) {
+      entries.push(entry(date, employer + ' 월급', 3200000, 'IN', nominalMonth === 12 ? 'ESTIMATED' : paid ? 'POSTED' : 'SCHEDULED'));
+    }
+  }
+  const payout = confirmedPayout(demoMaturity.details);
+  if (payout && payout.date.startsWith(month + '-')) {
+    entries.push(entry(payout.date, demoMaturity.label, payout.amount, 'IN', 'SCHEDULED'));
   }
   const dates = [...new Set(entries.map((item) => item.date))].sort();
   const days = dates.map((date) => {
@@ -111,7 +125,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** 시연용 월급 입금 시점: first 상태에서는 자동으로 월급이 들어오지 않는다(D-1 상태로 다음 화면에 넘김). */
 export const MOCK_PAYDAY_ARRIVAL_MS = Number.POSITIVE_INFINITY;
 
-export function createMockDashboardService({ scenario = 'first', delayMs = 300, arrivalMs = MOCK_PAYDAY_ARRIVAL_MS }: { scenario?: DashboardMockScenario; delayMs?: number; arrivalMs?: number } = {}): DashboardService {
+export function createMockDashboardService({ scenario = 'first', delayMs = 300, arrivalMs = MOCK_PAYDAY_ARRIVAL_MS, payroll }: { payroll?: PayrollSuggestion; scenario?: DashboardMockScenario; delayMs?: number; arrivalMs?: number } = {}): DashboardService {
   const hasPlan = !['first', 'payday'].includes(scenario);
   let firstSeenAt: number | null = null;
   // first 상태에서만: 처음 조회한 시각부터 arrivalMs가 지나면 월급이 들어온 상태로 바뀐다. 한 번 들어오면 되돌아가지 않는다.
@@ -146,7 +160,7 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
     },
     async getCalendar(month) {
       await wait(delayMs);
-      return calendarFor(month, scenario, paid());
+      return calendarFor(month, scenario, paid(), payroll);
     },
     async getHistory(): Promise<History> {
       await wait(delayMs);
@@ -161,7 +175,7 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
       };
     },
     async getNextPaydayDate() {
-      return hasPlan ? '2026-12-24' : '2026-11-25';
+      return nextDemoPayday(hasPlan ? '2026-11-25' : '2026-11-24', payroll?.payday ?? 25);
     },
   };
 }
@@ -172,9 +186,4 @@ export function getDefaultDashboardService(search: string): DashboardService {
   const scenario = readDashboardScenario(search);
   if (!shared || shared.scenario !== scenario) shared = { scenario, service: createMockDashboardService({ scenario }) };
   return shared.service;
-}
-
-/** 시연 초기화: 다음에 대시보드를 열면 Mock을 새로 만들어 D-1부터 다시 시작한다. */
-export function resetDashboardDemo() {
-  shared = null;
 }

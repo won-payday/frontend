@@ -60,7 +60,7 @@ describe('세 기관 금융정보 연결 화면', () => {
     await user.click(screen.getByRole('button', { name: '우리은행 연결하기' }));
     // 첫 연결 때 세 기관 동의 ID로 조회를 한 번만 시작한다.
     expect(start).toHaveBeenCalledTimes(1);
-    expect(start).toHaveBeenCalledWith({ consentIds: ['contract-consent-bank', 'contract-consent-card', 'contract-consent-securities'] }, expect.any(String));
+    expect(start).toHaveBeenCalledWith({ consentIds: ['contract-consent-bank', 'contract-consent-card', 'contract-consent-securities'] }, expect.any(String), expect.any(AbortSignal));
     expect(within(row('우리은행')).getByText('정보를 불러오는 중…')).toBeInTheDocument();
     expect(await within(row('우리은행')).findByLabelText('연결 완료')).toBeInTheDocument();
     expect(within(row('우리카드')).getByRole('button', { name: '우리카드 연결하기' })).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('세 기관 금융정보 연결 화면', () => {
     const start = vi.spyOn(service, 'start');
     renderPage(service, { consentIds: ['c-bank', 'c-card', 'c-sec'] });
     await user.click(screen.getByRole('button', { name: '전체 연결하기' }));
-    expect(start).toHaveBeenCalledWith({ consentIds: ['c-bank', 'c-card', 'c-sec'] }, expect.any(String));
+    expect(start).toHaveBeenCalledWith({ consentIds: ['c-bank', 'c-card', 'c-sec'] }, expect.any(String), expect.any(AbortSignal));
   });
 
   it('전체 연결 중에는 버튼이 연결하는 중으로 바뀐다', async () => {
@@ -125,6 +125,7 @@ describe('세 기관 금융정보 연결 화면', () => {
     expect(start).toHaveBeenLastCalledWith(
       { consentIds: expect.any(Array), retryOfSyncId: 'mock_sync_1', retryScopes: ['BANK:TRANSACTION'] },
       expect.any(String),
+      expect.any(AbortSignal),
     );
     expect(await within(row('우리은행')).findByLabelText('연결 완료')).toBeInTheDocument();
     expect(screen.getAllByLabelText('연결 완료')).toHaveLength(3);

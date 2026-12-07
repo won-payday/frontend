@@ -1,62 +1,244 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { useState } from 'react';
-import { AppShell } from '../components/layout/AppShell';
-import { LoginRoute, RequireAuth } from './RequireAuth';
-import { BankHomePage } from '../features/home/BankHomePage';
-import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
+import { LiveSalaryPage } from '../features/salary/LiveSalaryPage';
+import { LiveExecutionPage, LiveRunPage } from '../features/allocation/LiveFlow';
+import { apiDashboardService as configuredDashboard } from '../api/dashboard';
+import { apiOnboardingService } from '../api/onboarding';
+import { apiSyncService } from '../api/sync';
+import { RequestIndicator } from '../components/ui/RequestIndicator';
+import { PaydayShell } from '../components/layout/PaydayShell';
+import { SalaryJourney } from '../features/allocation/SalaryJourney';
+import type { AppliedPlan } from '../features/execution/ExecutionFlow';
+import {
+  SalaryArrival,
+  useSalaryEvent,
+  type SubscribeSalary,
+  type SalaryEvent,
+} from '../features/salary/SalaryArrival';
+import { defaultFixedLiving, salary } from '../features/allocation/demo';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { PayrollDraft } from '../features/onboarding/SetupSheets';
+import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
+import { DdayCard } from '../features/dashboard/PaydayTopCard';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { createMockDashboardService } from '../features/dashboard/mockDashboardService';
+import { SalaryDashboard } from '../features/salary/SalaryPreview';
 import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
-import { ConsentDetailPage, ConsentFlow, ConsentListPage } from '../features/payday/ConsentFlow';
 import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
+import { apiActivity, setApiSession } from '../api/client';
+import type { LoginData } from '../api/auth';
+import { PaydayEntryPage } from '../features/payday/PaydayEntryPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
 import { PaydayTourPage } from '../features/payday/PaydayTourPage';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  BrowserRouter,
+  MemoryRouter,
+  Navigate,
+  Route,
+  Routes,
+} from 'react-router-dom';
+import { AppShell } from '../components/layout/AppShell';
+import { BankHomePage } from '../features/home/BankHomePage';
+import { MenuPage, MenuSearchPage } from '../features/menu/MenuPage';
+import {
+  ConsentDetailPage,
+  ConsentFlow,
+  ConsentListPage,
+} from '../features/payday/ConsentFlow';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
+import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
-export function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const signIn = () => setIsAuthenticated(true);
-  const signOut = () => setIsAuthenticated(false);
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
+    mutations: { retry: false },
+  },
+});
+function PreviewDashboard({
+  event,
+  plan,
+  onArrival,
+  salaryOnly,
+  settings,
+}: {
+  event: SalaryEvent | null;
+  plan: AppliedPlan | null;
+  settings: PayrollDraft | null;
+  salaryOnly: boolean;
+  onArrival: (event: SalaryEvent) => void;
+}) {
+  useEffect(() => {
+    if (event) return;
+    if (settings && (settings.employer !== salary.employer ||
+      scheduledPayday(2026, 11, settings.payday ?? 25) !== '2026-11-25')) return;
+    const timer = window.setTimeout(
+      () => onArrival({ id: 'P01-SAL-20261125', salary }),
+      4000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [event, onArrival, settings]);
+  const service = useMemo(
+    () => createMockDashboardService({ scenario: event ? 'payday' : 'first', payroll: settings ?? undefined }),
+    [event, settings],
+  );
+  if (plan || salaryOnly) return <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25)} />;
+  return (
+    <DashboardPage
+      preview
+      key={event?.id ?? 'first'}
+      service={service}
+      top={
+        !plan && (
+          <SalaryArrival event={event} compact={settings?.notifications === false}>
+            <DdayCard today="2026-11-24" nextPaydayDate={nextDemoPayday('2026-11-24', settings?.payday ?? 25)} />
+          </SalaryArrival>
+        )
+      }
+    />
+  );
+}
+function ApiRequestIndicator() {
+  const pending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isPending);
+  return pending ? <RequestIndicator /> : null;
+}
+
+export function App({
+  teamPreview = false,
+  subscribeSalary,
+  salaryOnly = false,
+}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
+  // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
+  const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
+    ? window.parent
+    : window;
+  const Router = teamPreview ? MemoryRouter : BrowserRouter;
+  const [event, setEvent] = useState<SalaryEvent | null>(null);
+  const [plan, setPlan] = useState<AppliedPlan | null>(null);
+  const [settings, setSettings] = useState<PayrollDraft | null>(null);
+  const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
+  const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
+  const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const isAuthenticated = session !== null;
+  const liveEvent = useSalaryEvent(
+    isAuthenticated && !teamPreview ? subscribeSalary : undefined,
+  );
+
+  const journey = (
+    <SalaryJourney
+      event={teamPreview ? event : liveEvent}
+      fixedLiving={fixedLiving}
+      preview={teamPreview}
+      previewPlan={plan}
+      onPreviewSave={setPlan}
+    />
+  );
+  const signIn = (next?: LoginData) => {
+    if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
+    setSession(next ?? true);
+    setSessionExpired(false);
+  };
+  const signOut = () => {
+    setApiSession(null);
+    setSession(null);
+    setSessionExpired(false);
+    setEvent(null);
+    setPlan(null);
+    setSettings(null);
+    setFixedLiving(defaultFixedLiving);
+    queryClient.clear();
+  };
+
+  const expireSession = () => {
+    signOut();
+    setSessionExpired(true);
+  };
+
+  useEffect(() => () => setApiSession(null), []);
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
+        <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
-              <Route index element={<BankHomePage />} />
-              <Route path="products" element={<Navigate to="/" replace />} />
-              <Route path="assets" element={<Navigate to="/" replace />} />
-              <Route path="stocks" element={<Navigate to="/" replace />} />
-              <Route path="benefits" element={<Navigate to="/" replace />} />
-              <Route path="easy-mode" element={<Navigate to="/" replace />} />
-              <Route path="mobile-id" element={<Navigate to="/" replace />} />
-              <Route path="assistant" element={<Navigate to="/" replace />} />
-              <Route path="notifications" element={<Navigate to="/" replace />} />
-              <Route path="menu" element={<MenuPage />} />
-              <Route path="menu/search" element={<MenuSearchPage />} />
-              <Route path="payday/intro" element={<PaydayIntroPage />} />
-              <Route path="payday/tour" element={<PaydayTourPage />} />
-              <Route path="payday/consent" element={<ConsentFlow />}>
-                <Route index element={<ConsentListPage />} />
-                <Route path=":consentId" element={<ConsentDetailPage />} />
+                <Route index element={<BankHomePage />} />
+                <Route path="products" element={<Navigate to="/" replace />} />
+                <Route path="assets" element={<Navigate to="/" replace />} />
+                <Route path="stocks" element={<Navigate to="/" replace />} />
+                <Route path="benefits" element={<Navigate to="/" replace />} />
+                <Route path="easy-mode" element={<Navigate to="/" replace />} />
+                <Route path="mobile-id" element={<Navigate to="/" replace />} />
+                <Route path="assistant" element={<Navigate to="/" replace />} />
+                <Route
+                  path="notifications"
+                  element={<Navigate to="/" replace />}
+                />
+                <Route path="menu" element={<MenuPage />} />
+                <Route path="menu/search" element={<MenuSearchPage />} />
+                <Route path="payday/intro" element={<PaydayIntroPage />} />
+                <Route path="payday/tour" element={<PaydayTourPage entryPath={teamPreview ? '/payday/consent' : '/payday/entry'} />} />
+                <Route
+                  path="payday/entry"
+                  element={session && session !== true
+                    ? <PaydayEntryPage />
+                    : <Navigate to="/payday/intro" replace />}
+                />
+                <Route path="payday/consent" element={<ConsentFlow />}>
+                  <Route index element={<ConsentListPage />} />
+                  <Route path=":consentId" element={<ConsentDetailPage />} />
+                </Route>
+                <Route
+                  path="payday/connect"
+                  element={<InstitutionConnectPage service={teamPreview ? undefined : apiSyncService} requireConsent={!teamPreview} />}
+                />
+                <Route path="onboarding" element={<AssetOverviewPage service={teamPreview ? undefined : apiOnboardingService} />} />
+                <Route path="onboarding/setup" element={<PayrollSetupPage service={teamPreview ? undefined : apiOnboardingService} onComplete={(next, schedules) => {
+                  setSettings(next);
+                  if (teamPreview) setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
+                }} />} />
+                <Route
+                  path="*"
+                  element={<PlaceholderPage title="페이지를 찾을 수 없어요" />}
+                />
               </Route>
-              <Route path="payday/connect" element={<InstitutionConnectPage />} />
-              <Route path="onboarding" element={<AssetOverviewPage />} />
-              <Route path="onboarding/setup" element={<PayrollSetupPage />} />
-              <Route path="payday" element={<PlaceholderPage title="월급 배분 시작" />} />
-              <Route path="allocation" element={<PlaceholderPage title="AI 배분안" />} />
-              <Route path="execution" element={<PlaceholderPage title="계획 실행" />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="*" element={<PlaceholderPage title="페이지를 찾을 수 없어요" />} />
+              <Route element={<PaydayShell />}>
+                <Route
+                  path="dashboard"
+                  element={
+                    teamPreview ? (
+                      <PreviewDashboard
+                        event={event}
+                        plan={plan}
+                        settings={settings}
+                        salaryOnly={startAtSalary}
+                        onArrival={setEvent}
+                      />
+                    ) : (
+                      <DashboardPage
+                        useCurrentCalendarDate
+                        service={configuredDashboard}
+                        notifications={settings?.notifications}
+                      />
+                    )
+                  }
+                />
+                {[
+                  'payday',
+                  'allocation',
+                  'allocation/meeting',
+                  'allocation/plan',
+                  'execution',
+                ].map((path) => (
+                  <Route key={path} path={path} element={teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
+                ))}
               </Route>
             </Route>
           </Routes>
-        </BrowserRouter>
+        </Router>
+        {!teamPreview && <ApiRequestIndicator />}
       </QueryClientProvider>
     </SessionContext.Provider>
   );

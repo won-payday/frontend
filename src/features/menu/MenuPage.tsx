@@ -207,7 +207,7 @@ export function MenuPage() {
                 }}
                 type="button"
               >
-                <X size={14} />
+                <X aria-hidden="true" size={14} />
               </button>
             </span>
           ))}

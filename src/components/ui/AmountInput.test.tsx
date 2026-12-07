@@ -3,37 +3,29 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { AmountInput } from './AmountInput';
-
-function Harness({ initial = '' }: { initial?: string }) {
-  const [value, setValue] = useState(initial);
+function Harness() {
+  const [value, setValue] = useState('');
   return <AmountInput label="배분 금액" value={value} onChange={setValue} />;
 }
-
-function getInput() {
-  return screen.getByRole('textbox', { name: '배분 금액' });
-}
-
-it('숫자는 그대로 입력된다', async () => {
+it('숫자 키는 입력하고 문자 키는 무시한다', async () => {
   render(<Harness />);
-  await userEvent.setup().type(getInput(), '1234');
-  expect(getInput()).toHaveValue('1234');
+  const input = screen.getByRole('textbox', { name: '배분 금액' });
+  await userEvent.setup().type(input, '12a34');
+  expect(input).toHaveValue('1234');
 });
 
-it('숫자가 아닌 글자를 치면 입력되지 않고 기존 값이 유지된다', async () => {
-  render(<Harness initial="12" />);
+it('음수나 소수를 붙여넣어도 기존 금액을 유지하고, 숫자 붙여넣기와 지우기를 허용한다', async () => {
   const user = userEvent.setup();
-  await user.type(getInput(), 'a');
-  await user.type(getInput(), '-');
-  await user.type(getInput(), '.');
-  expect(getInput()).toHaveValue('12');
-});
-
-it('마이너스·소수점이 섞인 금액을 붙여넣으면 다른 금액으로 바꾸지 않고 막는다', async () => {
   render(<Harness />);
-  const user = userEvent.setup();
-  await user.click(getInput());
-  await user.paste('-200');
-  expect(getInput()).toHaveValue('');
-  await user.paste('1.5');
-  expect(getInput()).toHaveValue('');
+  const input = screen.getByRole('textbox', { name: '배분 금액' });
+  await user.type(input, '50');
+  for (const invalid of ['-200', '12.34']) {
+    await user.keyboard('{Control>}a{/Control}');
+    await user.paste(invalid);
+    expect(input).toHaveValue('50');
+  }
+  await user.clear(input);
+  expect(input).toHaveValue('');
+  await user.paste('200');
+  expect(input).toHaveValue('200');
 });

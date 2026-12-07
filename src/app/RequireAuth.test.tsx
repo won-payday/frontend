@@ -35,17 +35,18 @@ function TestApp({ initialEntry }: { initialEntry: string }) {
   );
 }
 
-it('로그인하지 않고 들어온 주소로 로그인 후 돌아간다', () => {
+it('보호된 메뉴에서 로그인해도 홈 화면으로 이동한다', () => {
   render(<TestApp initialEntry="/payday/consent?source=menu#terms" />);
   act(() => {
     vi.advanceTimersByTime(1500);
   });
 
   fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'PAYDAY' } });
-  fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '1234abcd@' } });
-  fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+  const password = screen.getByLabelText('비밀번호');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  fireEvent.keyDown(password, { key: 'Enter', code: 'Enter' });
 
-  expect(screen.getByRole('heading', { name: '동의 화면 ?source=menu#terms' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '홈 화면' })).toBeInTheDocument();
 });
 
 it('저장된 주소 없이 로그인하면 홈으로 이동한다', () => {
@@ -55,8 +56,9 @@ it('저장된 주소 없이 로그인하면 홈으로 이동한다', () => {
   });
 
   fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'PAYDAY' } });
-  fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '1234abcd@' } });
-  fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+  const password = screen.getByLabelText('비밀번호');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  fireEvent.keyDown(password, { key: 'Enter', code: 'Enter' });
 
   expect(screen.getByRole('heading', { name: '홈 화면' })).toBeInTheDocument();
 });

@@ -11,3 +11,9 @@ export function formatDayLabel(isoDate: string): string { const [y, m, d] = isoD
 
 /** 두 날짜(YYYY-MM-DD) 사이 일수. 같은 날이면 0. */
 export function daysBetween(from: string, to: string): number { return Math.round((Date.parse(to) - Date.parse(from)) / 86400000); }
+
+/** 표시용: 'YYYY-MM-DD' → 'YYYY년 M월 D일' */
+export function formatKoreanDate(isoDate: string): string { const [y, m, d] = isoDate.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; }
+
+/** 표시용: 숫자 문자열에 천 단위 쉼표('100000' → '100,000'). 값 자체는 바꾸지 않는다. */
+export function formatThousands(digits: string): string { return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
