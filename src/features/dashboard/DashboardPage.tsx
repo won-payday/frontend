@@ -59,6 +59,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
       window.removeEventListener('focus', refreshDate);
     };
   }, [useCurrentCalendarDate]);
+  const [previewPlanId, setPreviewPlanId] = useState<string | null>(null);
   const [closedBannerSalaryId, setClosedBannerSalaryId] = useState<string | null>(null);
   const [collapsedExistingSalaryId, setCollapsedExistingSalaryId] = useState<string | null>(null);
   const splitStarted = useRef(false);
@@ -119,6 +120,10 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}${remaining ? '&mode=remaining' : ''}`, { state: { salaryId } });
   };
 
+  const openPreviewPlan = (planId: string) => {
+    setPreviewPlanId(planId);
+    document.getElementById('historyTitle')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   const openPlan = (salary: Salary) => salary.existingPlanId ? () => navigate(`/execution?${new URLSearchParams({ planId: salary.existingPlanId as string })}`) : undefined;
 
   return (
@@ -142,9 +147,9 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
       {home.data.hasPlan ? (
         <>
           <LivingCard home={home.data} />
-          <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
+          <PendingSection items={home.data.pending} today={today} preview={preview} onOpen={(item) => preview ? openPreviewPlan(item.planId) : navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          <HistorySection previewPlanId={previewPlanId} rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
           {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
@@ -218,7 +223,7 @@ function LivingCard({ home }: { home: Home }) {
   );
 }
 
-function PendingSection({ items, today, onOpen }: { items: PendingAction[]; today: string; onOpen: (item: PendingAction) => void }) {
+function PendingSection({ items, today, onOpen, preview = false }: { items: PendingAction[]; today: string; onOpen: (item: PendingAction) => void; preview?: boolean }) {
   if (!items.length) {
     return (
       <section className="pd-card dash-done">
@@ -241,7 +246,7 @@ function PendingSection({ items, today, onOpen }: { items: PendingAction[]; toda
               {item.remainingKrw !== item.amountKrw && <small className="todo-remain">남은 금액 {formatWon(item.remainingKrw)}</small>}
               <small>{item.dueDate ? `${Number(item.dueDate.slice(5, 7))}월 ${Number(item.dueDate.slice(8, 10))}일 실행 예정` : '실행일 확인 중'}</small>
             </div>
-            <button className={`button ${button.primary ? 'button--primary pd-primary' : 'pd-soft'} todo-btn`} onClick={() => onOpen(item)} type="button">{button.label}</button>
+            <button className={`button ${button.primary ? 'button--primary pd-primary' : 'pd-soft'} todo-btn`} onClick={() => onOpen(item)} type="button">{preview ? '계획 확인' : button.label}</button>
           </article>
         );
       })}
@@ -249,13 +254,13 @@ function PendingSection({ items, today, onOpen }: { items: PendingAction[]; toda
   );
 }
 
-function HistorySection({ rows, isPending, refreshing, isError, onRetry, service }: { rows: HistoryRow[]; isPending: boolean; refreshing: boolean; isError: boolean; onRetry: () => void; service: DashboardService }) {
+function HistorySection({ rows, isPending, refreshing, isError, onRetry, service, previewPlanId }: { rows: HistoryRow[]; isPending: boolean; refreshing: boolean; isError: boolean; onRetry: () => void; service: DashboardService; previewPlanId?: string | null }) {
   return (
     <section className="pd-card history-card" aria-labelledby="historyTitle">
       <h2 id="historyTitle">월급 배분 기록</h2>
       {refreshing && rows.length > 0 && <small role="status">기록을 업데이트하고 있어요.</small>}
       {isPending ? <StatusMessage text="기록을 불러오는 중이에요…" /> : isError ? <StatusMessage text="기록을 불러오지 못했어요." onRetry={onRetry} /> : rows.length ? (
-        rows.map((row) => <HistoryItem key={row.planId} row={row} service={service} />)
+        rows.map((row) => <HistoryItem key={row.planId + (previewPlanId === row.planId ? '-open' : '')} row={row} service={service} initiallyOpen={previewPlanId === row.planId} />)
       ) : (
         <p className="cal-empty">첫 월급을 나누면 여기에 기록돼요.</p>
       )}
@@ -264,8 +269,8 @@ function HistorySection({ rows, isPending, refreshing, isError, onRetry, service
 }
 
 /** 이력 한 건. 펼칠 때 계획 상세(API-27)를 불러와 항목별 실행 결과를 보여준다. */
-function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardService }) {
-  const [open, setOpen] = useState(false);
+function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow; service: DashboardService; initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
   const detail = useQuery({ queryKey: [...DASHBOARD_KEY, 'plan', row.planId], queryFn: ({ signal }) => service.getPlan(row.planId, signal), enabled: open, staleTime: 0, refetchOnMount: 'always' });
   const [, month, day] = row.salaryDate.split('-').map(Number);
   const lines = detail.data?.latest ?? [];
@@ -273,7 +278,7 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
   const extraLines = lines.filter((line) => line.category === 'EXTRA_CASH');
 
   return (
-    <details className="history-item" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="history-item" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
         <span className="history-name"><b>{month}월 {day}일 월급</b><small>{HISTORY_STATUS[row.status]}</small><small>{open ? '접기' : '자세히 보기'}</small></span>
@@ -315,6 +320,7 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
 
 /** 개별 실행 증빙의 금액을 그대로 표시한다. 누적액을 프론트에서 계산하지 않는다. */
 function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: ExecutionReceipt[] }) {
+  // API-27 AppliedPlanReadService는 실행 ID 오름차순을 유지한다.
   const receipts = executions.filter(e => e.lineId === line.lineId);
   const effects = line.effects.flatMap(value => {
     if (!value || typeof value !== 'object') return [];
