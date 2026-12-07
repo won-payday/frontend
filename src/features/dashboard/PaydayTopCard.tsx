@@ -60,16 +60,22 @@ export function PaydayMini({ salary, onSplit, onPlan }: { salary: Salary; onSpli
   );
 }
 
-/** 최초 설정 전 입금된 급여: 축하 배너와 구분되는 일반 안내 카드. */
+/** 최초 설정 전 입금된 급여: 서버가 확인한 배분 한도를 안내한다. */
 export function ExistingSalaryCard({ salary, onSplit, onPlan }: { salary: Salary; onSplit: () => void; onPlan?: () => void }) {
-  const message = salaryAllocationMessage(salary);
+  const eligible = canAllocateSalary(salary);
+  const zero = salary.selectableMaxKrw === 0;
+  const planned = salary.eligibility === 'ALREADY_PLANNED' || Boolean(salary.existingPlanId);
+  const title = planned ? '이미 월급 계획을 세웠어요' : eligible ? '지금부터 월급을 관리해 볼까요?' : zero ? '다음 월급부터 함께 관리해요' : '배분 가능한 금액을 확인해 주세요';
+  const message = eligible ? '다음 월급날까지 필요한 생활비와 금융 계획을 세워 보세요.' : salaryAllocationMessage(salary);
   return (
     <section className="pd-card existing-salary-card" aria-labelledby="existingSalaryTitle">
-      <h2 id="existingSalaryTitle">{onPlan ? '이미 나눈 월급이에요' : '아직 나누지 않은 월급이 있어요'}</h2>
-      <small>{salary.creditedDate} · {salary.employerLabel}</small>
-      <strong>{formatWon(salary.amountKrw)}</strong>
-      {message && <p role="status">{message}</p>}
-      <Button variant="secondary" onClick={onPlan ?? onSplit} disabled={!onPlan && message !== null}>{onPlan ? '기존 배분 계획 확인하기' : '기존 월급 나누기'}</Button>
+      <h2 id="existingSalaryTitle">{title}</h2>
+      {message && <p role={eligible ? undefined : 'status'}>{message}</p>}
+      {!planned && <>
+        <small>배분 가능한 금액</small>
+        <strong>{formatWon(salary.selectableMaxKrw)}</strong>
+      </>}
+      {onPlan ? <Button variant="secondary" onClick={onPlan}>기존 배분 계획 확인하기</Button> : eligible ? <Button variant="primary" onClick={onSplit}>월급 관리 시작하기</Button> : null}
     </section>
   );
 }
