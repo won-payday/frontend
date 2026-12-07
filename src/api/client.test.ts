@@ -2,6 +2,10 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { server } from '../test/server';
 import { apiClient, getApiData, setApiSession } from './client';
+import { apiAnalysisService } from './analysis';
+import { apiDashboardService } from './dashboard';
+import { apiOnboardingService } from './onboarding';
+import { apiSyncService } from './sync';
 const base = 'http://localhost:8080/api/v1';
 const original = apiClient.defaults.baseURL;
 beforeEach(() => { apiClient.defaults.baseURL = base; });
@@ -71,3 +75,13 @@ it('세션이 있어도 회원가입 요청에는 JWT를 붙이지 않고 401을
   expect(expire).not.toHaveBeenCalled();
 });
 
+
+it.each([{ success: true }, { success: true, data: null }, { success: 'true', data: {} }])('비정상 성공 응답을 데이터로 사용하지 않는다 (%j)', async (body) => {
+  server.use(http.get(base + '/*', () => HttpResponse.json(body)));
+  const signal = new AbortController().signal;
+  await expect(getApiData('/__test__/sample', signal)).rejects.toThrow();
+  await expect(apiAnalysisService.get('run', signal)).rejects.toThrow();
+  await expect(apiDashboardService.getDashboard(signal)).rejects.toThrow();
+  await expect(apiOnboardingService.getAssets(signal)).rejects.toThrow();
+  await expect(apiSyncService.get('sync', signal)).rejects.toThrow();
+});
