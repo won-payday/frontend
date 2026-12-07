@@ -38,9 +38,11 @@ export function PushNotifications({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const seen = useRef(new Set<string>());
+  const offered = useRef(new Set<string>());
   const ack = useRef(new Set<string>());
   const action = useRef<AbortController | null>(null);
   const refresh = useRef<() => void>(() => undefined);
+  const isDashboard = location.pathname === '/dashboard';
 
   useEffect(() => {
     if (!pushEnvironment()) return;
@@ -84,8 +86,14 @@ export function PushNotifications({ token }: { token: string }) {
             if (item.type !== 'SALARY_DEPOSIT' || typeof item.notificationId !== 'string' || !item.notificationId) continue;
             if (seen.current.has(item.notificationId)) { ack.current.add(item.notificationId); continue; }
             // 한 번에 한 건만 표시한다. 다음 알림은 다음 heartbeat에서 전달받는다.
-            setToast(item);
-            void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+            setToast(previous => {
+              return previous?.notificationId === item.notificationId ? previous : item;
+            });
+            // 수신 즉시 배너 데이터를 갱신하되 같은 이벤트로 반복 금융 조회하지 않는다.
+            if (!offered.current.has(item.notificationId)) {
+              offered.current.add(item.notificationId);
+              void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+            }
             break;
           }
         }
@@ -135,13 +143,13 @@ export function PushNotifications({ token }: { token: string }) {
 
   // 수신 확인은 화면에 실제 반영된 이후 다음 heartbeat에서 전달한다.
   useEffect(() => {
-    if (!toast || document.visibilityState !== 'visible') return;
+    if (!toast || !isDashboard || document.visibilityState !== 'visible') return;
     seen.current.add(toast.notificationId);
     ack.current.add(toast.notificationId);
     refresh.current();
     const timer = window.setTimeout(() => setToast(null), 8000);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, isDashboard]);
 
   async function changeSubscription() {
     if (!deviceId || busy || action.current || !config?.vapidPublicKey) return;
@@ -173,7 +181,7 @@ export function PushNotifications({ token }: { token: string }) {
       </button>
       {error && <p role="status">{error}</p>}
     </aside>}
-    {toast && <aside className="payday-push-toast" role="status">
+    {isDashboard && toast && <aside className="payday-push-toast" role="status">
       <button className="payday-push-message" type="button" onClick={() => {
         setToast(null);
         void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
