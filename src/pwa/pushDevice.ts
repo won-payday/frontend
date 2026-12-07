@@ -15,10 +15,16 @@ export function supportsSystemPush() {
   return pushEnvironment() && 'PushManager' in window && 'Notification' in window;
 }
 
+async function withDeviceLock<T>(task: () => Promise<T>): Promise<T> {
+  if (navigator.locks) return navigator.locks.request('payday-push-device', task);
+  // Older browsers cannot safely coordinate subscription mutations across tabs.
+  throw new Error('이 브라우저에서는 기기 알림 설정을 지원하지 않아요.');
+}
+
 export async function preparePushDevice(userId: string) {
   if (!pushEnvironment()) return null;
   await cleanup;
-  try {
+  try { return await withDeviceLock(async () => {
     const oldOwner = localStorage.getItem(OWNER_KEY);
     const oldDevice = localStorage.getItem(DEVICE_KEY);
     if (oldDevice && (oldOwner !== userId || localStorage.getItem(REVOKE_KEY) === oldDevice)) {
@@ -33,7 +39,7 @@ export async function preparePushDevice(userId: string) {
     }
     localStorage.setItem(OWNER_KEY, userId);
     return getDeviceId();
-  } catch { return null; }
+  }); } catch { return null; }
 }
 
 export function getDeviceId() {
@@ -76,6 +82,8 @@ export async function enableDevicePush(token: string, deviceId: string, publicKe
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('기기의 알림 권한을 허용해 주세요.');
   await cleanup;
+  return withDeviceLock(async () => {
+  if (localStorage.getItem(DEVICE_KEY) !== deviceId || localStorage.getItem(REVOKE_KEY) === deviceId) throw new Error('알림 등록 취소');
   if (signal.aborted || generation !== epoch) throw new Error('알림 등록 취소');
   const worker = await registration();
   let subscription = await worker.pushManager.getSubscription();
@@ -97,15 +105,18 @@ export async function enableDevicePush(token: string, deviceId: string, publicKe
     if (created) await subscription.unsubscribe().catch(() => false);
     throw error;
   }
+  });
 }
 
 export async function disableDevicePush(token: string, deviceId: string) {
+  return withDeviceLock(async () => {
   // 서버 삭제 실패와 관계없이 브라우저 구독 해제를 시도한다.
   const outcomes = await Promise.allSettled([
     pushApi.unsubscribe(token, deviceId).then(result => { if (!result.success) throw new Error('구독 해제 실패'); }),
-    registration().then(async worker => { const sub = await worker.pushManager.getSubscription(); if (sub && !await sub.unsubscribe()) throw new Error('기기 구독 해제 실패'); }),
+    registration().then(async worker => { if (localStorage.getItem(DEVICE_KEY) !== deviceId) return; const sub = await worker.pushManager.getSubscription(); if (sub && !await sub.unsubscribe()) throw new Error('기기 구독 해제 실패'); }),
   ]);
   if (outcomes.some(outcome => outcome.status === 'rejected')) throw new Error('알림을 해제하지 못했어요. 다시 시도해 주세요.');
+  });
 }
 
 // 명시적 로그아웃/계정 변경에만 실행. 페이지 종료·새로고침은 구독을 유지한다.
