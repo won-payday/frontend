@@ -42,7 +42,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     queryFn: ({ signal }) => apiAnalysisService.get(id, signal),
     staleTime: 0,
     refetchInterval: (q) =>
-      !q.state.error &&
+      !q.state.error && q.state.data?.state !== 'NEEDS_REANALYSIS' &&
       (['RUNNING', 'NEEDS_CALCULATION'].includes(q.state.data?.state ?? '') ||
         q.state.data?.opinions.some((o) => ['PENDING', 'RUNNING'].includes(o.status)))
         ? 1500
@@ -53,7 +53,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     queryKey: [...key, 'candidates', r?.revision, r?.factPackVersion],
     queryFn: ({ signal }) => apiAnalysisService.getCandidates(id, signal),
     enabled: Boolean(
-      r?.isCurrent && (r.state === 'READY' || r.mode === 'USER_EDIT'),
+      r?.isCurrent && r.state !== 'NEEDS_REANALYSIS' && (r.state === 'READY' || r.mode === 'USER_EDIT'),
     ),
   });
   const selected = candidates.data?.candidates.find(
@@ -70,14 +70,30 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
     await run.refetch({ throwOnError: true });
   });
+  // API-30 응답 유실로 run이 삭제되었더라도 원래 적용 요청을 재전송할 수 있어야 한다.
   if (run.isError)
     return (
-      <StatusPanel
-        state="error"
-        message={run.error.message}
-        onRetry={() => void (action.needsRefresh ? action.refresh() : run.refetch())}
-      />
+      <>
+        <StatusPanel
+          state="error"
+          message={run.error.message}
+          onRetry={() => void (action.needsRefresh ? action.refresh() : run.refetch())}
+        />
+        {action.feedback}
+        <Link to="/dashboard">대시보드에서 월급 확인하기</Link>
+      </>
     );
+  if (r?.state === 'NEEDS_REANALYSIS') {
+    return (
+      <section className="payday-scope pd-dash live-flow">
+        <h1>월급 배분 분석</h1>
+        <p role="status">금융정보가 변경되었어요. 최신 정보로 다시 분석해 주세요.</p>
+        {r.issues.map(issue => <p key={issue.code}>{issue.message}</p>)}
+        {action.feedback}
+        <Link to="/dashboard">대시보드에서 월급 다시 확인하기</Link>
+      </section>
+    );
+  }
   if (!r)
     return (
       <StatusPanel state="loading" message="분석 상태를 확인하고 있어요." />
@@ -133,7 +149,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
         replace: true,
       });
-    }, false);
+    });
   }
   return (
     <section className="payday-scope pd-dash live-flow">
