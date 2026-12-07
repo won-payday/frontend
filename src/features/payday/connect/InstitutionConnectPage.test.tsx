@@ -162,7 +162,7 @@ describe('세 기관 금융정보 연결 화면', () => {
     await user.click(screen.getByRole('button', { name: '전체 연결하기' }));
     expect(await screen.findByText('모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '다시 조회', exact: true })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^다시 조회$/ })).toBeEnabled();
   });
 
   it.each(['start', 'get'] as const)('조회 %s 충돌 시 이전 조회를 폐기하고 전체 조회를 새로 요청한다', async (stage) => {
@@ -177,7 +177,7 @@ describe('세 기관 금융정보 연결 화면', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('금융정보가 변경되었어요');
     expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
     const firstKey = start.mock.calls[0][1];
-    await user.click(screen.getByRole('button', { name: '다시 시도', exact: true }));
+    await user.click(screen.getByRole('button', { name: /^다시 시도$/ }));
     expect(start).toHaveBeenCalledTimes(2);
     expect(start).toHaveBeenLastCalledWith({ consentIds: expect.any(Array) }, expect.any(String), expect.any(AbortSignal));
     expect(start.mock.calls[1][1]).not.toBe(firstKey);
