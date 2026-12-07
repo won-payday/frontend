@@ -94,7 +94,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   }
 
   async function finish() {
-    if (!draft || requestRef.current || !assets.isSuccess || !expenses.isSuccess || lookupState.status !== 'ready') return;
+    if (!draft || requestRef.current || payrollOpen || editing || !assets.isSuccess || !expenses.isSuccess || lookupState.status !== 'ready') return;
     if (draft.notifications === null) { setFinishError('월급 입금 알림을 직접 선택해 주세요.'); return; }
     if (!canSavePayrollDraft(draft, bankAccounts, lookupState) || draft.payday === null || draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY') {
       setFinishError(invalidAccount ? '급여·생활비 계좌를 다시 선택해 주세요.' : '급여 정보를 모두 확인해 주세요.');
@@ -166,7 +166,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <section className="ob-section is-first" aria-labelledby="ob-salary-title">
           <div className="ob-section-head">
             <h2 className="ob-section-title" id="ob-salary-title">급여 정보</h2>
-            <button aria-haspopup="dialog" className="ob-edit-link" disabled={lookupState.status !== 'ready'} onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
+            <button aria-haspopup="dialog" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
           </div>
           <dl className="ob-salary-card">
             <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
@@ -180,11 +180,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
           <label className="ob-notify">
             <span>월급 입금 알림 받기</span>
             <span className="ob-switch">
-              <input checked={draft.notifications === true} onChange={(event) => setEdited(previous => ({ ...previous, notifications: event.target.checked }))} role="switch" type="checkbox" />
+              <input disabled={finishing || savingExpense || lookupState.status !== 'ready'} checked={draft.notifications === true} onChange={(event) => setEdited(previous => ({ ...previous, notifications: event.target.checked }))} role="switch" type="checkbox" />
               <span aria-hidden="true" />
             </span>
           </label>
-          {draft.notifications === null && <div className="ob-note">기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요. <button type="button" className="ob-edit-link" onClick={() => setEdited(previous => ({ ...previous, notifications: true }))}>받기</button> <button type="button" className="ob-edit-link" onClick={() => setEdited(previous => ({ ...previous, notifications: false }))}>받지 않기</button></div>}
+          {draft.notifications === null && <div className="ob-note">기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요. <button type="button" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setEdited(previous => ({ ...previous, notifications: true }))}>받기</button> <button type="button" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setEdited(previous => ({ ...previous, notifications: false }))}>받지 않기</button></div>}
         </section>
       )}
 
@@ -220,7 +220,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
               <ul className="ob-bill-list">
                 {living.map((expense) => (
                   <li key={expense.scheduleId}>
-                    <button aria-haspopup="dialog" className="ob-bill" onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
+                    <button aria-haspopup="dialog" className="ob-bill" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
                       <span className="ob-bill-icon" aria-hidden="true"><Receipt size={20} /></span>
                       <span className="ob-bill-name">
                         <b>{expense.itemName}</b>
@@ -233,20 +233,20 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                 ))}
               </ul>
             )}
-            <button aria-haspopup="dialog" className="ob-bill-add" onClick={() => { setExpenseError(null); setEditing({ expense: null }); }} type="button">＋ 정기지출 추가</button>
+            <button aria-haspopup="dialog" className="ob-bill-add" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense: null }); }} type="button">＋ 정기지출 추가</button>
           </section>
         </>
       )}
 
       <div className="consent-action connect-action">
         {finishError && <p className="connect-action-note" role="alert">{finishError}</p>}
-        <button className="button button--primary full-width" disabled={!draft || !expenses.data || loading || failed || finishing || lookupState.status !== 'ready'} onClick={() => void finish()} type="button">
+        <button className="button button--primary full-width" disabled={!draft || !expenses.data || loading || failed || finishing || savingExpense || payrollOpen || !!editing || lookupState.status !== 'ready'} onClick={() => void finish()} type="button">
           {finishing ? '저장하는 중…' : '내 대시보드 보기'}
         </button>
       </div>
 
       {payrollOpen && draft && (
-        <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { setEdited(previous => ({ ...previous, ...next })); setPayrollOpen(false); setFinishError(null); }} />
+        <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { if (requestRef.current || lookupState.status !== 'ready') return; setEdited(previous => ({ ...previous, ...next })); setPayrollOpen(false); setFinishError(null); }} />
       )}
       {editing && (
         <ExpenseSheet
