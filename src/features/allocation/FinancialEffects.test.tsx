@@ -14,7 +14,10 @@ it('미확인 비교일과 세금 기준을 임의 확정하지 않는다', () =
 });
 it('구성 점수는 숫자가 아닌 위치와 이동 방향으로 표시한다', () => {
   render(<ScoreComparison original={2.34} edited={4.56} />);
-  expect(screen.getAllByRole('img')).toHaveLength(2);
+  const meters = screen.getAllByRole('meter');
+  expect(meters).toHaveLength(2);
+  expect(meters[0]).toHaveAttribute('aria-valuenow', '2.34');
+  expect(meters[1]).toHaveAttribute('aria-valuenow', '4.56');
   expect(screen.getByText('공격적인 구성 방향으로 이동')).toBeInTheDocument();
   expect(screen.queryByText(/2\.34|4\.56/)).not.toBeInTheDocument();
 });
