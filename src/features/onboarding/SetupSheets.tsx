@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Account, Expense, ExpenseEdit, PaydayShiftRule } from '../../api/onboarding';
 import { AmountInput } from '../../components/ui/AmountInput';
+import { validPayrollAccount } from './payrollDraft';
 import { BottomSheet } from './BottomSheet';
 import { accountName, LIVING_ITEMS, LIVING_OTHER, LIVING_CODES, PAYDAY_RULE_NOTICE } from './onboardingView';
 
@@ -19,9 +20,9 @@ export type PayrollDraft = {
 export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: PayrollDraft; accounts: Account[]; onSave: (draft: PayrollDraft) => void; onClose: () => void }) {
   const [employer, setEmployer] = useState(draft.employer);
   const [payday, setPayday] = useState(draft.payday ? String(draft.payday) : '');
-  const [salaryAccountRef, setSalaryAccountRef] = useState(draft.salaryAccountRef);
-  const [livingAccountRef, setLivingAccountRef] = useState(draft.livingAccountRef);
-  const valid = employer.trim().length > 0 && payday !== '' && salaryAccountRef !== '' && livingAccountRef !== '';
+  const [salaryAccountRef, setSalaryAccountRef] = useState(validPayrollAccount(draft.salaryAccountRef, accounts) ? draft.salaryAccountRef : '');
+  const [livingAccountRef, setLivingAccountRef] = useState(validPayrollAccount(draft.livingAccountRef, accounts) ? draft.livingAccountRef : '');
+  const valid = employer.trim().length > 0 && payday !== '' && validPayrollAccount(salaryAccountRef, accounts) && validPayrollAccount(livingAccountRef, accounts);
 
   function submit(event: FormEvent) {
     event.preventDefault();
