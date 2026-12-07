@@ -48,6 +48,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
 
   useEffect(() => {
     if (!pushEnvironment()) return;
+    setBusy(false);
     let id: string | null = null;
     const clientId = crypto.randomUUID();
     const controller = new AbortController();
@@ -105,6 +106,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
           enabled = false;
           setToast(null);
           setConfig(null);
+          setConfigError(true);
         }
         // 선택 기능 오류는 기존 화면이나 세션에 영향을 주지 않는다.
       } finally {
@@ -137,6 +139,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
       inactive();
       controller.abort();
       action.current?.abort();
+      action.current = null;
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', inactive);
       window.removeEventListener('pageshow', visibility);
@@ -181,10 +184,15 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
         refresh.current();
       }
     } catch (cause) {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '알림 설정을 변경하지 못했어요.');
+      if (!controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : '알림 설정을 변경하지 못했어요.');
+        refresh.current();
+      }
     } finally {
-      if (!controller.signal.aborted) setBusy(false);
-      if (action.current === controller) action.current = null;
+      if (action.current === controller) {
+        action.current = null;
+        setBusy(false);
+      }
     }
   }
 

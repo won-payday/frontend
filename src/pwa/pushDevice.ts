@@ -1,4 +1,4 @@
-import { pushApi, type PushSubscriptionInput } from '../api/push';
+import { pushApi, PushRequestError, type PushSubscriptionInput } from '../api/push';
 
 const DEVICE_KEY = 'payday-push-device-v1';
 const OWNER_KEY = 'payday-push-owner-v1';
@@ -15,8 +15,8 @@ export function supportsSystemPush() {
   return pushEnvironment() && 'PushManager' in window && 'Notification' in window;
 }
 
-async function withDeviceLock<T>(task: () => Promise<T>): Promise<T> {
-  if (navigator.locks) return navigator.locks.request('payday-push-device', task);
+async function withDeviceLock<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (navigator.locks) return navigator.locks.request('payday-push-device', { signal }, task);
   // Older browsers cannot safely coordinate subscription mutations across tabs.
   throw new Error('이 브라우저에서는 기기 알림 설정을 지원하지 않아요.');
 }
@@ -97,48 +97,52 @@ export async function enableDevicePush(token: string, deviceId: string, publicKe
   if (signal.aborted || generation !== epoch) throw new Error('알림 등록 취소');
   const created = !subscription;
   subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  let submitted = false;
   try {
     if (signal.aborted || generation !== epoch) throw new Error('알림 등록 취소');
-    const result = await pushApi.subscribe(token, subscriptionInput(deviceId, subscription), signal);
+    const input = subscriptionInput(deviceId, subscription);
+    submitted = true;
+    const result = await pushApi.subscribe(token, input, signal);
     if (!result.success || signal.aborted || generation !== epoch) throw new Error('알림 등록 실패');
   } catch (error) {
-    if (created) await subscription.unsubscribe().catch(() => false);
+    // 응답 유실은 서버 등록이 성공했을 수도 있으므로 동일 구독을 유지한다.
+    if (created && (!submitted || (error instanceof PushRequestError && [400, 401, 403, 404, 422, 429].includes(error.status)))) await subscription.unsubscribe().catch(() => false);
     throw error;
   }
   });
 }
 
-export async function disableDevicePush(token: string, deviceId: string) {
-  return withDeviceLock(async () => {
+async function disableLocked(token: string, deviceId: string, signal?: AbortSignal) {
+  if (signal?.aborted) throw new Error('알림 해제 취소');
   // 서버 삭제 실패와 관계없이 브라우저 구독 해제를 시도한다.
   const outcomes = await Promise.allSettled([
-    pushApi.unsubscribe(token, deviceId).then(result => { if (!result.success) throw new Error('구독 해제 실패'); }),
+    pushApi.unsubscribe(token, deviceId, signal).then(result => { if (!result.success) throw new Error('구독 해제 실패'); }),
     registration().then(async worker => { if (localStorage.getItem(DEVICE_KEY) !== deviceId) return; const sub = await worker.pushManager.getSubscription(); if (sub && !await sub.unsubscribe()) throw new Error('기기 구독 해제 실패'); }),
   ]);
   if (outcomes.some(outcome => outcome.status === 'rejected')) throw new Error('알림을 해제하지 못했어요. 다시 시도해 주세요.');
-  });
+}
+
+export async function disableDevicePush(token: string, deviceId: string) {
+  return withDeviceLock(() => disableLocked(token, deviceId));
 }
 
 // 명시적 로그아웃/계정 변경에만 실행. 페이지 종료·새로고침은 구독을 유지한다.
-export async function revokePushDevice(token: string) {
+export async function revokePushDevice(token: string, userId: string, signal?: AbortSignal) {
   if (!pushEnvironment()) return;
-  generation += 1;
-  let deviceId: string | null = null;
-  try {
-    deviceId = localStorage.getItem(DEVICE_KEY);
-    if (deviceId) localStorage.setItem(REVOKE_KEY, deviceId);
-  } catch { /* 저장소 비지원 */ }
-  if (!deviceId) return;
   const previous = cleanup;
-  const task = previous.then(async () => {
-    await disableDevicePush(token, deviceId);
-    if (localStorage.getItem(DEVICE_KEY) === deviceId) {
+  const task = previous.then(() => withDeviceLock(async () => {
+    if (signal?.aborted || localStorage.getItem(OWNER_KEY) !== userId) return;
+    const deviceId = localStorage.getItem(DEVICE_KEY);
+    if (!deviceId) return;
+    generation += 1;
+    localStorage.setItem(REVOKE_KEY, deviceId);
+    await disableLocked(token, deviceId, signal);
+    if (localStorage.getItem(OWNER_KEY) === userId && localStorage.getItem(DEVICE_KEY) === deviceId) {
       localStorage.removeItem(DEVICE_KEY);
       localStorage.removeItem(OWNER_KEY);
       localStorage.removeItem(REVOKE_KEY);
     }
-  });
-  // Keep failed revocation metadata so the next session can retry browser cleanup.
+  }, signal));
   cleanup = task.catch(() => undefined);
   await task;
 }

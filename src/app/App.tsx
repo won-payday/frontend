@@ -172,10 +172,10 @@ export function App({
   }, [expireSession]);
 
   const signOut = () => {
-    const pushToken = !teamPreview && session && session !== true ? session.accessToken : null;
+    const pushSession = !teamPreview && session && session !== true ? session : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
       clearSession();
-      if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
+      if (pushSession) void revokePushDevice(pushSession.accessToken, pushSession.user.id).catch(() => undefined);
       return;
     }
     // Hide financial content while the server clears the cookie. Do not silently
@@ -183,8 +183,13 @@ export function App({
     setRestoring(true);
     clearSession();
     markLogoutPending(true);
-    if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
-    void logoutBrowserSession().then(() => {
+    const controller = new AbortController();
+    let timeout: number | undefined;
+    const cleanup = pushSession ? Promise.race([
+      revokePushDevice(pushSession.accessToken, pushSession.user.id, controller.signal).catch(() => undefined),
+      new Promise<void>(resolve => { timeout = window.setTimeout(() => { controller.abort(); resolve(); }, 4500); }),
+    ]) : Promise.resolve();
+    void cleanup.finally(() => window.clearTimeout(timeout)).then(() => logoutBrowserSession()).then(() => {
       markLogoutPending(false);
       setLogoutFailed(false);
       setRestoring(false);

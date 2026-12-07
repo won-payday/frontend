@@ -59,8 +59,8 @@ export const pushApi = {
   config: (token: string, signal?: AbortSignal) => request<PushConfig>(token, '/push/config', 'GET', undefined, signal),
   subscribe: (token: string, input: PushSubscriptionInput, signal?: AbortSignal) =>
     request<MutationResult>(token, '/push/subscriptions', 'PUT', input, signal),
-  unsubscribe: (token: string, deviceId: string) =>
-    request<MutationResult>(token, '/push/subscriptions/' + encodeURIComponent(deviceId), 'DELETE', undefined, undefined, true),
+  unsubscribe: (token: string, deviceId: string, signal?: AbortSignal) =>
+    request<MutationResult>(token, '/push/subscriptions/' + encodeURIComponent(deviceId), 'DELETE', undefined, signal, true),
   heartbeat: (token: string, input: HeartbeatInput, signal?: AbortSignal, keepalive = false) =>
     request<HeartbeatResult>(token, '/notifications/heartbeat', 'POST', input, signal, keepalive),
 };
