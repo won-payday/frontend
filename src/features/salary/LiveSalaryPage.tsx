@@ -83,6 +83,8 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         controller.signal,
       );
       if (controller.signal.aborted) return;
+      // API-14의 불투명 세션 ID만 먼저 보존한다. 시작 응답 유실 후에도 API-16으로 확인한다.
+      saveRunReference(userId, id, current.session.runId);
       const started = await apiAnalysisService.start(
         current.session,
         current.startKey,
@@ -175,7 +177,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   }
   return (
     <>
-      {!uncertain && active.data?.runId === storedRunId && active.data.isCurrent && (
+      {!uncertain && !active.isError && !active.isFetching && active.data?.runId === storedRunId && active.data.isCurrent && active.data.state !== 'NEEDS_REANALYSIS' && (
         <Link
           to={
             '/allocation?' +
@@ -185,7 +187,13 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           진행 중인 분석 이어보기
         </Link>
       )}
-      <div inert={starting || uncertain || salary.isFetching}>
+      {storedRunId && active.isError && !(active.error instanceof WorkflowRejected && active.error.status === 404 && active.error.code === 'RUN_NOT_AVAILABLE') && (
+        <div role="alert">
+          <p>기존 분석 상태를 확인하지 못했어요.</p>
+          <button type="button" onClick={() => void active.refetch()}>기존 분석 다시 확인</button>
+        </div>
+      )}
+      <div inert={starting || uncertain || salary.isFetching || Boolean(storedRunId && (active.isFetching || (active.isError && !(active.error instanceof WorkflowRejected && active.error.status === 404 && active.error.code === 'RUN_NOT_AVAILABLE'))))}>
         <SalaryEntry
           salary={{
             employer: employerLabel,
