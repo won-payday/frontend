@@ -51,7 +51,7 @@
 .app-main .ob-disclosure p { margin: 0 0 10px; color: var(--pd-text-2); font-size: 13px; line-height: 1.6; }
 .ob-disclosure table { width: 100%; margin-bottom: 10px; border-collapse: collapse; table-layout: fixed; font-size: 13px; line-height: 1.45; }
 .ob-disclosure caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ob-disclosure th, .ob-disclosure td { padding: 8px; border-bottom: 1px solid var(--pd-line-light); text-align: left; overflow-wrap: anywhere; }
+.ob-disclosure th, .ob-disclosure td { padding: 8px; border-bottom: 1px solid var(--pd-line-light); text-align: left; word-break: keep-all; overflow-wrap: anywhere; }
 .ob-disclosure thead th { background: var(--ob-surface-sub); }
 .ob-disclosure tbody th { font-weight: 500; }
 .ob-disclosure tr > :last-child { width: 29%; text-align: right; }

@@ -18,7 +18,7 @@ export function accountName(account: Pick<Account, 'label' | 'maskedNumber'>) {
 
 /** 상품 등급 기준표: 펀드·ETF는 상품 공시, 나머지는 페이데이 기준 (시연 HTML과 같은 표) */
 export const GRADE_RULES: [string, string][] = [
-  ['펀드·ETF', '개별 공시 1~6등급'],
+  ['펀드·ETF (상품별 공시)', '1~6등급'],
   ['급여통장, 원화 일반 예·적금·예수금', '6등급'],
   ['국내 국고채', '6등급'],
   ['국내 일반 상장 보통주', '2등급'],

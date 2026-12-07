@@ -72,7 +72,7 @@ export function AppShell() {
           <div className="menu-shell-header">
             <div className="header-leading">
               <Link className="header-icon" aria-label="홈으로" to="/"><ChevronLeft aria-hidden="true" size={23} /></Link>
-              <span className="menu-shell-user">고객님</span>
+              <span className="menu-shell-user">페이데이고객님</span>
               <button className="menu-shell-logout" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button">로그아웃</button>
             </div>
             <div className="header-actions">

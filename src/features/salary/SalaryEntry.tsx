@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
-import { Delete, X } from 'lucide-react';
+import { Delete } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { formatWon } from '../../utils/format';
-import { changePaydayScreen } from '../allocation/transition';
 import './salary.css';
 
 export interface SalaryNotice {
@@ -24,7 +22,6 @@ export function SalaryEntry({
   showRemaining?: boolean;
 }) {
   usePaydayLabel('월급 입금');
-  const navigate = useNavigate();
   const [amount, setAmount] = useState(salary.available);
   const [fresh, setFresh] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -38,10 +35,10 @@ export function SalaryEntry({
       key === 'back'
         ? String(amount).slice(0, -1)
         : (fresh ? '' : String(amount)) + key;
-    if (digits.length <= 10) {
-      setAmount(Number(digits));
-      setFresh(false);
-    }
+    if (digits.length > 10) return;
+    if (key !== 'back' && Number(digits) > salary.available) return; // 가능액을 넘는 입력은 무시
+    setAmount(Number(digits));
+    setFresh(false);
   }
   return (
     <section
@@ -60,13 +57,6 @@ export function SalaryEntry({
         }
       }}
     >
-      <button
-        className="salary-close"
-        aria-label="닫기"
-        onClick={() => changePaydayScreen(() => navigate('/dashboard'))}
-      >
-        <X size={20} />
-      </button>
       <h1>이번 월급, 얼마를 나눠볼까요?</h1>
       <p>
         {salary.employer} · {salary.creditedDate} 입금 ·{' '}
@@ -88,6 +78,7 @@ export function SalaryEntry({
         onChange={(event) => {
           const next = event.currentTarget.value;
           if (!/^[0-9]{0,10}$/.test(next)) return;
+          if (Number(next) > salary.available) return; // 가능액을 넘으면 입력 무시
           setDigits(next);
           setAmount(Number(next));
           setFresh(false);
@@ -117,7 +108,7 @@ export function SalaryEntry({
           {[-100000, -50000, 50000, 100000].map((step) => (
             <button
               key={step}
-              disabled={step > 0 ? amount >= salary.available : amount === 0}
+              disabled={amount + step > salary.available || amount + step < 0}
               onClick={() => {
                 setAmount(
                   Math.max(0, Math.min(salary.available, amount + step)),
