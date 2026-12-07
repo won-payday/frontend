@@ -46,6 +46,7 @@ import {
   ConsentListPage,
 } from '../features/payday/ConsentFlow';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
+import { SignupPage } from '../features/auth/SignupPage';
 import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
 const queryClient = new QueryClient({
@@ -162,6 +163,7 @@ export function App({
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
+            <Route path="/signup" element={<SignupPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage />} />

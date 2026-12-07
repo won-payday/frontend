@@ -47,7 +47,8 @@ it('회원가입 실패를 상태와 오류 코드로 분류한다', async () =>
   await expect(failureOf(fail(429, 'SIGNUP_RATE_LIMIT'))).resolves.toBe('rateLimited');
   await expect(failureOf(() => new HttpResponse('Too Many Requests', { status: 429 }))).resolves.toBe('rateLimited');
   await expect(failureOf(fail(503, 'PAYDAY_TEMPORARILY_UNAVAILABLE'))).resolves.toBe('disabled');
-  await expect(failureOf(fail(500))).resolves.toBe('unavailable');
+  await expect(failureOf(fail(500))).resolves.toBe('server');
+  await expect(failureOf(fail(502))).resolves.toBe('server');
   await expect(failureOf(() => HttpResponse.error())).resolves.toBe('unavailable');
   await expect(failureOf(fail(401))).resolves.toBe('unexpected');
   expect(signupFailure(new Error('boom'))).toBe('unexpected');

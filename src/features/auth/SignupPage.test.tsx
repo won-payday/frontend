@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LoginData } from '../../api/auth';
 import { apiClient } from '../../api/client';
@@ -18,6 +18,16 @@ const loginData: LoginData = {
   user: { id: 'user-1', name: '새회원' },
 };
 
+function LoginProbe() {
+  const { search, state } = useLocation();
+  return (
+    <>
+      <p>로그인 화면</p>
+      <p data-testid="login-location">{JSON.stringify({ search, state })}</p>
+    </>
+  );
+}
+
 function renderSignup({ liveAuth = false, isAuthenticated = false, path = '/signup' } = {}) {
   const signIn = vi.fn();
   render(
@@ -25,7 +35,7 @@ function renderSignup({ liveAuth = false, isAuthenticated = false, path = '/sign
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/signup" element={<SignupPage />} />
-          <Route path="/login" element={<p>로그인 화면</p>} />
+          <Route path="/login" element={<LoginProbe />} />
           <Route path="/" element={<p>홈 화면</p>} />
         </Routes>
       </MemoryRouter>
@@ -107,6 +117,26 @@ it('뒤로가기를 누르면 로그인 화면으로 이동한다', () => {
   expect(screen.getByText('로그인 화면')).toBeInTheDocument();
 });
 
+it('뒤로가기로 로그인 화면에 갈 때 시작 화면 건너뛰기 state와 주소의 mock 값을 넘긴다', () => {
+  renderSignup({ path: '/signup?mock=disabled' });
+  fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
+
+  expect(JSON.parse(screen.getByTestId('login-location').textContent ?? '')).toEqual({
+    search: '?mock=disabled',
+    state: { skipSplash: true },
+  });
+});
+
+it('로그인 링크로 돌아갈 때도 시작 화면 건너뛰기 state를 넘긴다', () => {
+  renderSignup();
+  fireEvent.click(screen.getByRole('link', { name: '로그인' }));
+
+  expect(JSON.parse(screen.getByTestId('login-location').textContent ?? '')).toEqual({
+    search: '',
+    state: { skipSplash: true },
+  });
+});
+
 it('이미 로그인되어 있으면 홈으로 보낸다', () => {
   renderSignup({ isAuthenticated: true });
   expect(screen.getByText('홈 화면')).toBeInTheDocument();
@@ -175,6 +205,7 @@ describe('시연 모드', () => {
     ['disabled', '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.'],
     ['rate', '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.'],
     ['limit', '지금은 체험 가입 인원이 모두 찼어요.'],
+    ['error', '일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요.'],
   ])('?mock=%s 이면 해당 문구를 보여 준다', async (scenario, message) => {
     const { signIn } = renderSignup({ path: `/signup?mock=${scenario}` });
     fillForm();
@@ -222,6 +253,21 @@ describe('실서버 모드', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '가입 결과를 확인하지 못했어요. 같은 아이디로 로그인해 보시고, 안 되면 잠시 후 다시 시도해 주세요.',
     );
+    expect(signIn).not.toHaveBeenCalled();
+    expect(fields.submit()).toBeEnabled();
+  });
+
+  it('500 응답이면 가입 결과 확인 안내가 아닌 일시적인 오류 문구를 보여 준다', async () => {
+    server.use(
+      http.post(base + '/auth/signup', () =>
+        HttpResponse.json({ success: false, data: null, error: { code: 'COMMON_500' } }, { status: 500 }),
+      ),
+    );
+    const { signIn } = renderSignup({ liveAuth: true });
+    fillForm();
+    fireEvent.click(fields.submit());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요.');
     expect(signIn).not.toHaveBeenCalled();
     expect(fields.submit()).toBeEnabled();
   });

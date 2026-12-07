@@ -48,11 +48,13 @@ export type SignupFailure =
   | 'rateLimited'
   | 'disabled'
   | 'unavailable'
+  | 'server'
   | 'unexpected';
 
 export function signupFailure(error: unknown): SignupFailure {
   if (!isAxiosError<ApiResponse<unknown>>(error)) return 'unexpected';
   const response = error.response;
+  // 응답 자체가 없을 때(네트워크·타임아웃)만 가입 결과를 알 수 없는 상태로 본다.
   if (!response) return 'unavailable';
   if (response.status === 400) return 'invalid';
   if (response.status === 409) return 'loginIdUnavailable';
@@ -62,7 +64,8 @@ export function signupFailure(error: unknown): SignupFailure {
   }
   // 503(가입 준비 중·일시 중지)은 일반 5xx보다 먼저 구분한다.
   if (response.status === 503) return 'disabled';
-  if (response.status >= 500) return 'unavailable';
+  // 예상하지 못한 5xx는 공통 오류로 안내한다(백엔드 가이드 #151).
+  if (response.status >= 500) return 'server';
   return 'unexpected';
 }
 

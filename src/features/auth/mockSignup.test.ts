@@ -40,7 +40,7 @@ it.each<[SignupMockScenario, SignupFailure]>([
   ['limit', 'limitReached'],
   ['rate', 'rateLimited'],
   ['disabled', 'disabled'],
-  ['error', 'unavailable'],
+  ['error', 'server'],
 ])('%s 시나리오는 실제 API와 같이 %s로 분류된다', async (scenario, expected) => {
   const result = await settle(mockSignup(input, new AbortController().signal, scenario));
   expect('error' in result && signupFailure(result.error)).toBe(expected);

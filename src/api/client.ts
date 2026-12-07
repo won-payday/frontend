@@ -40,7 +40,7 @@ export function setApiSession(session: typeof apiSession) {
 }
 
 function isProtectedPath(url?: string) {
-  return Boolean(url?.startsWith('/') && !url.startsWith('//') && url !== '/auth/login');
+  return Boolean(url?.startsWith('/') && !url.startsWith('//') && url !== '/auth/login' && url !== '/auth/signup');
 }
 
 apiClient.interceptors.request.use((request) => {

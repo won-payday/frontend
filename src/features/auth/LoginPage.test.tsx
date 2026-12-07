@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { delay, http } from 'msw';
+import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { SessionContext } from '../../app/SessionContext';
+import { server } from '../../test/server';
 import { LoginPage } from './LoginPage';
 
 beforeEach(() => {
@@ -117,4 +121,85 @@ it('로그인 실패 시 입력값과 포커스를 유지하고 입력칸 아래
   expect(password).toHaveAttribute('aria-invalid', 'true');
   fireEvent.change(password, { target: { value: 'retry-password' } });
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+function SignupProbe() {
+  const { pathname, search } = useLocation();
+  return <p>회원가입 화면 {pathname}{search}</p>;
+}
+
+function renderWithSignupRoute(initialEntry: InitialEntry = '/login', liveAuth = false) {
+  render(
+    <SessionContext.Provider value={{ isAuthenticated: false, liveAuth, signIn: vi.fn(), signOut: vi.fn() }}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </SessionContext.Provider>,
+  );
+}
+
+it('회원가입 링크를 보여 주고 누르면 회원가입 화면으로 이동한다', () => {
+  renderWithSignupRoute();
+  act(() => {
+    vi.advanceTimersByTime(1500);
+  });
+
+  expect(screen.getByText('처음이신가요?')).toBeInTheDocument();
+  const link = screen.getByRole('link', { name: '회원가입' });
+  expect(link).toHaveAttribute('href', '/signup');
+  fireEvent.click(link);
+
+  expect(screen.getByText('회원가입 화면 /signup')).toBeInTheDocument();
+});
+
+it('주소에 ?mock= 값이 있으면 회원가입 화면 주소에도 유지한다', () => {
+  renderWithSignupRoute('/login?mock=disabled');
+  act(() => {
+    vi.advanceTimersByTime(1500);
+  });
+
+  fireEvent.click(screen.getByRole('link', { name: '회원가입' }));
+
+  expect(screen.getByText('회원가입 화면 /signup?mock=disabled')).toBeInTheDocument();
+});
+
+it('회원가입 화면에서 돌아오면(skipSplash) 시작 화면 없이 바로 로그인 폼을 보여 준다', () => {
+  renderWithSignupRoute({ pathname: '/login', state: { skipSplash: true } });
+
+  expect(screen.queryByRole('status', { name: '우리WON뱅킹 시작 화면' })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '아이디 로그인' })).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: '아이디' })).toBeInTheDocument();
+});
+
+it('로그인 요청 중에는 회원가입 링크를 비활성으로 표시하고 이동하지 않는다', async () => {
+  const base = 'http://localhost:8080/api/v1';
+  const originalBaseURL = apiClient.defaults.baseURL;
+  apiClient.defaults.baseURL = base;
+  server.use(http.post(base + '/auth/login', async () => {
+    await delay('infinite');
+    return new Response(null);
+  }));
+  try {
+    renderWithSignupRoute('/login', true);
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: '아이디' }), { target: { value: 'PAYDAY' } });
+    const password = screen.getByLabelText('비밀번호');
+    fireEvent.change(password, { target: { value: 'secret-pass' } });
+    fireEvent.submit(password.closest('form') as HTMLFormElement);
+
+    expect(screen.getByRole('status')).toHaveTextContent('로그인 중…');
+    const link = screen.getByRole('link', { name: '회원가입' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(link);
+
+    expect(screen.getByRole('heading', { name: '아이디 로그인' })).toBeInTheDocument();
+    expect(screen.queryByText(/회원가입 화면/)).not.toBeInTheDocument();
+  } finally {
+    apiClient.defaults.baseURL = originalBaseURL;
+  }
 });

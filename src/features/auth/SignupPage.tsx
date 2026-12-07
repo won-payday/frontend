@@ -18,6 +18,8 @@ import './signup.css';
 
 const LOGIN_ID_MAX_LENGTH = 10;
 const LOGIN_ID_UNAVAILABLE_ERROR_ID = 'signup-login-id-unavailable';
+// 로그인 화면으로 돌아갈 때 시작 화면을 다시 보여 주지 않는다. LoginRoute의 state.from과는 키를 나눈다.
+const LOGIN_RETURN_STATE = { skipSplash: true };
 
 function normalizeLoginId(value: string) {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LOGIN_ID_MAX_LENGTH);
@@ -38,6 +40,7 @@ const FAILURE_MESSAGES: Record<Exclude<SignupFailure, 'loginIdUnavailable'>, str
   rateLimited: '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.',
   disabled: '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.',
   unavailable: '가입 결과를 확인하지 못했어요. 같은 아이디로 로그인해 보시고, 안 되면 잠시 후 다시 시도해 주세요.',
+  server: '일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요.',
   unexpected: '회원가입 요청을 처리하지 못했어요. 다시 시도해 주세요.',
 };
 
@@ -109,7 +112,7 @@ export function SignupPage() {
 
   function handleBack() {
     requestRef.current?.abort();
-    navigate('/login');
+    navigate({ pathname: '/login', search: location.search }, { state: LOGIN_RETURN_STATE });
   }
 
   return (
@@ -231,7 +234,7 @@ export function SignupPage() {
             </button>
             <p className="signup-login-link">
               이미 계정이 있나요?
-              <Link to="/login">로그인</Link>
+              <Link to={{ pathname: '/login', search: location.search }} state={LOGIN_RETURN_STATE}>로그인</Link>
             </p>
           </div>
         </form>
