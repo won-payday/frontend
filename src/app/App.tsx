@@ -121,7 +121,20 @@ export function App({
     if (previewScenario !== 'zero' && previewScenario !== 'unknown') return service;
     return { ...service, getSalary: async (id: string) => ({ ...(await service.getSalary(id)), selectableMaxKrw: previewScenario === 'zero' ? 0 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : 'UNCONFIRMED' as const }) };
   }, [previewScenario]);
-  const [event, setEvent] = useState<SalaryEvent | null>(() => directDashboard && previewScenario !== 'waiting' ? { id: 'P01-SAL-20261125', salary } : null);
+  const [event, setEvent] = useState<SalaryEvent | null>(null);
+  useEffect(() => {
+    if (!directDashboard || previewScenario === 'waiting') return;
+    let cancelled = false;
+    void directService.getDashboard().then(async (home) => {
+      const id = home.currentSalaryId ?? home.availableSalaryId;
+      if (!id) return;
+      const detail = await directService.getSalary(id);
+      if (!cancelled && detail.eligibility === 'ELIGIBLE' && detail.selectableMaxKrw !== null) {
+        setEvent({ id, salary: { employer: detail.employerLabel, creditedDate: detail.creditedDate, amount: detail.amountKrw, available: detail.selectableMaxKrw } });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [directDashboard, directService, previewScenario]);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
   const [settings, setSettings] = useState<PayrollDraft | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
@@ -138,6 +151,7 @@ export function App({
       event={teamPreview ? event : liveEvent}
       fixedLiving={fixedLiving}
       preview={teamPreview}
+      remainingMode={directDashboard && previewScenario !== 'payday'}
       previewPlan={plan}
       onPreviewSave={setPlan}
     />
