@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { assetsKey, newIdempotencyKey, OnboardingApiError, type Account, type Assets, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
+import { assetsKey, newIdempotencyKey, OnboardingApiError, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { EXPENSES_KEY } from './AssetOverviewPage';
+import { canSavePayrollDraft, initialPayrollDraft, validPayrollAccount, type PayrollLookup, type PayrollLookupState } from './payrollDraft';
 import { getDefaultOnboardingService } from './mockOnboardingService';
 import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
@@ -18,7 +19,7 @@ const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래
 type EditingExpense = { expense: Expense | null } | null;
 
 /** 최초 설정 3/3 · 급여와 정기지출 (기획 F06·F07, API-07·08·09·11) */
-export function PayrollSetupPage({ service, onComplete }: { service?: OnboardingService; onComplete?: (settings: PayrollDraft, schedules: Expense[]) => void }) {
+export function PayrollSetupPage({ service, onComplete }: { service?: OnboardingService & Partial<PayrollLookup>; onComplete?: (settings: PayrollDraft, schedules: Expense[]) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -26,6 +27,22 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
   const assets = useQuery({ queryKey: assetsKey(location.state?.syncId), queryFn: ({ signal }) => onboarding.getAssets(signal) });
   const expenses = useQuery({ queryKey: EXPENSES_KEY, queryFn: ({ signal }) => onboarding.getExpenses(signal) });
+
+  // 내부 조회 포트만 준비한다. 실제 API 계약 확정 전 운영 서비스에는 구현을 연결하지 않는다.
+  const lookup = useQuery({
+    queryKey: ['onboarding', 'payroll-restore', location.state?.syncId ?? null],
+    queryFn: ({ signal }) => {
+      if (!onboarding.loadSavedPayroll) throw new Error('급여 설정 조회를 아직 사용할 수 없어요.');
+      return onboarding.loadSavedPayroll(signal);
+    },
+    enabled: Boolean(onboarding.loadSavedPayroll),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+  const lookupState: PayrollLookupState = !onboarding.loadSavedPayroll ? { status: 'unavailable' }
+    : lookup.isError ? { status: 'error' }
+    : lookup.isPending || lookup.isFetching ? { status: 'pending' }
+    : { status: 'ready', saved: lookup.data ?? null };
 
   const [edited, setEdited] = useState<PayrollDraft | null>(null);
   const [payrollOpen, setPayrollOpen] = useState(false);
@@ -40,8 +57,10 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   useEffect(() => () => requestRef.current?.abort(), []);
 
   // 급여·생활비 계좌는 조회된 본인 입출금 계좌에서만 고른다.
-  const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK');
-  const draft: PayrollDraft | null = edited ?? (assets.data ? initialDraft(bankAccounts, assets.data.payrollRecommendation) : null);
+  const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK' && account.institution === 'BANK');
+  const baseDraft = assets.data ? initialPayrollDraft(bankAccounts, assets.data.payrollRecommendation, lookupState) : null;
+  const draft: PayrollDraft | null = baseDraft && (edited ?? baseDraft);
+  const invalidAccount = Boolean(draft && (!validPayrollAccount(draft.salaryAccountRef, bankAccounts) || !validPayrollAccount(draft.livingAccountRef, bankAccounts)));
 
   const living = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
   const institution = (expenses.data?.institutionSchedules ?? []).filter((expense) => expense.active);
@@ -73,9 +92,9 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   }
 
   async function finish() {
-    if (!draft || requestRef.current) return;
-    if (!draft.employer || !draft.payday || !draft.salaryAccountRef || !draft.livingAccountRef) {
-      setFinishError('급여 정보를 모두 입력해 주세요.');
+    if (!draft || requestRef.current || !assets.isSuccess || !expenses.isSuccess || lookupState.status !== 'ready') return;
+    if (!canSavePayrollDraft(draft, bankAccounts, lookupState) || draft.payday === null) {
+      setFinishError(invalidAccount ? '급여·생활비 계좌를 다시 선택해 주세요.' : '급여 정보를 모두 확인해 주세요.');
       setPayrollOpen(true);
       return;
     }
@@ -88,7 +107,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     try {
       const attempt = finishAttempt.current;
       const saved = attempt.saved ?? await onboarding.savePayroll({
-        employer: draft.employer, payday: draft.payday, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: draft.notifications,
+        employer: draft.employer, payday: draft.payday, paydayShiftRule: draft.paydayShiftRule, notifications: draft.notifications,
         salaryAccountRef: draft.salaryAccountRef, livingAccountRef: draft.livingAccountRef,
       }, request.signal);
       if (request.signal.aborted) return;
@@ -116,8 +135,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     }
   }
 
-  const loading = assets.isPending || expenses.isPending;
-  const failed = assets.isError || expenses.isError;
+  const loading = assets.isPending || expenses.isPending || lookupState.status === 'pending';
+  const failed = assets.isError || expenses.isError || lookupState.status === 'error' || lookupState.status === 'unavailable';
   const accountLabel = (ref: string | null) => {
     const account = assets.data?.accounts.find((item) => item.accountRef === ref);
     return account ? accountName(account) : null;
@@ -135,8 +154,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       {loading && <p className="pd-status" role="status">급여와 정기지출을 불러오는 중이에요…</p>}
       {failed && (
         <div className="connect-alert" role="alert">
-          <p>{(assets.error ?? expenses.error)?.message ?? '정보를 불러오지 못했어요.'}</p>
-          <button className="button button--secondary" onClick={() => { void assets.refetch(); void expenses.refetch(); }} type="button">다시 불러오기</button>
+          <p>{(assets.error ?? expenses.error ?? lookup.error)?.message ?? (lookupState.status === 'unavailable' ? '기존 급여 설정 조회를 아직 사용할 수 없어요.' : '정보를 불러오지 못했어요.')}</p>
+          <button className="button button--secondary" onClick={() => { void assets.refetch(); void expenses.refetch(); if (onboarding.loadSavedPayroll) void lookup.refetch(); }} type="button">다시 불러오기</button>
         </div>
       )}
 
@@ -152,6 +171,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
             <div><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
             <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
+          {invalidAccount && <p className="ob-note" role="status">급여·생활비 계좌를 다시 선택해 주세요.</p>}
           <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
           <label className="ob-notify">
             <span>월급 입금 알림 받기</span>
@@ -215,7 +235,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 
       <div className="consent-action connect-action">
         {finishError && <p className="connect-action-note" role="alert">{finishError}</p>}
-        <button className="button button--primary full-width" disabled={!draft || !expenses.data || failed || finishing} onClick={() => void finish()} type="button">
+        <button className="button button--primary full-width" disabled={!draft || !expenses.data || loading || failed || finishing} onClick={() => void finish()} type="button">
           {finishing ? '저장하는 중…' : '내 대시보드 보기'}
         </button>
       </div>
@@ -237,20 +257,6 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       )}
     </div>
   );
-}
-
-function initialDraft(accounts: Account[], recommendation: Assets['payrollRecommendation']): PayrollDraft {
-  const salary = accounts.find(account => account.isSalaryAccount)
-    ?? accounts.find(account => account.accountRef === recommendation?.salaryAccountRef);
-  const living = accounts.find(account => account.isLivingAccount) ?? salary;
-  return {
-    employer: recommendation?.employer ?? '',
-    payday: recommendation?.payday ?? null,
-    salaryAccountRef: salary?.accountRef ?? '',
-    livingAccountRef: living?.accountRef ?? '',
-    paydayShiftRule: 'PREVIOUS_BUSINESS_DAY',
-    notifications: true,
-  };
 }
 
 function ScheduleIcon({ purpose }: { purpose: Expense['purpose'] }) {
