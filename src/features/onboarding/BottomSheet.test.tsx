@@ -26,3 +26,13 @@ it('시트가 열려 있으면 Tab과 Shift+Tab이 시트 안에서만 돈다', 
   expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
   expect(screen.getByRole('button', { name: '뒤 화면 버튼', hidden: true })).not.toHaveFocus();
 });
+
+it('비활성 입력과 숨겨진 입력을 건너뛰고 활성 버튼에 포커스한다', () => {
+  render(<BottomSheet title="설정" onClose={vi.fn()}><input disabled /><input type="hidden" /><button type="button">확인</button></BottomSheet>);
+  expect(screen.getByRole('button', { name: '확인' })).toHaveFocus();
+});
+
+it('활성 입력이 없으면 닫기 버튼에 포커스한다', () => {
+  render(<BottomSheet title="설정" onClose={vi.fn()}><input disabled /></BottomSheet>);
+  expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
+});
