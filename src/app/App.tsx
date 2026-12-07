@@ -118,8 +118,8 @@ export function App({
   const directService = useMemo(() => {
     const scenario = previewScenario === 'waiting' ? 'first' : previewScenario === 'payday' ? 'payday' : 'existing';
     const service = createMockDashboardService({ scenario });
-    if (previewScenario !== 'zero' && previewScenario !== 'unknown') return service;
-    return { ...service, getSalary: async (id: string) => ({ ...(await service.getSalary(id)), selectableMaxKrw: previewScenario === 'zero' ? 0 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : 'UNCONFIRMED' as const }) };
+    if (previewScenario !== 'zero' && previewScenario !== 'unknown' && previewScenario !== 'low') return service;
+    return { ...service, getSalary: async (id: string) => ({ ...(await service.getSalary(id)), selectableMaxKrw: previewScenario === 'zero' ? 0 : previewScenario === 'low' ? 400000 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : previewScenario === 'low' ? 'ELIGIBLE' as const : 'UNCONFIRMED' as const }) };
   }, [previewScenario]);
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   useEffect(() => {
