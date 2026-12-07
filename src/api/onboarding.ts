@@ -155,7 +155,7 @@ export type PayrollSuggestion = { employer: string; payday: number | null; payda
 
 export class OnboardingApiError extends Error {
   readonly code?: string;
-  constructor(message: string, code?: string) {
+  constructor(message: string, code?: string, readonly status?: number) {
     super(message);
     this.name = 'OnboardingApiError';
     this.code = code;
@@ -184,7 +184,7 @@ async function call<T>(request: () => Promise<{ data: ApiResponse<T> }>): Promis
     if (error instanceof OnboardingApiError) throw error;
     if (isAxiosError<ApiResponse<unknown>>(error)) {
       const apiError = error.response?.data?.error;
-      throw new OnboardingApiError(apiError?.message || '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', apiError?.code);
+      throw new OnboardingApiError(apiError?.message || '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', apiError?.code, error.response?.status);
     }
     throw error;
   }
