@@ -166,7 +166,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <section className="ob-section is-first" aria-labelledby="ob-salary-title">
           <div className="ob-section-head">
             <h2 className="ob-section-title" id="ob-salary-title">급여 정보</h2>
-            <button aria-haspopup="dialog" className="ob-edit-link" onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
+            <button aria-haspopup="dialog" className="ob-edit-link" disabled={lookupState.status !== 'ready'} onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
           </div>
           <dl className="ob-salary-card">
             <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
