@@ -3,6 +3,7 @@ import { expectBearer, stubLogin } from './auth-fixtures';
 
 test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동한다', async ({ page }) => {
   await stubLogin(page);
+  await page.route('**/api/v1/consents/documents', route => route.fulfill({ json: { success: true, data: { enforced: false, documents: [] }, error: null } }));
   await page.route('**/api/v1/dashboard', route => route.fulfill({json:{success:true,data:{hasPlan:false, currentSalaryId:null, pending:[], asOf:null}}}));
   await page.route('**/api/v1/calendar?*', route => route.fulfill({json:{success:true,data:{entries:[],days:[],month:'2026-12'}}}));
   await page.route('**/api/v1/entry', (route) => route.fulfill({
