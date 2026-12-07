@@ -238,6 +238,7 @@ export function PaydayTourPage({ entryPath = '/payday/consent' }: { entryPath?: 
     const rail = railRef.current;
     if (!rail) return;
     const settle = () => {
+      if (targetIndex.current !== null && (!rail.clientWidth || Math.abs(rail.scrollLeft - targetIndex.current * rail.clientWidth) > 2)) return;
       targetIndex.current = null;
       if (rail.clientWidth) setIndex(Math.max(0, Math.min(SLIDES.length - 1, Math.round(rail.scrollLeft / rail.clientWidth))));
     };
