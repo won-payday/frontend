@@ -3,12 +3,11 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canAllocateSalary, type DashboardService, type HistoryRow, type Home, type PendingAction, type Salary } from '../../api/dashboard';
-import { Button } from '../../components/ui/Button';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar } from './FinancialCalendar';
 import { getDefaultDashboardService } from './mockDashboardService';
-import { DdayCard, PaydayBanner, PaydayMini, salaryAllocationMessage } from './PaydayTopCard';
+import { DdayCard, ExistingSalaryCard, PaydayBanner, PaydayMini } from './PaydayTopCard';
 import '../../styles/payday-intro.css';
 import '../../styles/dashboard.css';
 
@@ -28,7 +27,7 @@ function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }
 }
 
 /** 대시보드 (#9 · 기획 F24~F27, API-13·24~27) */
-export function DashboardPage({ useCurrentCalendarDate = false, service, top, preview = false, notifications = true }: { useCurrentCalendarDate?: boolean; preview?: boolean; top?: ReactNode; notifications?: boolean; service?: DashboardService }) {
+export function DashboardPage({ useCurrentCalendarDate = false, service, top, preview = false }: { useCurrentCalendarDate?: boolean; preview?: boolean; top?: ReactNode; notifications?: boolean; service?: DashboardService }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -67,6 +66,11 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     queryKey: [...DASHBOARD_KEY, 'home'],
     queryFn: ({ signal }) => dashboard.getDashboard(signal),
     refetchOnMount: 'always',
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return !top && !preview && query.state.status === 'success' && data && Object.hasOwn(data, 'availableSalaryId') && !data.currentSalaryId ? 4000 : false;
+    },
+    refetchIntervalInBackground: false,
   });
   // 구 API-24의 currentSalaryId에는 과거 미적용 급여도 들어갈 수 있다.
   const hasAvailableSalaryField = home.data != null && Object.hasOwn(home.data, 'availableSalaryId');
@@ -92,16 +96,17 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const calendarDate = useCurrentCalendarDate ? currentDate : today;
   const newSalary = currentSalary.data;
   const existingSalary = manualSalary.data;
-  const existingSalaryMessage = existingSalary ? salaryAllocationMessage(existingSalary) : null;
   const nextPaydayDate = nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
-  const paydays = [newSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
+  const paydays = [newSalary?.creditedDate, existingSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = (salary: Salary) => {
     if (splitStarted.current || !canAllocateSalary(salary)) return;
     splitStarted.current = true;
     const { salaryId } = salary;
     navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}`, { state: { salaryId } });
   };
+
+  const openPlan = (salary: Salary) => salary.existingPlanId ? () => navigate(`/execution?${new URLSearchParams({ planId: salary.existingPlanId as string })}`) : undefined;
 
   return (
     <div className="payday-scope pd-dash">
@@ -111,14 +116,12 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
         ) : currentSalaryId && currentSalary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => currentSalary.refetch()} />
         ) : newSalary ? (
-          (closedBannerSalaryId === newSalary.salaryId || !notifications) ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} />
+          closedBannerSalaryId === newSalary.salaryId ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary)} onPlan={openPlan(newSalary)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} onPlan={openPlan(newSalary)} />
         ) : (
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
         )}
-          {manualSalary.isSuccess && existingSalary && <>
-            {existingSalaryMessage && <p>{existingSalary.employerLabel} · {formatWon(existingSalary.amountKrw)} · {existingSalaryMessage}</p>}
-            <Button variant="secondary" disabled={existingSalaryMessage !== null} onClick={() => goSplit(existingSalary)}>기존 월급 나누기</Button>
-          </>}
+          {manualSalaryId && manualSalary.isPending && <StatusMessage text="기존 월급 정보를 확인하는 중이에요…" />}
+          {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary)} onPlan={openPlan(existingSalary)} />}
           {manualSalaryId && manualSalary.isError && <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => manualSalary.refetch()} />}
         </>}
       </div>
