@@ -79,7 +79,10 @@
   margin-top: 12px;
 }
 .plan-owner {
-  padding-bottom: 18px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--c-surface-sub);
 }
 .plan-owner img {
   width: 44px;
@@ -93,7 +96,7 @@
 }
 .plan-split {
   margin: 0 calc(-1 * var(--gutter));
-  padding: 22px var(--gutter) 14px;
+  padding: 12px var(--gutter) 14px;
 }
 .plan-total {
   display: block;

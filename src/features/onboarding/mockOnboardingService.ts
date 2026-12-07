@@ -135,8 +135,8 @@ export function createMockOnboardingService({ scenario = 'success', delayMs = 40
     if (change.scheduleId && !current) throw new OnboardingApiError('수정할 정기지출을 찾지 못했어요.', 'INVALID_SCHEDULE');
     if (current) {
       Object.assign(current, change, {
-        sourceType: current.sourceType === 'MOCK_SOURCE' ? 'CUSTOMER_OVERRIDE' : current.sourceType,
-        sourceAmountKrw: current.sourceType === 'MOCK_SOURCE' ? current.amountKrw : current.sourceAmountKrw,
+        // 일반 정기지출은 서버와 같이 기존 원천 유형을 유지한다.
+        // CUSTOMER_OVERRIDE는 기관 원천에 연결된 수정안에만 사용한다.
         certainty: 'CONFIRMED',
       });
       return;

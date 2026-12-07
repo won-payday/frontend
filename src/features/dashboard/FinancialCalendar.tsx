@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CalendarEntry, DashboardService } from '../../api/dashboard';
-import { formatDayLabel, formatManWon } from '../../utils/format';
+import { formatDayLabel, formatManWon, formatWon } from '../../utils/format';
 
 export const CALENDAR_KEY = ['dashboard', 'calendar'] as const;
 
@@ -118,7 +118,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
           selectedEntries.map((e) => (
             <div key={e.entryId} className="cal-tx">
               <span><b>{e.label}</b>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}</span>
-              <strong className={e.direction === 'IN' ? 'in' : 'out'}>{e.amountKrw == null ? '금액 확인 중' : `${e.direction === 'IN' ? '+' : '-'}${formatManWon(e.amountKrw)}`}</strong>
+              <strong className={e.direction === 'IN' ? 'in' : 'out'}>{e.amountKrw == null ? '금액 확인 중' : `${e.direction === 'IN' ? '+' : '-'}${formatWon(e.amountKrw)}`}</strong>
             </div>
           ))
         ) : (
