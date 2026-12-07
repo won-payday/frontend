@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import type { DashboardService, Home, Salary } from '../../api/dashboard';
+import { apiDashboardService, type DashboardService, type Home, type Salary, type Calendar } from '../../api/dashboard';
 import { DashboardPage, DASHBOARD_KEY } from './DashboardPage';
 import { createMockDashboardService, type DashboardMockScenario } from './mockDashboardService';
 
@@ -12,13 +12,13 @@ function StateProbe({ title }: { title: string }) {
   return <><h1 data-state={JSON.stringify(location.state)} data-search={location.search}>{title}</h1><Link to="/dashboard">대시보드로 돌아가기</Link></>;
 }
 
-function renderPage(service: DashboardService) {
+function renderPage(service: DashboardService, notifications = true, preview = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000 } } });
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
-          <Route path="/dashboard" element={<DashboardPage service={service} />} />
+          <Route path="/dashboard" element={<DashboardPage service={service} notifications={notifications} preview={preview} />} />
           <Route path="/payday" element={<StateProbe title="월급 배분 시작" />} />
           <Route path="/execution" element={<StateProbe title="계획 실행" />} />
           <Route path="/payday/intro" element={<h1>페이데이 소개</h1>} />
@@ -78,7 +78,7 @@ it('배분 기록이 있어도 현재 급여에 배분안이 없고 배분 가�
   const service: DashboardService = {
     ...base,
     getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), currentSalaryId: 'P01-SAL-20261224' }),
-    getSalary: async (salaryId) => ({ ...(await base.getSalary(salaryId)), creditedDate: '2026-12-24', existingPlanId: null, eligibility: 'ELIGIBLE', selectableMaxKrw: 3200000 }),
+    getSalary: async (salaryId) => ({ ...(await base.getSalary(salaryId, undefined, true)), creditedDate: '2026-12-24', existingPlanId: null, eligibility: 'ELIGIBLE', selectableMaxKrw: 3200000 }),
   };
   renderPage(service);
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
@@ -88,31 +88,47 @@ it('배분 기록이 있어도 현재 급여에 배분안이 없고 배분 가�
 it('대기 카드에서 기존 급여를 직접 선택하면 해당 급여 원금 화면으로 이동한다', async () => {
   const user = userEvent.setup();
   const base = mock('first');
-  renderPage({ ...base, getDashboard: async () => ({ ...(await base.getDashboard()), availableSalaryId: 'previous-salary' }) });
+  renderPage({ ...base, getDashboard: async () => ({ ...(await base.getDashboard()), availableSalaryId: 'previous-salary' }), getSalary: async (id) => ({ ...(await base.getSalary(id, undefined, true)), selectableMaxKrw: 400000 }) });
 
-  const manualEntry = await screen.findByRole('button', { name: '기존 월급 나누기' });
+  const manualEntry = await screen.findByRole('button', { name: '남은 돈 나누기' });
   expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
+  const card = section('다음 월급일까지 남은 돈을 나눠볼까요?');
+  expect(within(card).getByText('배분 가능한 금액')).toBeInTheDocument();
+  expect(within(card).getByText('400,000원')).toBeInTheDocument();
+  expect(within(card).queryByText('3,200,000원')).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
   await user.click(manualEntry);
 
   const page = await screen.findByRole('heading', { name: '월급 배분 시작' });
-  expect(page).toHaveAttribute('data-search', '?salaryId=previous-salary');
+  expect(page).toHaveAttribute('data-search', '?salaryId=previous-salary&mode=remaining');
 });
 
-it('대기 화면에 머무는 동안 대시보드를 주기적으로 다시 조회하지 않는다', async () => {
+it('대기 중 자동 금융 조회 없이 알림 이벤트의 캐시 무효화로 신규 급여를 표시한다', async () => {
+  const base = mock('first');
+  const initial = await base.getDashboard();
   vi.useFakeTimers();
   try {
-    const base = mock('first');
-    const getDashboard = vi.fn(base.getDashboard);
-    renderPage({ ...base, getDashboard });
-
-    await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
-
+    let arrived = false;
+    const getDashboard = vi.fn(async () => ({ ...initial, currentSalaryId: arrived ? 'new-salary' : null, availableSalaryId: arrived ? 'new-salary' : 'previous-salary' }));
+    const { client } = renderPage({ ...base, getDashboard });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
+    arrived = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(12000); });
     expect(getDashboard).toHaveBeenCalledTimes(1);
-  } finally {
-    vi.useRealTimers();
-  }
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
+    expect(getDashboard).toHaveBeenCalledTimes(2);
+  } finally { vi.useRealTimers(); }
+});
+
+it('알림 설정이 꺼져 있어도 신규 급여는 큰 배너를 표시한다', async () => {
+  renderPage(mock('payday'), false);
+  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
 });
 
 it.each(['new-salary', 'previous-salary'])('재진입 시 신규 급여를 확인하고 수동 급여 %s의 중복 여부를 반영한다', async (availableSalaryId) => {
@@ -122,11 +138,11 @@ it.each(['new-salary', 'previous-salary'])('재진입 시 신규 급여를 확�
   const service: DashboardService = {
     ...base,
     getDashboard: vi.fn(async () => ({ ...(await base.getDashboard()), currentSalaryId: arrived ? 'new-salary' : null, availableSalaryId: arrived ? availableSalaryId : 'previous-salary' })),
-    getSalary: async (id) => ({ ...(await base.getSalary(id)), eligibility: 'ELIGIBLE', existingPlanId: null, selectableMaxKrw: 3200000 }),
+    getSalary: async (id) => ({ ...(await base.getSalary(id, undefined, true)), eligibility: 'ELIGIBLE', existingPlanId: null, selectableMaxKrw: 3200000, allocationRecommended: true, allocationRecommendationStatus: 'RECOMMENDED' }),
   };
   renderPage(service);
 
-  const manualEntry = await screen.findByRole('button', { name: '기존 월급 나누기' });
+  const manualEntry = await screen.findByRole('button', { name: '남은 돈 나누기' });
   expect(screen.getByRole('heading', { name: '월급 배분 기록' })).toBeInTheDocument();
   await user.click(manualEntry);
   expect(service.getDashboard).toHaveBeenCalledTimes(1);
@@ -134,7 +150,7 @@ it.each(['new-salary', 'previous-salary'])('재진입 시 신규 급여를 확�
   await user.click(screen.getByRole('link', { name: '대시보드로 돌아가기' }));
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
   expect(service.getDashboard).toHaveBeenCalledTimes(2);
-  expect(Boolean(screen.queryByRole('button', { name: '기존 월급 나누기' }))).toBe(availableSalaryId !== 'new-salary');
+  expect(Boolean(screen.queryByRole('button', { name: '남은 돈 나누기' }))).toBe(availableSalaryId !== 'new-salary');
   await user.click(screen.getByRole('button', { name: '월급 나누러 가기' }));
   expect(await screen.findByRole('heading', { name: '월급 배분 시작' })).toHaveAttribute('data-search', '?salaryId=new-salary');
 });
@@ -152,39 +168,46 @@ it.each([true, false])('구 응답 여부 %s에 따라 같은 currentSalaryId의
   });
 
   if (legacy) {
-    expect(await screen.findByRole('button', { name: '기존 월급 나누기' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '남은 돈 나누기' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
   } else {
     expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '기존 월급 나누기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
   }
 });
 
 const unavailableSalaries: [string, Partial<Salary>, string][] = [
   ['한도 미확인', { selectableMaxKrw: null }, '배분 한도를 아직 확인하지 못했어요.'],
+  ['미확인 0원', { eligibility: 'UNCONFIRMED', selectableMaxKrw: 0 }, '배분 가능 여부를 아직 확인하지 못했어요.'],
   ['한도 0원', { selectableMaxKrw: 0 }, '이번에 배분할 수 있는 금액은 0원이에요.'],
   ['배분 가능 여부 미확인', { eligibility: 'UNCONFIRMED', selectableMaxKrw: null }, '배분 가능 여부를 아직 확인하지 못했어요.'],
-  ['기존 계획 적용', { existingPlanId: 'applied-plan' }, '이미 배분 계획을 적용한 월급이에요.'],
 ];
 
-it.each(unavailableSalaries)('%s인 기존 급여는 정보를 표시하고 수동 배분 버튼을 비활성화한다', async (_, detail, message) => {
+it.each(unavailableSalaries)('%s인 기존 급여는 상태를 안내하고 배분 버튼을 표시하지 않는다', async (_, detail, message) => {
   const base = mock('first');
   const { client } = renderPage({
     ...base,
     getDashboard: async () => ({ ...(await base.getDashboard()), availableSalaryId: 'previous-salary' }),
-    getSalary: async (id) => ({ ...(await base.getSalary(id)), ...detail }),
+    getSalary: async (id) => ({ ...(await base.getSalary(id, undefined, true)), ...detail }),
   });
 
-  await waitFor(() => expect(client.getQueryState([...DASHBOARD_KEY, 'salary', 'previous-salary'])?.status).toBe('success'));
-  expect(await screen.findByText(`우리기획 · 3,200,000원 · ${message}`)).toBeInTheDocument();
+  await waitFor(() => expect(client.getQueryState([...DASHBOARD_KEY, 'salary-recommendation', 'previous-salary'])?.status).toBe('success'));
+  if (detail.selectableMaxKrw === 0 && detail.eligibility !== 'UNCONFIRMED') {
+    expect(screen.queryByRole('heading', { name: '다음 월급일까지 남은 돈을 나눠볼까요?' })).not.toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  } else {
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다시 확인' })).toBeEnabled();
+    expect(screen.queryByRole('heading', { name: '배분 가능한 금액을 확인해 주세요' })).not.toBeInTheDocument();
+  }
   expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '기존 월급 나누기' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
 });
 
 it.each(unavailableSalaries)('%s인 신규 급여는 입금 배너와 상태를 유지하고 배분 버튼을 비활성화한다', async (_, detail, message) => {
   const user = userEvent.setup();
   const base = mock('payday');
-  renderPage({ ...base, getSalary: async (id) => ({ ...(await base.getSalary(id)), ...detail }) });
+  renderPage({ ...base, getSalary: async (id) => ({ ...(await base.getSalary(id, undefined, true)), ...detail }) });
 
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
   expect(screen.getByText(message)).toBeInTheDocument();
@@ -218,7 +241,7 @@ it('배분 후: 생활비는 서버 금액 그대로, 미실행 항목은 카드
   renderPage(mock('planned'));
   const living = await screen.findByRole('heading', { name: '이번 달 생활비' }).then((h) => h.closest('section') as HTMLElement);
   expect(within(living).getAllByText('1,068,000원')).toHaveLength(2);
-  expect(await within(living).findByText('이번 달 생활비 1,700,000원 중')).toBeInTheDocument();
+  expect(within(living).queryByText('이번 달 생활비 1,700,000원 중')).not.toBeInTheDocument();
   expect(within(living).getByText('632,000원')).toBeInTheDocument();
   const todo = section('미실행 항목');
   expect(within(todo).getByText('3건')).toBeInTheDocument();
@@ -264,7 +287,7 @@ it('일부 성공은 남은 금액을, 실패는 다시 실행을 보여주고 �
 it('모두 실행하면 미실행 0건을 보여준다', async () => {
   renderPage(mock('done'));
   expect(await screen.findByText('미실행 항목 0건')).toBeInTheDocument();
-  expect(screen.getByText('모든 항목을 실행했어요.')).toBeInTheDocument();
+  expect(screen.getByText('실행할 항목이 없어요.')).toBeInTheDocument();
 });
 
 it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유지는 완료로 표시하지 않으며 추가 여유금은 따로 보여준다', async () => {
@@ -279,6 +302,8 @@ it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유�
   expect(within(row('대출 추가 상환')).getByText('미실행')).toBeInTheDocument();
   expect(row('추가 여유금').closest('.history-extra')).not.toBeNull();
   expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
+  expect(within(history).getByText('실제 실행 250,000원')).toBeInTheDocument();
+  expect(within(history).getByText('미실행 잔여 150,000원')).toBeInTheDocument();
 });
 
 it('대시보드에서 시연 초기화를 제공하지 않는다', async () => {
@@ -292,4 +317,116 @@ it('대시보드 조회 실패 시 다시 시도 버튼을 보여준다', async 
   renderPage(service);
   expect(await screen.findByText('대시보드를 불러오지 못했어요.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+});
+
+it.each([true, false])('이미 적용한 급여는 신규 여부 %s와 관계없이 기존 계획으로 이동한다', async (isNew) => {
+  const user = userEvent.setup();
+  const base = mock('payday');
+  renderPage({
+    ...base,
+    getDashboard: async () => ({ ...(await base.getDashboard()), currentSalaryId: isNew ? 'applied-salary' : null, availableSalaryId: 'applied-salary' }),
+    getSalary: async (id) => ({ ...(await base.getSalary(id, undefined, true)), existingPlanId: 'applied-plan', eligibility: 'ALREADY_PLANNED' }),
+  });
+  await user.click(await screen.findByRole('button', { name: '기존 배분 계획 확인하기' }));
+  expect(await screen.findByRole('heading', { name: '계획 실행' })).toHaveAttribute('data-search', '?planId=applied-plan');
+});
+
+it('기존 급여 안내를 접었다가 다시 펼칠 수 있다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock('existing'));
+  const toggle = await screen.findByRole('button', { name: '기존 급여 안내 접기' });
+  await user.click(toggle);
+  expect(screen.getByRole('button', { name: '기존 급여 안내 펼치기' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '기존 급여 안내 펼치기' }));
+  expect(screen.getByRole('button', { name: '남은 돈 나누기' })).toBeEnabled();
+  expect(screen.getByText('3,100,000원')).toBeVisible();
+});
+
+it('배분 가능액 미확인 상태에서 다시 확인하면 최신 급여 한도를 표시한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('existing');
+  let confirmed = false;
+  const getSalary = vi.fn(async (id: string): Promise<Salary> => ({ ...(await base.getSalary(id, undefined, true)), selectableMaxKrw: confirmed ? 400000 : null, eligibility: confirmed ? 'ELIGIBLE' : 'UNCONFIRMED' }));
+  renderPage({ ...base, getSalary });
+  const retry = await screen.findByRole('button', { name: '다시 확인' });
+  confirmed = true;
+  await user.click(retry);
+  expect(await screen.findByRole('button', { name: '남은 돈 나누기' })).toBeEnabled();
+  expect(screen.getByText('400,000원')).toBeInTheDocument();
+  expect(getSalary).toHaveBeenCalledTimes(2);
+});
+
+it.each(['INSUFFICIENT', 'BELOW_THRESHOLD', 'INELIGIBLE'] as const)('기존 급여 미권장 %s는 D-day만 표시한다', async (status) => {
+  const base = mock('existing');
+  const getSalary = vi.fn(async (id: string, _signal?: AbortSignal, includeRecommendation?: boolean): Promise<Salary> => ({ ...(await base.getSalary(id, undefined, includeRecommendation)), allocationRecommended: false, allocationRecommendationStatus: status }));
+  const { client } = renderPage({ ...base, getSalary });
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), true);
+  expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '다시 확인' })).not.toBeInTheDocument();
+});
+
+it('원금 한도가 양수여도 권장 응답이 누락되면 배분 유도하지 않는다', async () => {
+  const base = mock('existing');
+  renderPage({ ...base, getSalary: async id => ({ ...(await base.getSalary(id)), allocationRecommended: undefined, allocationRecommendationStatus: undefined }) });
+  expect(await screen.findByText('배분 권장 여부를 아직 확인하지 못했어요.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
+});
+
+it('신규 급여는 일반 상세 조회를 사용하고 권장 여부와 관계없이 입금 배너를 표시한다', async () => {
+  const base = mock('payday');
+  const getSalary = vi.fn(base.getSalary);
+  renderPage({ ...base, getSalary });
+  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+  expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), false);
+});
+
+
+it.each([false, true])('실제 API의 월별 조회를 공유하고 신규 급여 배너 여부 %s에 따라 다음 달 조회를 생략한다', async (newSalary) => {
+  const base = mock('payday');
+  const empty = (month: string): Calendar => ({ month, entries: [], days: [] });
+  const home = await base.getDashboard();
+  const getHome = vi.spyOn(apiDashboardService, 'getDashboard').mockResolvedValue({ ...home, hasPlan: false, currentSalaryId: newSalary ? home.currentSalaryId : null, availableSalaryId: newSalary ? home.availableSalaryId : null, asOf: '2026-12-25T12:00:00+09:00' });
+  const getSalary = vi.spyOn(apiDashboardService, 'getSalary').mockImplementation(base.getSalary);
+  const getCalendar = vi.spyOn(apiDashboardService, 'getCalendar').mockImplementation(async month => month === '2026-12' ? empty(month) : ({ ...empty(month), entries: [{ entryId: 'next', date: '2027-01-25', direction: 'IN', label: '급여 입금 예정', state: 'ESTIMATED', amountKrw: null, certainty: 'ESTIMATED' }] }));
+  const getNext = vi.spyOn(apiDashboardService, 'getNextPaydayDate');
+  try {
+    const { client } = renderPage(apiDashboardService);
+    if (newSalary) await screen.findByRole('heading', { name: '이번 달도 수고했어요' });
+    else await screen.findByText('월급날까지 31일 남았어요');
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(getCalendar.mock.calls.map(([month]) => month)).toEqual(newSalary ? ['2026-12'] : ['2026-12', '2027-01']);
+    expect(getNext).not.toHaveBeenCalled();
+  } finally { getHome.mockRestore(); getSalary.mockRestore(); getCalendar.mockRestore(); getNext.mockRestore(); }
+});
+
+
+it('배분 기록 재조회 중 펼친 상세를 유지한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('partial');
+  const { client } = renderPage(base);
+  const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
+  await user.click(await within(history).findByText('11월 25일 월급'));
+  await within(history).findByText('실제 실행 금액 550,000원');
+  const opened = within(history).getByText('11월 25일 월급').closest('details');
+  expect(opened).toHaveAttribute('open');
+  await act(async () => { await client.invalidateQueries({ queryKey: DASHBOARD_KEY }); });
+  expect(opened).toHaveAttribute('open');
+  expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
+});
+
+
+it('목업 계획을 접은 뒤 계획 확인을 다시 누르면 상세를 다시 펼친다', async () => {
+  const user = userEvent.setup();
+  const { container } = renderPage(mock('partial'), true, true);
+  const buttons = await screen.findAllByRole('button', { name: '계획 확인' });
+  await user.click(buttons[0]);
+  await waitFor(() => expect(container.querySelector('.history-item')).toHaveAttribute('open'));
+  const summary = container.querySelector('.history-item summary') as HTMLElement;
+  await user.click(summary);
+  await waitFor(() => expect(container.querySelector('.history-item')).not.toHaveAttribute('open'));
+  await user.click(buttons[0]);
+  await waitFor(() => expect(container.querySelector('.history-item')).toHaveAttribute('open'));
 });

@@ -20,7 +20,7 @@ import type { PayrollSettings } from '../api/onboarding';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { createMockDashboardService } from '../features/dashboard/mockDashboardService';
+import { createMockDashboardService, readDashboardScenario } from '../features/dashboard/mockDashboardService';
 import { SalaryDashboard } from '../features/salary/SalaryPreview';
 import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
@@ -110,17 +110,44 @@ export function App({
   teamPreview = false,
   subscribeSalary,
   salaryOnly = false,
-}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
+  dashboardPreview = false,
+}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean } = {}) {
   // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
   const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
     ? window.parent
     : window;
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
+  const directDashboard = import.meta.env.DEV && teamPreview && dashboardPreview;
+  const previewScenario = new URLSearchParams(window.location.search).get('mock');
   const [event, setEvent] = useState<SalaryEvent | null>(null);
+  const directService = useMemo(() => {
+    const scenario = previewScenario === 'waiting' ? 'first' : previewScenario && !['zero', 'unknown', 'low'].includes(previewScenario) ? readDashboardScenario(new URLSearchParams({ mock: previewScenario }).toString(), 'existing') : 'existing';
+    const service = createMockDashboardService({ scenario });
+    if (previewScenario === 'waiting') return { ...service, getSalary: async (id: string, signal?: AbortSignal, includeRecommendation?: boolean) => {
+      const detail = await service.getSalary(id, signal, includeRecommendation);
+      if (!signal?.aborted && detail.eligibility === 'ELIGIBLE' && detail.selectableMaxKrw !== null) setEvent({ id, salary: { employer: detail.employerLabel, creditedDate: detail.creditedDate, amount: detail.amountKrw, available: detail.selectableMaxKrw } });
+      return detail;
+    } };
+    if (previewScenario !== 'zero' && previewScenario !== 'unknown' && previewScenario !== 'low') return service;
+    return { ...service, getSalary: async (id: string, signal?: AbortSignal, includeRecommendation?: boolean) => ({ ...(await service.getSalary(id, signal, includeRecommendation)), allocationRecommended: false, allocationRecommendationStatus: previewScenario === 'unknown' ? 'UNCONFIRMED' as const : 'BELOW_THRESHOLD' as const, selectableMaxKrw: previewScenario === 'zero' ? 0 : previewScenario === 'low' ? 400000 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : previewScenario === 'low' ? 'ELIGIBLE' as const : 'UNCONFIRMED' as const }) };
+  }, [previewScenario]);
+  useEffect(() => {
+    if (!directDashboard || previewScenario === 'waiting') return;
+    let cancelled = false;
+    void directService.getDashboard().then(async (home) => {
+      const id = home.currentSalaryId ?? home.availableSalaryId;
+      if (!id) return;
+      const detail = await directService.getSalary(id);
+      if (!cancelled && detail.eligibility === 'ELIGIBLE' && detail.selectableMaxKrw !== null) {
+        setEvent({ id, salary: { employer: detail.employerLabel, creditedDate: detail.creditedDate, amount: detail.amountKrw, available: detail.selectableMaxKrw } });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [directDashboard, directService, previewScenario]);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
   const [settings, setSettings] = useState<PayrollSettings | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
-  const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
+  const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [restoring, setRestoring] = useState(!teamPreview);
@@ -137,6 +164,7 @@ export function App({
       event={teamPreview ? event : liveEvent}
       fixedLiving={fixedLiving}
       preview={teamPreview}
+      remainingMode={directDashboard && previewScenario !== 'payday'}
       previewPlan={plan}
       onPreviewSave={setPlan}
     />
@@ -285,7 +313,9 @@ export function App({
                 <Route
                   path="dashboard"
                   element={
-                    teamPreview ? (
+                    directDashboard ? (
+                      plan ? <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25)} /> : <DashboardPage preview service={directService} />
+                    ) : teamPreview ? (
                       <PreviewDashboard
                         event={event}
                         plan={plan}
