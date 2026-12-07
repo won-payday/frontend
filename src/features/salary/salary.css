@@ -10,6 +10,7 @@
 }
 /* 제목 크기(22px)와 위 여백은 payday.css의 .payday-content h1을 따르고, 부제와 한 묶음이 되도록 아래 여백만 줄인다. */
 .payday-content .salary-input h1 {
+  margin-top: 12px;
   margin-bottom: 4px;
 }
 .salary-input p {
@@ -121,6 +122,10 @@
   }
 }
 @media (max-height: 620px) {
+  /* 낮은 화면에서는 키패드가 밀리지 않게 제목 위 여백을 두지 않는다. */
+  .payday-content .salary-input h1 {
+    margin-top: 0;
+  }
   .salary-input p {
     margin: 4px 0;
   }

@@ -56,7 +56,7 @@ it('캘린더는 만 원 단위로 실제·예정을 나눠 보여주고, 날짜
   expect(screen.getByText('거래 내역이 없어요.')).toBeInTheDocument();
   await user.click(payday);
   const list = screen.getByText('우리기획 월급').closest('.cal-list') as HTMLElement;
-  expect(within(list).getByText('+320만')).toBeInTheDocument();
+  expect(within(list).getByText('+3,200,000원')).toBeInTheDocument();
   expect(within(list).getAllByText('예정')).toHaveLength(2);
 });
 

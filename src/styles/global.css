@@ -205,14 +205,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .bank-home-page .home-event-notice-icon svg { width: 20px; height: 20px; }
 .bank-home-page .home-event-notice p { color: #222629; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
 .bank-home-page .home-event-notice button { width: 32px; height: 32px; align-self: flex-start; color: #6b7177; }
-.bank-home-page .home-seasonal-hero { min-height: 0; margin: 0 -14px; padding: calc((100% + 28px) * 0.5581) 0 0; background: url("/payday/home.png") center top / 100% auto no-repeat, radial-gradient(140% 46px at 22% 100%, #f4f9fd 97%, transparent 100%), linear-gradient(180deg, #dceaf3 0%, #e4f0f9 100%); }
+.bank-home-page .home-seasonal-hero { min-height: 0; margin: 0 -14px; padding: calc((100% + 28px) * 0.46) 0 0; background: url("/payday/home.png") center bottom / 100% auto no-repeat, radial-gradient(140% 46px at 22% 100%, #f4f9fd 97%, transparent 100%), linear-gradient(180deg, #dceaf3 0%, #e4f0f9 100%); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%); }
 .bank-home-page .home-seasonal-image, .bank-home-page .home-seasonal-copy { display: none; }
 .bank-home-page .home-seasonal-image .home-image-fallback { width: 100%; color: #a9c8e4; }
 .bank-home-page .home-seasonal-image .home-image-fallback svg { width: 100%; height: 100%; }
 .bank-home-page .home-seasonal-copy > span { color: #5b7f9e; font-size: 10px; }
 .bank-home-page .home-seasonal-copy h1 { font-size: 21px; }
 .bank-home-page .home-seasonal-copy p { font-size: 12px; }
-.bank-home-page .home-seasonal-pagination { top: 10px; right: auto; bottom: auto; left: 50%; gap: 5px; transform: translateX(-50%); }
+.bank-home-page .home-seasonal-pagination { display: none; top: 10px; right: auto; bottom: auto; left: 50%; gap: 5px; transform: translateX(-50%); }
 .bank-home-page .home-seasonal-pagination i { width: 6px; height: 6px; background: #8c96a0; }
 .bank-home-page .home-seasonal-pagination i.is-active { width: 18px; background: #2f3337; }
 .bank-home-page .home-account-section { margin: 0; }
