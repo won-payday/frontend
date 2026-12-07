@@ -430,3 +430,20 @@ it('목업 계획을 접은 뒤 계획 확인을 다시 누르면 상세를 다�
   await user.click(buttons[0]);
   await waitFor(() => expect(container.querySelector('.history-item')).toHaveAttribute('open'));
 });
+
+it('배분 기록 금융효과의 세전 세후 및 비교일을 서버 값대로 구분한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('partial');
+  renderPage({ ...base, getPlan: async (id, signal) => {
+    const plan = await base.getPlan(id, signal);
+    return { ...plan, latest: plan.latest.map((line, index) => index === 0 ? { ...line, effects: [
+      { metric: 'GENERAL_INTEREST', label: '계약 기본이자', amountKrw: 12345, certainty: 'ESTIMATED', taxBasis: 'PRE_TAX', comparisonEndDate: '2027-01-01' },
+      { metric: 'OTHER', label: '세후 예상액', amountKrw: 10000, certainty: 'CONFIRMED', taxBasis: 'AFTER_TAX', comparisonEndDate: null },
+    ] } : line) };
+  } });
+  const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
+  await user.click(await within(history).findByText('11월 25일 월급'));
+  expect(await within(history).findByText(/계약 기본이자.*세전/)).toBeInTheDocument();
+  expect(within(history).getByText(/세후 예상액.*확인.*세후/)).toBeInTheDocument();
+  expect(within(history).getByText('비교일 미확인')).toBeInTheDocument();
+});
