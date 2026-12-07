@@ -42,7 +42,15 @@ export type Holding = {
 export type AssetGroupKind = 'CASH' | 'SAVING' | 'INVESTMENT' | 'DEBT';
 export type AssetGroup = { kind: AssetGroupKind; amountKrw: number | null; ratio: number | null };
 
+export type PayrollRecommendation = {
+  salaryAccountRef: string | null;
+  employer: string | null;
+  payday: number | null;
+  sampleCount: number;
+};
+
 export type Assets = {
+  payrollRecommendation?: PayrollRecommendation | null;
   accounts: Account[];
   holdings: Holding[];
   groups: AssetGroup[];
@@ -149,7 +157,6 @@ export interface OnboardingService {
   classifyTransaction(transactionId: string, category: ClassificationCategory, signal?: AbortSignal): Promise<{ transactionId: string; category: ClassificationCategory }>;
   savePayroll(input: PayrollSettings, signal?: AbortSignal): Promise<PayrollSettings>;
   complete(idempotencyKey: string, signal?: AbortSignal): Promise<Entry>;
-  getPayrollSuggestion(): Promise<PayrollSuggestion>;
 }
 
 function unwrap<T>(body: ApiResponse<T>): T {
@@ -182,8 +189,7 @@ export const apiOnboardingService: OnboardingService = {
   savePayroll: (input, signal) => call(() => apiClient.put<ApiResponse<PayrollSettings>>('/settings/payroll', input, { signal })),
   complete: (idempotencyKey, signal) =>
     call(() => apiClient.post<ApiResponse<Entry>>('/onboarding/complete', undefined, { headers: { 'Idempotency-Key': idempotencyKey }, signal })),
-  // 급여 정보를 읽는 API가 아직 없다(백엔드 확인 필요). 고객이 직접 입력하도록 빈 값을 준다.
-  getPayrollSuggestion: async () => ({ employer: '', payday: null, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: true }),
+
 };
 
 export function newIdempotencyKey() {

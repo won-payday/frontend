@@ -138,7 +138,8 @@ it('급여 정보 저장에 실패하면 완료 요청을 보내지 않고 실�
 it('미리 채운 급여 정보가 없으면 저장하지 않고 입력 시트를 연다', async () => {
   const user = userEvent.setup();
   const service = mock();
-  vi.spyOn(service, 'getPayrollSuggestion').mockResolvedValue({ employer: '', payday: null, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: true });
+  const assets = await service.getAssets();
+  vi.spyOn(service, 'getAssets').mockResolvedValue({ ...assets, payrollRecommendation: null });
   const savePayroll = vi.spyOn(service, 'savePayroll');
   renderPage(service);
 
@@ -161,4 +162,20 @@ it('완료 응답이 끊기면 급여를 다시 저장하지 않고 같은 키�
   expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(1);
   expect(complete.mock.calls.map(([key]) => key)).toEqual([expect.any(String), complete.mock.calls[0][0]]);
+});
+
+it('추천 계좌 ID를 목록에서 찾아 표시하고 추천되지 않은 회사명만 입력 대기로 둔다', async () => {
+  const service = mock();
+  const assets = await service.getAssets();
+  const account = { ...assets.accounts[0], isSalaryAccount: false, isLivingAccount: false };
+  vi.spyOn(service, 'getAssets').mockResolvedValue({
+    ...assets,
+    accounts: [{ ...account, accountRef: 'first', label: '다른 계좌' }, account],
+    payrollRecommendation: { salaryAccountRef: account.accountRef, employer: null, payday: 7, sampleCount: 3 },
+  });
+  renderPage(service);
+  const salary = await screen.findByRole('region', { name: '급여 정보' });
+  expect(within(salary).getByText('입력해 주세요')).toBeInTheDocument();
+  expect(within(salary).getByText('매월 7일')).toBeInTheDocument();
+  expect(within(salary).getAllByText('우리 급여통장 · 4821')).toHaveLength(2);
 });

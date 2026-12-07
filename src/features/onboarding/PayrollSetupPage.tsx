@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { assetsKey, newIdempotencyKey, OnboardingApiError, type Account, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
+import { assetsKey, newIdempotencyKey, OnboardingApiError, type Account, type Assets, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { EXPENSES_KEY } from './AssetOverviewPage';
 import { getDefaultOnboardingService } from './mockOnboardingService';
@@ -13,7 +13,6 @@ import '../../styles/payday-intro.css';
 import '../../styles/payday-connect.css';
 import '../../styles/onboarding.css';
 
-const SUGGESTION_KEY = ['onboarding', 'payroll-suggestion'] as const;
 const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래내역에서 찾음', CUSTOMER_INPUT: '직접 추가', CUSTOMER_OVERRIDE: '직접 수정' };
 
 type EditingExpense = { expense: Expense | null } | null;
@@ -27,7 +26,6 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
   const assets = useQuery({ queryKey: assetsKey(location.state?.syncId), queryFn: ({ signal }) => onboarding.getAssets(signal) });
   const expenses = useQuery({ queryKey: EXPENSES_KEY, queryFn: ({ signal }) => onboarding.getExpenses(signal) });
-  const suggestion = useQuery({ queryKey: SUGGESTION_KEY, queryFn: () => onboarding.getPayrollSuggestion() });
 
   const [edited, setEdited] = useState<PayrollDraft | null>(null);
   const [payrollOpen, setPayrollOpen] = useState(false);
@@ -43,7 +41,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 
   // 급여·생활비 계좌는 조회된 본인 입출금 계좌에서만 고른다.
   const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK');
-  const draft: PayrollDraft | null = edited ?? (assets.data && suggestion.data ? initialDraft(bankAccounts, suggestion.data) : null);
+  const draft: PayrollDraft | null = edited ?? (assets.data ? initialDraft(bankAccounts, assets.data.payrollRecommendation) : null);
 
   const living = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
   const institution = (expenses.data?.institutionSchedules ?? []).filter((expense) => expense.active);
@@ -118,7 +116,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     }
   }
 
-  const loading = assets.isPending || expenses.isPending || suggestion.isPending;
+  const loading = assets.isPending || expenses.isPending;
   const failed = assets.isError || expenses.isError;
   const accountLabel = (ref: string | null) => {
     const account = assets.data?.accounts.find((item) => item.accountRef === ref);
@@ -240,10 +238,18 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   );
 }
 
-function initialDraft(accounts: Account[], suggestion: { employer: string; payday: number | null; paydayShiftRule: PayrollDraft['paydayShiftRule']; notifications: boolean }): PayrollDraft {
-  const salary = accounts.find((account) => account.isSalaryAccount) ?? accounts[0];
-  const living = accounts.find((account) => account.isLivingAccount) ?? salary;
-  return { ...suggestion, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', salaryAccountRef: salary?.accountRef ?? '', livingAccountRef: living?.accountRef ?? '' };
+function initialDraft(accounts: Account[], recommendation: Assets['payrollRecommendation']): PayrollDraft {
+  const salary = accounts.find(account => account.isSalaryAccount)
+    ?? accounts.find(account => account.accountRef === recommendation?.salaryAccountRef);
+  const living = accounts.find(account => account.isLivingAccount) ?? salary;
+  return {
+    employer: recommendation?.employer ?? '',
+    payday: recommendation?.payday ?? null,
+    salaryAccountRef: salary?.accountRef ?? '',
+    livingAccountRef: living?.accountRef ?? '',
+    paydayShiftRule: 'PREVIOUS_BUSINESS_DAY',
+    notifications: true,
+  };
 }
 
 function ScheduleIcon({ purpose }: { purpose: Expense['purpose'] }) {
