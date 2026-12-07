@@ -11,6 +11,7 @@ export const assetsKey = (syncId?: string) => ['onboarding', 'assets', syncId ??
 
 export type Account = {
   riskGrade?: number | null;
+  gradeSource?: string | null;
   maturity?: { date: string; amount: number | null; payoutDate: string | null } | null;
   accountRef: string;
   label: string;
