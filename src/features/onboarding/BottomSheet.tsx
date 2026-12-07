@@ -24,13 +24,13 @@ export function BottomSheet({ title, onClose, children, lead, closable = true, c
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    const first = sheetRef.current?.querySelector<HTMLElement>('input, select, button:not(.ob-sheet-close)');
-    (first ?? sheetRef.current)?.focus();
+    const first = sheetRef.current?.querySelector<HTMLElement>('input:not(:disabled):not([type="hidden"]), select:not(:disabled), button:not(:disabled):not(.ob-sheet-close)');
+    (first ?? sheetRef.current?.querySelector<HTMLElement>('button:not(:disabled)') ?? sheetRef.current)?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { onCloseRef.current(); return; }
       if (event.key !== 'Tab' || !sheetRef.current) return;
       // Tab·Shift+Tab이 시트 안에서만 돌게 해서 뒤 화면 버튼으로 빠져나가지 않게 한다.
-      const items = Array.from(sheetRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'));
+      const items = Array.from(sheetRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'));
       if (items.length === 0) { event.preventDefault(); sheetRef.current.focus(); return; }
       const first = items[0];
       const last = items[items.length - 1];
