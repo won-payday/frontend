@@ -100,11 +100,11 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const nextPaydayDate = nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
   const paydays = [newSalary?.creditedDate, existingSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
-  const goSplit = (salary: Salary) => {
+  const goSplit = (salary: Salary, remaining = false) => {
     if (splitStarted.current || !canAllocateSalary(salary)) return;
     splitStarted.current = true;
     const { salaryId } = salary;
-    navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}`, { state: { salaryId } });
+    navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}${remaining ? '&mode=remaining' : ''}`, { state: { salaryId } });
   };
 
   const openPlan = (salary: Salary) => salary.existingPlanId ? () => navigate(`/execution?${new URLSearchParams({ planId: salary.existingPlanId as string })}`) : undefined;
@@ -122,7 +122,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
         )}
           {manualSalaryId && manualSalary.isPending && <StatusMessage text="기존 월급 정보를 확인하는 중이에요…" />}
-          {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary)} onPlan={openPlan(existingSalary)} collapsed={collapsedExistingSalaryId === existingSalary.salaryId} onToggle={() => setCollapsedExistingSalaryId((id) => id === existingSalary.salaryId ? null : existingSalary.salaryId)} />}
+          {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary, true)} onPlan={openPlan(existingSalary)} onRetry={() => void manualSalary.refetch()} checking={manualSalary.isFetching} collapsed={collapsedExistingSalaryId === existingSalary.salaryId} onToggle={() => setCollapsedExistingSalaryId((id) => id === existingSalary.salaryId ? null : existingSalary.salaryId)} />}
           {manualSalaryId && manualSalary.isError && <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => manualSalary.refetch()} />}
         </>}
       </div>
