@@ -7,19 +7,21 @@ type Task = (opts: { key: string; signal: AbortSignal }) => Promise<void>;
 /** 응답 유실 시 같은 입력과 키를 다시 보낸다. 성공 후 조회는 별도의 읽기 요청이다. */
 export function useLiveAction(onConflict?: () => Promise<unknown>) {
   const active = useRef<AbortController | null>(null);
-  const retry = useRef<{ task: Task; key: string; signature: string } | null>(
+  const retry = useRef<{ task: Task; key: string; signature: string; uncertain: boolean } | null>(
     null,
   );
+  const rejected = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [recovery, setRecovery] = useState<'retry' | 'refresh' | 'none'>('none');
   useEffect(() => () => active.current?.abort(), []);
   async function submit(signature: string, task: Task) {
-    if (active.current || recovery === 'refresh') return;
+    if (active.current || recovery === 'refresh' || rejected.current === signature) return;
+    if (retry.current?.uncertain && retry.current.signature !== signature) return;
     const attempt =
       retry.current?.signature === signature
         ? retry.current
-        : { signature, task, key: newIdempotencyKey() };
+        : { signature, task, key: newIdempotencyKey(), uncertain: false };
     retry.current = attempt;
     const controller = new AbortController();
     active.current = controller;
@@ -29,16 +31,22 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
     try {
       await attempt.task({ key: attempt.key, signal: controller.signal });
       retry.current = null;
+      rejected.current = null;
     } catch (cause) {
       if (!controller.signal.aborted) {
         setError(cause instanceof Error ? cause.message : '처리하지 못했어요.');
-        if (cause instanceof WorkflowConflict) {
+        if (attempt.uncertain) {
+          // A later rejection cannot prove that the original send did not commit.
+          setRecovery('retry');
+        } else if (cause instanceof WorkflowConflict) {
           retry.current = null;
           setRecovery(onConflict ? 'refresh' : 'none');
         } else if (cause instanceof WorkflowRejected) {
+          rejected.current = signature;
           retry.current = null;
           setRecovery('none');
         } else {
+          attempt.uncertain = true;
           setRecovery('retry');
         }
       }
@@ -48,10 +56,11 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
     }
   }
   async function refresh() {
-    if (!onConflict || active.current || pending) return;
+    if (!onConflict || active.current || pending || retry.current?.uncertain) return;
     setPending(true);
     try {
       await onConflict();
+      rejected.current = null;
       setRecovery('none');
       setError('');
     } catch (cause) {
@@ -63,6 +72,7 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
   return {
     pending,
     needsRefresh: recovery === 'refresh',
+    awaitingOutcome: recovery === 'retry',
     submit,
     refresh,
     feedback: error && (

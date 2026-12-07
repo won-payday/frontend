@@ -61,3 +61,27 @@ it('충돌 복구 조회가 실패한 뒤 오류 화면에서 성공하면 입�
   await vi.waitFor(() => expect(screen.getByRole('button', { name: '요청' })).toBeEnabled());
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+
+it('응답 유실 뒤 거절되더라도 기존 요청 키를 보존하고 다른 요청을 차단한다', async () => {
+  const task = vi.fn<(opts: { key: string; signal: AbortSignal }) => Promise<void>>()
+    .mockRejectedValueOnce(new Error('연결 실패'))
+    .mockRejectedValueOnce(new WorkflowRejected('입력값 확인', 422))
+    .mockResolvedValueOnce(undefined);
+  render(<Harness task={task} refresh={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  fireEvent.click(await screen.findByRole('button', { name: '같은 요청 다시 시도' }));
+  await screen.findByText('입력값 확인');
+  fireEvent.click(screen.getByRole('button', { name: '같은 요청 다시 시도' }));
+  await vi.waitFor(() => expect(task).toHaveBeenCalledTimes(3));
+  expect(new Set(task.mock.calls.map(([opts]) => opts.key)).size).toBe(1);
+});
+
+it('확정 거절된 동일 입력을 새 키로 다시 전송하지 않는다', async () => {
+  const task = vi.fn().mockRejectedValue(new WorkflowRejected('입력값 확인', 422));
+  render(<Harness task={task} refresh={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  await screen.findByText('입력값 확인');
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  expect(task).toHaveBeenCalledTimes(1);
+});

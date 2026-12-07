@@ -132,7 +132,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>월급 배분 분석</h1>
-      <fieldset disabled={action.pending || action.needsRefresh || run.isFetching && !r.isCurrent}>
+      <fieldset disabled={action.pending || action.needsRefresh || action.awaitingOutcome || run.isFetching && !r.isCurrent}>
         {!r.isCurrent && (
           <p>
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
