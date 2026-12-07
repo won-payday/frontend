@@ -14,7 +14,7 @@ import {
   type SalaryEvent,
 } from '../features/salary/SalaryArrival';
 import { defaultFixedLiving, salary } from '../features/allocation/demo';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PayrollDraft } from '../features/onboarding/SetupSheets';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
@@ -25,7 +25,7 @@ import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
 import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
 import { apiActivity, setApiSession } from '../api/client';
-import type { LoginData } from '../api/auth';
+import { logoutBrowserSession, restoreBrowserSession, type LoginData } from '../api/auth';
 import { PaydayEntryPage } from '../features/payday/PaydayEntryPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
 import { PaydayTourPage } from '../features/payday/PaydayTourPage';
@@ -50,6 +50,7 @@ import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
 import { PushNavigation, PushNotifications } from '../pwa/PushNotifications';
 import { revokePushDevice } from '../pwa/pushDevice';
+import { isLogoutPending, markLogoutPending } from './logoutPending';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
@@ -121,6 +122,10 @@ export function App({
   const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [restoring, setRestoring] = useState(!teamPreview);
+  const [restoreError, setRestoreError] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const isAuthenticated = session !== null;
   const liveEvent = useSalaryEvent(
     isAuthenticated && !teamPreview ? subscribeSalary : undefined,
@@ -135,13 +140,7 @@ export function App({
       onPreviewSave={setPlan}
     />
   );
-  const signIn = (next?: LoginData) => {
-    if (session && session !== true && next && session.user.id !== next.user.id) revokePushDevice(session.accessToken);
-    if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
-    setSession(next ?? true);
-    setSessionExpired(false);
-  };
-  const clearSession = () => {
+  const clearSession = useCallback(() => {
     setApiSession(null);
     setSession(null);
     setSessionExpired(false);
@@ -150,27 +149,95 @@ export function App({
     setSettings(null);
     setFixedLiving(defaultFixedLiving);
     queryClient.clear();
-  };
+  }, []);
 
-  const signOut = () => {
-    if (session && session !== true) revokePushDevice(session.accessToken);
-    clearSession();
-  };
-
-  // JWT 만료는 명시적인 로그아웃이 아니므로 이미 동의한 기기 구독은 유지한다.
-  const expireSession = () => {
+  const expireSession = useCallback(() => {
     clearSession();
     setSessionExpired(true);
+  }, [clearSession]);
+
+  const signIn = useCallback((next?: LoginData) => {
+    if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
+    setSession(next ?? true);
+    setSessionExpired(false);
+  }, [expireSession]);
+
+  const signOut = async () => {
+    if (!teamPreview && session && session !== true) await revokePushDevice(session.accessToken);
+    if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
+      clearSession();
+      return;
+    }
+    // Hide financial content while the server clears the cookie. Do not silently
+    // restore an authenticated screen if logout could not be confirmed.
+    setRestoring(true);
+    clearSession();
+    markLogoutPending(true);
+    void logoutBrowserSession().then(() => {
+      markLogoutPending(false);
+      setLogoutFailed(false);
+      setRestoring(false);
+    }).catch(() => {
+      setLogoutFailed(true);
+      setRestoreError(true);
+      setRestoring(false);
+    });
   };
 
+  useEffect(() => {
+    if (teamPreview) return;
+    const controller = new AbortController();
+    const pending = isLogoutPending();
+    const restore = pending
+      ? logoutBrowserSession().then(() => {
+        markLogoutPending(false);
+        return null;
+      })
+      : restoreBrowserSession(controller.signal);
+    void restore.then((next) => {
+      if (controller.signal.aborted) return;
+      if (next) signIn(next);
+      setRestoring(false);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setLogoutFailed(pending);
+      setRestoreError(true);
+      setRestoring(false);
+    });
+    return () => controller.abort();
+  }, [teamPreview, signIn, restoreAttempt]);
+
   useEffect(() => () => setApiSession(null), []);
+
+  if (restoring) return <main role="status">로그인 상태를 확인하고 있어요.</main>;
+  if (restoreError) return (
+    <main role="alert">
+      <p>{logoutFailed ? '로그아웃을 완료하지 못했어요.' : '인증 상태를 확인하지 못했어요.'}</p>
+      <button type="button" onClick={() => {
+        setRestoreError(false);
+        setRestoring(true);
+        if (logoutFailed) {
+          void logoutBrowserSession().then(() => {
+            markLogoutPending(false);
+            setLogoutFailed(false);
+            setRestoring(false);
+          }).catch(() => {
+            setRestoreError(true);
+            setRestoring(false);
+          });
+        } else {
+          setRestoreAttempt((value) => value + 1);
+        }
+      }}>다시 시도</button>
+    </main>
+  );
 
   return (
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
-          {!teamPreview && session && session !== true && <PushNotifications key={session.accessToken} token={session.accessToken} />}
+          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} />}
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>

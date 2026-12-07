@@ -1,6 +1,7 @@
 import { pushApi, type PushSubscriptionInput } from '../api/push';
 
 const DEVICE_KEY = 'payday-push-device-v1';
+const OWNER_KEY = 'payday-push-owner-v1';
 let generation = 0;
 let cleanup: Promise<void> = Promise.resolve();
 
@@ -11,6 +12,26 @@ export function pushEnvironment() {
 
 export function supportsSystemPush() {
   return pushEnvironment() && 'PushManager' in window && 'Notification' in window;
+}
+
+export async function preparePushDevice(userId: string) {
+  if (!pushEnvironment()) return null;
+  await cleanup;
+  try {
+    const oldOwner = localStorage.getItem(OWNER_KEY);
+    const oldDevice = localStorage.getItem(DEVICE_KEY);
+    if (oldDevice && oldOwner !== userId) {
+      generation += 1;
+      if (supportsSystemPush()) {
+        const worker = await navigator.serviceWorker.getRegistration('/');
+        const subscription = await worker?.pushManager.getSubscription();
+        if (subscription && !await subscription.unsubscribe()) return null;
+      }
+      localStorage.removeItem(DEVICE_KEY);
+    }
+    localStorage.setItem(OWNER_KEY, userId);
+    return getDeviceId();
+  } catch { return null; }
 }
 
 export function getDeviceId() {
@@ -85,15 +106,17 @@ export async function disableDevicePush(token: string, deviceId: string) {
 }
 
 // 명시적 로그아웃/계정 변경에만 실행. 페이지 종료·새로고침은 구독을 유지한다.
-export function revokePushDevice(token: string) {
+export async function revokePushDevice(token: string) {
   if (!pushEnvironment()) return;
   generation += 1;
   let deviceId: string | null = null;
   try {
     deviceId = localStorage.getItem(DEVICE_KEY);
     localStorage.removeItem(DEVICE_KEY);
+    localStorage.removeItem(OWNER_KEY);
   } catch { /* 저장소 비지원 */ }
   if (!deviceId) return;
   const previous = cleanup;
   cleanup = previous.then(() => disableDevicePush(token, deviceId)).catch(() => undefined);
+  await cleanup;
 }

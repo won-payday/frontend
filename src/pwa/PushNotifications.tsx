@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, X } from 'lucide-react';
 import { pushApi, PushRequestError, type PushConfig, type SalaryNotification } from '../api/push';
-import { disableDevicePush, enableDevicePush, getDeviceId, pushEnvironment, supportsSystemPush } from './pushDevice';
+import { disableDevicePush, enableDevicePush, preparePushDevice, pushEnvironment, supportsSystemPush } from './pushDevice';
 import './push.css';
 
 export const PUSH_ENTRY = '/payday/entry?fromPush=1';
@@ -26,7 +26,7 @@ export function PushNavigation() {
   return null;
 }
 
-export function PushNotifications({ token }: { token: string }) {
+export function PushNotifications({ token, userId }: { token: string; userId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -99,7 +99,7 @@ export function PushNotifications({ token }: { token: string }) {
         }
       } catch (cause) {
         // 신규 등록 한도/소유권 오류를 5초마다 반복하지 않는다.
-        if (cause instanceof PushRequestError && [403, 429].includes(cause.status)) {
+        if (cause instanceof PushRequestError && [401, 403, 429].includes(cause.status)) {
           enabled = false;
           setToast(null);
           setConfig(null);
@@ -118,10 +118,10 @@ export function PushNotifications({ token }: { token: string }) {
       else inactive();
     }
     refresh.current = () => void tick();
-    void pushApi.config(token, controller.signal).then(result => {
+    void pushApi.config(token, controller.signal).then(async result => {
       if (controller.signal.aborted || result.enabled !== true) return;
-      id = getDeviceId();
-      if (!id) return;
+      id = await preparePushDevice(userId);
+      if (!id || controller.signal.aborted) return;
       enabled = true;
       setConfig(result);
       setDeviceId(id);
@@ -139,7 +139,7 @@ export function PushNotifications({ token }: { token: string }) {
       window.removeEventListener('pageshow', visibility);
       refresh.current = () => undefined;
     };
-  }, [token, queryClient]);
+  }, [token, userId, queryClient]);
 
   // 수신 확인은 화면에 실제 반영된 이후 다음 heartbeat에서 전달한다.
   useEffect(() => {

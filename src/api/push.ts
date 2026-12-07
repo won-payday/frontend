@@ -41,7 +41,8 @@ async function request<T>(token: string, path: string, method: string, body?: un
     const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
     const response = await fetch(base + path, {
       method, signal: controller.signal, keepalive, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      credentials: 'same-origin',
+      headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'X-Payday-Browser': '1', Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (!response.ok) throw new PushRequestError(response.status);
