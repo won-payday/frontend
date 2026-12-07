@@ -134,7 +134,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       </div>
 
       {questions?.[0] && (
-        <TransactionQuestionSheet accountLabel={account ? accountName(account) : undefined} error={error} key={questions[0].transactionId} onChoose={(category) => void choose(category)} onSkip={nextQuestion} saving={saving} transaction={questions[0]} />
+        <TransactionQuestionSheet accountLabel={account ? accountName(account) : undefined} error={error} key={questions[0].transactionId} onChoose={(category) => void choose(category)} onSkip={() => void choose('UNKNOWN')} saving={saving} transaction={questions[0]} />
       )}
     </div>
   );
