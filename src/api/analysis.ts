@@ -74,6 +74,8 @@ export type Check = {
   approvalId: string;
   lineId: string;
   requestedKrw: number;
+  remainingKrw?: number;
+  checkedAt?: string;
   availableKrw: number | null;
   currentlyExecutableKrw: number | null;
   expiresAt: string | null;
@@ -87,6 +89,8 @@ export type Quote = {
   principalKrw: number;
   totalDebitKrw: number | null;
   feeKrw: number | null;
+  settlementInterestKrw?: number | null;
+  otherCostKrw?: number | null;
   validUntil: string;
 };
 export class WorkflowConflict extends Error {

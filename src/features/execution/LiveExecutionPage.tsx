@@ -8,6 +8,8 @@ import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import { formatWon } from '../../utils/format';
 
+const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
+
 export function LiveExecutionPage() {
   const [params] = useSearchParams();
   const { state } = useLocation();
@@ -27,6 +29,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   });
   const [check, setCheck] = useState<Check | null>(null);
   const [notice, setNotice] = useState('');
+  const [reapprovalRequired, setReapprovalRequired] = useState(false);
   const [unresolvedLine, setUnresolvedLine] = useState('');
   const [receiptId, setReceiptId] = useState('');
   const action = useLiveAction(async () => {
@@ -74,6 +77,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   const entries = initialLine
     ? latest.filter((l) => l.lineId === initialLine)
     : latest;
+  const hasUnsettledExecution = executions.some(e => e.status === 'PENDING' || e.status === 'UNKNOWN');
   const awaitingReceipt =
     Boolean(receiptId) &&
     (!receipt.data ||
@@ -82,16 +86,24 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       receipt.isError);
   function verify(line: PlanLine) {
     if (!plan.approvalId || line.executionTotalKrw == null) return;
-    const prior = executions.find((e) => e.lineId === line.lineId);
+    if (executions.some(e => e.lineId === line.lineId && ['PENDING', 'UNKNOWN'].includes(e.status))) return;
+    const prior = executions.filter((e) => e.lineId === line.lineId).at(-1);
     if (prior && (prior.remainingKrw == null || prior.remainingKrw === 0))
       return;
     const requestedKrw = prior ? prior.remainingKrw! : line.executionTotalKrw;
+    const quote = approvalQuotes.find(item => item.lineId === line.lineId)?.quote;
+    if (line.purpose === 'EXTRA_REPAYMENT' && (!quote || quote.totalDebitKrw !== requestedKrw)) {
+      setNotice('최신 상환 견적을 확인한 뒤 다시 시도해 주세요.');
+      setReapprovalRequired(true);
+      void detail.refetch();
+      return;
+    }
     const body = {
       approvalId: plan.approvalId,
       planVersion: plan.version,
       requestedKrw,
       ...(line.purpose === 'EXTRA_REPAYMENT'
-        ? { requestedPrincipalKrw: line.amountKrw }
+        ? { requestedPrincipalKrw: quote!.principalKrw }
         : {}),
     };
     setCheck(null);
@@ -100,7 +112,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       async (opts) => {
         const result = await workflowApi.check(id, line.lineId, body, opts);
         setCheck(result);
-        if (result.requiresReapproval) void detail.refetch();
+        if (result.requiresReapproval) { setReapprovalRequired(true); void detail.refetch(); }
         if (result.existingExecutionId) {
           setReceiptId(result.existingExecutionId);
         } else if (
@@ -133,7 +145,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             </p>
             <p>
               {l.timing === 'KEEP'
-                ? '계좌에 유지'
+                ? (l.executionDate ? `기존 약정 처리 예정 · ${l.executionDate}` : '계좌에 유지')
                 : (l.executionDate ?? '실행일 확인 필요')}
             </p>
             {executions
@@ -141,12 +153,10 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               .map((e) => (
                 <div key={e.executionId}>
                   <p>
-                    실행 금액 {formatWon(e.executedKrw)} · 남은 금액{' '}
+                    {RECEIPT_STATUS[e.status]} · 실행 금액 {formatWon(e.executedKrw)} · 남은 금액{' '}
                     {formatWon(e.remainingKrw)}
                   </p>
-                  <button onClick={() => setReceiptId(e.executionId)}>
-                    실행 결과 조회
-                  </button>
+
                 </div>
               ))}
             {l.conditions.map((c, n) => (
@@ -154,6 +164,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             ))}
             {plan.approvalId &&
               ['APPROVED', 'PARTIALLY_EXECUTED'].includes(plan.status) &&
+              !reapprovalRequired &&
               l.timing !== 'KEEP' &&
               l.executionTotalKrw != null && (
                 <button
@@ -180,8 +191,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           </p>
         ))}
         {(plan.status === 'READY_FOR_CONFIRMATION' ||
-          check?.requiresReapproval) && (
+          check?.requiresReapproval || reapprovalRequired) && (
           <button
+            disabled={hasUnsettledExecution}
             onClick={() => {
               const body = {
                 planVersion: plan.version,
@@ -197,8 +209,10 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                   try {
                     await workflowApi.approve(id, body, opts);
                     setNotice('');
+                    setReapprovalRequired(false);
                   } catch (error) {
                     if (!(error instanceof WorkflowConflict) || opts.uncertain) throw error;
+                    setReapprovalRequired(true);
                     setNotice(
                       error.code === 'QUOTE_CHANGED'
                         ? '견적이 바뀌었어요. 최신 금액과 유효기한을 확인한 뒤 다시 승인해 주세요.'
@@ -206,7 +220,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                     );
                   }
                   setCheck(null);
-                  await detail.refetch();
+                  await detail.refetch({ throwOnError: true });
                 },
               );
             }}
@@ -221,14 +235,23 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               요청 금액 {formatWon(check.requestedKrw)} · 현재 실행 가능{' '}
               {formatWon(check.currentlyExecutableKrw)}
             </p>
+            {check.quote && <p>상환 원금 {formatWon(check.quote.principalKrw)} · 수수료 {formatWon(check.quote.feeKrw)} · 총 출금 {formatWon(check.quote.totalDebitKrw)}</p>}
+            {check.expiresAt && <p>확인 유효기한 {check.expiresAt}</p>}
             {check.issues.map((i) => (
               <p key={i.code}>{i.message}</p>
             ))}
             {check.status === 'READY' &&
+              !reapprovalRequired &&
+              check.approvalId === plan.approvalId && check.planVersion === plan.version &&
               check.checkRef &&
               !check.existingExecutionId && (
                 <button
                   onClick={() => {
+                    if (check.expiresAt && Date.parse(check.expiresAt) <= Date.now()) {
+                      setCheck(null);
+                      setNotice('실행 전 확인이 만료되었어요. 다시 확인해 주세요.');
+                      return;
+                    }
                     const body = {
                       checkRef: check.checkRef!,
                       approvalId: check.approvalId,
@@ -275,6 +298,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           </section>
         )}
       </fieldset>
+      {executions.length > 0 && <section className="pd-card" aria-label="실행 내역 조회">
+        {executions.map(e => <button key={e.executionId} type="button" disabled={action.pending} onClick={() => setReceiptId(e.executionId)}>실행 결과 조회 · {RECEIPT_STATUS[e.status]} · {formatWon(e.requestedKrw)}</button>)}
+      </section>}
       {notice && <p role="status">{notice}</p>}
       {unresolvedLine && (
         <button
@@ -305,6 +331,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                 }[receipt.data.status]
               : '실행 결과 조회 중…'}{' '}
             {receipt.data && formatWon(receipt.data.executedKrw)}{' '}
+            {receipt.data && ` · 남은 금액 ${formatWon(receipt.data.remainingKrw)}`}{' '}
             {receipt.data?.reason}
           </p>
         ))}
