@@ -2,13 +2,19 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiDashboardService, type PlanLine } from '../../api/dashboard';
-import { workflowApi, WorkflowConflict, WorkflowRejected, type Check } from '../../api/analysis';
+import { apiOnboardingService, assetsKey } from '../../api/onboarding';
+import { accountName } from '../onboarding/onboardingView';
+import { workflowApi, WorkflowConflict, WorkflowRejected, type Check, type Quote } from '../../api/analysis';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL } from '../dashboard/dashboardView';
-import { formatWon } from '../../utils/format';
+import { formatWon, toKstDate } from '../../utils/format';
 
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
+
+function QuoteDetails({ quote }: { quote: Quote }) {
+  return <p>상환 원금 {formatWon(quote.principalKrw)} · 수수료 {formatWon(quote.feeKrw)} · 정산 이자 {formatWon(quote.settlementInterestKrw)} · 기타 비용 {formatWon(quote.otherCostKrw)} · 총 출금 {formatWon(quote.totalDebitKrw)} · 유효기한 {quote.validUntil ?? '확인 필요'}</p>;
+}
 
 export function LiveExecutionPage() {
   const [params] = useSearchParams();
@@ -25,6 +31,12 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   const detail = useQuery({
     queryKey: ['dashboard', 'plan', id],
     queryFn: ({ signal }) => apiDashboardService.getPlan(id, signal),
+    staleTime: 0,
+  });
+  const accounts = useQuery({
+    queryKey: assetsKey(),
+    queryFn: ({ signal }) => apiOnboardingService.getAssets(signal),
+    enabled: Boolean(detail.data?.latest.some(line => line.timing !== 'KEEP' && line.targetAccountRef)),
     staleTime: 0,
   });
   const [check, setCheck] = useState<Check | null>(null);
@@ -84,11 +96,13 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       receipt.data.status === 'PENDING' ||
       receipt.data.status === 'UNKNOWN' ||
       receipt.isError);
+  const today = toKstDate(new Date());
   function verify(line: PlanLine) {
+    if (line.executionDate !== today) return;
     if (!plan.approvalId || line.executionTotalKrw == null) return;
     if (executions.some(e => e.lineId === line.lineId && ['PENDING', 'UNKNOWN'].includes(e.status))) return;
     const prior = executions.filter((e) => e.lineId === line.lineId).at(-1);
-    if (prior && (prior.remainingKrw == null || prior.remainingKrw === 0))
+    if (prior && (prior.remainingKrw == null || prior.remainingKrw <= 0))
       return;
     const requestedKrw = prior ? prior.remainingKrw! : line.executionTotalKrw;
     const quote = approvalQuotes.find(item => item.lineId === line.lineId)?.quote;
@@ -143,6 +157,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             <p>
               {l.targetLabel} {formatWon(l.amountKrw)}
             </p>
+            {l.timing !== 'KEEP' && <p>출금 계좌 · {accounts.isSuccess && !accounts.isError
+              ? (() => { const account = accounts.data.accounts.find(a => a.accountRef === l.targetAccountRef); return account ? accountName(account) : '확인 필요'; })()
+              : '확인 필요'}</p>}
             <p>
               {l.timing === 'KEEP'
                 ? (l.executionDate ? `기존 약정 처리 예정 · ${l.executionDate}` : '계좌에 유지')
@@ -162,20 +179,21 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             {l.conditions.map((c, n) => (
               <p key={n}>{c}</p>
             ))}
+            {l.timing !== 'KEEP' && l.executionDate && l.executionDate !== today && (
+              <p>{l.executionDate < today ? '실행일이 지나 현재 실행할 수 없어요.' : '예정된 실행일에 다시 확인해 주세요.'}</p>
+            )}
             {plan.approvalId &&
               ['APPROVED', 'PARTIALLY_EXECUTED'].includes(plan.status) &&
               !reapprovalRequired &&
               l.timing !== 'KEEP' &&
               l.executionTotalKrw != null && (
                 <button
-                  disabled={executions.some(
-                    (e) =>
-                      e.lineId === l.lineId &&
-                      (e.status === 'PENDING' ||
-                        e.status === 'UNKNOWN' ||
-                        e.remainingKrw == null ||
-                        e.remainingKrw === 0),
-                  )}
+                  disabled={l.executionDate !== today || executions.some(
+                    (e) => e.lineId === l.lineId && (e.status === 'PENDING' || e.status === 'UNKNOWN'),
+                  ) || (() => {
+                    const last = executions.filter(e => e.lineId === l.lineId).at(-1);
+                    return !!last && (last.remainingKrw == null || last.remainingKrw <= 0);
+                  })()}
                   onClick={() => verify(l)}
                 >
                   실행 전 확인
@@ -184,11 +202,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           </section>
         ))}
         {approvalQuotes.map(({ lineId, quote }) => (
-          <p key={lineId}>
-            상환 원금 {formatWon(quote.principalKrw)} · 수수료{' '}
-            {formatWon(quote.feeKrw)} · 총 출금 {formatWon(quote.totalDebitKrw)}{' '}
-            · 유효기한 {quote.validUntil}
-          </p>
+          <QuoteDetails key={lineId} quote={quote} />
         ))}
         {(plan.status === 'READY_FOR_CONFIRMATION' ||
           check?.requiresReapproval || reapprovalRequired) && (
@@ -235,19 +249,23 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               요청 금액 {formatWon(check.requestedKrw)} · 현재 실행 가능{' '}
               {formatWon(check.currentlyExecutableKrw)}
             </p>
-            {check.quote && <p>상환 원금 {formatWon(check.quote.principalKrw)} · 수수료 {formatWon(check.quote.feeKrw)} · 총 출금 {formatWon(check.quote.totalDebitKrw)}</p>}
+            {check.quote && <QuoteDetails quote={check.quote} />}
             {check.expiresAt && <p>확인 유효기한 {check.expiresAt}</p>}
             {check.issues.map((i) => (
               <p key={i.code}>{i.message}</p>
             ))}
             {check.status === 'READY' &&
+              check.requestedKrw > 0 &&
+              check.remainingKrw != null && check.requestedKrw <= check.remainingKrw &&
+              check.currentlyExecutableKrw != null && check.requestedKrw <= check.currentlyExecutableKrw &&
+              Boolean(check.expiresAt) && !check.requiresReapproval &&
               !reapprovalRequired &&
               check.approvalId === plan.approvalId && check.planVersion === plan.version &&
               check.checkRef &&
               !check.existingExecutionId && (
                 <button
                   onClick={() => {
-                    if (check.expiresAt && Date.parse(check.expiresAt) <= Date.now()) {
+                    if (!check.expiresAt || !Number.isFinite(Date.parse(check.expiresAt)) || Date.parse(check.expiresAt) <= Date.now()) {
                       setCheck(null);
                       setNotice('실행 전 확인이 만료되었어요. 다시 확인해 주세요.');
                       return;
@@ -323,7 +341,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             {receipt.data
               ? {
                   PENDING: '접수되어 결과를 확인하고 있어요.',
-                  SUCCEEDED: '실행 완료',
+                  SUCCEEDED: receipt.data.remainingKrw === 0 ? '실행 완료' : '실행 성공 · 잔여 확인 필요',
                   PARTIALLY_SUCCEEDED: '일부 실행 완료',
                   FAILED: '실행 실패',
                   DEFERRED: '실행 보류',
