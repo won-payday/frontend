@@ -4,7 +4,7 @@ import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canAllocateSalary, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
-import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
+import { HISTORY_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
 import { nextPaydayInMonth, followingMonth } from './calendarQueries';
 import { getDefaultDashboardService } from './mockDashboardService';
@@ -320,9 +320,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
 
 /** 개별 실행 증빙의 금액을 그대로 표시한다. 누적액을 프론트에서 계산하지 않는다. */
 function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: ExecutionReceipt[] }) {
-  // API 응답 배열 순서와 무관하게 실행 시각 기준으로 최신 잔여액을 표시한다.
-  const receipts = executions.filter(e => e.lineId === line.lineId)
-    .sort((a, b) => Date.parse(a.asOf) - Date.parse(b.asOf));
+  const receipts = receiptsForLine(executions, line.lineId);
   const effects = line.effects.flatMap(value => {
     if (!value || typeof value !== 'object') return [];
     const e = value as Record<string, unknown>;
