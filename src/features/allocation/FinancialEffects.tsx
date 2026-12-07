@@ -28,7 +28,7 @@ const certaintyText: Record<string, string> = { CONFIRMED: '확인', CONDITIONAL
 function ScorePosition({ score }: { score?: number | null }) {
   if (!known(score)) return <span>확인 필요</span>;
   return <span style={{ display: 'grid', gap: 4 }}>
-    <span role="img" aria-label="안정적인 구성과 공격적인 구성 사이의 예상 위치" style={{ position: 'relative', display: 'block', margin: '6px 5px', height: 8, borderRadius: 8, background: 'linear-gradient(90deg, #b9dbef, #e0e6ee, #f3c7ac)' }}>
+    <span role="meter" aria-label="안정적인 구성과 공격적인 구성 사이의 예상 위치" aria-valuemin={1} aria-valuemax={6} aria-valuenow={score} style={{ position: 'relative', display: 'block', margin: '6px 5px', height: 8, borderRadius: 8, background: 'linear-gradient(90deg, #b9dbef, #e0e6ee, #f3c7ac)' }}>
       <span style={{ position: 'absolute', left: `${(score - 1) / 5 * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 12, height: 12, borderRadius: '50%', background: '#34465a', border: '2px solid white' }} />
     </span>
     <small style={{ display: 'flex', justifyContent: 'space-between' }}><span>안정적</span><span>공격적</span></small>
