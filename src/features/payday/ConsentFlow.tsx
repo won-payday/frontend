@@ -3,22 +3,24 @@ import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom
 import { ChevronRight } from 'lucide-react';
 
 import { useSession } from '../../app/SessionContext';
-import { grantConsent } from '../../api/consent';
+import { activeConsent, getTermsCatalog, getTermsStatus, grantConsent, grantServiceTerms, isTermsChanged, type DocumentId, type TermsCatalog } from '../../api/consent';
 import { newIdempotencyKey } from '../../api/onboarding';
-import type { InstitutionCode } from '../../api/sync';
 import { INSTITUTION_VIEWS } from './connect/institutions';
 
 type ConsentId = 'terms' | 'bank' | 'card' | 'investment';
 type ConsentState = Record<ConsentId, boolean>;
 type ConsentContextValue = {
   consents: ConsentState;
-  grants: Map<InstitutionCode, { key: string; consentId?: string }>;
+  grants: Map<DocumentId, { key: string; consentId?: string }>;
+  catalog: TermsCatalog | null;
+  reloadCatalog: () => void;
   toggleConsent: (id: ConsentId) => void;
   toggleAll: (checked: boolean) => void;
 };
 
 const ConsentContext = createContext<ConsentContextValue | null>(null);
 const initialConsents: ConsentState = { terms: false, bank: false, card: false, investment: false };
+const documentIds: Record<ConsentId, DocumentId> = { terms: 'SERVICE_TERMS', bank: 'BANK', card: 'CARD', investment: 'SECURITIES' };
 const consentOrder: ConsentId[] = ['terms', 'bank', 'card', 'investment'];
 
 function isConsentId(value: string | undefined): value is ConsentId {
@@ -86,18 +88,47 @@ function useConsent() {
 export function ConsentFlow() {
   const [grants] = useState<ConsentContextValue['grants']>(() => new Map());
   const [consents, setConsents] = useState(initialConsents);
+  const { liveAuth, userId } = useSession();
+  const [catalog, setCatalog] = useState<TermsCatalog | null>(null);
+  const [catalogError, setCatalogError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const reloadCatalog = () => {
+    grants.clear();
+    setConsents(initialConsents);
+    setCatalog(null);
+    setCatalogError(false);
+    setAttempt(value => value + 1);
+  };
+  useEffect(() => {
+    if (!liveAuth) return;
+    const controller = new AbortController();
+    setCatalog(null);
+    setCatalogError(false);
+    setConsents(initialConsents);
+    grants.clear();
+    void getTermsCatalog(controller.signal).then(value => {
+      if (!controller.signal.aborted) setCatalog(value);
+    }).catch(() => {
+      if (!controller.signal.aborted) setCatalogError(true);
+    });
+    return () => controller.abort();
+  }, [liveAuth, userId, attempt, grants]);
   const toggleConsent = (id: ConsentId) => setConsents((current) => ({ ...current, [id]: !current[id] }));
   const toggleAll = (checked: boolean) => setConsents({ terms: checked, bank: checked, card: checked, investment: checked });
+  if (liveAuth && !catalog) return <section className="consent-page">
+    {catalogError ? <><p role="alert">약관 정보를 확인하지 못했어요.</p><button className="button button--primary" onClick={reloadCatalog} type="button">약관 다시 조회</button></> : <p role="status">약관을 불러오는 중이에요.</p>}
+  </section>;
   return (
-    <ConsentContext.Provider value={{ consents, grants, toggleConsent, toggleAll }}>
+    <ConsentContext.Provider value={{ consents, grants, toggleConsent, toggleAll, catalog, reloadCatalog }}>
       <Outlet />
     </ConsentContext.Provider>
   );
 }
 
 function ConsentRow({ id }: { id: ConsentId }) {
-  const { consents, toggleConsent } = useConsent();
+  const { consents, toggleConsent, catalog } = useConsent();
   const item = consentDocuments[id];
+  const serverDoc = catalog?.enforced ? catalog.documents.find(doc => doc.documentId === documentIds[id]) : undefined;
   return (
     <article className="consent-row">
       <div className="consent-row-main">
@@ -105,7 +136,7 @@ function ConsentRow({ id }: { id: ConsentId }) {
           <input checked={consents[id]} onChange={() => toggleConsent(id)} type="checkbox" />
           <span className="custom-checkbox" aria-hidden="true" />
           <span className="consent-label">
-            <strong>{item.institution} {item.title}</strong>
+            <strong>{serverDoc?.title ?? `${item.institution} ${item.title}`}</strong>
             <small>{item.institution} · {item.type}</small>
           </span>
         </label>
@@ -116,7 +147,7 @@ function ConsentRow({ id }: { id: ConsentId }) {
 }
 
 export function ConsentListPage() {
-  const { consents, grants, toggleAll } = useConsent();
+  const { consents, grants, toggleAll, catalog, reloadCatalog } = useConsent();
   const navigate = useNavigate();
   const allChecked = consentOrder.every((id) => consents[id]);
   const someChecked = consentOrder.some((id) => consents[id]);
@@ -144,6 +175,36 @@ export function ConsentListPage() {
     setSending(true);
     setError(null);
     try {
+      if (catalog?.enforced) {
+        const docs = catalog.documents;
+        const service = docs.find(doc => doc.documentId === 'SERVICE_TERMS')!;
+        let status = await getTermsStatus(request.signal);
+        if (!activeConsent(status, service)) {
+          let grant = grants.get('SERVICE_TERMS');
+          if (!grant || grant.consentId) grant = { key: newIdempotencyKey() };
+          grants.set('SERVICE_TERMS', grant);
+          grant.consentId = await grantServiceTerms(service, grant.key, request.signal);
+          status = await getTermsStatus(request.signal);
+          if (!activeConsent(status, service)) throw new Error('서비스 이용약관의 현재 효력을 확인하지 못했어요.');
+        }
+        for (const { code: institution } of INSTITUTION_VIEWS) {
+          if (request.signal.aborted) return;
+          const doc = docs.find(item => item.documentId === institution)!;
+          if (activeConsent(status, doc)) continue;
+          let grant = grants.get(institution);
+          if (!grant || grant.consentId) grant = { key: newIdempotencyKey() };
+          grants.set(institution, grant);
+          grant.consentId = await grantConsent(institution, grant.key, request.signal, doc);
+        }
+        status = await getTermsStatus(request.signal);
+        const ids = INSTITUTION_VIEWS.map(({ code }) => activeConsent(status, docs.find(doc => doc.documentId === code)!));
+        if (!status.ready || !activeConsent(status, service) || ids.some(id => !id) || new Set(ids).size !== 3) {
+          reloadCatalog();
+          return;
+        }
+        if (!request.signal.aborted) navigate('/payday/connect', { state: { consentIds: ids } });
+        return;
+      }
       const consentIds: string[] = [];
       const missing: string[] = [];
       for (const { code: institution, name } of INSTITUTION_VIEWS) {
@@ -167,6 +228,13 @@ export function ConsentListPage() {
       } else {
         navigate('/payday/connect', { state: { consentIds } });
       }
+    } catch (cause) {
+      if (request.signal.aborted) return;
+      if (isTermsChanged(cause)) {
+        reloadCatalog();
+        return;
+      }
+      setError('동의 상태를 확인하지 못했어요. 다시 시도해 주세요.');
     } finally {
       grantRequest.current = null;
       if (!request.signal.aborted) setSending(false);
@@ -198,7 +266,7 @@ export function ConsentListPage() {
         한 항목이라도 동의하지 않으면 금융정보를 연결할 수 없어요.
       </p>
       <p className="legal-demo-note">
-        동의서의 법률 문구와 정보 보유기간은 확정 전입니다. 상세 화면의 내용은 개발용 예시이며 정식 동의서가 아닙니다.
+        {catalog?.enforced ? '교육용 모의 금융정보 연계 서비스입니다.' : '동의서의 법률 문구와 정보 보유기간은 확정 전입니다. 상세 화면의 내용은 개발용 예시이며 정식 동의서가 아닙니다.'}
       </p>
       <div className="consent-action">
         {error && <p role="alert">{error}</p>}
@@ -212,14 +280,17 @@ export function ConsentListPage() {
 
 export function ConsentDetailPage() {
   const { consentId } = useParams();
+  const { catalog } = useConsent();
   if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
   const item = consentDocuments[consentId];
+  const serverDoc = catalog?.enforced ? catalog.documents.find(doc => doc.documentId === documentIds[consentId]) : undefined;
 
   return (
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">
       <p className="eyebrow">금융정보 활용 동의</p>
-      <h1 id="consent-detail-title">{item.institution}<br />{item.title}</h1>
+      <h1 id="consent-detail-title">{serverDoc ? serverDoc.title : <>{item.institution}<br />{item.title}</>}</h1>
       <div className={consentId === 'terms' ? 'legal-document legal-document--terms' : 'legal-document'}>
+        {serverDoc ? <><p className="legal-document-title">{serverDoc.title}</p><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{serverDoc.body}</p></> : <>
         <p className="legal-document-title">&lt; {item.title} &gt;</p>
         <DocumentSection title="정보를 제공하는 기관">{item.institution}</DocumentSection>
         <DocumentSection title="정보를 제공받는 기관">{item.recipient}</DocumentSection>
@@ -228,7 +299,8 @@ export function ConsentDetailPage() {
         <DocumentSection title="정보 보유 및 이용기간">{item.period}</DocumentSection>
         <DocumentSection title="동의 거부 권리">귀하는 개인(신용)정보 수집·이용 및 제공에 대한 동의를 거부할 권리가 있습니다.</DocumentSection>
         <DocumentSection title="동의 거부 시 제한 사항">{item.decline}</DocumentSection>
-        <DocumentSection title="동의 철회 방법">동의 후에도 우리은행 영업점 또는 고객센터를 통해 언제든지 동의를 철회할 수 있습니다.</DocumentSection>
+        <DocumentSection title="동의 철회 방법">교육용 예시이며 실제 금융기관에서 동의를 철회하는 절차를 제공하지 않습니다.</DocumentSection>
+        </>}
       </div>
       <div className="consent-action consent-action--detail">
         <Link className="button button--primary full-width" to="/payday/consent">확인</Link>
