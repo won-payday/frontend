@@ -37,6 +37,11 @@
 .payday-mini b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .payday-mini .pd-primary { width: auto; min-height: 44px; padding: 0 16px; font-size: 14px; }
 
+/* 실제 대시보드에서 직접 렌더링하는 신규 배너도 셸 전체 폭을 사용한다. */
+.pd-dash .pd-top > .payday-banner { margin: calc(-1 * var(--gap)) calc(-1 * var(--pad-right)) 4px calc(-1 * var(--pad-left)); padding-inline: var(--pad-left) var(--pad-right); background: linear-gradient(180deg, #fff 0%, #f3f9ff 28%, #d3eafd 70%, #dcedfc calc(100% - 30px), var(--c-surface) 100%); }
+.existing-salary-check { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 4px 0; font-size: 13px; color: var(--pd-text-2); }
+.existing-salary-check button { flex-shrink: 0; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--pd-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.existing-salary-check button:disabled { opacity: .6; }
 /* 기존 급여는 D-day와 분리된 일반 카드로 표시한다. */
 .pd-card.existing-salary-card { display: grid; gap: 8px; margin: 12px 0 0; padding: 14px 18px 18px; background: #F0F5FA; }
 .existing-salary-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
