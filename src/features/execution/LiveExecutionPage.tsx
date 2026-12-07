@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { apiDashboardService, type PlanLine } from '../../api/dashboard';
+import { apiDashboardService, type PlanLine, type ExecutionReceipt } from '../../api/dashboard';
 import { apiOnboardingService, assetsKey } from '../../api/onboarding';
 import { accountName } from '../onboarding/onboardingView';
 import { workflowApi, WorkflowConflict, WorkflowRejected, type Check, type Quote } from '../../api/analysis';
@@ -11,6 +11,12 @@ import { LINE_LABEL, receiptsForLine } from '../dashboard/dashboardView';
 import { formatWon, toKstDate } from '../../utils/format';
 
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
+
+// API-27의 과거 완료 영수증은 ID가 누락된 진행 중 실행의 증거가 아니다.
+export function recoverPendingReceipt(executions: ExecutionReceipt[], lineId: string) {
+  const pending = executions.filter(e => e.lineId === lineId && (e.status === 'PENDING' || e.status === 'UNKNOWN'));
+  return pending.length === 1 ? pending[0] : undefined;
+}
 
 function QuoteDetails({ quote }: { quote: Quote }) {
   return <p>상환 원금 {formatWon(quote.principalKrw)} · 수수료 {formatWon(quote.feeKrw)} · 정산 이자 {formatWon(quote.settlementInterestKrw)} · 기타 비용 {formatWon(quote.otherCostKrw)} · 총 출금 {formatWon(quote.totalDebitKrw)} · 유효기한 {quote.validUntil ?? '확인 필요'}</p>;
@@ -51,10 +57,11 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   async function findExecution(lineId: string) {
     const refreshed = await detail.refetch();
     if (!refreshed.isSuccess) return;
-    const existing = receiptsForLine(refreshed.data.executions, lineId).at(-1);
+    const existing = recoverPendingReceipt(refreshed.data.executions, lineId);
     if (existing) {
       setReceiptId(existing.executionId);
       setUnresolvedLine('');
+      setCheck(null);
     }
   }
   const receipt = useQuery({
@@ -71,11 +78,16 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   }, [client, receipt.data]);
   if (detail.isError)
     return (
-      <StatusPanel
-        state="error"
-        message={detail.error.message}
-        onRetry={() => void (action.needsRefresh ? action.refresh() : detail.refetch())}
-      />
+      <>
+        <StatusPanel
+          state="error"
+          message={detail.error.message}
+          onRetry={() => void (action.needsRefresh ? action.refresh() : detail.refetch())}
+        />
+        {action.feedback}
+        {unresolvedLine && <button type="button" disabled={detail.isFetching || action.pending} onClick={() => void findExecution(unresolvedLine)}>기존 실행 내역 다시 조회</button>}
+        <Link to="/dashboard">대시보드로</Link>
+      </>
     );
   if (!detail.data)
     return (
@@ -323,12 +335,12 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       </section>}
       {notice && <p role="status">{notice}</p>}
       {unresolvedLine && (
-        <button
-          disabled={detail.isFetching}
-          onClick={() => void findExecution(unresolvedLine)}
-        >
-          기존 실행 내역 다시 조회
-        </button>
+        <>
+          <p role="status">처리 중인 실행 번호를 확인하지 못했어요. 과거 실행 내역을 이번 결과로 판단하지 않아요. 새 실행 전에 기존 결과를 확인해 주세요.</p>
+          <button disabled={detail.isFetching || action.pending} onClick={() => void findExecution(unresolvedLine)}>
+            기존 실행 내역 다시 조회
+          </button>
+        </>
       )}
       {action.feedback}
       {receiptId &&
