@@ -8,6 +8,7 @@ import { EXPENSES_KEY } from './AssetOverviewPage';
 import { canSavePayrollDraft, initialPayrollDraft, validPayrollAccount, type PayrollLookup, type PayrollLookupState } from './payrollDraft';
 import { getDefaultOnboardingService } from './mockOnboardingService';
 import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL } from './onboardingView';
+import { BottomSheet } from './BottomSheet';
 import { OnboardingStep } from './OnboardingStep';
 import { ExpenseSheet, PayrollSheet, type PayrollDraft } from './SetupSheets';
 import '../../styles/payday-intro.css';
@@ -49,6 +50,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const [payrollOpen, setPayrollOpen] = useState(false);
   const [editing, setEditing] = useState<EditingExpense>(null);
   const [savingExpense, setSavingExpense] = useState(false);
+  const [uncertainExpense, setUncertainExpense] = useState<ExpenseEdit | null>(null);
   const [expenseError, setExpenseError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   // 월 합계는 화면에서 더하지 않는다. 서버(API-08)가 합계를 주면 그 값을 표시한다. (백엔드 확인 필요)
 
   async function saveExpense(change: ExpenseEdit) {
-    if (requestRef.current) return;
+    if (requestRef.current || (uncertainExpense && JSON.stringify(change) !== JSON.stringify(uncertainExpense))) return;
     const request = new AbortController();
     requestRef.current = request;
     const signature = JSON.stringify(change);
@@ -81,11 +83,17 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       const result = await onboarding.saveExpenses([change], expenseAttempt.current.key, request.signal);
       if (request.signal.aborted) return;
       expenseAttempt.current = null;
+      setUncertainExpense(null);
       finishAttempt.current = null;
       queryClient.setQueryData(EXPENSES_KEY, result);
       setEditing(null);
     } catch (cause) {
       if (request.signal.aborted) return;
+      // 최초 요청의 명시적 거절만 수정 허용. 응답 유실 뒤의 거절은 이전 저장 여부를 증명하지 않는다.
+      const status = cause instanceof OnboardingApiError ? cause.status : undefined;
+      const rejected = status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429;
+      if (uncertainExpense || !rejected) setUncertainExpense(change);
+      else expenseAttempt.current = null;
       setExpenseError(cause instanceof Error ? cause.message : '정기지출을 저장하지 못했어요.');
     } finally {
       requestRef.current = null;
@@ -248,7 +256,15 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       {payrollOpen && draft && (
         <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { if (requestRef.current || lookupState.status !== 'ready') return; setEdited(previous => ({ ...previous, ...next })); setPayrollOpen(false); setFinishError(null); }} />
       )}
-      {editing && (
+      {editing && uncertainExpense && (
+        <BottomSheet title="정기지출 저장 확인" onClose={() => {}} closable={false}>
+          <p className="ob-form-note">저장 결과를 아직 확인하지 못했어요. 중복 등록을 막기 위해 같은 내용으로 다시 확인해 주세요.</p>
+          <p>{uncertainExpense.itemName} · {formatWon(uncertainExpense.amountKrw)} · 매월 {uncertainExpense.dueDay}일</p>
+          {expenseError && <p className="ob-sheet-error" role="alert">{expenseError}</p>}
+          <button type="button" className="button button--primary pd-primary" disabled={savingExpense} onClick={() => void saveExpense(uncertainExpense)}>{savingExpense ? '확인하는 중…' : '같은 저장 요청 다시 확인'}</button>
+        </BottomSheet>
+      )}
+      {editing && !uncertainExpense && (
         <ExpenseSheet
           accounts={bankAccounts}
           defaultAccountRef={lookupState.status === 'ready' ? draft?.livingAccountRef ?? '' : ''}
