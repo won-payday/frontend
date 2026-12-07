@@ -32,6 +32,7 @@ export type Holding = {
   currency: string;
   valuationKrw: number | null;
   internalScore: number | null;
+  riskGrade?: number | null;
   officialRiskGrade: number | null;
   gradeSource: string | null;
   classification: 'CLASSIFIED' | 'UNCLASSIFIED' | 'EXCLUDED';

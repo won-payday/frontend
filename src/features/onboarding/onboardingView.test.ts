@@ -19,17 +19,27 @@ describe('profilePosition', () => {
 });
 
 describe('holdingRows', () => {
-  it('계좌는 6등급, 보유 상품은 공시 등급, 대출은 등급 대상 외로 표시한다', async () => {
+  it('계좌와 보유 상품은 서버 위험등급, 대출은 등급 대상 외로 표시한다', async () => {
     const rows = holdingRows(await mockAssets());
     expect(rows.find((row) => row.name === '우리 급여통장 · 4821')?.grade).toBe('위험등급 6등급');
     expect(rows.find((row) => row.name === '국내 주식지수 ETF')?.grade).toBe('위험등급 2등급');
     expect(rows.find((row) => row.name === '대출 잔액')).toMatchObject({ grade: '위험등급 대상 외 · 대출', amount: 4500000, group: 'DEBT' });
   });
 
-  it('공시 등급이 없는 상품은 미확인으로 두고, 평가액이 없으면 0이 아니라 null을 유지한다', async () => {
+  it('서버 위험등급이 없는 상품은 미확인으로 두고, 평가액이 없으면 0이 아니라 null을 유지한다', async () => {
     const assets = await mockAssets();
-    const rows = holdingRows({ ...assets, holdings: [{ ...assets.holdings[0], officialRiskGrade: null, valuationKrw: null }] });
+    const rows = holdingRows({ ...assets, holdings: [{ ...assets.holdings[0], riskGrade: null, officialRiskGrade: null, valuationKrw: null }] });
     expect(rows.find((row) => row.name === '국내 초단기 국채 ETF')).toMatchObject({ grade: '위험등급 미확인', amount: null });
+  });
+
+  it('공시 등급이 없어도 서버가 제공한 위험등급을 그대로 표시한다', async () => {
+    const assets = await mockAssets();
+    const rows = holdingRows({ ...assets, holdings: [
+      { ...assets.holdings[0], label: '국내 일반 주식', riskGrade: 2, officialRiskGrade: null, internalScore: 5, gradeSource: 'PAYDAY_RULE' },
+      { ...assets.holdings[1], label: '국고채', riskGrade: 6, officialRiskGrade: null, internalScore: 1, gradeSource: 'PAYDAY_RULE' },
+    ] });
+    expect(rows.find((row) => row.name === '국내 일반 주식')?.grade).toBe('위험등급 2등급');
+    expect(rows.find((row) => row.name === '국고채')?.grade).toBe('위험등급 6등급');
   });
 
   it('대출이 확인된 0원이면 대출 행을 빼고, 미확인(null)이면 남긴다', async () => {
