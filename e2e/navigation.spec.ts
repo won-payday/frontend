@@ -45,6 +45,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await page.route('**/api/v1/expenses', route => route.fulfill({ json: { success: true,
     data: { schedules: [], institutionSchedules: [], needsClassification: [] } } }));
   await page.route('**/api/v1/settings/payroll', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { success: true, data: { configured: false, salaryAccountRef: null, livingAccountRef: null, employer: null, payday: null, notifications: null, paydayShiftRule: null } } });
     const settings = route.request().postDataJSON();
     expect(settings).toMatchObject({ salaryAccountRef: account.accountRef, employer: '모의 급여 회사', payday: 25 });
     return route.fulfill({ json: { success: true, data: settings } });

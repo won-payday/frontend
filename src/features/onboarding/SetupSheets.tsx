@@ -11,7 +11,7 @@ export type PayrollDraft = {
   employer: string;
   payday: number | null;
   paydayShiftRule: PaydayShiftRule;
-  notifications: boolean;
+  notifications: boolean | null;
   salaryAccountRef: string;
   livingAccountRef: string;
 };
@@ -33,7 +33,7 @@ export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: Payr
   return (
     <BottomSheet onClose={onClose} title="급여 정보 수정">
       <form className="ob-form" onSubmit={submit}>
-        <label className="ob-field">회사 이름<input maxLength={50} onChange={(event) => setEmployer(event.target.value)} value={employer} /></label>
+        <label className="ob-field">회사 이름<input maxLength={100} onChange={(event) => setEmployer(event.target.value)} value={employer} /></label>
         <div className="ob-fields">
           <label className="ob-field">매월 급여일
             <select onChange={(event) => setPayday(event.target.value)} value={payday}>

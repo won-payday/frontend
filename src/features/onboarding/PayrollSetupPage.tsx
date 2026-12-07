@@ -28,7 +28,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const assets = useQuery({ queryKey: assetsKey(location.state?.syncId), queryFn: ({ signal }) => onboarding.getAssets(signal) });
   const expenses = useQuery({ queryKey: EXPENSES_KEY, queryFn: ({ signal }) => onboarding.getExpenses(signal) });
 
-  // 내부 조회 포트만 준비한다. 실제 API 계약 확정 전 운영 서비스에는 구현을 연결하지 않는다.
+  // API-38 저장값 조회가 실패하면 신규 설정으로 간주하지 않는다.
   const lookup = useQuery({
     queryKey: ['onboarding', 'payroll-restore', location.state?.syncId ?? null],
     queryFn: ({ signal }) => {
@@ -94,6 +94,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 
   async function finish() {
     if (!draft || requestRef.current || !assets.isSuccess || !expenses.isSuccess || lookupState.status !== 'ready') return;
+    if (draft.notifications === null) { setFinishError('월급 입금 알림을 직접 선택해 주세요.'); return; }
     if (!canSavePayrollDraft(draft, bankAccounts, lookupState) || draft.payday === null) {
       setFinishError(invalidAccount ? '급여·생활비 계좌를 다시 선택해 주세요.' : '급여 정보를 모두 확인해 주세요.');
       setPayrollOpen(true);
@@ -178,10 +179,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
           <label className="ob-notify">
             <span>월급 입금 알림 받기</span>
             <span className="ob-switch">
-              <input checked={draft.notifications} onChange={(event) => setEdited({ ...draft, notifications: event.target.checked })} role="switch" type="checkbox" />
+              <input checked={draft.notifications === true} onChange={(event) => setEdited({ ...draft, notifications: event.target.checked })} role="switch" type="checkbox" />
               <span aria-hidden="true" />
             </span>
           </label>
+          {draft.notifications === null && <div className="ob-note">기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요. <button type="button" className="ob-edit-link" onClick={() => setEdited({ ...draft, notifications: true })}>받기</button> <button type="button" className="ob-edit-link" onClick={() => setEdited({ ...draft, notifications: false })}>받지 않기</button></div>}
         </section>
       )}
 

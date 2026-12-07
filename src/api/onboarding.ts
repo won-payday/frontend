@@ -79,6 +79,17 @@ export type PayrollSettings = {
   paydayShiftRule: PaydayShiftRule;
 };
 
+/** API-38: configured는 저장 행 존재 여부이며 최초 설정 완료 여부가 아니다. */
+export type SavedPayrollSettings = {
+  configured: boolean;
+  salaryAccountRef: string | null;
+  livingAccountRef: string | null;
+  employer: string | null;
+  payday: number | null;
+  notifications: boolean | null;
+  paydayShiftRule: PaydayShiftRule | null;
+};
+
 export type ExpensePurpose = 'LIVING' | 'SAVING_INVESTMENT' | 'DEBT' | 'CARD' | 'OTHER';
 
 export type ExpenseItemType = 'RENT' | 'MAINTENANCE_FEE' | 'GAS' | 'ELECTRICITY' | 'WATER' | 'TELECOM' | 'INSURANCE' | 'LIVING_TRANSFER' | 'LIVING_OTHER' | 'CARD_BILL' | 'SAVINGS_AUTO_DEPOSIT' | 'SECURITIES_TRANSFER' | 'SAVING_INVESTMENT_OTHER' | 'LOAN_INSTALLMENT' | 'DEBT_OTHER' | 'OTHER';
@@ -178,7 +189,15 @@ async function call<T>(request: () => Promise<{ data: ApiResponse<T> }>): Promis
   }
 }
 
-export const apiOnboardingService: OnboardingService = {
+export const apiOnboardingService: OnboardingService & {
+  loadSavedPayroll(signal?: AbortSignal): Promise<Omit<SavedPayrollSettings, 'configured'> | null>;
+} = {
+  loadSavedPayroll: async (signal) => {
+    const saved = await call(() => apiClient.get<ApiResponse<SavedPayrollSettings>>('/settings/payroll', { signal }));
+    if (saved.configured === false) return null;
+    if (saved.configured !== true) throw new OnboardingApiError('급여 설정 응답을 확인할 수 없어요.');
+    return saved;
+  },
   getAssets: (signal) => call(() => apiClient.get<ApiResponse<Assets>>('/assets', { signal })),
   getExpenses: (signal) => call(() => apiClient.get<ApiResponse<Expenses>>('/expenses', { signal })),
   saveExpenses: (changes, idempotencyKey, signal) =>
