@@ -90,9 +90,9 @@ it('대기 카드에서 기존 급여를 직접 선택하면 해당 급여 원�
   const base = mock('first');
   renderPage({ ...base, getDashboard: async () => ({ ...(await base.getDashboard()), availableSalaryId: 'previous-salary' }), getSalary: async (id) => ({ ...(await base.getSalary(id)), selectableMaxKrw: 400000 }) });
 
-  const manualEntry = await screen.findByRole('button', { name: '월급 관리 시작하기' });
+  const manualEntry = await screen.findByRole('button', { name: '남은 돈 나누기' });
   expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
-  const card = section('지금부터 월급을 관리해 볼까요?');
+  const card = section('다음 월급일까지 남은 돈을 나눠볼까요?');
   expect(within(card).getByText('배분 가능한 금액')).toBeInTheDocument();
   expect(within(card).getByText('400,000원')).toBeInTheDocument();
   expect(within(card).queryByText('3,200,000원')).not.toBeInTheDocument();
@@ -117,7 +117,7 @@ it('대기 화면에서 4초마다 신규 급여를 확인하고 입금 확인 �
     arrived = true;
     await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
     expect(screen.getByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '월급 관리 시작하기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
     expect(getDashboard).toHaveBeenCalledTimes(2);
     await act(async () => { await vi.advanceTimersByTimeAsync(8000); });
     expect(getDashboard).toHaveBeenCalledTimes(2);
@@ -142,7 +142,7 @@ it.each(['new-salary', 'previous-salary'])('재진입 시 신규 급여를 확�
   };
   renderPage(service);
 
-  const manualEntry = await screen.findByRole('button', { name: '월급 관리 시작하기' });
+  const manualEntry = await screen.findByRole('button', { name: '남은 돈 나누기' });
   expect(screen.getByRole('heading', { name: '월급 배분 기록' })).toBeInTheDocument();
   await user.click(manualEntry);
   expect(service.getDashboard).toHaveBeenCalledTimes(1);
@@ -150,7 +150,7 @@ it.each(['new-salary', 'previous-salary'])('재진입 시 신규 급여를 확�
   await user.click(screen.getByRole('link', { name: '대시보드로 돌아가기' }));
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
   expect(service.getDashboard).toHaveBeenCalledTimes(2);
-  expect(Boolean(screen.queryByRole('button', { name: '월급 관리 시작하기' }))).toBe(availableSalaryId !== 'new-salary');
+  expect(Boolean(screen.queryByRole('button', { name: '남은 돈 나누기' }))).toBe(availableSalaryId !== 'new-salary');
   await user.click(screen.getByRole('button', { name: '월급 나누러 가기' }));
   expect(await screen.findByRole('heading', { name: '월급 배분 시작' })).toHaveAttribute('data-search', '?salaryId=new-salary');
 });
@@ -168,11 +168,11 @@ it.each([true, false])('구 응답 여부 %s에 따라 같은 currentSalaryId의
   });
 
   if (legacy) {
-    expect(await screen.findByRole('button', { name: '월급 관리 시작하기' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '남은 돈 나누기' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
   } else {
     expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '월급 관리 시작하기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
   }
 });
 
@@ -191,12 +191,17 @@ it.each(unavailableSalaries)('%s인 기존 급여는 상태를 안내하고 배�
   });
 
   await waitFor(() => expect(client.getQueryState([...DASHBOARD_KEY, 'salary', 'previous-salary'])?.status).toBe('success'));
-  expect(await screen.findByText(message)).toBeInTheDocument();
-  const card = section(detail.selectableMaxKrw === 0 ? '다음 월급부터 함께 관리해요' : '배분 가능한 금액을 확인해 주세요');
-  expect(within(card).getByText(detail.selectableMaxKrw === 0 ? '0원' : '확인 필요')).toBeInTheDocument();
-  expect(within(card).queryByText('3,200,000원')).not.toBeInTheDocument();
+  if (detail.selectableMaxKrw === 0) {
+    expect(screen.queryByRole('heading', { name: '다음 월급일까지 남은 돈을 나눠볼까요?' })).not.toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  } else {
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    const card = section('배분 가능한 금액을 확인해 주세요');
+    expect(within(card).getByText('확인 필요')).toBeInTheDocument();
+    expect(within(card).queryByText('3,200,000원')).not.toBeInTheDocument();
+  }
   expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '월급 관리 시작하기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
 });
 
 it.each(unavailableSalaries)('%s인 신규 급여는 입금 배너와 상태를 유지하고 배분 버튼을 비활성화한다', async (_, detail, message) => {
@@ -322,4 +327,16 @@ it.each([true, false])('이미 적용한 급여는 신규 여부 %s와 관계없
   });
   await user.click(await screen.findByRole('button', { name: '기존 배분 계획 확인하기' }));
   expect(await screen.findByRole('heading', { name: '계획 실행' })).toHaveAttribute('data-search', '?planId=applied-plan');
+});
+
+it('기존 급여 안내를 접었다가 다시 펼칠 수 있다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock('existing'));
+  const toggle = await screen.findByRole('button', { name: '기존 급여 안내 접기' });
+  await user.click(toggle);
+  expect(screen.getByRole('button', { name: '기존 급여 안내 펼치기' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '기존 급여 안내 펼치기' }));
+  expect(screen.getByRole('button', { name: '남은 돈 나누기' })).toBeEnabled();
+  expect(screen.getByText('400,000원')).toBeVisible();
 });
