@@ -45,10 +45,9 @@ const RECEIPT_STATUS: Record<ExecutionReceipt['status'], StatusView> = {
   UNKNOWN: { label: '결과 확인 필요', tone: 'is-warn' },
 };
 
-/** 실행 시각 순으로 정렬하며 동일 시각은 서버 반환 순서를 유지한다. */
+/** API-27은 실행 ID 오름차순으로 반환한다. asOf는 처리 완료 시각일 수 있어 재정렬하지 않는다. */
 export function receiptsForLine(executions: ExecutionReceipt[], lineId: string) {
-  return executions.filter(item => item.lineId === lineId)
-    .sort((a, b) => Date.parse(a.asOf) - Date.parse(b.asOf));
+  return executions.filter(item => item.lineId === lineId);
 }
 
 /** 항목별 실행 상태. KEEP(통장에 유지)은 이체가 아니므로 성공으로 표시하지 않는다. */
