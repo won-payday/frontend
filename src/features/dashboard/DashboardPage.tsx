@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/ui/LoadingState';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
@@ -18,7 +19,7 @@ export const DASHBOARD_KEY = ['dashboard'] as const;
 const lastService = new WeakMap<object, DashboardService>();
 
 function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }) {
-  if (!onRetry) return <p className="pd-status" role="status">{text}</p>;
+  if (!onRetry) return <LoadingState label={text} />;
   return (
     <div className="pd-status" role="alert">
       <p>{text}</p>

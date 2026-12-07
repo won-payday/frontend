@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/ui/LoadingState';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
@@ -132,7 +133,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <p><b><RefreshCw aria-hidden="true" size={17} /> Payday가 먼저 찾은 급여와 정기지출이에요!</b>잘못된 정보가 있다면 수정하고,<br />빠진 지출은 추가해 주세요.</p>
       </div>
 
-      {loading && <p className="pd-status" role="status">급여와 정기지출을 불러오는 중이에요…</p>}
+      {loading && <LoadingState label="급여와 정기지출을 불러오는 중이에요." />}
       {failed && (
         <div className="connect-alert" role="alert">
           <p>{(assets.error ?? expenses.error)?.message ?? '정보를 불러오지 못했어요.'}</p>

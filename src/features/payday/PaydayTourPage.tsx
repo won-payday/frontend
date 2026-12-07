@@ -232,6 +232,7 @@ export function PaydayTourPage({ entryPath = '/payday/consent' }: { entryPath?: 
   const railRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [visit, setVisit] = useState(0);
+  const targetIndex = useRef<number | null>(null);
 
   function show(i: number) {
     if (i === index) return;
@@ -242,19 +243,24 @@ export function PaydayTourPage({ entryPath = '/payday/consent' }: { entryPath?: 
   function onScroll(e: UIEvent<HTMLDivElement>) {
     const rail = e.currentTarget;
     if (!rail.clientWidth) return;
-    const next = Math.round(rail.scrollLeft / rail.clientWidth);
+    const next = Math.max(0, Math.min(SLIDES.length - 1, Math.round(rail.scrollLeft / rail.clientWidth)));
+    if (targetIndex.current !== null) {
+      if (Math.abs(rail.scrollLeft - targetIndex.current * rail.clientWidth) <= 2) targetIndex.current = null;
+      return;
+    }
     show(next);
   }
 
   function goTo(i: number) {
-    show(i);
     const rail = railRef.current;
+    targetIndex.current = rail?.clientWidth ? i : null;
+    show(i);
     if (rail?.scrollTo) rail.scrollTo({ left: i * rail.clientWidth, behavior: reduceMotion() ? 'auto' : 'smooth' });
   }
 
   return (
     <div className="payday-scope tour">
-      <div ref={railRef} className="tour-rail" tabIndex={0} aria-label="페이데이 서비스 소개" onScroll={onScroll}>
+      <div ref={railRef} className="tour-rail" tabIndex={0} aria-label="페이데이 서비스 소개" onScroll={onScroll} onPointerDown={() => { targetIndex.current = null; }} onWheel={() => { targetIndex.current = null; }} onKeyDown={() => { targetIndex.current = null; }}>
         {SLIDES.map((slide, i) => {
           const Preview = PREVIEWS[i];
           const active = i === index;
@@ -275,9 +281,7 @@ export function PaydayTourPage({ entryPath = '/payday/consent' }: { entryPath?: 
       </div>
       <div className="payday-cta payday-cta--plain">
         {/* 마지막 장면 전까지는 다음 장면으로, 마지막 장면에서 약관 동의로 이동 */}
-        {index < SLIDES.length - 1
-          ? <button className="button button--primary pd-primary" onClick={() => goTo(index + 1)} type="button">다음</button>
-          : <button className="button button--primary pd-primary" onClick={() => navigate(entryPath)} type="button">약관 동의하기</button>}
+        <button className="button button--primary pd-primary" onClick={() => index < SLIDES.length - 1 ? goTo(index + 1) : navigate(entryPath)} type="button">{index < SLIDES.length - 1 ? '다음' : '약관 동의하기'}</button>
       </div>
     </div>
   );
