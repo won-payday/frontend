@@ -234,6 +234,19 @@ export function PaydayTourPage({ entryPath = '/payday/consent' }: { entryPath?: 
   const [visit, setVisit] = useState(0);
   const targetIndex = useRef<number | null>(null);
 
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const settle = () => {
+      targetIndex.current = null;
+      if (rail.clientWidth) setIndex(Math.max(0, Math.min(SLIDES.length - 1, Math.round(rail.scrollLeft / rail.clientWidth))));
+    };
+    rail.addEventListener('scrollend', settle);
+    const resize = () => { if (targetIndex.current !== null && rail.clientWidth) rail.scrollTo({ left: targetIndex.current * rail.clientWidth, behavior: 'instant' }); };
+    window.addEventListener('resize', resize);
+    return () => { rail.removeEventListener('scrollend', settle); window.removeEventListener('resize', resize); };
+  }, []);
+
   function show(i: number) {
     if (i === index) return;
     setIndex(i);
