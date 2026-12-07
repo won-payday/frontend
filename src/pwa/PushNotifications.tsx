@@ -37,6 +37,8 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
   const [toast, setToast] = useState<SalaryNotification | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [configError, setConfigError] = useState(false);
+  const [configAttempt, setConfigAttempt] = useState(0);
   const seen = useRef(new Set<string>());
   const offered = useRef(new Set<string>());
   const ack = useRef(new Set<string>());
@@ -118,15 +120,17 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
       else inactive();
     }
     refresh.current = () => void tick();
+    setConfigError(false);
     void pushApi.config(token, controller.signal).then(async result => {
       if (controller.signal.aborted || result.enabled !== true) return;
       id = await preparePushDevice(userId);
-      if (!id || controller.signal.aborted) return;
+      if (controller.signal.aborted) return;
+      if (!id) { setConfigError(true); return; }
       enabled = true;
       setConfig(result);
       setDeviceId(id);
       visibility();
-    }).catch(() => undefined);
+    }).catch(() => { if (!controller.signal.aborted) setConfigError(true); });
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('pagehide', inactive);
     window.addEventListener('pageshow', visibility);
@@ -139,16 +143,29 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
       window.removeEventListener('pageshow', visibility);
       refresh.current = () => undefined;
     };
-  }, [token, userId, queryClient]);
+  }, [token, userId, queryClient, configAttempt]);
 
   // 수신 확인은 화면에 실제 반영된 이후 다음 heartbeat에서 전달한다.
   useEffect(() => {
-    if (!toast || !isDashboard || document.visibilityState !== 'visible') return;
-    seen.current.add(toast.notificationId);
-    ack.current.add(toast.notificationId);
-    refresh.current();
-    const timer = window.setTimeout(() => setToast(null), 8000);
-    return () => window.clearTimeout(timer);
+    if (!toast) return;
+    if (!isDashboard) {
+      if (seen.current.has(toast.notificationId)) setToast(null);
+      return;
+    }
+    let timer: number | undefined;
+    function acknowledgeVisible() {
+      if (!toast || document.visibilityState !== 'visible' || timer !== undefined) return;
+      seen.current.add(toast.notificationId);
+      ack.current.add(toast.notificationId);
+      refresh.current();
+      timer = window.setTimeout(() => setToast(null), 8000);
+    }
+    acknowledgeVisible();
+    document.addEventListener('visibilitychange', acknowledgeVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', acknowledgeVisible);
+    };
   }, [toast, isDashboard]);
 
   async function changeSubscription() {
@@ -172,7 +189,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
     }
   }
 
-  if (!config) return null;
+  if (!config) return configError && isDashboard ? <aside className="payday-push-settings" role="status"><button type="button" onClick={() => setConfigAttempt(value => value + 1)}>알림 설정 다시 확인</button></aside> : null;
   const showSettings = location.pathname === '/dashboard' && supportsSystemPush() && !!config.vapidPublicKey && (notificationsEnabled || subscribed);
   return <>
     {showSettings && <aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">

@@ -85,3 +85,21 @@ it('시스템 알림 클릭 시 임의의 payload 경로 대신 인증된 서비
   expect(close).toHaveBeenCalledOnce();
   expect(openWindow).toHaveBeenCalledWith('/payday/entry?fromPush=1');
 });
+
+
+it('기존 앱 창의 세션 복원 여부와 관계없이 알림 클릭 경로로 이동한다', async () => {
+  const handlers = new Map<string, (event: unknown) => void>();
+  const focus = vi.fn().mockResolvedValue(undefined);
+  const navigate = vi.fn().mockResolvedValue({ focus });
+  const openWindow = vi.fn();
+  runInNewContext(read('public/sw.js').toString(), {
+    self: { location: { origin }, clients: { matchAll: vi.fn().mockResolvedValue([{ url: origin + '/', navigate }]), openWindow },
+      addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn) }, URL,
+  });
+  const waitUntil = vi.fn();
+  handlers.get('notificationclick')?.({ notification: { close: vi.fn(), data: { type: 'SALARY_DEPOSIT' } }, waitUntil });
+  await waitUntil.mock.calls[0][0];
+  expect(navigate).toHaveBeenCalledWith('/payday/entry?fromPush=1');
+  expect(focus).toHaveBeenCalledOnce();
+  expect(openWindow).not.toHaveBeenCalled();
+});

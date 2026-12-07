@@ -162,10 +162,11 @@ export function App({
     setSessionExpired(false);
   }, [expireSession]);
 
-  const signOut = async () => {
-    if (!teamPreview && session && session !== true) await revokePushDevice(session.accessToken);
+  const signOut = () => {
+    const pushToken = !teamPreview && session && session !== true ? session.accessToken : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
       clearSession();
+      if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
       return;
     }
     // Hide financial content while the server clears the cookie. Do not silently
@@ -173,6 +174,8 @@ export function App({
     setRestoring(true);
     clearSession();
     markLogoutPending(true);
+    // Start both requests immediately; optional push cleanup cannot delay logout.
+    if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
     void logoutBrowserSession().then(() => {
       markLogoutPending(false);
       setLogoutFailed(false);

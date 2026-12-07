@@ -2,6 +2,7 @@ import { pushApi, type PushSubscriptionInput } from '../api/push';
 
 const DEVICE_KEY = 'payday-push-device-v1';
 const OWNER_KEY = 'payday-push-owner-v1';
+const REVOKE_KEY = 'payday-push-revoke-pending-v1';
 let generation = 0;
 let cleanup: Promise<void> = Promise.resolve();
 
@@ -20,7 +21,7 @@ export async function preparePushDevice(userId: string) {
   try {
     const oldOwner = localStorage.getItem(OWNER_KEY);
     const oldDevice = localStorage.getItem(DEVICE_KEY);
-    if (oldDevice && oldOwner !== userId) {
+    if (oldDevice && (oldOwner !== userId || localStorage.getItem(REVOKE_KEY) === oldDevice)) {
       generation += 1;
       if (supportsSystemPush()) {
         const worker = await navigator.serviceWorker.getRegistration('/');
@@ -28,6 +29,7 @@ export async function preparePushDevice(userId: string) {
         if (subscription && !await subscription.unsubscribe()) return null;
       }
       localStorage.removeItem(DEVICE_KEY);
+      localStorage.removeItem(REVOKE_KEY);
     }
     localStorage.setItem(OWNER_KEY, userId);
     return getDeviceId();
@@ -85,13 +87,14 @@ export async function enableDevicePush(token: string, deviceId: string, publicKe
     subscription = null;
   }
   if (signal.aborted || generation !== epoch) throw new Error('알림 등록 취소');
+  const created = !subscription;
   subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   try {
     if (signal.aborted || generation !== epoch) throw new Error('알림 등록 취소');
     const result = await pushApi.subscribe(token, subscriptionInput(deviceId, subscription), signal);
     if (!result.success || signal.aborted || generation !== epoch) throw new Error('알림 등록 실패');
   } catch (error) {
-    await subscription.unsubscribe().catch(() => false);
+    if (created) await subscription.unsubscribe().catch(() => false);
     throw error;
   }
 }
@@ -112,11 +115,19 @@ export async function revokePushDevice(token: string) {
   let deviceId: string | null = null;
   try {
     deviceId = localStorage.getItem(DEVICE_KEY);
-    localStorage.removeItem(DEVICE_KEY);
-    localStorage.removeItem(OWNER_KEY);
+    if (deviceId) localStorage.setItem(REVOKE_KEY, deviceId);
   } catch { /* 저장소 비지원 */ }
   if (!deviceId) return;
   const previous = cleanup;
-  cleanup = previous.then(() => disableDevicePush(token, deviceId)).catch(() => undefined);
-  await cleanup;
+  const task = previous.then(async () => {
+    await disableDevicePush(token, deviceId);
+    if (localStorage.getItem(DEVICE_KEY) === deviceId) {
+      localStorage.removeItem(DEVICE_KEY);
+      localStorage.removeItem(OWNER_KEY);
+      localStorage.removeItem(REVOKE_KEY);
+    }
+  });
+  // Keep failed revocation metadata so the next session can retry browser cleanup.
+  cleanup = task.catch(() => undefined);
+  await task;
 }

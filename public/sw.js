@@ -41,9 +41,8 @@ self.addEventListener('notificationclick', event => {
       !new URL(client.url).pathname.startsWith('/preview/'));
     if (target) {
       try {
-        await target.focus();
-        target.postMessage({ type: 'PAYDAY_PUSH_OPEN' });
-        return;
+        const navigated = await target.navigate('/payday/entry?fromPush=1');
+        if (navigated) { await navigated.focus(); return; }
       } catch { /* 새 앱 창으로 이동 */ }
     }
     await self.clients.openWindow('/payday/entry?fromPush=1');
