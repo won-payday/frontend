@@ -17,7 +17,7 @@ const sections: Record<string, { label: string; back: string }> = {
 };
 
 export function PaydayShell() {
-  const [label,setLabel] = useState<string | null>(null);
+  const [, setLabel] = useState<string | null>(null);
   const { pathname, search, state } = useLocation();
   const path = pathname.replace(/\/$/, '').toLowerCase();
   const route = sections[path];
@@ -29,7 +29,6 @@ export function PaydayShell() {
         <Link to={section.back} state={state} aria-label="뒤로가기"><ChevronLeft size={22} /></Link>
         <img className="won-icon" src="/payday/won_bank.png" alt="" aria-hidden="true" />
         <strong>우리WON 페이데이</strong>
-        <span>{label ?? section.label}</span>
         <PaydayHomeLink />
       </header>
       <main className="payday-content"><Outlet context={setLabel} /></main>
