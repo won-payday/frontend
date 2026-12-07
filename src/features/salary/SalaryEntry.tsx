@@ -16,12 +16,14 @@ export function SalaryEntry({
   salary,
   onStart,
   showRemaining = true,
+  remainingMode = false,
 }: {
   salary: SalaryNotice;
   onStart: (value: number) => void;
   showRemaining?: boolean;
+  remainingMode?: boolean;
 }) {
-  usePaydayLabel('월급 입금');
+  usePaydayLabel(remainingMode ? '남은 돈 나누기' : '월급 입금');
   const [amount, setAmount] = useState(salary.available);
   const [fresh, setFresh] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -57,10 +59,9 @@ export function SalaryEntry({
         }
       }}
     >
-      <h1>이번 월급, 얼마를 나눠볼까요?</h1>
+      <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
       <p>
-        {salary.employer} · {salary.creditedDate} 입금 ·{' '}
-        <b>{formatWon(salary.amount)}</b>
+        {remainingMode ? <>배분 가능한 금액 <b>{formatWon(salary.available)}</b></> : <>{salary.employer} · {salary.creditedDate} 입금 ·{' '}<b>{formatWon(salary.amount)}</b></>}
       </p>
       <input
         ref={amountField}
@@ -89,7 +90,7 @@ export function SalaryEntry({
         onBlur={() => setEditing(false)}
       />
       <div className="salary-hint" aria-live="polite">
-        {showRemaining && amount <= salary.available
+        {!remainingMode && showRemaining && amount <= salary.available
           ? '급여통장에 남길 월급 ' + formatWon(salary.amount - amount)
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.'}
       </div>
@@ -138,7 +139,7 @@ export function SalaryEntry({
           disabled={amount <= 0 || amount > salary.available}
           onClick={() => onStart(amount)}
         >
-          내 월급 나눠 보기
+          {remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기'}
         </Button>
       </div>
     </section>

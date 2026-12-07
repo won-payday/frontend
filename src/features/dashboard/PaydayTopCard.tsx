@@ -1,5 +1,6 @@
-import { X } from 'lucide-react';
-import { canAllocateSalary, type Salary } from '../../api/dashboard';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { canAllocateSalary, canRecommendSalary, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
 
 /** 월급 입금 전: 다음 월급날까지 남은 날 */
@@ -25,14 +26,14 @@ const sparkles = [1, 2, 3, 4, 5];
 
 export function salaryAllocationMessage(salary: Salary): string | null {
   if (salary.eligibility === 'ALREADY_PLANNED' || salary.existingPlanId) return '이미 배분 계획을 적용한 월급이에요.';
-  if (salary.selectableMaxKrw === 0) return '이번에 배분할 수 있는 금액은 0원이에요.';
   if (salary.eligibility === 'UNCONFIRMED') return '배분 가능 여부를 아직 확인하지 못했어요.';
+  if (salary.selectableMaxKrw === 0) return '이번에 배분할 수 있는 금액은 0원이에요.';
   if (salary.selectableMaxKrw === null) return '배분 한도를 아직 확인하지 못했어요.';
   return canAllocateSalary(salary) ? null : '이번 월급은 배분할 수 없어요.';
 }
 
 /** 월급 입금 후 아직 나누지 않았을 때: 큰 배너 */
-export function PaydayBanner({ salary, today, onSplit, onClose }: { salary: Salary; today: string; onSplit: () => void; onClose: () => void }) {
+export function PaydayBanner({ salary, today, onSplit, onClose, onPlan }: { salary: Salary; today: string; onSplit: () => void; onClose: () => void; onPlan?: () => void }) {
   const allocationMessage = salaryAllocationMessage(salary);
   return (
     <section className="payday-banner" aria-labelledby="paydayTitle">
@@ -43,18 +44,52 @@ export function PaydayBanner({ salary, today, onSplit, onClose }: { salary: Sala
       <p>{salary.employerLabel}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">{formatWon(salary.amountKrw).replace(/원$/, '')}<span>원</span></strong>
       <p className="banner-ask">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
-      <button className="button button--primary pd-primary banner-split" onClick={onSplit} disabled={allocationMessage !== null} type="button">월급 나누러 가기</button>
+      <button className="button button--primary pd-primary banner-split" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누러 가기'}</button>
     </section>
   );
 }
 
 /** 배너를 닫은 뒤: 작은 카드로 다시 열 수 있게 */
-export function PaydayMini({ salary, onSplit }: { salary: Salary; onSplit: () => void }) {
+export function PaydayMini({ salary, onSplit, onPlan }: { salary: Salary; onSplit: () => void; onPlan?: () => void }) {
   const allocationMessage = salaryAllocationMessage(salary);
   return (
     <section className="payday-mini">
       <div><small>{salary.employerLabel} · 월급 입금</small><b>{formatWon(salary.amountKrw)}</b>{allocationMessage && <small>{allocationMessage}</small>}</div>
-      <button className="button button--primary pd-primary" onClick={onSplit} disabled={allocationMessage !== null} type="button">월급 나누기</button>
+      <button className="button button--primary pd-primary" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누기'}</button>
+    </section>
+  );
+}
+
+/** 최초 설정 전 입금된 급여: 서버가 확인한 배분 한도를 안내한다. */
+export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggle, onRetry, checking }: { salary: Salary; onSplit: () => void; onPlan?: () => void; collapsed: boolean; onToggle: () => void; onRetry: () => void; checking: boolean }) {
+  const eligible = canRecommendSalary(salary);
+  const planned = salary.eligibility === 'ALREADY_PLANNED' || Boolean(salary.existingPlanId);
+  const status = salary.allocationRecommendationStatus;
+  if (checking) return <div className="existing-salary-check" role="status">배분 가능 여부를 확인하는 중이에요…</div>;
+  // 정상적인 미권장 결과에는 배분 유도 카드나 재시도 버튼을 표시하지 않는다.
+  if (!planned && salary.eligibility !== 'UNCONFIRMED' && status !== 'UNCONFIRMED' && (salary.selectableMaxKrw === 0 || salary.eligibility === 'UNAVAILABLE' || status === 'INSUFFICIENT' || status === 'BELOW_THRESHOLD' || status === 'INELIGIBLE')) return null;
+  if (!planned && !eligible) return (
+    <div className="existing-salary-check">
+      <span role="status">{salaryAllocationMessage(salary) ?? '배분 권장 여부를 아직 확인하지 못했어요.'}</span>
+      <button type="button" onClick={onRetry} disabled={checking}>다시 확인</button>
+    </div>
+  );
+  const title = planned ? '이미 월급 계획을 세웠어요' : '다음 월급일까지 남은 돈을 나눠볼까요?';
+  return (
+    <section className="pd-card existing-salary-card" aria-labelledby="existingSalaryTitle">
+      <div className="existing-salary-head">
+        <h2 id="existingSalaryTitle">{collapsed && eligible ? '남은 돈 나누기' : title}</h2>
+        <button type="button" className="existing-salary-toggle" aria-label={collapsed ? '기존 급여 안내 펼치기' : '기존 급여 안내 접기'} aria-expanded={!collapsed} aria-controls="existingSalaryBody" onClick={onToggle}>
+          {collapsed ? <ChevronDown size={19} aria-hidden="true" /> : <ChevronUp size={19} aria-hidden="true" />}
+        </button>
+      </div>
+      <div id="existingSalaryBody" className="existing-salary-body" hidden={collapsed}>
+        {!planned && <>
+          <small>배분 가능한 금액</small>
+          <strong>{formatWon(salary.selectableMaxKrw)}</strong>
+        </>}
+        {onPlan ? <Button variant="secondary" onClick={onPlan}>기존 배분 계획 확인하기</Button> : eligible ? <Button variant="primary" onClick={onSplit}>남은 돈 나누기</Button> : null}
+      </div>
     </section>
   );
 }

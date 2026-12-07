@@ -49,5 +49,12 @@ const RECEIPT_STATUS: Record<ExecutionReceipt['status'], StatusView> = {
 export function lineStatus(line: PlanLine, executions: ExecutionReceipt[]): StatusView {
   if (line.timing === 'KEEP') return { label: '통장에 유지', tone: '' };
   const receipt = executions.filter((item) => item.lineId === line.lineId).at(-1);
-  return receipt ? RECEIPT_STATUS[receipt.status] : { label: '미실행', tone: 'is-todo' };
+  if (!receipt) return { label: '미실행', tone: 'is-todo' };
+  // API-27의 잔여액은 서버가 계산한 현재 항목 잔여액이다. 개별 실행 성공과 항목 완료를 구분한다.
+  if (receipt.status === 'SUCCEEDED' && receipt.remainingKrw !== 0) {
+    return receipt.remainingKrw == null
+      ? { label: '잔여 확인 필요', tone: 'is-warn' }
+      : { label: '일부 성공', tone: 'is-warn' };
+  }
+  return RECEIPT_STATUS[receipt.status];
 }
