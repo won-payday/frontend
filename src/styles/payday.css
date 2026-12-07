@@ -246,7 +246,7 @@
 .consent-row .consent-label { gap: 3px; }
 .consent-row .consent-label strong { color: #333d4b; font-size: 15px; font-weight: 500; line-height: 1.45; word-break: keep-all; }
 .consent-row .consent-label small { color: #8b95a1; font-size: 12.5px; }
-.consent-row .consent-detail-link { display: grid; width: 36px; height: 44px; flex: none; place-items: center; margin: 0 -8px 0 0; color: #b0b8c1; }
+.consent-row .consent-detail-link { display: grid; width: 44px; height: 44px; flex: none; place-items: center; margin: 0 -12px 0 0; color: #b0b8c1; }
 
 /* 약관 상세 문서 박스(global.css의 legal-document·document-section 규칙을 덮어쓴다).
    이용약관(terms)은 "제 n 조(…)" 조항 형식, 개인(신용)정보 동의서는 소제목 + • 글머리 형식. */
