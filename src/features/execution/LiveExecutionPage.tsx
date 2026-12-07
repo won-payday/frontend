@@ -142,7 +142,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>배분 계획 확인</h1>
-      <p>배분 원금 {formatWon(plan.principalKrw)}</p>
+      <p>선택한 배분 원금 {formatWon(plan.principalKrw)}</p>
+      <p>미배분 급여 {formatWon(plan.unallocatedKrw)}</p>
       <fieldset
         disabled={
           action.pending || action.needsRefresh || action.awaitingOutcome ||
@@ -155,8 +156,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           <section key={l.lineId} className="pd-card">
             <h2>{LINE_LABEL[l.category]}</h2>
             <p>
-              {l.targetLabel} {formatWon(l.amountKrw)}
+              {l.targetLabel} · 계획 배분액 {formatWon(l.amountKrw)}
             </p>
+            {l.timing !== 'KEEP' && <p>계획 총출금액 {formatWon(l.executionTotalKrw)}</p>}
             {l.timing !== 'KEEP' && <p>출금 계좌 · {accounts.isSuccess && !accounts.isError
               ? (() => { const account = accounts.data.accounts.find(a => a.accountRef === l.targetAccountRef); return account ? accountName(account) : '확인 필요'; })()
               : '확인 필요'}</p>}
@@ -170,12 +172,14 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               .map((e) => (
                 <div key={e.executionId}>
                   <p>
-                    {RECEIPT_STATUS[e.status]} · 실행 금액 {formatWon(e.executedKrw)} · 남은 금액{' '}
-                    {formatWon(e.remainingKrw)}
+                    {RECEIPT_STATUS[e.status]} · 실제 실행액 {formatWon(e.executedKrw)}
                   </p>
 
                 </div>
               ))}
+            {l.timing !== 'KEEP' && executions.some(e => e.lineId === l.lineId) && (
+              <p>현재 미실행 잔여액 {formatWon(executions.filter(e => e.lineId === l.lineId).at(-1)?.remainingKrw)}</p>
+            )}
             {l.conditions.map((c, n) => (
               <p key={n}>{c}</p>
             ))}
@@ -246,7 +250,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           <section className="pd-card">
             <h2>실행 전 확인 결과</h2>
             <p>
-              요청 금액 {formatWon(check.requestedKrw)} · 현재 실행 가능{' '}
+              요청 출금액 {formatWon(check.requestedKrw)} · 현재 미실행 잔여액 {formatWon(check.remainingKrw)} · 현재 실행 가능{' '}
               {formatWon(check.currentlyExecutableKrw)}
             </p>
             {check.quote && <QuoteDetails quote={check.quote} />}
@@ -341,15 +345,15 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             {receipt.data
               ? {
                   PENDING: '접수되어 결과를 확인하고 있어요.',
-                  SUCCEEDED: receipt.data.remainingKrw === 0 ? '실행 완료' : '실행 성공 · 잔여 확인 필요',
+                  SUCCEEDED: '실행 완료',
                   PARTIALLY_SUCCEEDED: '일부 실행 완료',
                   FAILED: '실행 실패',
                   DEFERRED: '실행 보류',
                   UNKNOWN: '결과 확인 필요',
                 }[receipt.data.status]
               : '실행 결과 조회 중…'}{' '}
-            {receipt.data && formatWon(receipt.data.executedKrw)}{' '}
-            {receipt.data && ` · 남은 금액 ${formatWon(receipt.data.remainingKrw)}`}{' '}
+            {receipt.data && ` · 실제 실행액 ${formatWon(receipt.data.executedKrw)}`}{' '}
+            {receipt.data && ` · 현재 미실행 잔여액 ${formatWon(receipt.data.remainingKrw)}`}{' '}
             {receipt.data?.reason}
           </p>
         ))}
