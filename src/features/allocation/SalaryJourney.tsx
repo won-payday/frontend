@@ -37,10 +37,12 @@ export function SalaryJourney({
   previewPlan,
   onPreviewSave,
   fixedLiving = defaultFixedLiving,
+  remainingMode = false,
 }: {
   event: SalaryEvent | null;
   preview?: boolean;
   fixedLiving?: number;
+  remainingMode?: boolean;
   previewPlan?: AppliedPlan | null;
   onPreviewSave?: (plan: AppliedPlan) => void;
 }) {
@@ -143,6 +145,7 @@ export function SalaryJourney({
     return (
       <SalaryEntry
         salary={salary}
+        remainingMode={remainingMode}
         onStart={(value) =>
           navigate('/allocation', { state: { principal: value } })
         }
