@@ -66,9 +66,10 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const home = useQuery({
     queryKey: [...DASHBOARD_KEY, 'home'],
     queryFn: ({ signal }) => dashboard.getDashboard(signal),
+    staleTime: 0,
     refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
     // 입금 이벤트는 알림 계층에서 dashboard를 무효화한다. 금융 조회는 반복하지 않는다.
     refetchInterval: false,
   });
