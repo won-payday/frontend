@@ -158,14 +158,9 @@
   color: var(--c-text-2);
 }
 .payday-header strong { color: #333D4B; font-size: 15px; font-weight: 600; }
-.payday-header span {
-  margin-left: auto;
-  border-radius: var(--r-chip);
-  padding: 4px 10px;
-  background: var(--c-fill);
-  color: var(--c-text-2);
-  font-size: var(--fs-caption);
-}
+/* 회색 화면 라벨은 숨긴다(마크업과 setLabel 로직은 PaydayShell에 그대로). 홈 아이콘은 오른쪽 끝에 둔다. */
+.payday-header span { display: none; }
+.payday-header .payday-home-link { margin-left: auto; }
 .payday-content { padding: var(--gap) var(--pad-right) calc(var(--gutter) + env(safe-area-inset-bottom)) var(--pad-left); }
 .payday-content h1 { margin-block: 0 var(--gap); font-size: var(--fs-title); line-height: 1.33; }
 .payday-content .button { min-height: var(--h-btn); border-radius: var(--r-btn); font-family: inherit; }
@@ -228,3 +223,42 @@
 
 /* 약관 동의 설명 문구: 단어 중간("페 / 이데이")에서 줄이 바뀌지 않게 단어 단위로만 줄바꿈. */
 .consent-page > .body-copy { word-break: keep-all; }
+
+/* 약관 동의 목록: 은행 앱 약관 화면처럼 정리(global.css의 consent-* 규칙을 여기서 덮어쓴다). */
+/* 전체 동의하기: 배경 상자 대신 동그란 체크 + 아래 얇은 구분선 */
+.consent-all { min-height: 64px; padding: 14px 2px; border-bottom: 1px solid #e5e8eb; border-radius: 0; background: transparent; }
+.consent-all strong { color: #191f28; font-size: 16px; font-weight: 700; }
+.consent-all small { font-size: 12.5px; }
+.consent-all .custom-checkbox { width: 24px; height: 24px; border: 1.5px solid #c9d0d7; border-radius: 50%; }
+.consent-all input:checked + .custom-checkbox::after { content: ''; width: 6px; height: 11px; margin-top: -2px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(45deg); }
+/* 묶음 제목 */
+.consent-list { margin-top: 0; border-top: 0; }
+.consent-group-title { margin: 22px 0 4px; color: #4b5563; font-size: 14px; font-weight: 700; }
+/* 항목 줄: 왼쪽 얇은 체크 · 가운데 제목과 "기관 · 종류" · 오른쪽 › */
+.consent-row { display: flex; min-height: 52px; align-items: center; gap: 4px; padding: 12px 0; border-bottom: 0; }
+.consent-row-main { flex: 1; min-width: 0; }
+.consent-row .consent-checkbox { gap: 12px; }
+.consent-row .consent-checkbox .custom-checkbox,
+.consent-row .consent-checkbox input:checked + .custom-checkbox { width: 24px; height: 24px; border: 0; border-radius: 0; background: transparent; }
+.consent-row .consent-checkbox .custom-checkbox::after,
+.consent-row .consent-checkbox input:checked + .custom-checkbox::after { content: ''; width: 7px; height: 13px; margin-top: -3px; border-right: 2px solid #c9d0d7; border-bottom: 2px solid #c9d0d7; transform: rotate(45deg); }
+.consent-row .consent-checkbox input:checked + .custom-checkbox::after { border-color: #0067ac; }
+.consent-row .consent-label { gap: 3px; }
+.consent-row .consent-label strong { color: #333d4b; font-size: 15px; font-weight: 500; line-height: 1.45; word-break: keep-all; }
+.consent-row .consent-label small { color: #8b95a1; font-size: 12.5px; }
+.consent-row .consent-detail-link { display: grid; width: 44px; height: 44px; flex: none; place-items: center; margin: 0 -12px 0 0; color: #b0b8c1; }
+
+/* 약관 상세 문서 박스(global.css의 legal-document·document-section 규칙을 덮어쓴다).
+   이용약관(terms)은 "제 n 조(…)" 조항 형식, 개인(신용)정보 동의서는 소제목 + • 글머리 형식. */
+.legal-document { margin: 15px 0 10px; padding: 16px; border: 1px solid #e5e8eb; border-radius: 8px; }
+.legal-document-title { margin: 0 0 14px; color: #191f28; font-size: 14px; font-weight: 700; text-align: center; word-break: keep-all; }
+.document-section { padding: 0; border-bottom: 0; }
+.document-section + .document-section { margin-top: 14px; }
+.document-section h2 { margin: 0 0 4px; color: #333d4b; font-size: 14px; font-weight: 700; word-break: keep-all; }
+.document-section p { color: #4e5968; font-size: 13px; line-height: 1.6 !important; word-break: keep-all; } /* global.css의 1.65 !important를 덮어쓰려고 !important 사용 */
+.legal-document--terms { counter-reset: article; }
+.legal-document--terms .document-section h2::before { counter-increment: article; content: "제 " counter(article) " 조("; }
+.legal-document--terms .document-section h2::after { content: ")"; }
+.legal-document:not(.legal-document--terms) .document-section p::before { content: "• "; }
+/* 글머리 본문이 두 줄 이상이면 둘째 줄을 글머리 다음 글자 위치에 맞춘다(내어쓰기). */
+.legal-document:not(.legal-document--terms) .document-section p { padding-left: 0.9em; text-indent: -0.9em; }

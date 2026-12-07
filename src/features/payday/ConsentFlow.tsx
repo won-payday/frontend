@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 
 import { useSession } from '../../app/SessionContext';
 import { grantConsent } from '../../api/consent';
@@ -39,9 +40,9 @@ const consentDocuments: Record<ConsentId, {
     recipient: '해당 없음 (우리은행 자체 수집·이용)',
     title: '페이데이 서비스 이용약관',
     type: '서비스 약관',
-    purpose: '우리WON 페이데이 서비스의 이용 조건과 제공 내용을 안내합니다.',
-    items: '서비스 이용에 필요한 회원 식별 및 이용 정보',
-    period: '약관 및 관련 정책 확정 후 기재',
+    purpose: '우리WON 페이데이 서비스 제공, 이용자 식별 및 서비스 이용 관리',
+    items: '회원 식별정보(아이디, 닉네임), 서비스 이용기록',
+    period: '서비스 해지 시까지 (관계 법령에 따라 보존이 필요한 경우 해당 기간까지)',
     decline: '동의하지 않으면 페이데이를 이용할 수 없습니다.',
   },
   bank: {
@@ -49,9 +50,9 @@ const consentDocuments: Record<ConsentId, {
     recipient: '해당 없음 (우리은행 자체 수집·이용)',
     title: '개인(신용)정보 수집·이용 동의',
     type: '수집·이용',
-    purpose: '월급 흐름과 생활비를 분석하고 페이데이 서비스를 제공합니다.',
-    items: '입출금 내역, 계좌 잔액, 예·적금 및 대출정보',
-    period: '확정 전 — 법률 검토 및 내부 기준 확인 필요',
+    purpose: '급여 입금 확인, 월급 흐름 및 생활비 분석, 월급 배분안 제공',
+    items: '입출금 거래내역, 계좌 잔액, 예·적금 및 대출 정보',
+    period: '동의 철회 또는 서비스 해지 시까지 (관계 법령에 따라 보존이 필요한 경우 해당 기간까지)',
     decline: '동의하지 않으면 우리은행 정보를 연결할 수 없어 페이데이를 시작할 수 없습니다.',
   },
   card: {
@@ -59,9 +60,9 @@ const consentDocuments: Record<ConsentId, {
     recipient: '우리은행',
     title: '개인(신용)정보 제3자 제공 동의',
     type: '제3자 제공',
-    purpose: '카드 결제 예정금액과 소비 흐름을 반영한 금융정보 분석',
-    items: '카드 이용내역, 결제 예정금액, 할부정보',
-    period: '확정 전 — 법률 검토 및 내부 기준 확인 필요',
+    purpose: '카드 결제 예정금액과 소비 흐름을 반영한 월급 배분안 제공',
+    items: '카드 이용내역, 결제 예정금액, 할부 정보',
+    period: '제공받은 날부터 동의 철회 또는 서비스 해지 시까지',
     decline: '동의하지 않으면 우리카드 정보를 연결할 수 없어 페이데이를 시작할 수 없습니다.',
   },
   investment: {
@@ -69,9 +70,9 @@ const consentDocuments: Record<ConsentId, {
     recipient: '우리은행',
     title: '개인(신용)정보 제3자 제공 동의',
     type: '제3자 제공',
-    purpose: '증권 자산 현황을 반영한 금융정보 분석',
-    items: '증권계좌, 보유상품, 평가금액, 거래내역',
-    period: '확정 전 — 법률 검토 및 내부 기준 확인 필요',
+    purpose: '보유 증권 자산 현황을 반영한 월급 배분안 제공',
+    items: '증권계좌 정보, 보유 상품, 평가금액, 거래내역',
+    period: '제공받은 날부터 동의 철회 또는 서비스 해지 시까지',
     decline: '동의하지 않으면 우리투자증권 정보를 연결할 수 없어 페이데이를 시작할 수 없습니다.',
   },
 };
@@ -104,12 +105,12 @@ function ConsentRow({ id }: { id: ConsentId }) {
           <input checked={consents[id]} onChange={() => toggleConsent(id)} type="checkbox" />
           <span className="custom-checkbox" aria-hidden="true" />
           <span className="consent-label">
+            <strong>{item.institution} {item.title}</strong>
             <small>{item.institution} · {item.type}</small>
-            <strong>{item.title}</strong>
           </span>
         </label>
       </div>
-      <Link className="consent-detail-link" to={id}>내용 확인 <span aria-hidden="true">›</span></Link>
+      <Link className="consent-detail-link" to={id} aria-label="내용 확인"><ChevronRight aria-hidden="true" size={20} /></Link>
     </article>
   );
 }
@@ -180,10 +181,17 @@ export function ConsentListPage() {
       <label className="consent-all" inert={sending}>
         <input checked={allChecked} onChange={(event) => toggleAll(event.target.checked)} ref={allCheckboxRef} type="checkbox" />
         <span className="custom-checkbox" aria-hidden="true" />
-        <span><strong>전체 동의</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
+        <span><strong>전체 동의하기</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
       </label>
       <div className="consent-list" inert={sending}>
-        {consentOrder.map((id) => <ConsentRow id={id} key={id} />)}
+        <section className="consent-group" aria-labelledby="consent-group-service">
+          <h2 className="consent-group-title" id="consent-group-service">서비스 이용 동의</h2>
+          {consentOrder.filter((id) => id === 'terms').map((id) => <ConsentRow id={id} key={id} />)}
+        </section>
+        <section className="consent-group" aria-labelledby="consent-group-credit">
+          <h2 className="consent-group-title" id="consent-group-credit">개인(신용)정보 동의</h2>
+          {consentOrder.filter((id) => id !== 'terms').map((id) => <ConsentRow id={id} key={id} />)}
+        </section>
       </div>
       <p className="consent-notice">
         월급 흐름을 정확히 분석하려면 세 기관의 정보가 모두 필요해요.
@@ -211,15 +219,16 @@ export function ConsentDetailPage() {
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">
       <p className="eyebrow">금융정보 활용 동의</p>
       <h1 id="consent-detail-title">{item.institution}<br />{item.title}</h1>
-      <div className="legal-document">
+      <div className={consentId === 'terms' ? 'legal-document legal-document--terms' : 'legal-document'}>
+        <p className="legal-document-title">&lt; {item.title} &gt;</p>
         <DocumentSection title="정보를 제공하는 기관">{item.institution}</DocumentSection>
         <DocumentSection title="정보를 제공받는 기관">{item.recipient}</DocumentSection>
         <DocumentSection title="정보 수집·이용 또는 제공 목적">{item.purpose}</DocumentSection>
         <DocumentSection title="정보 제공 항목">{item.items}</DocumentSection>
         <DocumentSection title="정보 보유 및 이용기간">{item.period}</DocumentSection>
-        <DocumentSection title="동의 거부 권리">동의를 거부할 권리가 있습니다.</DocumentSection>
+        <DocumentSection title="동의 거부 권리">귀하는 개인(신용)정보 수집·이용 및 제공에 대한 동의를 거부할 권리가 있습니다.</DocumentSection>
         <DocumentSection title="동의 거부 시 제한 사항">{item.decline}</DocumentSection>
-        <DocumentSection title="동의 철회 방법">서비스 내 설정 또는 우리은행 고객센터를 통해 철회를 요청할 수 있도록 기획 중입니다. 정확한 방법은 확정 후 안내합니다.</DocumentSection>
+        <DocumentSection title="동의 철회 방법">동의 후에도 우리은행 영업점 또는 고객센터를 통해 언제든지 동의를 철회할 수 있습니다.</DocumentSection>
       </div>
       <div className="consent-action consent-action--detail">
         <Link className="button button--primary full-width" to="/payday/consent">확인</Link>
