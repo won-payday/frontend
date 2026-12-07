@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
 import { canAllocateSalary, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
 
@@ -32,7 +33,7 @@ export function salaryAllocationMessage(salary: Salary): string | null {
 }
 
 /** 월급 입금 후 아직 나누지 않았을 때: 큰 배너 */
-export function PaydayBanner({ salary, today, onSplit, onClose }: { salary: Salary; today: string; onSplit: () => void; onClose: () => void }) {
+export function PaydayBanner({ salary, today, onSplit, onClose, onPlan }: { salary: Salary; today: string; onSplit: () => void; onClose: () => void; onPlan?: () => void }) {
   const allocationMessage = salaryAllocationMessage(salary);
   return (
     <section className="payday-banner" aria-labelledby="paydayTitle">
@@ -43,18 +44,32 @@ export function PaydayBanner({ salary, today, onSplit, onClose }: { salary: Sala
       <p>{salary.employerLabel}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">{formatWon(salary.amountKrw).replace(/원$/, '')}<span>원</span></strong>
       <p className="banner-ask">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
-      <button className="button button--primary pd-primary banner-split" onClick={onSplit} disabled={allocationMessage !== null} type="button">월급 나누러 가기</button>
+      <button className="button button--primary pd-primary banner-split" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누러 가기'}</button>
     </section>
   );
 }
 
 /** 배너를 닫은 뒤: 작은 카드로 다시 열 수 있게 */
-export function PaydayMini({ salary, onSplit }: { salary: Salary; onSplit: () => void }) {
+export function PaydayMini({ salary, onSplit, onPlan }: { salary: Salary; onSplit: () => void; onPlan?: () => void }) {
   const allocationMessage = salaryAllocationMessage(salary);
   return (
     <section className="payday-mini">
       <div><small>{salary.employerLabel} · 월급 입금</small><b>{formatWon(salary.amountKrw)}</b>{allocationMessage && <small>{allocationMessage}</small>}</div>
-      <button className="button button--primary pd-primary" onClick={onSplit} disabled={allocationMessage !== null} type="button">월급 나누기</button>
+      <button className="button button--primary pd-primary" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누기'}</button>
+    </section>
+  );
+}
+
+/** 최초 설정 전 입금된 급여: 축하 배너와 구분되는 일반 안내 카드. */
+export function ExistingSalaryCard({ salary, onSplit, onPlan }: { salary: Salary; onSplit: () => void; onPlan?: () => void }) {
+  const message = salaryAllocationMessage(salary);
+  return (
+    <section className="pd-card existing-salary-card" aria-labelledby="existingSalaryTitle">
+      <h2 id="existingSalaryTitle">{onPlan ? '이미 나눈 월급이에요' : '아직 나누지 않은 월급이 있어요'}</h2>
+      <small>{salary.creditedDate} · {salary.employerLabel}</small>
+      <strong>{formatWon(salary.amountKrw)}</strong>
+      {message && <p role="status">{message}</p>}
+      <Button variant="secondary" onClick={onPlan ?? onSplit} disabled={!onPlan && message !== null}>{onPlan ? '기존 배분 계획 확인하기' : '기존 월급 나누기'}</Button>
     </section>
   );
 }
