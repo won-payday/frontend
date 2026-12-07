@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiOnboardingService, assetsKey } from '../../../api/onboarding';
 import { accountGrade, accountName } from '../../onboarding/onboardingView';
@@ -75,18 +75,25 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
     } catch (caught) {
       if (controller.signal.aborted) return;
       const failure = caught instanceof SyncApiError ? caught : new SyncApiError('금융정보를 불러오지 못했어요.');
-      if (failure.code === 'SYNC_CONFLICT') {
-        pendingStart.current = null;
-        setSync(null);
-        setSettled([]);
-        setRetrying(null);
-      }
-      setError(failure);
+      handleSyncFailure(failure);
     } finally {
       startRequest.current = null;
       if (!controller.signal.aborted) setStarting(false);
     }
   }
+
+  const handleSyncFailure = useCallback((failure: SyncApiError) => {
+    if (failure.code === 'SYNC_CONFLICT') {
+      pendingStart.current = null;
+      setSync(null);
+      setSettled([]);
+      setRetrying(null);
+      setOpened([]);
+      setError(new SyncApiError('금융정보가 변경되었어요. 정확한 자산 확인을 위해 다시 조회해 주세요.', failure.code));
+      return;
+    }
+    setError(failure);
+  }, []);
 
   /**
    * 누른 기관을 연결한다.
@@ -120,11 +127,11 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
         if (!RUNNING.includes(next.state)) { setSettled(next.scopes); setRetrying(null); }
       }).catch((caught: unknown) => {
         if (controller.signal.aborted) return;
-        setError(caught instanceof SyncApiError ? caught : new SyncApiError('조회 상태를 확인하지 못했어요.'));
+        handleSyncFailure(caught instanceof SyncApiError ? caught : new SyncApiError('조회 상태를 확인하지 못했어요.'));
       });
     }, pollMs);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [sync, syncService, pollMs, pollAttempt]);
+  }, [sync, syncService, pollMs, pollAttempt, handleSyncFailure]);
 
   function rowState(code: InstitutionCode): RowState {
     if (!linked[code]) return 'IDLE';
@@ -147,8 +154,8 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
     void start({ consentIds, retryOfSyncId: sync.syncId, retryScopes: scopes });
   }
 
-  const ready = allLinked && revealing.length === 0 && !isRunning && settled.length > 0 && canContinue(settled);
-  const hasProblem = allLinked && revealing.length === 0 && !isRunning && settled.length > 0 && !ready;
+  const ready = allLinked && revealing.length === 0 && !starting && !error && sync?.state === 'COMPLETED' && settled.length > 0 && canContinue(settled);
+  const hasProblem = allLinked && revealing.length === 0 && !starting && !isRunning && settled.length > 0 && !ready;
   const connecting = revealing.length > 0;
 
   if (!consentIds) return <Navigate to="/payday/consent" replace />;
@@ -200,6 +207,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
 
       <div className="consent-action connect-action">
         {hasProblem && <p className="connect-action-note">모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.</p>}
+        {hasProblem && !error && canContinue(settled) && <button className="button button--secondary full-width" onClick={retryFailed} type="button">다시 조회</button>}
         <button
           className="button button--primary full-width"
           disabled={!ready}

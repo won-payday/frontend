@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { SyncService } from '../../../api/sync';
+import { SyncApiError, type SyncService } from '../../../api/sync';
 import { InstitutionConnectPage } from './InstitutionConnectPage';
 import { createMockSyncService, type MockScenario } from './mockSyncService';
 
@@ -148,6 +148,41 @@ describe('세 기관 금융정보 연결 화면', () => {
     await user.click(screen.getByRole('button', { name: '전체 연결하기' }));
     await user.click(await screen.findByRole('button', { name: '우리카드 다시 연결' }));
     expect(screen.getByText('동의 화면')).toBeInTheDocument();
+  });
+
+  it('기관별 결과가 성공이어도 서버가 COMPLETED가 아니면 다음 단계로 이동하지 않는다', async () => {
+    const user = userEvent.setup();
+    const service = mock('success');
+    const get = service.get.bind(service);
+    vi.spyOn(service, 'get').mockImplementation(async (...args) => {
+      const result = await get(...args);
+      return result.state === 'COMPLETED' ? { ...result, state: 'PARTIAL' } : result;
+    });
+    renderPage(service);
+    await user.click(screen.getByRole('button', { name: '전체 연결하기' }));
+    expect(await screen.findByText('모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '다시 조회', exact: true })).toBeEnabled();
+  });
+
+  it.each(['start', 'get'] as const)('조회 %s 충돌 시 이전 조회를 폐기하고 전체 조회를 새로 요청한다', async (stage) => {
+    const user = userEvent.setup();
+    const service = mock('success');
+    const start = vi.spyOn(service, 'start');
+    const get = vi.spyOn(service, 'get');
+    if (stage === 'start') start.mockRejectedValueOnce(new SyncApiError('conflict', 'SYNC_CONFLICT'));
+    else get.mockRejectedValueOnce(new SyncApiError('conflict', 'SYNC_CONFLICT'));
+    renderPage(service);
+    await user.click(screen.getByRole('button', { name: '전체 연결하기' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('금융정보가 변경되었어요');
+    expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
+    const firstKey = start.mock.calls[0][1];
+    await user.click(screen.getByRole('button', { name: '다시 시도', exact: true }));
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(start).toHaveBeenLastCalledWith({ consentIds: expect.any(Array) }, expect.any(String), expect.any(AbortSignal));
+    expect(start.mock.calls[1][1]).not.toBe(firstKey);
+    expect(await screen.findAllByLabelText('연결 완료')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeEnabled();
   });
 
   it('동의가 만료되면 동의 화면으로 이동하도록 안내한다', async () => {
