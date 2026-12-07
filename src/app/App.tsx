@@ -4,6 +4,7 @@ import { apiDashboardService as configuredDashboard } from '../api/dashboard';
 import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
+import { LoadingState } from '../components/ui/LoadingState';
 import { PaydayShell } from '../components/layout/PaydayShell';
 import { SalaryJourney } from '../features/allocation/SalaryJourney';
 import type { AppliedPlan } from '../features/execution/ExecutionFlow';
@@ -101,7 +102,8 @@ function PreviewDashboard({
 }
 function ApiRequestIndicator() {
   const pending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isPending);
-  return pending ? <RequestIndicator /> : null;
+  const executionPending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isExecutionPending);
+  return pending ? <RequestIndicator blocking={executionPending} /> : null;
 }
 
 export function App({
@@ -207,10 +209,10 @@ export function App({
 
   useEffect(() => () => setApiSession(null), []);
 
-  if (restoring) return <main role="status">로그인 상태를 확인하고 있어요.</main>;
+  if (restoring) return <LoadingState fullscreen label="로그인 상태를 확인하고 있어요." />;
   if (restoreError) return (
-    <main role="alert">
-      <p>{logoutFailed ? '로그아웃을 완료하지 못했어요.' : '인증 상태를 확인하지 못했어요.'}</p>
+    <main className="app-session-error" role="alert">
+      <div className="status-panel"><p>{logoutFailed ? '로그아웃을 완료하지 못했어요.' : '인증 상태를 확인하지 못했어요.'}</p>
       <button type="button" onClick={() => {
         setRestoreError(false);
         setRestoring(true);
@@ -226,7 +228,7 @@ export function App({
         } else {
           setRestoreAttempt((value) => value + 1);
         }
-      }}>다시 시도</button>
+      }} className="button button--primary">다시 시도</button></div>
     </main>
   );
 
