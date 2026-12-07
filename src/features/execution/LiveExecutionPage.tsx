@@ -229,7 +229,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                     setNotice('');
                     setReapprovalRequired(false);
                   } catch (error) {
-                    if (!(error instanceof WorkflowConflict) || opts.uncertain) throw error;
+                    if (!(error instanceof WorkflowConflict) || (opts.uncertain && error.code !== 'QUOTE_CHANGED' && error.code !== 'STALE_VERSION')) throw error;
                     setReapprovalRequired(true);
                     setNotice(
                       error.code === 'QUOTE_CHANGED'
@@ -239,7 +239,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                   }
                   setCheck(null);
                   // Approval is settled (success or explicit conflict). A failed read must not replay the write.
-                  await detail.refetch();
+                  const refreshed = await detail.refetch();
+                  if (!refreshed.isSuccess) setNotice('최신 계획 조회에 실패했어요. 다시 조회한 뒤 확인해 주세요.');
                 },
               );
             }}
@@ -259,6 +260,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             {check.issues.map((i) => (
               <p key={i.code}>{i.message}</p>
             ))}
+            {check.status === 'READY' && (check.remainingKrw == null || check.currentlyExecutableKrw == null) && <p role="status">미실행 잔여액 또는 실행 가능 금액을 확인하지 못했어요. 실행 전 확인을 다시 해 주세요.</p>}
             {check.status === 'READY' &&
               check.requestedKrw > 0 &&
               check.remainingKrw != null && check.requestedKrw <= check.remainingKrw &&
@@ -299,7 +301,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                             setCheck(null);
                             throw error;
                           }
-                          if (!(error instanceof WorkflowConflict) || error.code !== 'EXECUTION_IN_PROGRESS' || opts.uncertain) throw error;
+                          if (!(error instanceof WorkflowConflict) || error.code !== 'EXECUTION_IN_PROGRESS') throw error;
                           setNotice(error.message);
                           if (error.code === 'EXECUTION_IN_PROGRESS') {
                             if (error.executionId)
