@@ -38,6 +38,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     enabled: Boolean(onboarding.loadSavedPayroll),
     staleTime: 0,
     refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
   });
   const lookupState: PayrollLookupState = !onboarding.loadSavedPayroll ? { status: 'unavailable' }
     : lookup.isError ? { status: 'error' }
@@ -138,7 +139,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const loading = assets.isPending || expenses.isPending || lookupState.status === 'pending';
   const failed = assets.isError || expenses.isError || lookupState.status === 'error' || lookupState.status === 'unavailable';
   const accountLabel = (ref: string | null) => {
-    const account = assets.data?.accounts.find((item) => item.accountRef === ref);
+    const account = bankAccounts.find((item) => item.accountRef === ref);
     return account ? accountName(account) : null;
   };
 
@@ -172,6 +173,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
             <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
           {invalidAccount && <p className="ob-note" role="status">급여·생활비 계좌를 다시 선택해 주세요.</p>}
+          {draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY' && <p className="ob-note" role="status">현재 급여일 보정 규칙을 수정 화면에서 확인해 주세요.</p>}
           <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
           <label className="ob-notify">
             <span>월급 입금 알림 받기</span>
