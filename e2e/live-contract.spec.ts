@@ -207,8 +207,9 @@ for (const execution of [
       });
       try {
         await expect(
-          page.getByRole('dialog', { name: '처리 중' }),
+          page.getByRole('progressbar', { name: '처리 중' }),
         ).toBeVisible();
+        await expect(choose).toBeDisabled();
         expect(selections).toBe(1);
       } finally {
         release();
