@@ -108,7 +108,7 @@ export class WorkflowConflict extends Error {
 
 /** 서버가 명시적으로 거부한 요청은 같은 내용으로 자동 재전송하지 않는다. */
 export class WorkflowRejected extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
   }
 }
@@ -137,6 +137,7 @@ async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
       throw new WorkflowRejected(
         conflict?.message ?? '요청 내용을 확인해 주세요.',
         status,
+        conflict?.code,
       );
     }
     throw new Error(
