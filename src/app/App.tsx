@@ -19,7 +19,7 @@ import type { PayrollDraft } from '../features/onboarding/SetupSheets';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { createMockDashboardService } from '../features/dashboard/mockDashboardService';
+import { createMockDashboardService, readDashboardScenario } from '../features/dashboard/mockDashboardService';
 import { SalaryDashboard } from '../features/salary/SalaryPreview';
 import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
@@ -119,7 +119,7 @@ export function App({
   const previewScenario = new URLSearchParams(window.location.search).get('mock');
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   const directService = useMemo(() => {
-    const scenario = previewScenario === 'waiting' ? 'first' : previewScenario === 'payday' ? 'payday' : 'existing';
+    const scenario = previewScenario === 'waiting' ? 'first' : previewScenario && !['zero', 'unknown', 'low'].includes(previewScenario) ? readDashboardScenario(new URLSearchParams({ mock: previewScenario }).toString(), 'existing') : 'existing';
     const service = createMockDashboardService({ scenario });
     if (previewScenario === 'waiting') return { ...service, getSalary: async (id: string, signal?: AbortSignal, includeRecommendation?: boolean) => {
       const detail = await service.getSalary(id, signal, includeRecommendation);

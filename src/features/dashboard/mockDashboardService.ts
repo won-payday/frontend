@@ -21,9 +21,9 @@ export type DashboardMockScenario = 'first' | 'existing' | 'payday' | 'planned' 
 
 const SCENARIOS: DashboardMockScenario[] = ['first', 'existing', 'payday', 'planned', 'partial', 'failed', 'done'];
 
-export function readDashboardScenario(search: string): DashboardMockScenario {
+export function readDashboardScenario(search: string, fallback: DashboardMockScenario = 'first'): DashboardMockScenario {
   const value = new URLSearchParams(search).get('mock');
-  return SCENARIOS.find((item) => item === value) ?? 'first';
+  return SCENARIOS.find((item) => item === value) ?? fallback;
 }
 
 const SALARY_ID = 'P01-SAL-20261125';
