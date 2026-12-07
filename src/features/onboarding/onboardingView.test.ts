@@ -55,3 +55,17 @@ it('비중과 기준일을 화면 문구로 바꾼다', () => {
   expect(formatAsOf('2026-11-25T12:00:00+09:00')).toBe('11/25 기준');
   expect(formatAsOf(null)).toBeNull();
 });
+
+it('서버 등급 출처를 구분하고 예수금 명칭을 중복 표시하지 않는다', async () => {
+  const assets = await mockAssets();
+  const rows = holdingRows({ ...assets,
+    accounts: [{ ...assets.accounts[0], kind: 'SECURITIES', label: '모의 증권계좌 (예수금)', maskedNumber: null, riskGrade: 6, gradeSource: 'PAYDAY_RULE' }],
+    holdings: [
+      { ...assets.holdings[0], riskGrade: 2, gradeSource: 'OFFICIAL' },
+      { ...assets.holdings[1], riskGrade: 6, gradeSource: 'PAYDAY_RULE' },
+    ],
+  });
+  expect(rows[0]).toMatchObject({ name: '모의 증권계좌 (예수금)', gradeSourceLabel: '페이데이 기준' });
+  expect(rows[1].gradeSourceLabel).toBe('상품 공시');
+  expect(rows[2].gradeSourceLabel).toBe('페이데이 기준');
+});
