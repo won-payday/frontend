@@ -100,7 +100,7 @@ it('대기 카드에서 기존 급여를 직접 선택하면 해당 급여 원�
   await user.click(manualEntry);
 
   const page = await screen.findByRole('heading', { name: '월급 배분 시작' });
-  expect(page).toHaveAttribute('data-search', '?salaryId=previous-salary');
+  expect(page).toHaveAttribute('data-search', '?salaryId=previous-salary&mode=remaining');
 });
 
 it('대기 화면에서 4초마다 신규 급여를 확인하고 입금 확인 후 폴링을 멈춘다', async () => {
@@ -196,9 +196,8 @@ it.each(unavailableSalaries)('%s인 기존 급여는 상태를 안내하고 배�
     expect(screen.queryByText(message)).not.toBeInTheDocument();
   } else {
     expect(await screen.findByText(message)).toBeInTheDocument();
-    const card = section('배분 가능한 금액을 확인해 주세요');
-    expect(within(card).getByText('확인 필요')).toBeInTheDocument();
-    expect(within(card).queryByText('3,200,000원')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다시 확인' })).toBeEnabled();
+    expect(screen.queryByRole('heading', { name: '배분 가능한 금액을 확인해 주세요' })).not.toBeInTheDocument();
   }
   expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
@@ -339,4 +338,18 @@ it('기존 급여 안내를 접었다가 다시 펼칠 수 있다', async () => 
   await user.click(screen.getByRole('button', { name: '기존 급여 안내 펼치기' }));
   expect(screen.getByRole('button', { name: '남은 돈 나누기' })).toBeEnabled();
   expect(screen.getByText('400,000원')).toBeVisible();
+});
+
+it('배분 가능액 미확인 상태에서 다시 확인하면 최신 급여 한도를 표시한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('existing');
+  let confirmed = false;
+  const getSalary = vi.fn(async (id: string): Promise<Salary> => ({ ...(await base.getSalary(id)), selectableMaxKrw: confirmed ? 400000 : null, eligibility: confirmed ? 'ELIGIBLE' : 'UNCONFIRMED' }));
+  renderPage({ ...base, getSalary });
+  const retry = await screen.findByRole('button', { name: '다시 확인' });
+  confirmed = true;
+  await user.click(retry);
+  expect(await screen.findByRole('button', { name: '남은 돈 나누기' })).toBeEnabled();
+  expect(screen.getByText('400,000원')).toBeInTheDocument();
+  expect(getSalary).toHaveBeenCalledTimes(2);
 });
