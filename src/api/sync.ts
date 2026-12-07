@@ -53,7 +53,7 @@ function toSyncError(error: unknown): SyncApiError {
 }
 
 function unwrap(body: ApiResponse<Sync>): Sync {
-  if (!body.success || body.data === null) throw new SyncApiError(body.error?.message || '금융정보를 불러오지 못했어요.', body.error?.code);
+  if (body?.success !== true || body.data == null) throw new SyncApiError(body?.error?.message || '금융정보를 불러오지 못했어요.', body?.error?.code);
   return body.data;
 }
 
