@@ -1,13 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { apiDashboardService, type Salary } from '../../api/dashboard';
+import { apiAnalysisService, WorkflowRejected } from '../../api/analysis';
+import { SessionContext } from '../../app/SessionContext';
+import { readRunReference, clearRunReferences } from '../allocation/runReference';
 import { LiveSalaryPage } from './LiveSalaryPage';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); clearRunReferences(); });
 
-function renderSalary(detail: Partial<Salary>) {
+function renderSalary(detail: Partial<Salary>, userId?: string) {
   vi.spyOn(apiDashboardService, 'getSalary').mockResolvedValue({
     salaryId: 'salary', employerLabel: '우리기획', creditedAt: null, creditedDate: '2026-12-07',
     amountKrw: 1000000, selectableMaxKrw: 1000000, currency: 'KRW', existingPlanId: null,
@@ -15,7 +18,9 @@ function renderSalary(detail: Partial<Salary>) {
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={['/payday?salaryId=salary']}><LiveSalaryPage /></MemoryRouter>
+      <SessionContext.Provider value={{ isAuthenticated: true, userId, signIn: vi.fn(), signOut: vi.fn() }}>
+        <MemoryRouter initialEntries={['/payday?salaryId=salary']}><LiveSalaryPage /></MemoryRouter>
+      </SessionContext.Provider>
     </QueryClientProvider>,
   );
 }
@@ -31,4 +36,37 @@ it.each<[Partial<Salary>, string]>([
 it('기적용 급여를 기존 계획 확인 경로에 연결한다', async () => {
   renderSalary({ eligibility: 'ALREADY_PLANNED', selectableMaxKrw: null, existingPlanId: 'plan/1' });
   expect(await screen.findByRole('link', { name: '기존 배분 계획 확인하기' })).toHaveAttribute('href', '/execution?planId=plan%2F1');
+});
+
+it('시작 응답 유실 후 RUN_NOT_AVAILABLE이면 기존 요청 잠금을 풀고 새 분석을 허용한다', async () => {
+  const create = vi.spyOn(apiAnalysisService, 'create').mockResolvedValue({
+    runId: 'expired-run', salaryId: 'salary', principalKrw: 1000000, unallocatedKrw: 0,
+    planVersion: 1, revision: 1, expiresAt: '2026-12-07T12:00:00+09:00',
+  });
+  const start = vi.spyOn(apiAnalysisService, 'start')
+    .mockRejectedValueOnce(new Error('통신 오류'))
+    .mockRejectedValueOnce(new WorkflowRejected('세션 만료', 404, 'RUN_NOT_AVAILABLE'));
+  renderSalary({});
+  fireEvent.click(await screen.findByRole('button', { name: '내 월급 나눠 보기' }));
+  const retry = await screen.findByRole('button', { name: /같은 분석 요청 다시 시도/ });
+  await waitFor(() => expect(retry).toBeEnabled());
+  fireEvent.click(retry);
+  expect(await screen.findByText(/새로 분석해 주세요/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /같은 분석 요청 다시 시도/ })).not.toBeInTheDocument();
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(start.mock.calls[0][1]).toBe(start.mock.calls[1][1]);
+  await waitFor(() => expect(screen.getByRole('button', { name: '내 월급 나눠 보기' }).closest('[inert]')).toBeNull());
+});
+
+it('API-14 응답의 세션 참조는 시작 응답 유실 전에도 보존한다', async () => {
+  vi.spyOn(apiAnalysisService, 'create').mockResolvedValue({
+    runId: 'run-ref', salaryId: 'salary', principalKrw: 1000000, unallocatedKrw: 0,
+    planVersion: 0, revision: 1, expiresAt: '2026-12-08T12:00:00+09:00',
+  });
+  vi.spyOn(apiAnalysisService, 'start').mockRejectedValue(new Error('통신 오류'));
+  renderSalary({}, 'user_1');
+  fireEvent.click(await screen.findByRole('button', { name: '내 월급 나눠 보기' }));
+  await screen.findByRole('button', { name: /같은 분석 요청 다시 시도/ });
+  expect(readRunReference('user_1', 'salary')).toBe('run-ref');
+  expect(readRunReference('user_2', 'salary')).toBeNull();
 });
