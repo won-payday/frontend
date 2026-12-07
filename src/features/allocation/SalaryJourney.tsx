@@ -37,10 +37,12 @@ export function SalaryJourney({
   previewPlan,
   onPreviewSave,
   fixedLiving = defaultFixedLiving,
+  remainingMode = false,
 }: {
   event: SalaryEvent | null;
   preview?: boolean;
   fixedLiving?: number;
+  remainingMode?: boolean;
   previewPlan?: AppliedPlan | null;
   onPreviewSave?: (plan: AppliedPlan) => void;
 }) {
@@ -143,6 +145,7 @@ export function SalaryJourney({
     return (
       <SalaryEntry
         salary={salary}
+        remainingMode={remainingMode}
         onStart={(value) =>
           navigate('/allocation', { state: { principal: value } })
         }
@@ -155,8 +158,12 @@ export function SalaryJourney({
     return (
       <section>
         <h1>배분안을 준비할 수 없어요</h1>
-        <p>생활비와 예정 납부액을 준비하려면 {(minimumPrincipal(fixedLiving) - principal).toLocaleString('ko-KR')}원이 더 필요해요.</p>
-        <Link to="/payday">배분액 다시 입력하기</Link>
+        <p>생활비와 예정 납부액을 준비하려면 {Math.max(0, minimumPrincipal(fixedLiving) - principal).toLocaleString('ko-KR')}원이 더 필요해요.</p>
+        {salary.available < minimumPrincipal(fixedLiving) ? (
+          <><p>다음 월급부터 함께 나눠봐요.</p><Link to="/dashboard">대시보드로 돌아가기</Link></>
+        ) : (
+          <Link to="/payday">배분액 다시 입력하기</Link>
+        )}
       </section>
     );
   if (stage === '/allocation')

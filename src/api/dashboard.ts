@@ -42,11 +42,20 @@ export type Salary = {
   currency: 'KRW';
   existingPlanId: string | null;
   eligibility: SalaryEligibility;
+  // BE #158: 기존 급여 권장 조회에서만 사용. 누락된 응답도 미확인으로 처리한다.
+  requiredReserveKrw?: number | null;
+  allocatableSurplusKrw?: number | null;
+  allocationRecommended?: boolean;
+  allocationRecommendationStatus?: 'NOT_REQUESTED' | 'INELIGIBLE' | 'UNCONFIRMED' | 'INSUFFICIENT' | 'BELOW_THRESHOLD' | 'RECOMMENDED';
 };
 
 export function canAllocateSalary(salary: Salary): salary is Salary & { selectableMaxKrw: number } {
   const max = salary.selectableMaxKrw;
   return salary.eligibility === 'ELIGIBLE' && !salary.existingPlanId && typeof max === 'number' && Number.isFinite(max) && max > 0;
+}
+
+export function canRecommendSalary(salary: Salary): boolean {
+  return canAllocateSalary(salary) && salary.allocationRecommended === true && salary.allocationRecommendationStatus === 'RECOMMENDED';
 }
 
 export type CalendarEntry = {
@@ -122,7 +131,7 @@ export type PlanDetail = {
 
 export interface DashboardService {
   getDashboard(signal?: AbortSignal): Promise<Home>;
-  getSalary(salaryId: string, signal?: AbortSignal): Promise<Salary>;
+  getSalary(salaryId: string, signal?: AbortSignal, includeRecommendation?: boolean): Promise<Salary>;
   getCalendar(month: string, signal?: AbortSignal): Promise<Calendar>;
   getHistory(signal?: AbortSignal, cursor?: string|null): Promise<History>;
   getPlan(planId: string, signal?: AbortSignal): Promise<PlanDetail>;
@@ -143,7 +152,7 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 export const apiDashboardService: DashboardService = {
   getDashboard: (signal) => get('/dashboard', signal),
-  getSalary: (salaryId, signal) => get(`/salaries/${encodeURIComponent(salaryId)}`, signal),
+  getSalary: (salaryId, signal, includeRecommendation = false) => get(`/salaries/${encodeURIComponent(salaryId)}${includeRecommendation ? '?includeRecommendation=true' : ''}`, signal),
   getCalendar: (month, signal) => get(`/calendar?month=${encodeURIComponent(month)}`, signal),
   getHistory: (signal, cursor) => get(cursor ? '/plans?cursor='+encodeURIComponent(cursor) : '/plans', signal),
   getPlan: (planId, signal) => get(`/plans/${encodeURIComponent(planId)}`, signal),

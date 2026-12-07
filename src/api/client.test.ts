@@ -46,3 +46,15 @@ it('이전 세션에 보낸 요청의 401이 새 세션을 만료시키지 않�
   expect(previousExpired).not.toHaveBeenCalled();
   expect(currentExpired).not.toHaveBeenCalled();
 });
+
+it('Cookie 세션은 JWT 헤더 없이 요청하고 현재 세션의 401을 처리한다', async () => {
+  const expire = vi.fn();
+  setApiSession({ accessToken: '', onExpired: expire });
+  server.use(http.get(base + '/entry', ({ request }) => {
+    expect(request.headers.get('Authorization')).toBeNull();
+    expect(request.headers.get('X-Payday-Browser')).toBe('1');
+    return new HttpResponse(null, { status: 401 });
+  }));
+  await expect(apiClient.get('/entry')).rejects.toMatchObject({ response: { status: 401 } });
+  expect(expire).toHaveBeenCalledOnce();
+});

@@ -19,7 +19,7 @@ export function LiveSalaryPage({ eventSalaryId }: { eventSalaryId?: string }) {
   const [params] = useSearchParams();
   const id = params.get('salaryId') ?? eventSalaryId;
   return id ? (
-    <SalaryDetails key={id} id={id} />
+    <SalaryDetails key={id} id={id} remainingMode={params.get('mode') === 'remaining'} />
   ) : (
     <StatusPanel
       state="empty"
@@ -36,7 +36,7 @@ function useSalaryDetails(id: string) {
   });
 }
 
-function SalaryDetails({ id }: { id: string }) {
+function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boolean }) {
   const navigate = useNavigate();
   const salary = useSalaryDetails(id);
   const client = useQueryClient();
@@ -79,7 +79,7 @@ function SalaryDetails({ id }: { id: string }) {
       if (!controller.signal.aborted) {
         client.setQueryData(activeKey, current.session);
         navigate(
-          `/allocation?${new URLSearchParams({ salaryId: id, runId: current.session.runId })}`,
+          `/allocation?${new URLSearchParams({ salaryId: id, runId: current.session.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })}`,
         );
       }
     } catch (failure) {
@@ -151,7 +151,7 @@ function SalaryDetails({ id }: { id: string }) {
         <Link
           to={
             '/allocation?' +
-            new URLSearchParams({ salaryId: id, runId: active.runId })
+            new URLSearchParams({ salaryId: id, runId: active.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })
           }
         >
           진행 중인 분석 이어보기
@@ -167,6 +167,7 @@ function SalaryDetails({ id }: { id: string }) {
           }}
           onStart={(principal) => void start(principal)}
           showRemaining={false}
+          remainingMode={remainingMode}
         />
       </div>
       {starting && (
