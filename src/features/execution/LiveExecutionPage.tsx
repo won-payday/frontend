@@ -7,7 +7,7 @@ import { accountName } from '../onboarding/onboardingView';
 import { workflowApi, WorkflowConflict, WorkflowRejected, type Check, type Quote } from '../../api/analysis';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
-import { LINE_LABEL } from '../dashboard/dashboardView';
+import { LINE_LABEL, receiptsForLine } from '../dashboard/dashboardView';
 import { formatWon, toKstDate } from '../../utils/format';
 
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
@@ -101,7 +101,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     if (line.executionDate !== today) return;
     if (!plan.approvalId || line.executionTotalKrw == null) return;
     if (executions.some(e => e.lineId === line.lineId && ['PENDING', 'UNKNOWN'].includes(e.status))) return;
-    const prior = executions.filter((e) => e.lineId === line.lineId).at(-1);
+    const prior = receiptsForLine(executions, line.lineId).at(-1);
     if (prior && (prior.remainingKrw == null || prior.remainingKrw <= 0))
       return;
     const requestedKrw = prior ? prior.remainingKrw! : line.executionTotalKrw;
@@ -167,8 +167,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                 ? (l.executionDate ? `기존 약정 처리 예정 · ${l.executionDate}` : '계좌에 유지')
                 : (l.executionDate ?? '실행일 확인 필요')}
             </p>
-            {executions
-              .filter((e) => e.lineId === l.lineId)
+            {receiptsForLine(executions, l.lineId)
               .map((e) => (
                 <div key={e.executionId}>
                   <p>
@@ -178,7 +177,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                 </div>
               ))}
             {l.timing !== 'KEEP' && executions.some(e => e.lineId === l.lineId) && (
-              <p>현재 미실행 잔여액 {formatWon(executions.filter(e => e.lineId === l.lineId).at(-1)?.remainingKrw)}</p>
+              <p>현재 미실행 잔여액 {formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</p>
             )}
             {l.conditions.map((c, n) => (
               <p key={n}>{c}</p>
@@ -195,7 +194,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                   disabled={l.executionDate !== today || executions.some(
                     (e) => e.lineId === l.lineId && (e.status === 'PENDING' || e.status === 'UNKNOWN'),
                   ) || (() => {
-                    const last = executions.filter(e => e.lineId === l.lineId).at(-1);
+                    const last = receiptsForLine(executions, l.lineId).at(-1);
                     return !!last && (last.remainingKrw == null || last.remainingKrw <= 0);
                   })()}
                   onClick={() => verify(l)}
