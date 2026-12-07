@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { OnboardingApiError, type OnboardingService } from '../../api/onboarding';
 import { AssetOverviewPage } from './AssetOverviewPage';
@@ -11,14 +11,21 @@ function renderPage(service: OnboardingService) {
   return renderPageWithClient(service).view;
 }
 
+function RecoveryPage({ title }: { title: string }) {
+  const location = useLocation();
+  return <><h1>{title}</h1><p>{JSON.stringify(location.state?.consentIds ?? null)}</p></>;
+}
+
 function renderPageWithClient(service: OnboardingService) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/onboarding']}>
+      <MemoryRouter initialEntries={[{ pathname: '/onboarding', state: { syncId: 'old-sync', consentIds: ['bank', 'card', 'sec'] } }]}>
         <Routes>
           <Route path="/onboarding" element={<AssetOverviewPage service={service} />} />
           <Route path="/onboarding/setup" element={<h1>급여와 정기지출 화면</h1>} />
+          <Route path="/payday/connect" element={<RecoveryPage title="기관 연결 화면" />} />
+          <Route path="/payday/consent" element={<RecoveryPage title="동의 화면" />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -79,6 +86,44 @@ it('자산 조회에 실패하면 다시 불러오기를 안내하고 다음 단
   expect(await screen.findByRole('alert')).toHaveTextContent('자산 정보를 불러오지 못했어요');
   expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '급여와 정기지출 설정하기' })).toBeDisabled();
+});
+
+it.each(['SETUP_INCOMPLETE', 'SYNC_CONFLICT'])('정기지출 조회 %s 오류는 기존 동의 ID로 기관 연결을 다시 안내한다', async (code) => {
+  const user = userEvent.setup();
+  const service = mock();
+  vi.spyOn(service, 'getExpenses').mockRejectedValue(new OnboardingApiError('조회 실패', code));
+  renderPage(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+  await user.click(next);
+  await user.click(await screen.findByRole('button', { name: '기관 연결로 이동' }));
+  expect(await screen.findByRole('heading', { name: '기관 연결 화면' })).toBeInTheDocument();
+  expect(screen.getByText('["bank","card","sec"]')).toBeInTheDocument();
+});
+
+it('정기지출 조회 동의 만료는 동의 화면으로 안내한다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  vi.spyOn(service, 'getExpenses').mockRejectedValue(new OnboardingApiError('동의 만료', 'CONSENT_REQUIRED'));
+  renderPage(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+  await user.click(next);
+  await user.click(await screen.findByRole('button', { name: '동의 화면으로 이동' }));
+  expect(await screen.findByRole('heading', { name: '동의 화면' })).toBeInTheDocument();
+});
+
+it('정기지출 조회 일시 오류는 현재 화면에서 다시 시도한다', async () => {
+  const user = userEvent.setup();
+  const service = mock('no-question');
+  const getExpenses = vi.spyOn(service, 'getExpenses').mockRejectedValueOnce(new Error('통신 오류'));
+  renderPage(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+  await user.click(next);
+  await user.click(await screen.findByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
+  expect(getExpenses).toHaveBeenCalledTimes(2);
 });
 
 it('용도를 확인할 거래를 하단 시트로 묻고, 고른 용도를 저장한 뒤 다음 화면으로 간다', async () => {
