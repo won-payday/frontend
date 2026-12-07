@@ -142,7 +142,7 @@ export interface DashboardService {
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   try {
     const { data } = await apiClient.get<ApiResponse<T>>(path, { signal });
-    if (!data.success || data.data === null) throw new Error(data.error?.message || '정보를 불러오지 못했어요.');
+    if (data?.success !== true || data.data == null) throw new Error(data?.error?.message || '정보를 불러오지 못했어요.');
     return data.data;
   } catch (error) {
     if (isAxiosError<ApiResponse<unknown>>(error)) throw new Error(error.response?.data?.error?.message || '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', { cause: error });
