@@ -95,13 +95,15 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
   const [recipient, setRecipient] = useState(expense?.counterpartyLabel ?? '');
   const isOther = item === LIVING_OTHER;
   const label = isOther ? otherName.trim() : expense && known === item ? expense.itemName : item;
-  const canRemove = Boolean(expense && expense.amountKrw != null && expense.paymentAccountRef && paymentMethod);
+  const validAmount = (value: number) => Number.isSafeInteger(value) && value >= 0;
+  const validDay = (value: number) => Number.isInteger(value) && value >= 1 && value <= 31;
+  const canRemove = Boolean(expense && expense.amountKrw != null && validAmount(expense.amountKrw) && validDay(expense.dueDay) && expense.paymentAccountRef && paymentMethod);
   const valid = editable && paymentMethod !== null && item !== '' && label.length > 0
-    && Number(amount) > 0 && dueDay !== '' && accountRef !== '';
+    && amount.trim() !== '' && validAmount(Number(amount)) && validDay(Number(dueDay)) && validPayrollAccount(accountRef, accounts);
 
   function remove() {
     // 비활성화는 현재 입력 중인 값이 아니라 서버 원본 전체를 그대로 보낸다.
-    if (!expense || expense.amountKrw == null || !expense.paymentAccountRef || !paymentMethod || saving) return;
+    if (!expense || !canRemove || expense.amountKrw == null || !expense.paymentAccountRef || !paymentMethod || saving) return;
     onSave({
       scheduleId: expense.scheduleId,
       itemType: expense.itemType,
