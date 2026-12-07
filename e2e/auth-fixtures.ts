@@ -2,7 +2,14 @@ import { expect, type Page } from '@playwright/test';
 
 export const loginToken = 'test-access-token';
 
+export async function stubUnauthenticatedSession(page: Page) {
+  await page.route('**/api/v1/auth/session', route =>
+    route.fulfill({ status: 401, json: { success: false, data: null, error: { code: 'COMMON_401' } } }),
+  );
+}
+
 export async function stubLogin(page: Page) {
+  await stubUnauthenticatedSession(page);
   await page.route('**/api/v1/auth/login', async (route) => {
     const { loginId, password } = route.request().postDataJSON();
     if (loginId !== 'PAYDAY' || password !== '1234abcd@') {

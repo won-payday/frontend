@@ -66,3 +66,11 @@ it('기존 로그인 동작은 그대로다', async () => {
   server.use(http.post(base + '/auth/login', () => HttpResponse.json({ success: true, data: { ...loginData, accessToken: '' }, error: null })));
   await expect(login('USER01', 'test-pass-1', new AbortController().signal)).rejects.toThrow('Invalid login response');
 });
+
+it('Cookie 회원가입 응답은 브라우저에 토큰을 보관하지 않는다', async () => {
+  server.use(http.post(base + '/auth/signup', ({ request }) => {
+    expect(request.headers.get('X-Payday-Browser')).toBe('1');
+    return HttpResponse.json({ success: true, data: { ...loginData, tokenType: 'Cookie', accessToken: null }, error: null });
+  }));
+  await expect(signup(input, new AbortController().signal)).resolves.toEqual({ ...loginData, tokenType: 'Cookie', accessToken: '' });
+});

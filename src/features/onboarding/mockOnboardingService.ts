@@ -43,8 +43,8 @@ function baseAssets(): Assets {
       { accountRef: 'P01-SEC001', label: '우리투자증권 종합계좌', maskedNumber: '6582', institution: 'SECURITIES', kind: 'SECURITIES', balanceKrw: 100000, withdrawableKrw: 100000, asOf: AS_OF, riskGrade: 6, isSalaryAccount: false, isLivingAccount: false, certainty: 'CONFIRMED' },
     ],
     holdings: [
-      { holdingRef: 'P01-SEC001-BOND', accountRef: 'P01-SEC001', label: '국내 초단기 국채 ETF', currency: 'KRW', valuationKrw: 500000, internalScore: null, officialRiskGrade: 5, gradeSource: '상품 공시', classification: 'CLASSIFIED', pastReturn: null, asOf: AS_OF },
-      { holdingRef: 'P01-SEC001-INDEX', accountRef: 'P01-SEC001', label: '국내 주식지수 ETF', currency: 'KRW', valuationKrw: 1000000, internalScore: null, officialRiskGrade: 2, gradeSource: '상품 공시', classification: 'CLASSIFIED', pastReturn: null, asOf: AS_OF },
+      { holdingRef: 'P01-SEC001-BOND', accountRef: 'P01-SEC001', label: '국내 초단기 국채 ETF', currency: 'KRW', valuationKrw: 500000, internalScore: null, riskGrade: 5, officialRiskGrade: 5, gradeSource: '상품 공시', classification: 'CLASSIFIED', pastReturn: null, asOf: AS_OF },
+      { holdingRef: 'P01-SEC001-INDEX', accountRef: 'P01-SEC001', label: '국내 주식지수 ETF', currency: 'KRW', valuationKrw: 1000000, internalScore: null, riskGrade: 2, officialRiskGrade: 2, gradeSource: '상품 공시', classification: 'CLASSIFIED', pastReturn: null, asOf: AS_OF },
     ],
     // 비중 = 각 금액 ÷ (금융자산 + 대출 잔액). 실제로는 서버가 계산해서 준다.
     groups: [

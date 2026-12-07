@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectBearer, stubLogin } from './auth-fixtures';
+import { expectBearer, stubLogin, stubUnauthenticatedSession } from './auth-fixtures';
 
 async function openEntryFromHome(page: Page) {
   await page.evaluate(() => {
@@ -9,6 +9,7 @@ async function openEntryFromHome(page: Page) {
 }
 
 test('접속 실패를 표시하고 재시도한 뒤 만료된 세션을 로그인으로 보낸다', async ({ page }) => {
+  await stubUnauthenticatedSession(page);
   const loginURL = '**/api/v1/auth/login';
   const entryURL = '**/api/v1/entry';
   let attempts = 0;

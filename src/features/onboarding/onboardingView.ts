@@ -38,7 +38,7 @@ export type HoldingRow = { key: string; name: string; grade: string; amount: num
 
 /**
  * '상세 보유 상품 보기' 목록. 계좌(급여통장·예적금·예수금)는 기준표의 6등급,
- * 보유 상품은 서버의 공시 등급(없으면 미확인), 대출은 등급 대상 외로 표시한다.
+ * 보유 상품은 서버의 위험등급(없으면 미확인), 대출은 등급 대상 외로 표시한다.
  */
 export function holdingRows(assets: Assets): HoldingRow[] {
   const accounts = assets.accounts.map((account): HoldingRow => ({
@@ -51,7 +51,7 @@ export function holdingRows(assets: Assets): HoldingRow[] {
   const holdings = assets.holdings.map((holding: Holding): HoldingRow => ({
     key: holding.holdingRef,
     name: holding.label,
-    grade: holding.officialRiskGrade ? `위험등급 ${holding.officialRiskGrade}등급` : '위험등급 미확인',
+    grade: holding.riskGrade == null ? '위험등급 미확인' : `위험등급 ${holding.riskGrade}등급`,
     amount: holding.valuationKrw,
     group: 'INVESTMENT',
   }));

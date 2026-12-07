@@ -27,6 +27,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const [moving, setMoving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [setupRecovery, setSetupRecovery] = useState<'connect' | 'consent' | null>(null);
   const classificationRequest = useRef<AbortController | null>(null);
   const checkingExpenses = useRef(false);
   useEffect(() => () => {
@@ -41,7 +42,11 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   };
 
   // 재조회가 실패하면 이전 자산 정보가 남아 있어도 다음 단계로 넘어가지 않는다. 다시 불러와 성공하면 진행할 수 있다.
-  const canProceed = Boolean(assets.data) && !assets.isError;
+  const canProceed = Boolean(assets.data) && !assets.isError && !setupRecovery;
+
+  function recoverConnection(target: 'connect' | 'consent') {
+    navigate(`/payday/${target}${location.search}`, { replace: true, ...(target === 'connect' && { state: { consentIds: location.state?.consentIds } }) });
+  }
 
   async function startSetup() {
     if (!canProceed || checkingExpenses.current) return;
@@ -53,7 +58,15 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       if (expenses.needsClassification.length === 0) goNext();
       else setQuestions(expenses.needsClassification);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '정기지출 정보를 불러오지 못했어요.');
+      if (cause instanceof OnboardingApiError && cause.code === 'CONSENT_REQUIRED') {
+        setSetupRecovery('consent');
+        setError('동의가 만료되었거나 철회되었어요. 다시 동의해 주세요.');
+      } else if (cause instanceof OnboardingApiError && (cause.code === 'SYNC_CONFLICT' || cause.code === 'SETUP_INCOMPLETE')) {
+        setSetupRecovery('connect');
+        setError('금융정보를 다시 확인해야 해요. 기관 연결에서 다시 조회해 주세요.');
+      } else {
+        setError(cause instanceof Error ? cause.message : '정기지출 정보를 불러오지 못했어요.');
+      }
     } finally {
       checkingExpenses.current = false;
       setMoving(false);
@@ -114,7 +127,12 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
           {assets.error instanceof OnboardingApiError && assets.error.code === 'SYNC_CONFLICT' ? (
             <>
               <p>자산을 확인하는 동안 금융정보가 바뀌었어요. 기관 연결을 다시 확인해 주세요.</p>
-              <button className="button button--secondary" onClick={() => navigate('/payday/connect', { state: location.state })} type="button">기관 연결로 이동</button>
+              <button className="button button--secondary" onClick={() => recoverConnection('connect')} type="button">기관 연결로 이동</button>
+            </>
+          ) : assets.error instanceof OnboardingApiError && assets.error.code === 'CONSENT_REQUIRED' ? (
+            <>
+              <p>동의가 만료되었거나 철회되었어요. 다시 동의해 주세요.</p>
+              <button className="button button--secondary" onClick={() => recoverConnection('consent')} type="button">동의 화면으로 이동</button>
             </>
           ) : (
             <>
@@ -128,9 +146,15 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
 
       <div className="consent-action connect-action">
         {error && !questions && <p className="connect-action-note" role="alert">{error}</p>}
-        <button className="button button--primary full-width" disabled={!canProceed || moving} onClick={() => void startSetup()} type="button">
-          {moving ? '불러오는 중…' : '급여와 정기지출 설정하기'}
-        </button>
+        {setupRecovery ? (
+          <button className="button button--primary full-width" onClick={() => recoverConnection(setupRecovery)} type="button">
+            {setupRecovery === 'consent' ? '동의 화면으로 이동' : '기관 연결로 이동'}
+          </button>
+        ) : (
+          <button className="button button--primary full-width" disabled={!canProceed || moving} onClick={() => void startSetup()} type="button">
+            {moving ? '불러오는 중…' : error && !questions ? '다시 시도' : '급여와 정기지출 설정하기'}
+          </button>
+        )}
       </div>
 
       {questions?.[0] && (

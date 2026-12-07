@@ -4,7 +4,7 @@ import type { Entry } from './onboarding';
 
 export type LoginData = {
   accessToken: string;
-  tokenType: 'Bearer';
+  tokenType: 'Bearer' | 'Cookie';
   expiresIn: number;
   user: { id: string; name: string };
 };
@@ -19,17 +19,37 @@ export function authFailure(error: unknown): AuthFailure {
   return 'unexpected';
 }
 
-// 로그인과 회원가입(API-33)은 같은 LoginData 응답을 쓰므로 검사를 함께 둔다.
-function readLoginData(data: ApiResponse<LoginData> | undefined, message: string): LoginData {
-  if (data?.success !== true || !data.data?.accessToken || data.data.tokenType !== 'Bearer') {
+// 로그인과 회원가입이 같은 응답 계약을 사용한다.
+export function readLoginData(data: ApiResponse<LoginData> | undefined, message: string): LoginData {
+  const value = data?.data;
+  if (data?.success !== true || !value || typeof value.user?.id !== 'string' || !value.user.id ||
+    typeof value.user.name !== 'string' || !Number.isFinite(value.expiresIn) || value.expiresIn <= 0 ||
+    (value.tokenType !== 'Cookie' && !(value.tokenType === 'Bearer' && typeof value.accessToken === 'string' && value.accessToken))) {
     throw new Error(message);
   }
-  return data.data;
+  // Cookie 응답에서 혹시 전달된 토큰도 보관하지 않는다.
+  return { ...value, accessToken: value.tokenType === 'Cookie' ? '' : value.accessToken };
 }
 
 export async function login(loginId: string, password: string, signal: AbortSignal) {
   const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/login', { loginId, password }, { signal });
   return readLoginData(data, 'Invalid login response');
+}
+
+export async function restoreBrowserSession(signal: AbortSignal): Promise<LoginData | null> {
+  try {
+    const { data } = await apiClient.get<ApiResponse<{ userId: string }>>('/auth/session', { signal });
+    if (data?.success !== true || typeof data.data?.userId !== 'string' || !data.data.userId) throw new Error('Invalid session response');
+    return { accessToken: '', tokenType: 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' } };
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 401) return null;
+    throw error;
+  }
+}
+
+export async function logoutBrowserSession() {
+  const { data } = await apiClient.post<ApiResponse<null>>('/auth/logout');
+  if (data.success !== true) throw new Error('Logout failed');
 }
 
 export type SignupInput = { loginId: string; password: string; name: string };
