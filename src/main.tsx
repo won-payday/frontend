@@ -9,11 +9,10 @@ const teamPreview =
 const salaryOnly = teamPreview && new URLSearchParams(window.location.search).get('part') === 'salary';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {teamPreview &&
-    window.self === window.top &&
+    {window.self === window.top &&
     window.matchMedia('(min-width: 431px) and (pointer: fine)').matches ? (
       <main className="phone-preview-stage">
-        <iframe title="페이데이 휴대폰 미리보기" src={window.location.href} />
+        <iframe data-payday-phone-frame title="페이데이 휴대폰 화면" src={window.location.href} />
       </main>
     ) : (
       <App teamPreview={teamPreview} salaryOnly={salaryOnly} />

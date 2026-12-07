@@ -93,6 +93,10 @@ export function App({
   subscribeSalary,
   salaryOnly = false,
 }: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
+  // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
+  const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
+    ? window.parent
+    : window;
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
@@ -126,7 +130,7 @@ export function App({
   return (
     <SessionContext.Provider value={{ isAuthenticated, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        <Router initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+        <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>
@@ -179,6 +183,7 @@ export function App({
                       />
                     ) : (
                       <DashboardPage
+                        useCurrentCalendarDate
                         service={configuredDashboard}
                         notifications={settings?.notifications}
                         top={liveEvent && <SalaryArrival event={liveEvent} compact={settings?.notifications === false} />}
