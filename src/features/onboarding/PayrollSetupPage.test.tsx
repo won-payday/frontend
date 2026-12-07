@@ -314,3 +314,36 @@ it('기존 급여 보정 규칙이 미확인이면 직접 확인하기 전 저�
   await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
   expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
 });
+
+
+it('정기지출 저장 응답 유실 후 기존 내용과 키로만 다시 확인한다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const save = vi.spyOn(service, 'saveExpenses').mockRejectedValueOnce(new Error('응답 유실'));
+  renderPage(service);
+  await user.click(await screen.findByRole('button', { name: /도시가스/ }));
+  await user.click(within(screen.getByRole('dialog', { name: '정기지출 수정' })).getByRole('button', { name: '목록에서 빼기' }));
+  const recovery = await screen.findByRole('dialog', { name: '정기지출 저장 확인' });
+  expect(within(recovery).queryByRole('textbox')).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(recovery).toBeInTheDocument();
+  await user.click(within(recovery).getByRole('button', { name: '같은 저장 요청 다시 확인' }));
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[0].slice(0, 2)).toEqual(save.mock.calls[1].slice(0, 2));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+
+it('정기지출 처리 예정일과 확실성을 서버 값대로 구분한다', async () => {
+  const service = mock();
+  const original = await service.getExpenses();
+  vi.spyOn(service, 'getExpenses').mockResolvedValue({
+    ...original,
+    schedules: original.schedules.map(expense => ({ ...expense, expectedProcessingDate: null, certainty: 'UNKNOWN' as const })),
+    institutionSchedules: original.institutionSchedules.map(expense => ({ ...expense, expectedProcessingDate: '2026-12-23', certainty: 'ESTIMATED' as const })),
+  });
+  renderPage(service);
+  const bills = await screen.findByRole('heading', { name: '매달 나가는 돈' });
+  expect(within(bills.closest('section')!).getAllByText('처리 예정일 미확인 · 미확인').length).toBeGreaterThan(0);
+  expect(within(section('자동 이체 혹은 상환 일정')).getAllByText('처리 예정일 12/23 · 추정').length).toBeGreaterThan(0);
+});
