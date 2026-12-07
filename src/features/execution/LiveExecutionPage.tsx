@@ -51,11 +51,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   async function findExecution(lineId: string) {
     const refreshed = await detail.refetch();
     if (!refreshed.isSuccess) return;
-    const existing = refreshed.data.executions.find(
-      (e) =>
-        e.lineId === lineId &&
-        (e.status === 'PENDING' || e.status === 'UNKNOWN'),
-    );
+    const existing = receiptsForLine(refreshed.data.executions, lineId).at(-1);
     if (existing) {
       setReceiptId(existing.executionId);
       setUnresolvedLine('');
