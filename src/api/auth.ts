@@ -19,20 +19,27 @@ export function authFailure(error: unknown): AuthFailure {
   return 'unexpected';
 }
 
+// 로그인과 회원가입이 같은 응답 계약을 사용한다.
+export function readLoginData(data: ApiResponse<LoginData> | undefined, message: string): LoginData {
+  const value = data?.data;
+  if (data?.success !== true || !value || typeof value.user?.id !== 'string' || !value.user.id ||
+    typeof value.user.name !== 'string' || !Number.isFinite(value.expiresIn) || value.expiresIn <= 0 ||
+    (value.tokenType !== 'Cookie' && !(value.tokenType === 'Bearer' && typeof value.accessToken === 'string' && value.accessToken))) {
+    throw new Error(message);
+  }
+  // Cookie 응답에서 혹시 전달된 토큰도 보관하지 않는다.
+  return { ...value, accessToken: value.tokenType === 'Cookie' ? '' : value.accessToken };
+}
+
 export async function login(loginId: string, password: string, signal: AbortSignal) {
   const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/login', { loginId, password }, { signal });
-  if (data?.success !== true || !data.data ||
-    (data.data.tokenType !== 'Cookie' && !(data.data.tokenType === 'Bearer' && data.data.accessToken))) {
-    throw new Error('Invalid login response');
-  }
-  // Cookie responses never expose the JWT. Normalize to an empty in-memory legacy token.
-  return { ...data.data, accessToken: data.data.accessToken ?? '' };
+  return readLoginData(data, 'Invalid login response');
 }
 
 export async function restoreBrowserSession(signal: AbortSignal): Promise<LoginData | null> {
   try {
     const { data } = await apiClient.get<ApiResponse<{ userId: string }>>('/auth/session', { signal });
-    if (data.success !== true || !data.data?.userId) throw new Error('Invalid session response');
+    if (data?.success !== true || typeof data.data?.userId !== 'string' || !data.data.userId) throw new Error('Invalid session response');
     return { accessToken: '', tokenType: 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' } };
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) return null;

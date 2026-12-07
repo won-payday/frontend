@@ -48,6 +48,7 @@ import {
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
+import { isLogoutPending, markLogoutPending } from './logoutPending';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
@@ -168,7 +169,9 @@ export function App({
     // restore an authenticated screen if logout could not be confirmed.
     setRestoring(true);
     clearSession();
+    markLogoutPending(true);
     void logoutBrowserSession().then(() => {
+      markLogoutPending(false);
       setLogoutFailed(false);
       setRestoring(false);
     }).catch(() => {
@@ -181,12 +184,20 @@ export function App({
   useEffect(() => {
     if (teamPreview) return;
     const controller = new AbortController();
-    void restoreBrowserSession(controller.signal).then((next) => {
+    const pending = isLogoutPending();
+    const restore = pending
+      ? logoutBrowserSession().then(() => {
+        markLogoutPending(false);
+        return null;
+      })
+      : restoreBrowserSession(controller.signal);
+    void restore.then((next) => {
       if (controller.signal.aborted) return;
       if (next) signIn(next);
       setRestoring(false);
     }).catch(() => {
       if (controller.signal.aborted) return;
+      setLogoutFailed(pending);
       setRestoreError(true);
       setRestoring(false);
     });
@@ -198,12 +209,13 @@ export function App({
   if (restoring) return <main role="status">로그인 상태를 확인하고 있어요.</main>;
   if (restoreError) return (
     <main role="alert">
-      <p>인증 상태를 확인하지 못했어요.</p>
+      <p>{logoutFailed ? '로그아웃을 완료하지 못했어요.' : '인증 상태를 확인하지 못했어요.'}</p>
       <button type="button" onClick={() => {
         setRestoreError(false);
         setRestoring(true);
         if (logoutFailed) {
           void logoutBrowserSession().then(() => {
+            markLogoutPending(false);
             setLogoutFailed(false);
             setRestoring(false);
           }).catch(() => {
