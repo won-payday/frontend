@@ -32,8 +32,9 @@ export type AnalysisRun = {
     requiresGlobalConfirmation: boolean;
     choices: { optionId: string; label: string }[];
   };
-  opinions: { status: string; issues: Issue[] }[];
-  speeches: { messageId: string; role: string; message: string }[];
+  dataAsOf?: string | null;
+  opinions: { candidateId?: string; opponentRole?: string; status: string; issues: Issue[] }[];
+  speeches: { messageId: string; role: string; message: string; stage?: 'OPENING' | 'CHALLENGE' | 'REPLY'; seq?: number }[];
   impact: null | {
     previewId: string | null;
     executable: boolean | null;
@@ -41,7 +42,7 @@ export type AnalysisRun = {
     originalPostDepositScore?: number | null;
     editedPostDepositScore?: number | null;
     comparisonAsOf?: string | null;
-    changes: { lineId: string; description: string }[];
+    changes: { lineId: string; deltaKrw?: number; description: string }[];
     issues: Issue[];
     benefits: string[];
     tradeoffs: string[];
@@ -53,6 +54,8 @@ export type Candidate = {
   selectable: boolean;
   totalNewAllocationKrw?: number;
   lines: PlanLine[];
+  premises?: string[];
+  finalReason?: string | null;
   advantages: string[];
   drawbacks: string[];
   issues: Issue[];
