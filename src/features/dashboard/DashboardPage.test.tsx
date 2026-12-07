@@ -1,24 +1,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { expect, it } from 'vitest';
-import type { DashboardService, Home } from '../../api/dashboard';
-import { DashboardPage } from './DashboardPage';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import type { DashboardService, Home, Salary } from '../../api/dashboard';
+import { DashboardPage, DASHBOARD_KEY } from './DashboardPage';
 import { createMockDashboardService, type DashboardMockScenario } from './mockDashboardService';
 
 function StateProbe({ title }: { title: string }) {
   const location = useLocation();
-  return <h1 data-state={JSON.stringify(location.state)}>{title}</h1>;
+  return <><h1 data-state={JSON.stringify(location.state)} data-search={location.search}>{title}</h1><Link to="/dashboard">대시보드로 돌아가기</Link></>;
 }
 
-function renderPage(service: DashboardService, salaryPollMs?: number) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+function renderPage(service: DashboardService) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000 } } });
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
-          <Route path="/dashboard" element={<DashboardPage service={service} salaryPollMs={salaryPollMs} />} />
+          <Route path="/dashboard" element={<DashboardPage service={service} />} />
           <Route path="/payday" element={<StateProbe title="월급 배분 시작" />} />
           <Route path="/execution" element={<StateProbe title="계획 실행" />} />
           <Route path="/payday/intro" element={<h1>페이데이 소개</h1>} />
@@ -26,6 +26,7 @@ function renderPage(service: DashboardService, salaryPollMs?: number) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, client };
 }
 
 const mock = (scenario: DashboardMockScenario) => createMockDashboardService({ scenario, delayMs: 0 });
@@ -59,15 +60,6 @@ it('캘린더는 만 원 단위로 실제·예정을 나눠 보여주고, 날짜
   expect(within(list).getAllByText('예정')).toHaveLength(2);
 });
 
-it('D-1 화면에서 기다리면 월급 입금을 다시 확인해 배너로 바뀌고, 캘린더 오늘이 월급날로 바뀐다', async () => {
-  renderPage(createMockDashboardService({ scenario: 'first', delayMs: 0, arrivalMs: 0 }), 50);
-  expect(await screen.findByText('내일은 월급날이에요!')).toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' }, { timeout: 2000 })).toBeInTheDocument();
-  expect(screen.queryByText('D-1')).not.toBeInTheDocument();
-  const payday = await screen.findByRole('button', { name: /11월 25일 수요일, 수입 320만/ });
-  expect(payday).toHaveAccessibleName(/오늘/);
-});
-
 it('월급이 들어오면 배너를 보여주고, 닫으면 작은 카드로 바뀌며 월급 나누기로 이동한다', async () => {
   const user = userEvent.setup();
   renderPage(mock('payday'));
@@ -86,11 +78,104 @@ it('배분 기록이 있어도 현재 급여에 배분안이 없고 배분 가�
   const service: DashboardService = {
     ...base,
     getDashboard: async (): Promise<Home> => ({ ...(await base.getDashboard()), currentSalaryId: 'P01-SAL-20261224' }),
-    getSalary: async (salaryId) => ({ ...(await base.getSalary(salaryId)), creditedDate: '2026-12-24', existingPlanId: null, eligibility: 'ELIGIBLE' }),
+    getSalary: async (salaryId) => ({ ...(await base.getSalary(salaryId)), creditedDate: '2026-12-24', existingPlanId: null, eligibility: 'ELIGIBLE', selectableMaxKrw: 3200000 }),
   };
   renderPage(service);
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '월급 배분 기록' })).toBeInTheDocument();
+});
+
+it('대기 카드에서 기존 급여를 직접 선택하면 해당 급여 원금 화면으로 이동한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('first');
+  renderPage({ ...base, getDashboard: async () => ({ ...(await base.getDashboard()), availableSalaryId: 'previous-salary' }) });
+
+  const manualEntry = await screen.findByRole('button', { name: '기존 월급 나누기' });
+  expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
+  await user.click(manualEntry);
+
+  const page = await screen.findByRole('heading', { name: '월급 배분 시작' });
+  expect(page).toHaveAttribute('data-search', '?salaryId=previous-salary');
+});
+
+it('대기 화면에 머무는 동안 대시보드를 주기적으로 다시 조회하지 않는다', async () => {
+  vi.useFakeTimers();
+  try {
+    const base = mock('first');
+    const getDashboard = vi.fn(base.getDashboard);
+    renderPage({ ...base, getDashboard });
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
+
+    expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
+    expect(getDashboard).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each(['new-salary', 'previous-salary'])('재진입 시 신규 급여를 확인하고 수동 급여 %s의 중복 여부를 반영한다', async (availableSalaryId) => {
+  const user = userEvent.setup();
+  const base = mock('done');
+  let arrived = false;
+  const service: DashboardService = {
+    ...base,
+    getDashboard: vi.fn(async () => ({ ...(await base.getDashboard()), currentSalaryId: arrived ? 'new-salary' : null, availableSalaryId: arrived ? availableSalaryId : 'previous-salary' })),
+    getSalary: async (id) => ({ ...(await base.getSalary(id)), eligibility: 'ELIGIBLE', existingPlanId: null, selectableMaxKrw: 3200000 }),
+  };
+  renderPage(service);
+
+  const manualEntry = await screen.findByRole('button', { name: '기존 월급 나누기' });
+  expect(screen.getByRole('heading', { name: '월급 배분 기록' })).toBeInTheDocument();
+  await user.click(manualEntry);
+  expect(service.getDashboard).toHaveBeenCalledTimes(1);
+  arrived = true;
+  await user.click(screen.getByRole('link', { name: '대시보드로 돌아가기' }));
+  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+  expect(service.getDashboard).toHaveBeenCalledTimes(2);
+  expect(Boolean(screen.queryByRole('button', { name: '기존 월급 나누기' }))).toBe(availableSalaryId !== 'new-salary');
+  await user.click(screen.getByRole('button', { name: '월급 나누러 가기' }));
+  expect(await screen.findByRole('heading', { name: '월급 배분 시작' })).toHaveAttribute('data-search', '?salaryId=new-salary');
+});
+
+it.each([true, false])('구 응답 여부 %s에 따라 같은 currentSalaryId의 진입을 구분한다', async (legacy) => {
+  const base = mock('payday');
+  renderPage({
+    ...base,
+    getDashboard: async () => {
+      const home = await base.getDashboard();
+      if (legacy) delete home.availableSalaryId;
+      else home.availableSalaryId = null;
+      return home;
+    },
+  });
+
+  if (legacy) {
+    expect(await screen.findByRole('button', { name: '기존 월급 나누기' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
+  } else {
+    expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '기존 월급 나누기' })).not.toBeInTheDocument();
+  }
+});
+
+it.each<[string, Partial<Salary>]>([
+  ['한도 미확인', { selectableMaxKrw: null }],
+  ['한도 0원', { selectableMaxKrw: 0 }],
+  ['배분 가능 여부 미확인', { eligibility: 'UNCONFIRMED' }],
+  ['기존 계획 적용', { existingPlanId: 'applied-plan' }],
+])('%s이면 기존 급여 수동 진입을 제공하지 않는다', async (_, detail) => {
+  const base = mock('first');
+  const { client } = renderPage({
+    ...base,
+    getDashboard: async () => ({ ...(await base.getDashboard()), availableSalaryId: 'previous-salary' }),
+    getSalary: async (id) => ({ ...(await base.getSalary(id)), ...detail }),
+  });
+
+  await waitFor(() => expect(client.getQueryState([...DASHBOARD_KEY, 'salary', 'previous-salary'])?.status).toBe('success'));
+  expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '기존 월급 나누기' })).not.toBeInTheDocument();
 });
 
 it('현재 급여에 이미 배분안이 있으면 배너 대신 D-day 카드를 보여준다', async () => {

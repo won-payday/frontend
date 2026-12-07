@@ -24,6 +24,7 @@ export type Home = {
   spentKrw: number | null;
   pending: PendingAction[];
   currentSalaryId: string | null;
+  availableSalaryId?: string | null;
   asOf: string | null;
 };
 
@@ -41,6 +42,11 @@ export type Salary = {
   existingPlanId: string | null;
   eligibility: SalaryEligibility;
 };
+
+export function canAllocateSalary(salary: Salary): salary is Salary & { selectableMaxKrw: number } {
+  const max = salary.selectableMaxKrw;
+  return salary.eligibility === 'ELIGIBLE' && !salary.existingPlanId && typeof max === 'number' && Number.isFinite(max) && max > 0;
+}
 
 export type CalendarEntry = {
   entryId: string;
