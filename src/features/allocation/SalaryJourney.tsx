@@ -112,7 +112,7 @@ export function SalaryJourney({
         setError('저장 공간을 확인한 뒤 다시 시도해 주세요.');
     } finally {
       request.current = null;
-      if (!controller.signal.aborted) setSaving('');
+      setSaving('');
     }
   }
   if (!event) return <Navigate to="/dashboard" replace />;
