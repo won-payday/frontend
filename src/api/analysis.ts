@@ -121,7 +121,7 @@ export type QuestionAnswer =
 async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
   try {
     const { data } = await request;
-    if (data?.success && data.data !== null) return data.data;
+    if (data?.success === true && data.data != null) return data.data;
     throw new Error(data?.error?.message ?? '분석 정보를 확인하지 못했어요.');
   } catch (error) {
     if (!isAxiosError<ApiResponse<unknown>>(error)) throw error;
