@@ -107,3 +107,20 @@ it('버튼으로 마지막 장면 이동 중 중간 스크롤 이벤트가 하�
   act(() => { rail.scrollLeft = 780; rail.dispatchEvent(new Event('scroll')); });
   expect(screen.getByRole('button', { name: '3번째 소개 보기' })).toHaveAttribute('aria-current', 'true');
 });
+
+
+it('이전 이동의 scrollend가 늦게 발생해도 새 목표 장면을 유지한다', () => {
+  const { container } = renderPage();
+  const rail = container.querySelector('.tour-rail') as HTMLDivElement;
+  Object.defineProperty(rail, 'clientWidth', { configurable: true, value: 390 });
+  rail.scrollTo = vi.fn();
+  act(() => { screen.getByRole('button', { name: '2번째 소개 보기' }).click(); });
+  act(() => { rail.scrollLeft = 390; rail.dispatchEvent(new Event('scroll')); });
+  act(() => { screen.getByRole('button', { name: '다음' }).click(); });
+  act(() => { rail.dispatchEvent(new Event('scrollend')); });
+  expect(screen.getByRole('button', { name: '약관 동의하기' })).toBeInTheDocument();
+  act(() => { rail.scrollLeft = 430; rail.dispatchEvent(new Event('scroll')); });
+  expect(screen.getByRole('button', { name: '약관 동의하기' })).toBeInTheDocument();
+  act(() => { rail.scrollLeft = 780; rail.dispatchEvent(new Event('scrollend')); });
+  expect(screen.getByRole('button', { name: '3번째 소개 보기' })).toHaveAttribute('aria-current', 'true');
+});
