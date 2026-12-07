@@ -11,10 +11,11 @@ export const PENDING_STATUS: Record<PendingAction['status'], StatusView> = {
   FAILED: { label: '실패', tone: 'is-fail' },
 };
 
-/** 실행일이 지났거나 오늘이면 바로 실행, 아직이면 일정 보기. 실패는 다시 실행. */
+/** 서버는 한국 날짜 기준 실행 예정일 당일에만 직접 실행을 허용한다. */
 export function pendingButton(item: PendingAction, today: string): { label: string; primary: boolean } {
-  if (item.status === 'FAILED') return { label: '다시 실행', primary: true };
-  if (!item.dueDate || item.dueDate <= today) return { label: '이어서 실행', primary: true };
+  if (!item.dueDate) return { label: '일정 확인', primary: false };
+  if (item.dueDate < today) return { label: '계획 확인', primary: false };
+  if (item.dueDate === today) return { label: item.status === 'FAILED' ? '다시 실행' : '이어서 실행', primary: true };
   return { label: '일정 보기', primary: false };
 }
 

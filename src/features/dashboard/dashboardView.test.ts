@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ExecutionReceipt, PlanLine } from '../../api/dashboard';
-import { lineStatus, receiptsForLine } from './dashboardView';
+import { lineStatus, receiptsForLine, pendingButton } from './dashboardView';
 
 const line: PlanLine = {
   lineId: 'line-1', category: 'SAVING', purpose: 'SAVING_DEPOSIT',
@@ -34,4 +34,15 @@ it.each([
 it('KEEP과 영수증 없는 항목은 실행 성공으로 표시하지 않는다', () => {
   expect(lineStatus({ ...line, timing: 'KEEP' }, []).label).toBe('통장에 유지');
   expect(lineStatus(line, []).label).toBe('미실행');
+});
+
+it.each([
+  ['2026-12-07', 'PENDING', '계획 확인', false],
+  ['2026-12-07', 'FAILED', '계획 확인', false],
+  [null, 'FAILED', '일정 확인', false],
+  ['2026-12-08', 'FAILED', '다시 실행', true],
+  ['2026-12-08', 'PENDING', '이어서 실행', true],
+  ['2026-12-09', 'FAILED', '일정 보기', false],
+] as const)('실행일 %s 및 상태 %s에 맞는 버튼을 표시한다', (dueDate, status, label, primary) => {
+  expect(pendingButton({ lineId: 'line', planId: 'plan', label: '저축', dueDate, status, amountKrw: 10000, remainingKrw: 10000 }, '2026-12-08')).toEqual({ label, primary });
 });
