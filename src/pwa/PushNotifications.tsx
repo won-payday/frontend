@@ -48,7 +48,6 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
 
   useEffect(() => {
     if (!pushEnvironment()) return;
-    setBusy(false);
     let id: string | null = null;
     const clientId = crypto.randomUUID();
     const controller = new AbortController();
@@ -138,8 +137,10 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
     return () => {
       inactive();
       controller.abort();
-      action.current?.abort();
+      const cancelled = action.current;
+      cancelled?.abort();
       action.current = null;
+      if (cancelled) queueMicrotask(() => { if (!action.current) setBusy(false); });
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', inactive);
       window.removeEventListener('pageshow', visibility);
