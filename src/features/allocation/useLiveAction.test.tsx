@@ -107,3 +107,21 @@ it('빈 오류 메시지에도 동일 키 복구 버튼을 표시한다', async 
   fireEvent.click(screen.getByRole('button', { name: '요청' }));
   expect(await screen.findByRole('button', { name: '같은 요청 다시 시도' })).toBeInTheDocument();
 });
+
+
+it('미확정 버전 충돌 후 최신 조회를 허용하되 원래 키는 유지한다', async () => {
+  const task = vi.fn<(opts: { key: string; signal: AbortSignal }) => Promise<void>>()
+    .mockRejectedValueOnce(new Error('연결 실패'))
+    .mockRejectedValueOnce(new WorkflowConflict('버전 변경', 'STALE_VERSION'))
+    .mockResolvedValueOnce(undefined);
+  const refresh = vi.fn().mockResolvedValue(undefined);
+  render(<Harness task={task} refresh={refresh} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  fireEvent.click(await screen.findByRole('button', { name: '같은 요청 다시 시도' }));
+  await screen.findByText('버전 변경');
+  fireEvent.click(screen.getByRole('button', { name: '최신 상태 다시 조회' }));
+  await screen.findByText(/최신 상태를 조회했어요/);
+  fireEvent.click(screen.getByRole('button', { name: '같은 요청 다시 시도' }));
+  await vi.waitFor(() => expect(task).toHaveBeenCalledTimes(3));
+  expect(new Set(task.mock.calls.map(([opts]) => opts.key)).size).toBe(1);
+});

@@ -127,7 +127,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
         replace: true,
       });
-    });
+    }, false);
   }
   return (
     <section className="payday-scope pd-dash live-flow">
@@ -304,6 +304,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         setParams(next, { replace: true });
                         void run.refetch();
                       },
+                      false,
                     );
                   }}
                 >
@@ -378,7 +379,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     exact: true,
                   });
                   navigate('/dashboard', { replace: true });
-                })
+                }, false)
               }
             >
               전체 분석 취소 확인
