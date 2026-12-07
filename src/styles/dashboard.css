@@ -37,6 +37,16 @@
 .payday-mini b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .payday-mini .pd-primary { width: auto; min-height: 44px; padding: 0 16px; font-size: 14px; }
 
+/* 기존 급여는 D-day와 분리된 일반 카드로 표시한다. */
+.pd-card.existing-salary-card { display: grid; gap: 8px; margin: 12px 0 0; padding: 18px; }
+.pd-card.existing-salary-card > h2 { margin: 0; overflow-wrap: anywhere; }
+.existing-salary-card > small { color: var(--pd-text-2); font-size: 13px; }
+.existing-salary-card > strong { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.existing-salary-card > p { margin: 0; color: var(--pd-text-2); font-size: 14px; }
+.existing-salary-card > .button { width: 100%; min-height: 48px; margin-top: 4px; }
+.payday-mini > div { min-width: 0; overflow-wrap: anywhere; }
+.payday-mini > .button { flex-shrink: 0; max-width: 48%; white-space: normal; height: auto; }
+
 /* ── 금융 캘린더 ── */
 /* 일반 카드는 흰 페이지 위 #F9FAFB(--c-surface-sub). 좌우 12px은 캘린더 7칸 폭을 위한 예외로 두고, 제목은 아래 6px 들여쓰기로 18px 선에 맞춘다. */
 .pd-card { margin-bottom: 12px; padding: 18px 12px; border-radius: 20px; background: var(--c-surface-sub); }
