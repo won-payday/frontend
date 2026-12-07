@@ -38,6 +38,9 @@ export type AnalysisRun = {
     previewId: string | null;
     executable: boolean | null;
     edited: PlanLine[];
+    originalPostDepositScore?: number | null;
+    editedPostDepositScore?: number | null;
+    comparisonAsOf?: string | null;
     changes: { lineId: string; description: string }[];
     issues: Issue[];
     benefits: string[];
@@ -48,6 +51,7 @@ export type Candidate = {
   candidateId: string;
   role: string;
   selectable: boolean;
+  totalNewAllocationKrw?: number;
   lines: PlanLine[];
   advantages: string[];
   drawbacks: string[];
@@ -70,6 +74,8 @@ export type Check = {
   approvalId: string;
   lineId: string;
   requestedKrw: number;
+  remainingKrw?: number;
+  checkedAt?: string;
   availableKrw: number | null;
   currentlyExecutableKrw: number | null;
   expiresAt: string | null;
@@ -83,6 +89,8 @@ export type Quote = {
   principalKrw: number;
   totalDebitKrw: number | null;
   feeKrw: number | null;
+  settlementInterestKrw?: number | null;
+  otherCostKrw?: number | null;
   validUntil: string;
 };
 export class WorkflowConflict extends Error {

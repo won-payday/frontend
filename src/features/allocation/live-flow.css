@@ -34,3 +34,12 @@
   padding: 8px;
   box-sizing: border-box;
 }
+
+.live-plan-line { min-width: 0; display: grid; gap: 6px; }
+.live-effects { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #f3f7fb; color: #34465a; font-size: 13px; }
+.live-effect { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.live-effect strong { color: #0067ac; font-size: 16px; }
+.live-effects small { color: #526577; font-size: 12px; }
+.live-effects summary { cursor: pointer; font-size: 12px; }
+.live-edit-form { display: grid; gap: 12px; }
+.live-edit-total { font-size: 13px; font-weight: 600; }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stubLogin } from './auth-fixtures';
+import { toKstDate } from '../src/utils/format';
 
 async function enter(page: Page, path: string) {
   await stubLogin(page);
@@ -119,6 +120,7 @@ test('실행 응답 유실 시 같은 키로 재전송하고 결과 조회 실�
               amountKrw: 50000,
               executionTotalKrw: 50000,
               timing: 'NOW',
+              executionDate: toKstDate(new Date()),
               conditions: [],
             },
           ],
@@ -144,6 +146,10 @@ test('실행 응답 유실 시 같은 키로 재전송하고 결과 조회 실�
           approvalId: 'a1',
           planVersion: 1,
           requestedKrw: 50000,
+          remainingKrw: 50000,
+          currentlyExecutableKrw: 50000,
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+          requiresReapproval: false,
           issues: [],
         },
       },
@@ -179,6 +185,7 @@ test('실행 응답 유실 시 같은 키로 재전송하고 결과 조회 실�
               executionId: 'e1',
               status: 'SUCCEEDED',
               executedKrw: 50000,
+              remainingKrw: 0,
             },
           },
         });
