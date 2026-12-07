@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/ui/LoadingState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiOnboardingService, assetsKey } from '../../../api/onboarding';
@@ -292,7 +293,7 @@ function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, on
 
 function ConnectedAccounts({ institution, syncId }: { institution: InstitutionCode; syncId: string }) {
   const assets = useQuery({ queryKey: assetsKey(syncId), queryFn: ({ signal }) => apiOnboardingService.getAssets(signal) });
-  if (assets.isPending) return <p role="status">계좌 정보를 확인하고 있어요.</p>;
+  if (assets.isPending) return <LoadingState label="계좌 정보를 확인하고 있어요." />;
   if (assets.isError) return <div role="alert">
     <p>계좌 정보를 불러오지 못했어요.</p>
     <button type="button" disabled={assets.isFetching} onClick={() => void assets.refetch({ cancelRefetch: false })}>다시 불러오기</button>

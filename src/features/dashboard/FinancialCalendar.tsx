@@ -14,6 +14,12 @@ const STATE_TAG: Record<CalendarEntry['state'], { tag: string | null; cls: strin
   SCHEDULED: { tag: '예정', cls: ' is-plan' },
   ESTIMATED: { tag: '추정', cls: ' is-estimate' },
 };
+// 현재 API-25에는 이벤트 종류 필드가 없다. 백엔드가 고정하여 반환하는 급여 라벨만 사용한다.
+// 임의의 '급여' 포함 문자열이나 모든 수입을 급여로 분류하지 않는다.
+const isSalaryEntry = (entry: CalendarEntry) => entry.direction === 'IN' &&
+  ((entry.state === 'POSTED' && entry.label === '급여 입금') ||
+   (entry.state === 'ESTIMATED' && entry.label === '급여 입금 예정'));
+
 const STATE_ORDER: Record<CalendarEntry['state'], number> = { POSTED: 0, SCHEDULED: 1, ESTIMATED: 2 };
 
 function shiftMonth(month: string, delta: number) {
@@ -41,7 +47,8 @@ function dayLines(entries: CalendarEntry[]) {
     const amount = items[0].amountKrw;
     // 미확인 금액은 0원으로 보이지 않게 '확인 중'으로 표시한다.
     if (amount == null) return [{ ...g, text: '확인 중', spoken: '금액 확인 중' }];
-    return [{ ...g, text: `${g.direction === 'IN' ? '+' : '-'}${formatManWon(amount)}`, spoken: formatManWon(amount) }];
+    const formatted = amount < 1000 ? formatWon(amount) : formatManWon(amount);
+    return [{ ...g, text: `${g.direction === 'IN' ? '+' : '-'}${formatted}`, spoken: formatted }];
   });
 }
 
@@ -49,13 +56,15 @@ function dayLines(entries: CalendarEntry[]) {
 export function FinancialCalendar({ today, asOf, paydays, service, groupEstimates = false }: { groupEstimates?: boolean; today: string; asOf: string | null; paydays: string[]; service: DashboardService }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
-  const { data, isPending, isError, refetch } = useQuery({ queryKey: [...CALENDAR_KEY, month, asOf], queryFn: ({ signal }) => service.getCalendar(month, signal) });
+  const { data, isPending, isFetching, isError, refetch } = useQuery({ queryKey: [...CALENDAR_KEY, month, asOf], queryFn: ({ signal }) => service.getCalendar(month, signal), refetchOnMount: 'always', staleTime: 0 });
 
   const [y, m] = month.split('-').map(Number);
   const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const trailing = (7 - ((firstWeekday + lastDay) % 7)) % 7;
-  const byDate = new Map((data?.days ?? []).map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
+  const originalDays = isFetching ? [] : data?.days ?? [];
+  const salaryDays = new Set(originalDays.filter(day => day.entries.some(isSalaryEntry)).map(day => day.date));
+  const byDate = new Map(originalDays.map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
 
   function moveMonth(delta: number) {
     const next = shiftMonth(month, delta);
@@ -85,7 +94,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
           <button className="button pd-soft" onClick={() => refetch()} type="button">다시 시도</button>
         </div>
       ) : (
-        <div className="days" aria-busy={isPending}>
+        <div className="days" aria-busy={isPending || isFetching}>
           {WEEKDAYS.map((w, i) => <span key={w} className={`wk${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}`} aria-hidden="true">{w}</span>)}
           {Array.from({ length: firstWeekday }, (_, i) => <span key={`lead-${i}`} aria-hidden="true" />)}
           {Array.from({ length: lastDay }, (_, i) => {
@@ -93,7 +102,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
             const date = `${month}-${pad(d)}`;
             const wd = (firstWeekday + i) % 7;
             const lines = dayLines(byDate.get(date) ?? []);
-            const isPayday = paydays.includes(date);
+            const isPayday = paydays.includes(date) || salaryDays.has(date);
             const words = [formatDayLabel(date), ...lines.map((l) => `${l.label} ${l.spoken}`)];
             if (date === today) words.push('오늘');
             if (isPayday) words.push('월급일');
@@ -112,12 +121,12 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
 
       <div className="cal-list" aria-live="polite">
         <div className="cal-list-head"><b>{formatDayLabel(selected)}</b>{selected === today && <small>오늘</small>}</div>
-        {isPending ? (
+        {isPending || isFetching ? (
           <p className="cal-empty">불러오는 중이에요…</p>
         ) : isError ? null : selectedEntries.length ? (
           selectedEntries.map((e) => (
             <div key={e.entryId} className="cal-tx">
-              <span><b>{e.label}</b>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}</span>
+              <span><b>{e.label}</b>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}{e.certainty === 'UNKNOWN' && <i className="tx-tag">확인 필요</i>}{e.certainty === 'CONDITIONAL' && <i className="tx-tag">조건부</i>}</span>
               <strong className={e.direction === 'IN' ? 'in' : 'out'}>{e.amountKrw == null ? '금액 확인 중' : `${e.direction === 'IN' ? '+' : '-'}${formatWon(e.amountKrw)}`}</strong>
             </div>
           ))

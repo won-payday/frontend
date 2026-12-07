@@ -17,6 +17,8 @@ export function LoginRoute() {
   const { state } = useLocation();
   if (!isAuthenticated) return <LoginPage />;
   const from = state?.from;
+  if (from?.pathname === '/payday/entry' && new URLSearchParams(from.search).get('fromPush') === '1')
+    return <Navigate to="/payday/entry" replace />;
   if (from?.pathname === '/allocation' && new URLSearchParams(from.search).has('runId'))
     return <Navigate to={{ pathname: '/allocation', search: from.search }} replace />;
   return <Navigate to="/" replace />;

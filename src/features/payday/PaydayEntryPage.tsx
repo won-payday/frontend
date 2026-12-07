@@ -18,7 +18,7 @@ export function PaydayEntryPage() {
   });
   const failure = entry.isError ? authFailure(entry.error) : null;
 
-  if (entry.isFetching) {
+  if (entry.isPending || (entry.isFetching && !entry.data)) {
     return <StatusPanel state="loading" message="서비스 이용 상태를 확인하고 있어요." />;
   }
   const next = entry.data?.next;

@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/ui/LoadingState';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -121,7 +122,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       <OnboardingStep label="2 / 3 · 내 자산" step={2} />
       <h1 className="ob-title">자산 구성 한 눈에 보기</h1>
 
-      {assets.isPending && <p className="pd-status" role="status">자산 정보를 불러오는 중이에요…</p>}
+      {assets.isPending && <LoadingState label="자산 정보를 불러오는 중이에요." />}
       {assets.isError && (
         <div className="connect-alert" role="alert">
           {assets.error instanceof OnboardingApiError && assets.error.code === 'SYNC_CONFLICT' ? (

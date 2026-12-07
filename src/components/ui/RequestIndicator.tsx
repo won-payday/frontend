@@ -1,14 +1,20 @@
-import { useEffect, useRef } from 'react';
-export function RequestIndicator({ onCancel }: { onCancel?: () => void }) {
+import { useEffect, useRef, useState } from 'react';
+import './loading-state.css';
+export function RequestIndicator({ onCancel, blocking = false }: { onCancel?: () => void; blocking?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
     const dialog = ref.current;
-    const timer = setTimeout(() => dialog?.showModal(), 180);
+    const timer = setTimeout(() => {
+      if (onCancel || blocking) dialog?.showModal();
+      else setVisible(true);
+    }, blocking ? 0 : 250);
     return () => {
       clearTimeout(timer);
       dialog?.close();
     };
-  }, []);
+  }, [onCancel, blocking]);
+  if (!onCancel && !blocking) return <><div className="app-loading-sr" role="status">{visible ? "처리 중" : ""}</div><div className={`app-loading-progress${visible ? ' is-visible' : ''}`} role="progressbar" aria-label="처리 중" aria-hidden={!visible}><i /></div></>;
   return (
     <dialog
       className="request-indicator"

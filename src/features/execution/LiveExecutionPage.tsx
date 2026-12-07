@@ -110,6 +110,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           await findExecution(line.lineId);
         }
       },
+      false,
     );
   }
   return (
@@ -118,7 +119,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       <p>배분 원금 {formatWon(plan.principalKrw)}</p>
       <fieldset
         disabled={
-          action.pending || action.needsRefresh ||
+          action.pending || action.needsRefresh || action.awaitingOutcome ||
           awaitingReceipt ||
           Boolean(unresolvedLine) ||
           detail.isFetching
@@ -197,7 +198,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                     await workflowApi.approve(id, body, opts);
                     setNotice('');
                   } catch (error) {
-                    if (!(error instanceof WorkflowConflict)) throw error;
+                    if (!(error instanceof WorkflowConflict) || opts.uncertain) throw error;
                     setNotice(
                       error.code === 'QUOTE_CHANGED'
                         ? '견적이 바뀌었어요. 최신 금액과 유효기한을 확인한 뒤 다시 승인해 주세요.'
@@ -252,7 +253,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                             setCheck(null);
                             throw error;
                           }
-                          if (!(error instanceof WorkflowConflict)) throw error;
+                          if (!(error instanceof WorkflowConflict) || error.code !== 'EXECUTION_IN_PROGRESS' || opts.uncertain) throw error;
                           setNotice(error.message);
                           if (error.code === 'EXECUTION_IN_PROGRESS') {
                             if (error.executionId)
@@ -261,8 +262,6 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                               setUnresolvedLine(check.lineId);
                               await findExecution(check.lineId);
                             }
-                          } else {
-                            await detail.refetch();
                           }
                         }
                         setCheck(null);

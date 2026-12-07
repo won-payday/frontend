@@ -127,12 +127,12 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
         replace: true,
       });
-    });
+    }, false);
   }
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>월급 배분 분석</h1>
-      <fieldset disabled={action.pending || action.needsRefresh || run.isFetching && !r.isCurrent}>
+      <fieldset disabled={action.pending || action.needsRefresh || action.awaitingOutcome || run.isFetching && !r.isCurrent}>
         {!r.isCurrent && (
           <p>
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
@@ -304,6 +304,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         setParams(next, { replace: true });
                         void run.refetch();
                       },
+                      false,
                     );
                   }}
                 >
@@ -378,7 +379,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     exact: true,
                   });
                   navigate('/dashboard', { replace: true });
-                })
+                }, false)
               }
             >
               전체 분석 취소 확인

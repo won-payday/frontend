@@ -1,3 +1,4 @@
+import type { PayrollLookup, SavedPayroll } from './payrollDraft';
 import { demoMaturity } from './demoMaturity';
 import {
   OnboardingApiError,
@@ -7,7 +8,6 @@ import {
   type ExpenseEdit,
   type Expenses,
   type OnboardingService,
-  type PayrollSettings,
 } from '../../api/onboarding';
 
 /**
@@ -123,10 +123,10 @@ function baseExpenses(scenario: OnboardingMockScenario): Expenses {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function createMockOnboardingService({ scenario = 'success', delayMs = 400 }: { scenario?: OnboardingMockScenario; delayMs?: number } = {}): OnboardingService {
+export function createMockOnboardingService({ scenario = 'success', delayMs = 400, savedPayroll = null }: { scenario?: OnboardingMockScenario; delayMs?: number; savedPayroll?: SavedPayroll | null } = {}): OnboardingService & PayrollLookup {
   const expenses = baseExpenses(scenario);
   const replayed = new Map<string, Expenses>();
-  let payroll: PayrollSettings | null = null;
+  let payroll: SavedPayroll | null = savedPayroll ? { ...savedPayroll } : null;
   let newId = 0;
   const snapshot = () => structuredClone(expenses);
 
@@ -149,6 +149,10 @@ export function createMockOnboardingService({ scenario = 'success', delayMs = 40
   }
 
   return {
+    async loadSavedPayroll() {
+      await wait(delayMs);
+      return payroll ? { ...payroll } : null;
+    },
     async getAssets() {
       await wait(delayMs);
       if (scenario === 'assets-failed') throw new OnboardingApiError('자산 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -190,7 +194,7 @@ export function createMockOnboardingService({ scenario = 'success', delayMs = 40
         throw new OnboardingApiError('급여·생활비 계좌로 쓸 수 없는 계좌예요.', 'ACCOUNT_INELIGIBLE');
       }
       payroll = { ...input };
-      return { ...payroll };
+      return { ...input };
     },
     async complete() {
       await wait(delayMs);
@@ -202,9 +206,9 @@ export function createMockOnboardingService({ scenario = 'success', delayMs = 40
 }
 
 // 자산 화면과 급여·정기지출 화면이 같은 Mock 상태(거래 확인 결과, 정기지출 수정)를 보도록 하나만 만든다.
-let shared: { scenario: OnboardingMockScenario; service: OnboardingService } | null = null;
+let shared: { scenario: OnboardingMockScenario; service: OnboardingService & PayrollLookup } | null = null;
 
-export function getDefaultOnboardingService(search: string): OnboardingService {
+export function getDefaultOnboardingService(search: string): OnboardingService & PayrollLookup {
   const scenario = readOnboardingScenario(search);
   if (!shared || shared.scenario !== scenario) shared = { scenario, service: createMockOnboardingService({ scenario }) };
   return shared.service;

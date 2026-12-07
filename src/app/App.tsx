@@ -4,6 +4,9 @@ import { apiDashboardService as configuredDashboard } from '../api/dashboard';
 import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
+import { LoadingState } from '../components/ui/LoadingState';
+import { PushNavigation, PushNotifications } from '../pwa/PushNotifications';
+import { revokePushDevice } from '../pwa/pushDevice';
 import { PaydayShell } from '../components/layout/PaydayShell';
 import { SalaryJourney } from '../features/allocation/SalaryJourney';
 import type { AppliedPlan } from '../features/execution/ExecutionFlow';
@@ -15,7 +18,7 @@ import {
 } from '../features/salary/SalaryArrival';
 import { defaultFixedLiving, salary } from '../features/allocation/demo';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { PayrollDraft } from '../features/onboarding/SetupSheets';
+import type { PayrollSettings } from '../api/onboarding';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
@@ -64,7 +67,7 @@ function PreviewDashboard({
 }: {
   event: SalaryEvent | null;
   plan: AppliedPlan | null;
-  settings: PayrollDraft | null;
+  settings: PayrollSettings | null;
   salaryOnly: boolean;
   onArrival: (event: SalaryEvent) => void;
 }) {
@@ -100,24 +103,52 @@ function PreviewDashboard({
 }
 function ApiRequestIndicator() {
   const pending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isPending);
-  return pending ? <RequestIndicator /> : null;
+  const executionPending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isExecutionPending);
+  return pending ? <RequestIndicator blocking={executionPending} /> : null;
 }
 
 export function App({
   teamPreview = false,
   subscribeSalary,
   salaryOnly = false,
-}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
+  dashboardPreview = false,
+}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean } = {}) {
   // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
   const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
     ? window.parent
     : window;
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
+  const directDashboard = import.meta.env.DEV && teamPreview && dashboardPreview;
+  const previewScenario = new URLSearchParams(window.location.search).get('mock');
   const [event, setEvent] = useState<SalaryEvent | null>(null);
+  const directService = useMemo(() => {
+    const scenario = previewScenario === 'waiting' ? 'first' : previewScenario === 'payday' ? 'payday' : 'existing';
+    const service = createMockDashboardService({ scenario });
+    if (previewScenario === 'waiting') return { ...service, getSalary: async (id: string, signal?: AbortSignal, includeRecommendation?: boolean) => {
+      const detail = await service.getSalary(id, signal, includeRecommendation);
+      if (!signal?.aborted && detail.eligibility === 'ELIGIBLE' && detail.selectableMaxKrw !== null) setEvent({ id, salary: { employer: detail.employerLabel, creditedDate: detail.creditedDate, amount: detail.amountKrw, available: detail.selectableMaxKrw } });
+      return detail;
+    } };
+    if (previewScenario !== 'zero' && previewScenario !== 'unknown' && previewScenario !== 'low') return service;
+    return { ...service, getSalary: async (id: string, signal?: AbortSignal, includeRecommendation?: boolean) => ({ ...(await service.getSalary(id, signal, includeRecommendation)), allocationRecommended: false, allocationRecommendationStatus: previewScenario === 'unknown' ? 'UNCONFIRMED' as const : 'BELOW_THRESHOLD' as const, selectableMaxKrw: previewScenario === 'zero' ? 0 : previewScenario === 'low' ? 400000 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : previewScenario === 'low' ? 'ELIGIBLE' as const : 'UNCONFIRMED' as const }) };
+  }, [previewScenario]);
+  useEffect(() => {
+    if (!directDashboard || previewScenario === 'waiting') return;
+    let cancelled = false;
+    void directService.getDashboard().then(async (home) => {
+      const id = home.currentSalaryId ?? home.availableSalaryId;
+      if (!id) return;
+      const detail = await directService.getSalary(id);
+      if (!cancelled && detail.eligibility === 'ELIGIBLE' && detail.selectableMaxKrw !== null) {
+        setEvent({ id, salary: { employer: detail.employerLabel, creditedDate: detail.creditedDate, amount: detail.amountKrw, available: detail.selectableMaxKrw } });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [directDashboard, directService, previewScenario]);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
-  const [settings, setSettings] = useState<PayrollDraft | null>(null);
+  const [settings, setSettings] = useState<PayrollSettings | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
-  const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
+  const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [restoring, setRestoring] = useState(!teamPreview);
@@ -134,6 +165,7 @@ export function App({
       event={teamPreview ? event : liveEvent}
       fixedLiving={fixedLiving}
       preview={teamPreview}
+      remainingMode={directDashboard && previewScenario !== 'payday'}
       previewPlan={plan}
       onPreviewSave={setPlan}
     />
@@ -161,8 +193,10 @@ export function App({
   }, [expireSession]);
 
   const signOut = () => {
+    const pushToken = !teamPreview && session && session !== true ? session.accessToken : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
       clearSession();
+      if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
       return;
     }
     // Hide financial content while the server clears the cookie. Do not silently
@@ -170,6 +204,8 @@ export function App({
     setRestoring(true);
     clearSession();
     markLogoutPending(true);
+    // Start both requests immediately; optional push cleanup cannot delay logout.
+    if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
     void logoutBrowserSession().then(() => {
       markLogoutPending(false);
       setLogoutFailed(false);
@@ -206,10 +242,10 @@ export function App({
 
   useEffect(() => () => setApiSession(null), []);
 
-  if (restoring) return <main role="status">로그인 상태를 확인하고 있어요.</main>;
+  if (restoring) return <LoadingState fullscreen label="로그인 상태를 확인하고 있어요." />;
   if (restoreError) return (
-    <main role="alert">
-      <p>{logoutFailed ? '로그아웃을 완료하지 못했어요.' : '인증 상태를 확인하지 못했어요.'}</p>
+    <main className="app-session-error" role="alert">
+      <div className="status-panel"><p>{logoutFailed ? '로그아웃을 완료하지 못했어요.' : '인증 상태를 확인하지 못했어요.'}</p>
       <button type="button" onClick={() => {
         setRestoreError(false);
         setRestoring(true);
@@ -225,7 +261,7 @@ export function App({
         } else {
           setRestoreAttempt((value) => value + 1);
         }
-      }}>다시 시도</button>
+      }} className="button button--primary">다시 시도</button></div>
     </main>
   );
 
@@ -233,6 +269,8 @@ export function App({
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+          {!teamPreview && <PushNavigation />}
+          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} />}
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route element={<RequireAuth />}>
@@ -281,7 +319,9 @@ export function App({
                 <Route
                   path="dashboard"
                   element={
-                    teamPreview ? (
+                    directDashboard ? (
+                      plan ? <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25)} /> : <DashboardPage preview service={directService} />
+                    ) : teamPreview ? (
                       <PreviewDashboard
                         event={event}
                         plan={plan}
