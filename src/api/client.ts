@@ -33,10 +33,11 @@ apiClient.defaults.adapter = async (config) => {
 
 export async function getApiData<T>(path: string, signal?: AbortSignal): Promise<T> { const { data } = await apiClient.get<ApiResponse<T>>(path, { signal }); if (!data.success || data.data === null) throw new Error(data.error?.message || '데이터를 불러오지 못했어요.'); return data.data; }
 
-let apiSession: { accessToken: string; onExpired: () => void } | null = null;
-const requestSessions = new WeakMap<object, NonNullable<typeof apiSession>>();
+type ApiSession = { accessToken: string; onExpired: () => void };
+let apiSession: ApiSession | null = null;
+const requestSessions = new WeakMap<object, ApiSession>();
 
-export function setApiSession(session: typeof apiSession) {
+export function setApiSession(session: ApiSession | null) {
   apiSession = session;
 }
 
