@@ -120,7 +120,6 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
       else inactive();
     }
     refresh.current = () => void tick();
-    setConfigError(false);
     void pushApi.config(token, controller.signal).then(async result => {
       if (controller.signal.aborted || result.enabled !== true) return;
       id = await preparePushDevice(userId);
@@ -149,7 +148,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
   useEffect(() => {
     if (!toast) return;
     if (!isDashboard) {
-      if (seen.current.has(toast.notificationId)) setToast(null);
+      if (seen.current.has(toast.notificationId)) { const clear = window.setTimeout(() => setToast(null), 0); return () => window.clearTimeout(clear); }
       return;
     }
     let timer: number | undefined;
@@ -189,7 +188,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
     }
   }
 
-  if (!config) return configError && isDashboard ? <aside className="payday-push-settings" role="status"><button type="button" onClick={() => setConfigAttempt(value => value + 1)}>알림 설정 다시 확인</button></aside> : null;
+  if (!config) return configError && isDashboard ? <aside className="payday-push-settings" role="status"><button type="button" onClick={() => { setConfigError(false); setConfigAttempt(value => value + 1); }}>알림 설정 다시 확인</button></aside> : null;
   const showSettings = location.pathname === '/dashboard' && supportsSystemPush() && !!config.vapidPublicKey && (notificationsEnabled || subscribed);
   return <>
     {showSettings && <aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">
