@@ -1,0 +1,247 @@
+import { expect, test, type Page } from '@playwright/test';
+import { stubLogin } from './auth-fixtures';
+// backend 381ff48, docs/api/examples. These fixtures only run inside Playwright.
+import flow from './fixtures/contract-success.json' with { type: 'json' };
+import question from './fixtures/question.json' with { type: 'json' };
+
+const run = '/api/v1/runs/' + flow.run.data.runId;
+const plan = '/api/v1/plans/' + flow.apply.response.data.planId;
+const allocation =
+  '/allocation?' +
+  new URLSearchParams({
+    runId: flow.run.data.runId,
+    salaryId: flow.salary.data.salaryId,
+  });
+
+async function login(page: Page) {
+  await page.getByRole('textbox', { name: '아이디' }).fill('payday');
+  await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/**', (route) => route.abort());
+  await stubLogin(page);
+});
+
+for (const type of ['OPTION', 'DIRECT_AMOUNT', 'SKIP'] as const) {
+  test('질문 응답 키와 값 ' + type, async ({ page }) => {
+    const initial = structuredClone(question);
+    initial.data.currentQuestion.allowDirectAmount = true;
+    let answered = false;
+    await page.route('**' + run, (route) =>
+      route.fulfill({ json: answered ? flow.meeting : initial }),
+    );
+    await page.route('**' + run + '/candidates', (route) =>
+      route.fulfill({ json: flow.candidates }),
+    );
+    await page.route('**' + run + '/questions/*/answers', (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        revision: 1,
+        factPackVersion: null,
+        globalApplicationConfirmed: type !== 'SKIP',
+        answerType: type,
+        ...(type === 'OPTION' ? { optionId: 'cash-choice-a' } : {}),
+        ...(type === 'DIRECT_AMOUNT' ? { amountKrw: 200 } : {}),
+      });
+      answered = true;
+      return route.fulfill({ json: flow.meeting });
+    });
+    await page.goto(allocation);
+    await login(page);
+    if (type !== 'SKIP') await page.getByRole('checkbox').check();
+    if (type === 'DIRECT_AMOUNT')
+      await page.getByRole('spinbutton').fill('200');
+    await page
+      .getByRole('button', {
+        name: {
+          SKIP: '건너뛰기',
+          OPTION: '추가 현금 200,000원 확보',
+          DIRECT_AMOUNT: '답변하기',
+        }[type],
+      })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: '위비의 배분안' }),
+    ).toBeVisible();
+  });
+}
+
+for (const execution of [
+  'accepted',
+  'conflict-with-id',
+  'conflict-without-id',
+] as const) {
+  test(
+    '후보 선택·수정 복구·적용·재승인·실행 결과 ' + execution,
+    async ({ page }) => {
+      let edited = false;
+      let approvals = 0;
+      let approved = false;
+      let executions = 0;
+      let selections = 0;
+      const keys: string[] = [];
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**' + run, (route) =>
+        route.fulfill({ json: edited ? flow.edit.result : flow.meeting }),
+      );
+      await page.route('**' + run + '/candidates', (route) =>
+        route.fulfill({ json: flow.candidates }),
+      );
+      await page.route('**' + run + '/selection', async (route) => {
+        expect(route.request().postDataJSON()).toEqual(flow.selection.request);
+        selections++;
+        await gate;
+        await route.fulfill({ json: flow.selection.response });
+      });
+      await page.route('**' + run + '/revisions', (route) => {
+        expect(route.request().postDataJSON()).toEqual(flow.edit.request);
+        edited = true;
+        return route.fulfill({ status: 202, json: flow.edit.response });
+      });
+      await page.route('**' + run + '/apply', (route) => {
+        expect(route.request().postDataJSON()).toEqual(flow.apply.request);
+        return route.fulfill({ json: flow.apply.response });
+      });
+      await page.route('**' + plan, (route) =>
+        route.fulfill({
+          json: {
+            success: true,
+            data: {
+              plan: {
+                ...flow.apply.response.data,
+                ...(approved
+                  ? {
+                      status: 'APPROVED',
+                      approvalId: flow.approval.response.data.approvalId,
+                    }
+                  : {}),
+              },
+              latest: flow.approval.response.data.items,
+              executions:
+                executions && execution === 'conflict-without-id'
+                  ? [flow.execute.response.data]
+                  : [],
+              approvalQuotes:
+                approvals === 1
+                  ? [
+                      {
+                        lineId: 'contract-quote-line',
+                        quote: {
+                          quoteRef: 'refreshed-quote',
+                          principalKrw: 1000,
+                          totalDebitKrw: 1010,
+                          feeKrw: 10,
+                          validUntil: '2026-12-01T09:10:00+09:00',
+                        },
+                      },
+                    ]
+                  : [],
+            },
+          },
+        }),
+      );
+      await page.route('**' + plan + '/approvals', (route) => {
+        expect(route.request().postDataJSON()).toEqual({
+          ...flow.approval.request,
+          confirmedQuotes:
+            approvals === 1
+              ? [{ lineId: 'contract-quote-line', quoteRef: 'refreshed-quote' }]
+              : [],
+        });
+        keys.push(route.request().headers()['idempotency-key']);
+        if (++approvals === 1)
+          return route.fulfill({
+            status: 409,
+            json: {
+              success: false,
+              error: { code: 'QUOTE_CHANGED', message: '견적 변경' },
+            },
+          });
+        approved = true;
+        return route.fulfill({ status: 201, json: flow.approval.response });
+      });
+      await page.route('**/execution-check', (route) => {
+        expect(route.request().postDataJSON()).toEqual(flow.check.request);
+        return route.fulfill({ json: flow.check.response });
+      });
+      await page.route('**/items/*/executions', (route) => {
+        executions++;
+        expect(route.request().postDataJSON()).toEqual(flow.execute.request);
+        if (execution === 'accepted')
+          return route.fulfill({ status: 202, json: flow.execute.response });
+        return route.fulfill({
+          status: 409,
+          json: {
+            success: false,
+            error: {
+              code: 'EXECUTION_IN_PROGRESS',
+              message: '기존 실행 조회',
+              ...(execution === 'conflict-with-id'
+                ? { executionId: flow.receipt.data.executionId }
+                : {}),
+            },
+          },
+        });
+      });
+      let reads = 0;
+      await page.route(
+        '**/executions/' + flow.receipt.data.executionId,
+        (route) => {
+          if (++reads === 1) return route.abort();
+          return route.fulfill({ json: flow.receipt });
+        },
+      );
+      await page.goto(allocation);
+      await login(page);
+      const choose = page
+        .locator('section.pd-card')
+        .filter({ has: page.getByRole('heading', { name: '위비의 배분안' }) })
+        .getByText('이 배분안 선택');
+      await choose.evaluate((b: HTMLButtonElement) => {
+        b.click();
+        b.click();
+      });
+      try {
+        await expect(
+          page.getByRole('dialog', { name: '처리 중' }),
+        ).toBeVisible();
+        expect(selections).toBe(1);
+      } finally {
+        release();
+      }
+      const button = (name: string) =>
+        page.getByRole('button', { name, exact: true });
+      await button('금액·실행일 수정').click();
+      await button('수정안 비교 요청').click();
+      await expect(button('수정안 최종 적용')).toBeVisible();
+      await page.reload();
+      await login(page);
+      await button('수정안 최종 적용').click();
+      await button('이 계획 승인하기').click();
+      await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
+      await expect(page.getByText(/수수료 10원/)).toBeVisible();
+      await button('이 계획 승인하기').click();
+      await expect.poll(() => keys.length).toBe(2);
+      expect(keys[0]).toBeTruthy();
+      expect(keys[1]).toBeTruthy();
+      expect(keys[1]).not.toBe(keys[0]);
+      await button('실행 전 확인').click();
+      await button('확인한 금액으로 모의 실행').evaluate(
+        (b: HTMLButtonElement) => {
+          b.click();
+          b.click();
+        },
+      );
+      await button('다시 시도').click();
+      await expect(
+        page.getByRole('status').filter({ hasText: '실행 완료' }),
+      ).toBeVisible();
+      expect(executions).toBe(1);
+      expect(reads).toBe(2);
+    },
+  );
+}

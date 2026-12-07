@@ -40,7 +40,7 @@ export class SyncApiError extends Error {
 
 /** 화면이 사용하는 조회 기능. 실제 API와 Mock이 같은 모양을 따른다. */
 export interface SyncService {
-  start(input: SyncInput, idempotencyKey: string): Promise<Sync>;
+  start(input: SyncInput, idempotencyKey: string, signal?: AbortSignal): Promise<Sync>;
   get(syncId: string, signal?: AbortSignal): Promise<Sync>;
 }
 
@@ -59,9 +59,9 @@ function unwrap(body: ApiResponse<Sync>): Sync {
 
 /** 실제 백엔드 API-03/04 호출 */
 export const apiSyncService: SyncService = {
-  async start(input, idempotencyKey) {
+  async start(input, idempotencyKey, signal) {
     try {
-      const { data } = await apiClient.post<ApiResponse<Sync>>('/syncs', input, { headers: { 'Idempotency-Key': idempotencyKey } });
+      const { data } = await apiClient.post<ApiResponse<Sync>>('/syncs', input, { headers: { 'Idempotency-Key': idempotencyKey }, signal });
       return unwrap(data);
     } catch (error) {
       throw error instanceof SyncApiError ? error : toSyncError(error);

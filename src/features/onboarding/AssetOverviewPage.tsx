@@ -1,17 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { OnboardingApiError, type Assets, type ClassificationCategory, type OnboardingService, type UnclearTransaction } from '../../api/onboarding';
+import { assetsKey, OnboardingApiError, type Assets, type ClassificationCategory, type OnboardingService, type UnclearTransaction } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { getDefaultOnboardingService } from './mockOnboardingService';
-import { formatAsOf, formatRatio, GRADE_RULES, GROUP_ORDER, GROUP_VIEWS, holdingRows, profilePosition } from './onboardingView';
+import { accountName, formatAsOf, formatRatio, GRADE_RULES, GROUP_ORDER, GROUP_VIEWS, holdingRows, profilePosition } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
 import { TransactionQuestionSheet } from './TransactionQuestionSheet';
 import '../../styles/payday-intro.css';
 import '../../styles/payday-connect.css';
 import '../../styles/onboarding.css';
 
-export const ASSETS_KEY = ['onboarding', 'assets'] as const;
 export const EXPENSES_KEY = ['onboarding', 'expenses'] as const;
 
 /** 최초 설정 2/3 · 내 자산 (기획 F04·F05, API-05). 이어서 용도 확인 거래(F08)를 하단 시트로 묻는다. */
@@ -21,17 +20,23 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const queryClient = useQueryClient();
   const [onboarding] = useState(() => service ?? getDefaultOnboardingService(location.search));
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
-  const assets = useQuery({ queryKey: ASSETS_KEY, queryFn: ({ signal }) => onboarding.getAssets(signal) });
+  const assetQueryKey = assetsKey(location.state?.syncId);
+  const assets = useQuery({ queryKey: assetQueryKey, queryFn: ({ signal }) => onboarding.getAssets(signal) });
 
   const [questions, setQuestions] = useState<UnclearTransaction[] | null>(null);
   const [moving, setMoving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const classificationRequest = useRef<AbortController | null>(null);
+  const checkingExpenses = useRef(false);
+  useEffect(() => () => {
+    classificationRequest.current?.abort();
+  }, []);
 
   // ?mock=partial 같은 시연 시나리오가 설정 화면에서도 이어지도록 주소 뒷부분을 함께 넘긴다.
   // 정기지출을 불러오거나 질문에 답하는 사이 자산 재조회가 실패했을 수 있으므로, 이동 직전에 최신 상태를 다시 확인한다.
   const goNext = () => {
-    if (queryClient.getQueryState(ASSETS_KEY)?.status === 'error') return;
+    if (queryClient.getQueryState(assetQueryKey)?.status === 'error') return;
     navigate(`/onboarding/setup${location.search}`, { state: location.state });
   };
 
@@ -39,7 +44,8 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const canProceed = Boolean(assets.data) && !assets.isError;
 
   async function startSetup() {
-    if (!canProceed) return;
+    if (!canProceed || checkingExpenses.current) return;
+    checkingExpenses.current = true;
     setMoving(true);
     setError(null);
     try {
@@ -49,6 +55,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '정기지출 정보를 불러오지 못했어요.');
     } finally {
+      checkingExpenses.current = false;
       setMoving(false);
     }
   }
@@ -65,19 +72,36 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
 
   async function choose(category: ClassificationCategory) {
     const current = questions?.[0];
-    if (!current) return;
+    if (!current || classificationRequest.current) return;
+    const request = new AbortController();
+    classificationRequest.current = request;
     setSaving(true);
     setError(null);
     try {
-      await onboarding.classifyTransaction(current.transactionId, category);
-      nextQuestion();
+      await onboarding.classifyTransaction(current.transactionId, category, request.signal);
+      if (!request.signal.aborted) nextQuestion();
     } catch (cause) {
-      if (cause instanceof OnboardingApiError && cause.code === 'CLASSIFICATION_CONFLICT') nextQuestion();
+      if (request.signal.aborted) return;
+      if (cause instanceof OnboardingApiError && cause.code === 'CLASSIFICATION_CONFLICT') {
+        try {
+          const latest = await onboarding.getExpenses(request.signal);
+          if (request.signal.aborted) return;
+          queryClient.setQueryData(EXPENSES_KEY, latest);
+          if (latest.needsClassification.some(({ transactionId }) => transactionId === current.transactionId)) setError(cause.message);
+          else nextQuestion();
+        } catch (refreshError) {
+          if (!request.signal.aborted) setError(refreshError instanceof Error ? refreshError.message : cause.message);
+        }
+      }
       else setError(cause instanceof Error ? cause.message : '저장하지 못했어요. 다시 선택해 주세요.');
     } finally {
-      setSaving(false);
+      classificationRequest.current = null;
+      if (!request.signal.aborted) setSaving(false);
     }
   }
+
+  const question = questions?.[0];
+  const account = question?.accountRef ? assets.data?.accounts.find((item) => item.accountRef === question.accountRef) : undefined;
 
   return (
     <div className="payday-scope connect-page ob-page">
@@ -90,7 +114,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
           {assets.error instanceof OnboardingApiError && assets.error.code === 'SYNC_CONFLICT' ? (
             <>
               <p>자산을 확인하는 동안 금융정보가 바뀌었어요. 기관 연결을 다시 확인해 주세요.</p>
-              <button className="button button--secondary" onClick={() => navigate('/payday/connect')} type="button">기관 연결로 이동</button>
+              <button className="button button--secondary" onClick={() => navigate('/payday/connect', { state: location.state })} type="button">기관 연결로 이동</button>
             </>
           ) : (
             <>
@@ -110,7 +134,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       </div>
 
       {questions?.[0] && (
-        <TransactionQuestionSheet error={error} key={questions[0].transactionId} onChoose={(category) => void choose(category)} onSkip={nextQuestion} saving={saving} transaction={questions[0]} />
+        <TransactionQuestionSheet accountLabel={account ? accountName(account) : undefined} error={error} key={questions[0].transactionId} onChoose={(category) => void choose(category)} onSkip={nextQuestion} saving={saving} transaction={questions[0]} />
       )}
     </div>
   );

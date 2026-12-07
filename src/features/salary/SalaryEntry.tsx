@@ -17,9 +17,11 @@ export interface SalaryNotice {
 export function SalaryEntry({
   salary,
   onStart,
+  showRemaining = true,
 }: {
   salary: SalaryNotice;
   onStart: (value: number) => void;
+  showRemaining?: boolean;
 }) {
   usePaydayLabel('월급 입금');
   const navigate = useNavigate();
@@ -96,9 +98,9 @@ export function SalaryEntry({
         onBlur={() => setEditing(false)}
       />
       <div className="salary-hint" aria-live="polite">
-        {amount > salary.available
-          ? '배분 가능액은 ' + formatWon(salary.available) + '이에요.'
-          : '급여통장에 남길 월급 ' + formatWon(salary.amount - amount)}
+        {showRemaining && amount <= salary.available
+          ? '급여통장에 남길 월급 ' + formatWon(salary.amount - amount)
+          : '배분 가능액은 ' + formatWon(salary.available) + '이에요.'}
       </div>
       <button
         className="salary-full"

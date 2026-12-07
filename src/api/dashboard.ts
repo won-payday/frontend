@@ -110,14 +110,14 @@ export type PlanDetail = {
   latest: PlanLine[];
   selectedRole: string | null;
   executions: ExecutionReceipt[];
-  approvalQuotes: unknown[];
+  approvalQuotes: {lineId: string; quote: import('./analysis').Quote}[];
 };
 
 export interface DashboardService {
   getDashboard(signal?: AbortSignal): Promise<Home>;
   getSalary(salaryId: string, signal?: AbortSignal): Promise<Salary>;
   getCalendar(month: string, signal?: AbortSignal): Promise<Calendar>;
-  getHistory(signal?: AbortSignal): Promise<History>;
+  getHistory(signal?: AbortSignal, cursor?: string|null): Promise<History>;
   getPlan(planId: string, signal?: AbortSignal): Promise<PlanDetail>;
   /** 다음 월급날. API에 아직 필드가 없어 실제 연동 시에는 null(백엔드 확인 필요). */
   getNextPaydayDate(): Promise<string | null>;
@@ -138,7 +138,7 @@ export const apiDashboardService: DashboardService = {
   getDashboard: (signal) => get('/dashboard', signal),
   getSalary: (salaryId, signal) => get(`/salaries/${encodeURIComponent(salaryId)}`, signal),
   getCalendar: (month, signal) => get(`/calendar?month=${encodeURIComponent(month)}`, signal),
-  getHistory: (signal) => get('/plans', signal),
+  getHistory: (signal, cursor) => get(cursor ? '/plans?cursor='+encodeURIComponent(cursor) : '/plans', signal),
   getPlan: (planId, signal) => get(`/plans/${encodeURIComponent(planId)}`, signal),
   getNextPaydayDate: async () => null,
 };
