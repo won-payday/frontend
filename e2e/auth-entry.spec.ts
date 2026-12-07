@@ -30,9 +30,10 @@ test('접속 실패를 표시하고 재시도한 뒤 만료된 세션을 로그�
     button.click();
     button.click();
   });
-  const loading = page.getByRole('dialog', { name: '처리 중' });
+  const loading = page.getByRole('progressbar', { name: '처리 중' });
   try {
     await expect(loading).toBeVisible();
+    await expect(submit).toBeDisabled();
     expect(attempts).toBe(1);
   } finally {
     finishLogin();

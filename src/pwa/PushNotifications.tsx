@@ -123,7 +123,7 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
     refresh.current = () => void tick();
     void pushApi.config(token, controller.signal).then(async result => {
       if (controller.signal.aborted || result.enabled !== true) return;
-      id = await preparePushDevice(userId);
+      id = await preparePushDevice(userId, token);
       if (controller.signal.aborted) return;
       if (!id) { setConfigError(true); return; }
       enabled = true;

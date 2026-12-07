@@ -27,7 +27,7 @@ async function withDeviceLock<T>(task: () => Promise<T>): Promise<T> {
   throw new Error('이 브라우저에서는 기기 알림 설정을 지원하지 않아요.');
 }
 
-export async function preparePushDevice(userId: string) {
+export async function preparePushDevice(userId: string, token: string) {
   if (!pushEnvironment()) return null;
   await cleanup;
   try { return await withDeviceLock(async () => {
@@ -39,6 +39,11 @@ export async function preparePushDevice(userId: string) {
         const worker = await navigator.serviceWorker.getRegistration('/');
         const subscription = await worker?.pushManager.getSubscription();
         if (subscription && !await subscription.unsubscribe()) return null;
+      }
+      // 동일 고객 재로그인 시 이전 서버 구독도 해제한 뒤 새 기기를 준비한다.
+      if (oldOwner === userId && revocationPending(oldDevice)) {
+        const result = await pushApi.unsubscribe(token, oldDevice);
+        if (!result.success) return null;
       }
       localStorage.removeItem(DEVICE_KEY);
       clearRevocation(oldDevice);

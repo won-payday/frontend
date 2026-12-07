@@ -132,7 +132,7 @@ export function LoginPage() {
       <section className="login-content" aria-labelledby="login-title">
         <h1 id="login-title">아이디 로그인</h1>
         <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
-        <form className="login-form" onSubmit={handleSubmit} noValidate>
+        <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
           <label className="form-field">
             <span>아이디</span>
             <input
@@ -216,7 +216,6 @@ export function LoginPage() {
           </div>
           {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
           {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
-          {pending && <p role="status">로그인 중…</p>}
           {sessionExpired && !pending && <p className="login-field-error" role="status">로그인이 만료되었어요. 다시 로그인해 주세요.</p>}
           {invalidPassword && (
             <p className="login-field-error" id="login-password-error" role="alert">{liveAuth ? '비밀번호는 최대 128자까지 입력해 주세요.' : '비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.'}</p>
