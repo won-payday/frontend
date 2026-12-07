@@ -83,6 +83,19 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
     goNext();
   }
 
+  function recoverClassification(cause: unknown) {
+    if (!(cause instanceof OnboardingApiError)) return false;
+    if (cause.code === 'CONSENT_REQUIRED') {
+      setSetupRecovery('consent');
+      setError('동의가 만료되었거나 철회되었어요. 다시 동의해 주세요.');
+    } else if (cause.code === 'SYNC_CONFLICT' || cause.code === 'SETUP_INCOMPLETE') {
+      setSetupRecovery('connect');
+      setError('금융정보를 다시 확인해야 해요. 기관 연결에서 다시 조회해 주세요.');
+    } else return false;
+    setQuestions(null);
+    return true;
+  }
+
   async function choose(category: ClassificationCategory) {
     const current = questions?.[0];
     if (!current || classificationRequest.current) return;
@@ -95,6 +108,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       if (!request.signal.aborted) nextQuestion();
     } catch (cause) {
       if (request.signal.aborted) return;
+      if (recoverClassification(cause)) return;
       if (cause instanceof OnboardingApiError && cause.code === 'CLASSIFICATION_CONFLICT') {
         try {
           const latest = await onboarding.getExpenses(request.signal);
@@ -103,7 +117,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
           if (latest.needsClassification.some(({ transactionId }) => transactionId === current.transactionId)) setError(cause.message);
           else nextQuestion();
         } catch (refreshError) {
-          if (!request.signal.aborted) setError(refreshError instanceof Error ? refreshError.message : cause.message);
+          if (!request.signal.aborted && !recoverClassification(refreshError)) setError(refreshError instanceof Error ? refreshError.message : cause.message);
         }
       }
       else setError(cause instanceof Error ? cause.message : '저장하지 못했어요. 다시 선택해 주세요.');

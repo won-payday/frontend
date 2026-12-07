@@ -283,3 +283,21 @@ it('실제 거래 ID가 Mock과 같아도 서버가 주지 않은 상세와 분�
   expect(within(sheet).queryByRole('button', { name: '생활비로 보냈어요' })).not.toBeInTheDocument();
   expect(within(sheet).getByRole('button', { name: /잘 모르겠어요/ })).toBeInTheDocument();
 });
+
+it.each([
+  ['CONSENT_REQUIRED', '동의 화면으로 이동', '동의 화면'],
+  ['SYNC_CONFLICT', '기관 연결로 이동', '기관 연결 화면'],
+  ['SETUP_INCOMPLETE', '기관 연결로 이동', '기관 연결 화면'],
+])('거래 분류 중 %s 발생 시 질문을 종료하고 복구 경로를 안내한다', async (code, button, heading) => {
+  const user = userEvent.setup();
+  const service = mock();
+  vi.spyOn(service, 'classifyTransaction').mockRejectedValue(new OnboardingApiError('저장 실패', code));
+  renderPage(service);
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  await user.click(await screen.findByRole('button', { name: '건너뛰기' }));
+  const recovery = await screen.findByRole('button', { name: button });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
+  await user.click(recovery);
+  expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+});
