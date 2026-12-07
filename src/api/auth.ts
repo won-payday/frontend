@@ -4,7 +4,7 @@ import type { Entry } from './onboarding';
 
 export type LoginData = {
   accessToken: string;
-  tokenType: 'Bearer';
+  tokenType: 'Bearer' | 'Cookie';
   expiresIn: number;
   user: { id: string; name: string };
 };
@@ -21,10 +21,28 @@ export function authFailure(error: unknown): AuthFailure {
 
 export async function login(loginId: string, password: string, signal: AbortSignal) {
   const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/login', { loginId, password }, { signal });
-  if (data?.success !== true || !data.data?.accessToken || data.data.tokenType !== 'Bearer') {
+  if (data?.success !== true || !data.data ||
+    (data.data.tokenType !== 'Cookie' && !(data.data.tokenType === 'Bearer' && data.data.accessToken))) {
     throw new Error('Invalid login response');
   }
-  return data.data;
+  // Cookie responses never expose the JWT. Normalize to an empty in-memory legacy token.
+  return { ...data.data, accessToken: data.data.accessToken ?? '' };
+}
+
+export async function restoreBrowserSession(signal: AbortSignal): Promise<LoginData | null> {
+  try {
+    const { data } = await apiClient.get<ApiResponse<{ userId: string }>>('/auth/session', { signal });
+    if (data.success !== true || !data.data?.userId) throw new Error('Invalid session response');
+    return { accessToken: '', tokenType: 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' } };
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 401) return null;
+    throw error;
+  }
+}
+
+export async function logoutBrowserSession() {
+  const { data } = await apiClient.post<ApiResponse<null>>('/auth/logout');
+  if (data.success !== true) throw new Error('Logout failed');
 }
 
 export type ServiceEntry = Omit<Entry, 'next'> & { next: Exclude<Entry['next'], 'INTRO'> };
