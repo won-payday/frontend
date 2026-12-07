@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { canAllocateSalary, type Salary } from '../../api/dashboard';
+import { canAllocateSalary, canRecommendSalary, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
 
 /** 월급 입금 전: 다음 월급날까지 남은 날 */
@@ -62,13 +62,15 @@ export function PaydayMini({ salary, onSplit, onPlan }: { salary: Salary; onSpli
 
 /** 최초 설정 전 입금된 급여: 서버가 확인한 배분 한도를 안내한다. */
 export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggle, onRetry, checking }: { salary: Salary; onSplit: () => void; onPlan?: () => void; collapsed: boolean; onToggle: () => void; onRetry: () => void; checking: boolean }) {
-  const eligible = canAllocateSalary(salary);
+  const eligible = canRecommendSalary(salary);
   const planned = salary.eligibility === 'ALREADY_PLANNED' || Boolean(salary.existingPlanId);
-  // 0원은 선택할 재원이 없으므로 신규 급여를 기다리는 D-day 화면만 유지한다.
-  if (!planned && salary.selectableMaxKrw === 0) return null;
+  const status = salary.allocationRecommendationStatus;
+  if (checking) return <div className="existing-salary-check" role="status">배분 가능 여부를 확인하는 중이에요…</div>;
+  // 정상적인 미권장 결과에는 배분 유도 카드나 재시도 버튼을 표시하지 않는다.
+  if (!planned && (salary.selectableMaxKrw === 0 || salary.eligibility === 'UNAVAILABLE' || status === 'INSUFFICIENT' || status === 'BELOW_THRESHOLD' || status === 'INELIGIBLE')) return null;
   if (!planned && !eligible) return (
     <div className="existing-salary-check">
-      <span role="status">{checking ? '배분 가능액 확인 중…' : salaryAllocationMessage(salary)}</span>
+      <span role="status">{salaryAllocationMessage(salary) ?? '배분 권장 여부를 아직 확인하지 못했어요.'}</span>
       <button type="button" onClick={onRetry} disabled={checking}>다시 확인</button>
     </div>
   );

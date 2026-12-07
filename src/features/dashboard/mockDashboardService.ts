@@ -154,11 +154,15 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
         asOf: scenario === 'existing' ? '2026-12-07T10:00:00+09:00' : salaryIn ? '2026-11-25T10:00:00+09:00' : '2026-11-24T10:00:00+09:00',
       };
     },
-    async getSalary(salaryId): Promise<Salary> {
+    async getSalary(salaryId, _signal, includeRecommendation): Promise<Salary> {
       await wait(delayMs);
       return {
         salaryId, employerLabel: '우리기획', creditedAt: '2026-11-25T09:00:00+09:00', creditedDate: '2026-11-25', amountKrw: 3200000,
         selectableMaxKrw: hasPlan ? null : scenario === 'existing' ? 3100000 : 3200000, currency: 'KRW', existingPlanId: hasPlan ? PLAN_ID : null, eligibility: hasPlan ? 'ALREADY_PLANNED' : 'ELIGIBLE',
+        allocationRecommended: Boolean(includeRecommendation && !hasPlan),
+        allocationRecommendationStatus: !includeRecommendation ? 'NOT_REQUESTED' : hasPlan ? 'INELIGIBLE' : 'RECOMMENDED',
+        requiredReserveKrw: includeRecommendation && !hasPlan ? 2050000 : null,
+        allocatableSurplusKrw: includeRecommendation && !hasPlan ? (scenario === 'existing' ? 1050000 : 1150000) : null,
       };
     },
     async getCalendar(month) {

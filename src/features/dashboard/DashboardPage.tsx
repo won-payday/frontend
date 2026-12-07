@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { apiDashboardService, canAllocateSalary, type DashboardService, type HistoryRow, type Home, type PendingAction, type Salary } from '../../api/dashboard';
+import { apiDashboardService, canAllocateSalary, canRecommendSalary, type DashboardService, type HistoryRow, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar } from './FinancialCalendar';
@@ -79,7 +79,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const availableSalaryId = hasAvailableSalaryField ? home.data?.availableSalaryId ?? null : home.data?.currentSalaryId ?? null;
   const manualSalaryId = availableSalaryId === currentSalaryId ? null : availableSalaryId;
   const currentSalary = useDashboardSalary(dashboard, currentSalaryId);
-  const manualSalary = useDashboardSalary(dashboard, manualSalaryId);
+  const manualSalary = useDashboardSalary(dashboard, manualSalaryId, true);
   const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
   const history = useInfiniteQuery({
     queryKey: [...DASHBOARD_KEY, 'history'],
@@ -101,7 +101,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const latest = history.data?.items[0] ?? null;
   const paydays = [newSalary?.creditedDate, existingSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = (salary: Salary, remaining = false) => {
-    if (splitStarted.current || !canAllocateSalary(salary)) return;
+    if (splitStarted.current || !canAllocateSalary(salary) || (remaining && (manualSalary.isFetching || !canRecommendSalary(salary)))) return;
     splitStarted.current = true;
     const { salaryId } = salary;
     navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}${remaining ? '&mode=remaining' : ''}`, { state: { salaryId } });
@@ -151,12 +151,20 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   );
 }
 
-function useDashboardSalary(service: DashboardService, salaryId: string | null) {
+function useDashboardSalary(service: DashboardService, salaryId: string | null, includeRecommendation = false) {
   return useQuery({
-    queryKey: [...DASHBOARD_KEY, 'salary', salaryId],
-    queryFn: ({ signal }) => service.getSalary(salaryId as string, signal),
+    queryKey: [...DASHBOARD_KEY, includeRecommendation ? 'salary-recommendation' : 'salary', salaryId],
+    queryFn: ({ signal }) => service.getSalary(salaryId as string, signal, includeRecommendation),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: false,
     enabled: Boolean(salaryId),
-    select: (salary) => salary.salaryId === salaryId ? salary : null,
+    select: (salary) => {
+      if (salary.salaryId !== salaryId) throw new Error('급여 조회 결과가 일치하지 않아요.');
+      return salary;
+    },
   });
 }
 
