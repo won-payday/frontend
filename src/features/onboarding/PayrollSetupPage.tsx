@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { assetsKey, newIdempotencyKey, OnboardingApiError, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
+import { assetsKey, newIdempotencyKey, OnboardingApiError, type Expense, type ExpenseEdit, type OnboardingService, type PayrollSettings } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { EXPENSES_KEY } from './AssetOverviewPage';
 import { canSavePayrollDraft, initialPayrollDraft, validPayrollAccount, type PayrollLookup, type PayrollLookupState } from './payrollDraft';
@@ -19,7 +19,7 @@ const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래
 type EditingExpense = { expense: Expense | null } | null;
 
 /** 최초 설정 3/3 · 급여와 정기지출 (기획 F06·F07, API-07·08·09·11) */
-export function PayrollSetupPage({ service, onComplete }: { service?: OnboardingService & Partial<PayrollLookup>; onComplete?: (settings: PayrollDraft, schedules: Expense[]) => void }) {
+export function PayrollSetupPage({ service, onComplete }: { service?: OnboardingService & Partial<PayrollLookup>; onComplete?: (settings: PayrollSettings, schedules: Expense[]) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -54,7 +54,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const [finishError, setFinishError] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const expenseAttempt = useRef<{ signature: string; key: string } | null>(null);
-  const finishAttempt = useRef<{ signature: string; key: string; saved?: PayrollDraft } | null>(null);
+  const finishAttempt = useRef<{ signature: string; key: string; saved?: PayrollSettings } | null>(null);
   useEffect(() => () => requestRef.current?.abort(), []);
 
   // 급여·생활비 계좌는 조회된 본인 입출금 계좌에서만 고른다.

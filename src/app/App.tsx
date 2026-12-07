@@ -15,7 +15,7 @@ import {
 } from '../features/salary/SalaryArrival';
 import { defaultFixedLiving, salary } from '../features/allocation/demo';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { PayrollDraft } from '../features/onboarding/SetupSheets';
+import type { PayrollSettings } from '../api/onboarding';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
@@ -63,7 +63,7 @@ function PreviewDashboard({
 }: {
   event: SalaryEvent | null;
   plan: AppliedPlan | null;
-  settings: PayrollDraft | null;
+  settings: PayrollSettings | null;
   salaryOnly: boolean;
   onArrival: (event: SalaryEvent) => void;
 }) {
@@ -114,7 +114,7 @@ export function App({
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
-  const [settings, setSettings] = useState<PayrollDraft | null>(null);
+  const [settings, setSettings] = useState<PayrollSettings | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
   const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);

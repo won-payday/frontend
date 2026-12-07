@@ -284,7 +284,7 @@ it('기존 회사명 원문을 복원할 수 없으면 추천 회사명으로 �
 
 it('미확인 기존 알림은 직접 선택하기 전 저장하지 않는다', async () => {
   const user = userEvent.setup();
-  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, notifications: null } });
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, notifications: null } as import('./payrollDraft').SavedPayroll });
   const save = vi.spyOn(service, 'savePayroll');
   renderPage(service);
   await screen.findByText(/기존 알림 설정을 확인할 수 없어요/);
