@@ -86,9 +86,14 @@ function useConsent() {
 }
 
 export function ConsentFlow() {
+  const { liveAuth, userId } = useSession();
+  return <ConsentSession key={`${Boolean(liveAuth)}:${userId ?? ''}`} />;
+}
+
+function ConsentSession() {
   const [grants] = useState<ConsentContextValue['grants']>(() => new Map());
   const [consents, setConsents] = useState(initialConsents);
-  const { liveAuth, userId } = useSession();
+  const { liveAuth } = useSession();
   const [catalog, setCatalog] = useState<TermsCatalog | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -102,17 +107,13 @@ export function ConsentFlow() {
   useEffect(() => {
     if (!liveAuth) return;
     const controller = new AbortController();
-    setCatalog(null);
-    setCatalogError(false);
-    setConsents(initialConsents);
-    grants.clear();
     void getTermsCatalog(controller.signal).then(value => {
       if (!controller.signal.aborted) setCatalog(value);
     }).catch(() => {
       if (!controller.signal.aborted) setCatalogError(true);
     });
     return () => controller.abort();
-  }, [liveAuth, userId, attempt, grants]);
+  }, [liveAuth, attempt]);
   const toggleConsent = (id: ConsentId) => setConsents((current) => ({ ...current, [id]: !current[id] }));
   const toggleAll = (checked: boolean) => setConsents({ terms: checked, bank: checked, card: checked, investment: checked });
   if (liveAuth && !catalog) return <section className="consent-page">
