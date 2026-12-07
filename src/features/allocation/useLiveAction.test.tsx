@@ -3,13 +3,14 @@ import { expect, it, vi } from 'vitest';
 import { WorkflowConflict, WorkflowRejected } from '../../api/analysis';
 import { useLiveAction } from './useLiveAction';
 
-function Harness({ task, refresh }: {
+function Harness({ task, refresh, signature = 'request' }: {
   task: (opts: { key: string; signal: AbortSignal }) => Promise<void>;
   refresh: () => Promise<unknown>;
+  signature?: string;
 }) {
   const action = useLiveAction(refresh);
   return <>
-    <button disabled={action.pending || action.needsRefresh} onClick={() => void action.submit('request', task)}>요청</button>
+    <button disabled={action.pending || action.needsRefresh} onClick={() => void action.submit(signature, task)}>요청</button>
     {action.needsRefresh && <button onClick={() => void action.refresh()}>오류 화면 다시 시도</button>}
     {action.feedback}
   </>;
@@ -84,4 +85,25 @@ it('확정 거절된 동일 입력을 새 키로 다시 전송하지 않는다',
   await screen.findByText('입력값 확인');
   fireEvent.click(screen.getByRole('button', { name: '요청' }));
   expect(task).toHaveBeenCalledTimes(1);
+});
+
+
+it('여러 확정 거절 서명을 기억하여 이전 입력 재전송을 차단한다', async () => {
+  const task = vi.fn().mockRejectedValue(new WorkflowRejected('입력값 확인', 422));
+  const refresh = vi.fn();
+  const { rerender } = render(<Harness task={task} refresh={refresh} signature="A" />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  await screen.findByText('입력값 확인');
+  rerender(<Harness task={task} refresh={refresh} signature="B" />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: '요청' })).toBeEnabled());
+  rerender(<Harness task={task} refresh={refresh} signature="A" />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  expect(task).toHaveBeenCalledTimes(2);
+});
+it('빈 오류 메시지에도 동일 키 복구 버튼을 표시한다', async () => {
+  const task = vi.fn().mockRejectedValue(new Error(''));
+  render(<Harness task={task} refresh={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  expect(await screen.findByRole('button', { name: '같은 요청 다시 시도' })).toBeInTheDocument();
 });

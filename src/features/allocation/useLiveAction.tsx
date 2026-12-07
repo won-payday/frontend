@@ -10,13 +10,13 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
   const retry = useRef<{ task: Task; key: string; signature: string; uncertain: boolean } | null>(
     null,
   );
-  const rejected = useRef<string | null>(null);
+  const rejected = useRef(new Set<string>());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [recovery, setRecovery] = useState<'retry' | 'refresh' | 'none'>('none');
   useEffect(() => () => active.current?.abort(), []);
   async function submit(signature: string, task: Task) {
-    if (active.current || recovery === 'refresh' || rejected.current === signature) return;
+    if (active.current || recovery === 'refresh' || rejected.current.has(signature)) return;
     if (retry.current?.uncertain && retry.current.signature !== signature) return;
     const attempt =
       retry.current?.signature === signature
@@ -31,10 +31,9 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
     try {
       await attempt.task({ key: attempt.key, signal: controller.signal });
       retry.current = null;
-      rejected.current = null;
     } catch (cause) {
       if (!controller.signal.aborted) {
-        setError(cause instanceof Error ? cause.message : '처리하지 못했어요.');
+        setError(cause instanceof Error && cause.message.trim() ? cause.message : '처리하지 못했어요.');
         if (attempt.uncertain) {
           // A later rejection cannot prove that the original send did not commit.
           setRecovery('retry');
@@ -42,7 +41,7 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
           retry.current = null;
           setRecovery(onConflict ? 'refresh' : 'none');
         } else if (cause instanceof WorkflowRejected) {
-          rejected.current = signature;
+          rejected.current.add(signature);
           retry.current = null;
           setRecovery('none');
         } else {
@@ -60,11 +59,10 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
     setPending(true);
     try {
       await onConflict();
-      rejected.current = null;
       setRecovery('none');
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '최신 상태를 불러오지 못했어요.');
+      setError(cause instanceof Error && cause.message.trim() ? cause.message : '최신 상태를 불러오지 못했어요.');
     } finally {
       setPending(false);
     }
