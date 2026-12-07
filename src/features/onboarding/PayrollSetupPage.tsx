@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { newIdempotencyKey, OnboardingApiError, type Account, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
+import { assetsKey, newIdempotencyKey, OnboardingApiError, type Account, type Assets, type Expense, type ExpenseEdit, type OnboardingService } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
-import { ASSETS_KEY, EXPENSES_KEY } from './AssetOverviewPage';
+import { EXPENSES_KEY } from './AssetOverviewPage';
 import { getDefaultOnboardingService } from './mockOnboardingService';
 import { accountName, formatMonthDay, INSTITUTION_SCHEDULE_LABEL, PAYDAY_RULE_NOTICE } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
@@ -13,7 +13,6 @@ import '../../styles/payday-intro.css';
 import '../../styles/payday-connect.css';
 import '../../styles/onboarding.css';
 
-const SUGGESTION_KEY = ['onboarding', 'payroll-suggestion'] as const;
 const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래내역에서 찾음', CUSTOMER_INPUT: '직접 추가', CUSTOMER_OVERRIDE: '직접 수정' };
 
 type EditingExpense = { expense: Expense | null } | null;
@@ -25,9 +24,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const queryClient = useQueryClient();
   const [onboarding] = useState(() => service ?? getDefaultOnboardingService(location.search));
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
-  const assets = useQuery({ queryKey: ASSETS_KEY, queryFn: ({ signal }) => onboarding.getAssets(signal) });
+  const assets = useQuery({ queryKey: assetsKey(location.state?.syncId), queryFn: ({ signal }) => onboarding.getAssets(signal) });
   const expenses = useQuery({ queryKey: EXPENSES_KEY, queryFn: ({ signal }) => onboarding.getExpenses(signal) });
-  const suggestion = useQuery({ queryKey: SUGGESTION_KEY, queryFn: () => onboarding.getPayrollSuggestion() });
 
   const [edited, setEdited] = useState<PayrollDraft | null>(null);
   const [payrollOpen, setPayrollOpen] = useState(false);
@@ -36,61 +34,89 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const [expenseError, setExpenseError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const expenseAttempt = useRef<{ signature: string; key: string } | null>(null);
+  const finishAttempt = useRef<{ signature: string; key: string; saved?: PayrollDraft } | null>(null);
+  useEffect(() => () => requestRef.current?.abort(), []);
 
   // 급여·생활비 계좌는 조회된 본인 입출금 계좌에서만 고른다.
   const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK');
-  const draft: PayrollDraft | null = edited ?? (assets.data && suggestion.data ? initialDraft(bankAccounts, suggestion.data) : null);
+  const draft: PayrollDraft | null = edited ?? (assets.data ? initialDraft(bankAccounts, assets.data.payrollRecommendation) : null);
 
   const living = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
   const institution = (expenses.data?.institutionSchedules ?? []).filter((expense) => expense.active);
   // 월 합계는 화면에서 더하지 않는다. 서버(API-08)가 합계를 주면 그 값을 표시한다. (백엔드 확인 필요)
 
   async function saveExpense(change: ExpenseEdit) {
+    if (requestRef.current) return;
+    const request = new AbortController();
+    requestRef.current = request;
+    const signature = JSON.stringify(change);
+    if (expenseAttempt.current?.signature !== signature) expenseAttempt.current = { signature, key: newIdempotencyKey() };
     setSavingExpense(true);
     setExpenseError(null);
     try {
       // 저장 응답은 서버가 다시 정리한 정기지출 목록이라 그대로 화면에 반영한다.
-      const result = await onboarding.saveExpenses([change], newIdempotencyKey());
+      const result = await onboarding.saveExpenses([change], expenseAttempt.current.key, request.signal);
+      if (request.signal.aborted) return;
+      expenseAttempt.current = null;
+      finishAttempt.current = null;
       queryClient.setQueryData(EXPENSES_KEY, result);
       setEditing(null);
     } catch (cause) {
+      if (request.signal.aborted) return;
       setExpenseError(cause instanceof Error ? cause.message : '정기지출을 저장하지 못했어요.');
     } finally {
-      setSavingExpense(false);
+      requestRef.current = null;
+      if (!request.signal.aborted) setSavingExpense(false);
     }
   }
 
   async function finish() {
-    if (!draft) return;
+    if (!draft || requestRef.current) return;
     if (!draft.employer || !draft.payday || !draft.salaryAccountRef || !draft.livingAccountRef) {
       setFinishError('급여 정보를 모두 입력해 주세요.');
       setPayrollOpen(true);
       return;
     }
+    const request = new AbortController();
+    requestRef.current = request;
+    const signature = JSON.stringify(draft);
+    if (finishAttempt.current?.signature !== signature) finishAttempt.current = { signature, key: newIdempotencyKey() };
     setFinishing(true);
     setFinishError(null);
     try {
-      const saved = await onboarding.savePayroll({
-        employer: draft.employer, payday: draft.payday, paydayShiftRule: draft.paydayShiftRule, notifications: draft.notifications,
+      const attempt = finishAttempt.current;
+      const saved = attempt.saved ?? await onboarding.savePayroll({
+        employer: draft.employer, payday: draft.payday, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: draft.notifications,
         salaryAccountRef: draft.salaryAccountRef, livingAccountRef: draft.livingAccountRef,
-      });
-      setEdited({ ...saved });
-      const entry = await onboarding.complete(newIdempotencyKey());
+      }, request.signal);
+      if (request.signal.aborted) return;
+      attempt.saved = saved;
+      const latest = await onboarding.getExpenses(request.signal);
+      if (request.signal.aborted) return;
+      queryClient.setQueryData(EXPENSES_KEY, latest);
+      const entry = await onboarding.complete(attempt.key, request.signal);
+      if (request.signal.aborted) return;
+      finishAttempt.current = null;
       // 서버가 최초 설정 완료(completed=true)를 확인했을 때만 대시보드로 이동한다.
       if (entry.completed) {
-        onComplete?.(saved, [...living, ...institution]);
+        onComplete?.(saved, [...latest.schedules, ...latest.institutionSchedules].filter((expense) => expense.active));
         navigate('/dashboard', { replace: true });
       }
       else setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
     } catch (cause) {
+      if (request.signal.aborted) return;
+      if (cause instanceof OnboardingApiError && cause.code === 'SETUP_INCOMPLETE') finishAttempt.current = null;
       if (cause instanceof OnboardingApiError && cause.code === 'SETUP_INCOMPLETE') setFinishError('아직 최초 설정이 끝나지 않았어요. 빠진 정보가 없는지 확인해 주세요.');
       else setFinishError(cause instanceof Error ? cause.message : '저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
-      setFinishing(false);
+      requestRef.current = null;
+      if (!request.signal.aborted) setFinishing(false);
     }
   }
 
-  const loading = assets.isPending || expenses.isPending || suggestion.isPending;
+  const loading = assets.isPending || expenses.isPending;
   const failed = assets.isError || expenses.isError;
   const accountLabel = (ref: string | null) => {
     const account = assets.data?.accounts.find((item) => item.accountRef === ref);
@@ -188,7 +214,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 
       <div className="consent-action connect-action">
         {finishError && <p className="connect-action-note" role="alert">{finishError}</p>}
-        <button className="button button--primary full-width" disabled={!draft || !expenses.data || finishing} onClick={() => void finish()} type="button">
+        <button className="button button--primary full-width" disabled={!draft || !expenses.data || failed || finishing} onClick={() => void finish()} type="button">
           {finishing ? '저장하는 중…' : '내 대시보드 보기'}
         </button>
       </div>
@@ -212,10 +238,18 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   );
 }
 
-function initialDraft(accounts: Account[], suggestion: { employer: string; payday: number | null; paydayShiftRule: PayrollDraft['paydayShiftRule']; notifications: boolean }): PayrollDraft {
-  const salary = accounts.find((account) => account.isSalaryAccount) ?? accounts[0];
-  const living = accounts.find((account) => account.isLivingAccount) ?? salary;
-  return { ...suggestion, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', salaryAccountRef: salary?.accountRef ?? '', livingAccountRef: living?.accountRef ?? '' };
+function initialDraft(accounts: Account[], recommendation: Assets['payrollRecommendation']): PayrollDraft {
+  const salary = accounts.find(account => account.isSalaryAccount)
+    ?? accounts.find(account => account.accountRef === recommendation?.salaryAccountRef);
+  const living = accounts.find(account => account.isLivingAccount) ?? salary;
+  return {
+    employer: recommendation?.employer ?? '',
+    payday: recommendation?.payday ?? null,
+    salaryAccountRef: salary?.accountRef ?? '',
+    livingAccountRef: living?.accountRef ?? '',
+    paydayShiftRule: 'PREVIOUS_BUSINESS_DAY',
+    notifications: true,
+  };
 }
 
 function ScheduleIcon({ purpose }: { purpose: Expense['purpose'] }) {

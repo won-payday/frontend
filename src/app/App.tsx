@@ -1,3 +1,7 @@
+import { LiveSalaryPage } from '../features/salary/LiveSalaryPage';
+import { LiveExecutionPage, LiveRunPage } from '../features/allocation/LiveFlow';
+import { apiDashboardService as configuredDashboard } from '../api/dashboard';
+import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
 import { PaydayShell } from '../components/layout/PaydayShell';
@@ -115,7 +119,7 @@ export function App({
   const liveEvent = useSalaryEvent(
     isAuthenticated && !teamPreview ? subscribeSalary : undefined,
   );
-  const configuredDashboard = useMemo(() => settings ? createMockDashboardService({ payroll: settings }) : undefined, [settings]);
+
   const journey = (
     <SalaryJourney
       event={teamPreview ? event : liveEvent}
@@ -186,10 +190,10 @@ export function App({
                   path="payday/connect"
                   element={<InstitutionConnectPage service={teamPreview ? undefined : apiSyncService} requireConsent={!teamPreview} />}
                 />
-                <Route path="onboarding" element={<AssetOverviewPage />} />
-                <Route path="onboarding/setup" element={<PayrollSetupPage onComplete={(next, schedules) => {
+                <Route path="onboarding" element={<AssetOverviewPage service={teamPreview ? undefined : apiOnboardingService} />} />
+                <Route path="onboarding/setup" element={<PayrollSetupPage service={teamPreview ? undefined : apiOnboardingService} onComplete={(next, schedules) => {
                   setSettings(next);
-                  setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
+                  if (teamPreview) setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
                 }} />} />
                 <Route
                   path="*"
@@ -212,7 +216,6 @@ export function App({
                       <DashboardPage
                         service={configuredDashboard}
                         notifications={settings?.notifications}
-                        top={liveEvent && <SalaryArrival event={liveEvent} compact={settings?.notifications === false} />}
                       />
                     )
                   }
@@ -224,7 +227,7 @@ export function App({
                   'allocation/plan',
                   'execution',
                 ].map((path) => (
-                  <Route key={path} path={path} element={journey} />
+                  <Route key={path} path={path} element={teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
                 ))}
               </Route>
             </Route>

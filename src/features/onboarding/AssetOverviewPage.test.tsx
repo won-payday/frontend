@@ -95,7 +95,7 @@ it('용도를 확인할 거래를 하단 시트로 묻고, 고른 용도를 저�
   expect(within(sheet).getByText('매월 12일 · 반복')).toBeInTheDocument();
 
   await user.click(within(sheet).getByRole('button', { name: '생활비로 보냈어요' }));
-  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'FIXED_LIVING');
+  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'FIXED_LIVING', expect.any(AbortSignal));
   expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
 });
 
@@ -107,7 +107,7 @@ it("'잘 모르겠어요'는 UNKNOWN으로 저장해 거래는 남기고 분석�
 
   await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
   await user.click(await screen.findByRole('button', { name: /잘 모르겠어요 \(분석에서 제외\)/ }));
-  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'UNKNOWN');
+  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'UNKNOWN', expect.any(AbortSignal));
 });
 
 it('건너뛰면 아무것도 저장하지 않고(미확인 유지) 다음 화면으로 간다', async () => {
