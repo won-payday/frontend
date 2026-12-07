@@ -145,7 +145,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
           <LivingCard home={home.data} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending || (history.isFetching && !history.isFetchingNextPage)} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
           {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
@@ -250,10 +250,11 @@ function PendingSection({ items, today, onOpen }: { items: PendingAction[]; toda
   );
 }
 
-function HistorySection({ rows, isPending, isError, onRetry, service }: { rows: HistoryRow[]; isPending: boolean; isError: boolean; onRetry: () => void; service: DashboardService }) {
+function HistorySection({ rows, isPending, refreshing, isError, onRetry, service }: { rows: HistoryRow[]; isPending: boolean; refreshing: boolean; isError: boolean; onRetry: () => void; service: DashboardService }) {
   return (
     <section className="pd-card history-card" aria-labelledby="historyTitle">
       <h2 id="historyTitle">월급 배분 기록</h2>
+      {refreshing && rows.length > 0 && <small role="status">기록을 업데이트하고 있어요.</small>}
       {isPending ? <StatusMessage text="기록을 불러오는 중이에요…" /> : isError ? <StatusMessage text="기록을 불러오지 못했어요." onRetry={onRetry} /> : rows.length ? (
         rows.map((row) => <HistoryItem key={row.planId} row={row} service={service} />)
       ) : (
@@ -280,7 +281,8 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
         <strong>{formatWon(row.principalKrw)}</strong>
       </summary>
       <div className="history-detail">
-        {detail.isPending || detail.isFetching ? <StatusMessage text="실행 내역을 불러오는 중이에요…" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
+        {detail.isFetching && detail.data && <small role="status">실행 내역을 업데이트하고 있어요.</small>}
+        {detail.isPending ? <StatusMessage text="실행 내역을 불러오는 중이에요…" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
           <>
             {mainLines.map((line) => {
               const status = lineStatus(line, detail.data.executions);

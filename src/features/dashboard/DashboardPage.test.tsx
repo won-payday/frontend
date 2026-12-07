@@ -401,3 +401,18 @@ it.each([false, true])('실제 API의 월별 조회를 공유하고 신규 급�
     expect(getNext).not.toHaveBeenCalled();
   } finally { getHome.mockRestore(); getSalary.mockRestore(); getCalendar.mockRestore(); getNext.mockRestore(); }
 });
+
+
+it('배분 기록 재조회 중 펼친 상세를 유지한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('partial');
+  const { client } = renderPage(base);
+  const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
+  await user.click(await within(history).findByText('11월 25일 월급'));
+  await within(history).findByText('실제 실행 금액 550,000원');
+  const opened = within(history).getByText('11월 25일 월급').closest('details');
+  expect(opened).toHaveAttribute('open');
+  await act(async () => { await client.invalidateQueries({ queryKey: DASHBOARD_KEY }); });
+  expect(opened).toHaveAttribute('open');
+  expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
+});
