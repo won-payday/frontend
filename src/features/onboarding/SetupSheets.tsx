@@ -136,7 +136,7 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
         <p className="ob-form-note">{expense.itemName} · 금융 일정은 여기서 수정할 수 없어요.</p>
         {error && <p className="ob-sheet-error" role="alert">{error}</p>}
         <button className="ob-danger" disabled={saving || !canRemove} onClick={remove} type="button">목록에서 빼기</button>
-        {!canRemove && <p className="ob-form-note">기존 금액·출금 계좌·결제수단 확인이 필요해요.</p>}
+        {!canRemove && <p className="ob-form-note">기존 결제 정보가 확인되지 않아 제외할 수 없어요. 금융정보 연결 상태를 확인해 주세요.</p>}
       </BottomSheet>
     );
   }
@@ -170,7 +170,7 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
         {error && <p className="ob-sheet-error" role="alert">{error}</p>}
         <button className="button button--primary pd-primary" disabled={!valid || saving} type="submit">{saving ? '저장하는 중…' : '저장하기'}</button>
         {expense && <button className="ob-danger" disabled={saving || !canRemove} onClick={remove} type="button">목록에서 빼기</button>}
-        {expense && !canRemove && <p className="ob-form-note">{expense.amountKrw == null ? '금액을 확인 중인 항목이라 지금은 뺄 수 없어요. 금액을 입력해 저장한 뒤 빼 주세요.' : '기존 출금 계좌 또는 결제수단 확인이 필요해요.'}</p>}
+        {expense && !canRemove && <p className="ob-form-note">{expense.amountKrw == null ? '금액을 확인 중인 항목이라 지금은 뺄 수 없어요. 금액을 입력해 저장한 뒤 빼 주세요.' : !expense.paymentAccountRef && paymentMethod ? '출금 계좌를 선택해 저장한 뒤 목록에서 빼 주세요.' : '기존 결제수단이 확인되지 않아 제외할 수 없어요. 금융정보 연결 상태를 확인해 주세요.'}</p>}
       </form>
     </BottomSheet>
   );

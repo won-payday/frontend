@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
@@ -202,4 +202,18 @@ it('건너뛰기 저장 실패 시 질문을 유지하고 다시 저장할 수 �
   await user.click(screen.getByRole('button', { name: '건너뛰기' }));
   expect(classify).toHaveBeenCalledTimes(2);
   expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
+});
+
+it('질문창 바깥 클릭이나 ESC는 거래 용도를 저장하거나 질문을 넘기지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  renderPage(service);
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  const sheet = await screen.findByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' });
+  await user.keyboard('{Escape}');
+  fireEvent.click(sheet.parentElement!);
+  expect(classify).not.toHaveBeenCalled();
+  expect(sheet).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
 });

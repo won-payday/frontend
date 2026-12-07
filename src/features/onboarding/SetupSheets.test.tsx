@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Expense } from '../../api/onboarding';
+import { createMockOnboardingService } from './mockOnboardingService';
 import { ExpenseSheet } from './SetupSheets';
 
 const unknownAmount: Expense = {
@@ -62,4 +63,23 @@ it('기존 금융 목적 일정은 활성 수정하지 않고 원래 분류로 �
   expect(screen.queryByRole('button', { name: '저장하기' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '목록에서 빼기' }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ itemType: 'LOAN_INSTALLMENT', purpose: 'DEBT', active: false }));
+});
+
+it('미리보기에서 월세를 저장한 뒤 다시 열어 수정할 수 있다', async () => {
+  const service = createMockOnboardingService({ delayMs: 0 });
+  const original = (await service.getExpenses()).schedules.find(item => item.scheduleId === 'EXP-RENT')!;
+  const onSave = vi.fn();
+  const accounts = (await service.getAssets()).accounts;
+  const view = render(<ExpenseSheet accounts={accounts} defaultAccountRef="" error={null} expense={original} onClose={vi.fn()} onSave={onSave} saving={false} />);
+  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '560000' } });
+  fireEvent.click(screen.getByRole('button', { name: '저장하기' }));
+  const saved = await service.saveExpenses([onSave.mock.calls[0][0]], 'rent-first');
+  const updated = saved.schedules.find(item => item.scheduleId === original.scheduleId)!;
+  expect(updated.sourceType).toBe(original.sourceType);
+  expect(updated.sourceAmountKrw).toBe(original.sourceAmountKrw);
+  view.unmount();
+  render(<ExpenseSheet accounts={accounts} defaultAccountRef="" error={null} expense={updated} onClose={vi.fn()} onSave={onSave} saving={false} />);
+  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '570000' } });
+  fireEvent.click(screen.getByRole('button', { name: '저장하기' }));
+  expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ scheduleId: original.scheduleId, amountKrw: 570000, active: true }));
 });

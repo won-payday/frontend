@@ -38,7 +38,7 @@ export function TransactionQuestionSheet({ transaction, accountLabel, saving, er
   const account = accountLabel ?? detail?.account;
 
   return (
-    <BottomSheet className="ob-question" closable={false} lead="잠깐, 확인하고 싶은 게 있어요!" onClose={() => { if (!saving) onSkip(); }} title="이 돈은 어디에 쓰셨나요?">
+    <BottomSheet className="ob-question" closable={false} lead="잠깐, 확인하고 싶은 게 있어요!" onClose={() => { /* 명시적으로 선택하기 전에는 질문을 유지한다. */ }} title="이 돈은 어디에 쓰셨나요?">
       <section className="ob-record" aria-label="확인할 거래">
         <strong>출금 {formatWon(transaction.amountKrw)}</strong>
         <dl>
