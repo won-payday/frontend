@@ -180,6 +180,7 @@ it.each([true, false])('구 응답 여부 %s에 따라 같은 currentSalaryId의
 
 const unavailableSalaries: [string, Partial<Salary>, string][] = [
   ['한도 미확인', { selectableMaxKrw: null }, '배분 한도를 아직 확인하지 못했어요.'],
+  ['미확인 0원', { eligibility: 'UNCONFIRMED', selectableMaxKrw: 0 }, '배분 가능 여부를 아직 확인하지 못했어요.'],
   ['한도 0원', { selectableMaxKrw: 0 }, '이번에 배분할 수 있는 금액은 0원이에요.'],
   ['배분 가능 여부 미확인', { eligibility: 'UNCONFIRMED', selectableMaxKrw: null }, '배분 가능 여부를 아직 확인하지 못했어요.'],
 ];
@@ -193,7 +194,7 @@ it.each(unavailableSalaries)('%s인 기존 급여는 상태를 안내하고 배�
   });
 
   await waitFor(() => expect(client.getQueryState([...DASHBOARD_KEY, 'salary-recommendation', 'previous-salary'])?.status).toBe('success'));
-  if (detail.selectableMaxKrw === 0) {
+  if (detail.selectableMaxKrw === 0 && detail.eligibility !== 'UNCONFIRMED') {
     expect(screen.queryByRole('heading', { name: '다음 월급일까지 남은 돈을 나눠볼까요?' })).not.toBeInTheDocument();
     expect(screen.queryByText(message)).not.toBeInTheDocument();
   } else {
@@ -380,4 +381,20 @@ it('신규 급여는 일반 상세 조회를 사용하고 권장 여부와 관�
   renderPage({ ...base, getSalary });
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
   expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), false);
+});
+
+it('대기 중 조회가 일시 실패해도 다음 폴링에서 신규 급여를 감지한다', async () => {
+  const base = mock('first');
+  const initial = await base.getDashboard();
+  vi.useFakeTimers();
+  try {
+    const getDashboard = vi.fn().mockResolvedValueOnce(initial).mockRejectedValueOnce(new Error('temporary')).mockResolvedValue({ ...initial, currentSalaryId: 'new-salary', availableSalaryId: 'new-salary' });
+    renderPage({ ...base, getDashboard });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    expect(screen.getByText('대시보드를 불러오지 못했어요.')).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    expect(screen.getByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+    expect(getDashboard).toHaveBeenCalledTimes(3);
+  } finally { vi.useRealTimers(); }
 });

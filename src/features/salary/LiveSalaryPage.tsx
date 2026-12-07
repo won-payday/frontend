@@ -79,7 +79,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       if (!controller.signal.aborted) {
         client.setQueryData(activeKey, current.session);
         navigate(
-          `/allocation?${new URLSearchParams({ salaryId: id, runId: current.session.runId })}`,
+          `/allocation?${new URLSearchParams({ salaryId: id, runId: current.session.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })}`,
         );
       }
     } catch (failure) {
@@ -151,7 +151,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         <Link
           to={
             '/allocation?' +
-            new URLSearchParams({ salaryId: id, runId: active.runId })
+            new URLSearchParams({ salaryId: id, runId: active.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })
           }
         >
           진행 중인 분석 이어보기

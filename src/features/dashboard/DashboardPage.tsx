@@ -67,9 +67,11 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     queryKey: [...DASHBOARD_KEY, 'home'],
     queryFn: ({ signal }) => dashboard.getDashboard(signal),
     refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     refetchInterval: (query) => {
       const data = query.state.data;
-      return !top && !preview && query.state.status === 'success' && data && Object.hasOwn(data, 'availableSalaryId') && !data.currentSalaryId ? 4000 : false;
+      return !top && !preview && data && Object.hasOwn(data, 'availableSalaryId') && !data.currentSalaryId ? 4000 : false;
     },
     refetchIntervalInBackground: false,
   });
@@ -91,7 +93,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   });
 
   if (home.isPending) return <StatusMessage text="대시보드를 불러오는 중이에요…" />;
-  if (home.isError) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
+  if (home.isError || !home.data) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
   const calendarDate = useCurrentCalendarDate ? currentDate : today;
