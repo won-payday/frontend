@@ -10,15 +10,16 @@ import type { Calendar, CalendarEntry, DashboardService, ExecutionReceipt, Histo
  * - first(기본): 첫 설정 직후, 배분 계획 없음 · 내일 월급날(D-1).
  *   다음 담당 화면(월급 알림·배분 시작)으로 이 상태 그대로 넘기기로 해서, 시연에서는 D-1에 머문다.
  *   월급 입금 배너는 ?mock=payday 로 확인한다. (arrivalMs를 주면 그 시간 뒤 월급이 들어온 상태로 바뀐다. 테스트용)
+ * - existing: 최초 설정 이전 입금된 미배분 급여
  * - payday: 월급이 들어왔고 아직 나누지 않음(월급 입금 배너)
  * - planned: 배분 계획 적용 후 아직 실행 전
  * - partial: 일부 실행(증권계좌 일부 성공)
  * - failed: 적금 이체 실패
  * - done: 모든 항목 실행 완료
  */
-export type DashboardMockScenario = 'first' | 'payday' | 'planned' | 'partial' | 'failed' | 'done';
+export type DashboardMockScenario = 'first' | 'existing' | 'payday' | 'planned' | 'partial' | 'failed' | 'done';
 
-const SCENARIOS: DashboardMockScenario[] = ['first', 'payday', 'planned', 'partial', 'failed', 'done'];
+const SCENARIOS: DashboardMockScenario[] = ['first', 'existing', 'payday', 'planned', 'partial', 'failed', 'done'];
 
 export function readDashboardScenario(search: string): DashboardMockScenario {
   const value = new URLSearchParams(search).get('mock');
@@ -102,6 +103,7 @@ function receipt(lineId: string, status: ExecutionReceipt['status'], requestedKr
 
 const EXECUTIONS: Record<DashboardMockScenario, ExecutionReceipt[]> = {
   first: [],
+  existing: [],
   payday: [],
   planned: [],
   partial: [receipt('L-SAVING', 'SUCCEEDED', 300000, 300000), receipt('L-INVEST', 'PARTIALLY_SUCCEEDED', 400000, 250000, '증권사 입금 한도로 일부만 처리됐어요.')],
@@ -118,7 +120,7 @@ function pendingFor(scenario: DashboardMockScenario): PendingAction[] {
   return [];
 }
 
-const PLAN_STATUS: Record<DashboardMockScenario, PlanDetail['plan']['status']> = { first: 'APPROVED', payday: 'APPROVED', planned: 'APPROVED', partial: 'PARTIALLY_EXECUTED', failed: 'APPROVED', done: 'COMPLETED' };
+const PLAN_STATUS: Record<DashboardMockScenario, PlanDetail['plan']['status']> = { first: 'APPROVED', existing: 'APPROVED', payday: 'APPROVED', planned: 'APPROVED', partial: 'PARTIALLY_EXECUTED', failed: 'APPROVED', done: 'COMPLETED' };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -126,7 +128,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const MOCK_PAYDAY_ARRIVAL_MS = Number.POSITIVE_INFINITY;
 
 export function createMockDashboardService({ scenario = 'first', delayMs = 300, arrivalMs = MOCK_PAYDAY_ARRIVAL_MS, payroll }: { payroll?: PayrollSuggestion; scenario?: DashboardMockScenario; delayMs?: number; arrivalMs?: number } = {}): DashboardService {
-  const hasPlan = !['first', 'payday'].includes(scenario);
+  const hasPlan = !['first', 'existing', 'payday'].includes(scenario);
   let firstSeenAt: number | null = null;
   // first 상태에서만: 처음 조회한 시각부터 arrivalMs가 지나면 월급이 들어온 상태로 바뀐다. 한 번 들어오면 되돌아가지 않는다.
   const arrived = () => {
@@ -148,8 +150,8 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
         spentKrw: hasPlan ? 0 : null,
         pending: pendingFor(scenario),
         currentSalaryId: salaryIn && !hasPlan ? SALARY_ID : null,
-        availableSalaryId: salaryIn && !hasPlan ? SALARY_ID : null,
-        asOf: salaryIn ? '2026-11-25T10:00:00+09:00' : '2026-11-24T10:00:00+09:00',
+        availableSalaryId: (salaryIn || scenario === 'existing') && !hasPlan ? SALARY_ID : null,
+        asOf: scenario === 'existing' ? '2026-12-07T10:00:00+09:00' : salaryIn ? '2026-11-25T10:00:00+09:00' : '2026-11-24T10:00:00+09:00',
       };
     },
     async getSalary(salaryId): Promise<Salary> {
@@ -176,7 +178,7 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
       };
     },
     async getNextPaydayDate() {
-      return nextDemoPayday(hasPlan ? '2026-11-25' : '2026-11-24', payroll?.payday ?? 25);
+      return nextDemoPayday(hasPlan || scenario === 'existing' ? '2026-11-25' : '2026-11-24', payroll?.payday ?? 25);
     },
   };
 }
