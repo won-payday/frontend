@@ -28,7 +28,7 @@ export function PaydayShell() {
       <header className="payday-header">
         <Link to={section.back} state={state} aria-label="뒤로가기"><ChevronLeft size={22} /></Link>
         <img className="won-icon" src="/payday/won_bank.png" alt="" aria-hidden="true" />
-        <strong>페이데이</strong>
+        <strong>우리WON 페이데이</strong>
         <span>{label ?? section.label}</span>
         <PaydayHomeLink />
       </header>

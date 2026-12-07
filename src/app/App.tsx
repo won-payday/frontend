@@ -89,7 +89,7 @@ function PreviewDashboard({
       service={service}
       top={
         !plan && (
-          <SalaryArrival event={event} compact={settings?.notifications === false}>
+          <SalaryArrival event={event}>
             <DdayCard today="2026-11-24" nextPaydayDate={nextDemoPayday('2026-11-24', settings?.payday ?? 25)} />
           </SalaryArrival>
         )
@@ -220,7 +220,6 @@ export function App({
                       <DashboardPage
                         useCurrentCalendarDate
                         service={configuredDashboard}
-                        notifications={settings?.notifications}
                       />
                     )
                   }
