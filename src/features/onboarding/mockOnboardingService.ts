@@ -117,7 +117,7 @@ function baseExpenses(scenario: OnboardingMockScenario): Expenses {
       source('EXP-SECURITIES', '증권계좌 정기이체', 100000, 27, 'SAVING_INVESTMENT', '2026-11-27'),
       source('EXP-LOAN', '우리 신용대출 약정 원리금', 180000, 30, 'DEBT', '2026-11-30'),
     ],
-    needsClassification: scenario === 'no-question' ? [] : [{ transactionId: 'P01-TX-1112', date: '2026-11-12', label: '이서진', amountKrw: 30000 }],
+    needsClassification: scenario === 'no-question' ? [] : [{ transactionId: 'P01-TX-1112', date: '2026-11-12', label: '이서진', amountKrw: 30000, accountRef: MOCK_SALARY_ACCOUNT, recurringDay: 12, candidateCategories: ['FIXED_LIVING', 'TRANSFER_DUPLICATE'] }],
   };
 }
 

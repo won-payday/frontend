@@ -17,7 +17,7 @@ import {
   type SalaryEvent,
 } from '../features/salary/SalaryArrival';
 import { defaultFixedLiving, salary } from '../features/allocation/demo';
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { PayrollSettings } from '../api/onboarding';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
@@ -151,6 +151,8 @@ export function App({
   const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionOwner = useRef<string | undefined>(undefined);
+  const [expiredUserId, setExpiredUserId] = useState<string>();
   const [restoring, setRestoring] = useState(!teamPreview);
   const [restoreError, setRestoreError] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
@@ -172,6 +174,8 @@ export function App({
   );
   const clearSession = useCallback(() => {
     setApiSession(null);
+    sessionOwner.current = undefined;
+    setExpiredUserId(undefined);
     setSession(null);
     setSessionExpired(false);
     setEvent(null);
@@ -182,14 +186,18 @@ export function App({
   }, []);
 
   const expireSession = useCallback(() => {
+    const owner = sessionOwner.current;
     clearSession();
+    setExpiredUserId(owner);
     setSessionExpired(true);
   }, [clearSession]);
 
   const signIn = useCallback((next?: LoginData) => {
     if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
+    sessionOwner.current = next?.user.id;
     setSession(next ?? true);
     setSessionExpired(false);
+    setExpiredUserId(undefined);
   }, [expireSession]);
 
   const signOut = () => {
@@ -266,7 +274,7 @@ export function App({
   );
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
