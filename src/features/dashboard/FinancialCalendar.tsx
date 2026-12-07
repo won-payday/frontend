@@ -62,7 +62,9 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
   const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const trailing = (7 - ((firstWeekday + lastDay) % 7)) % 7;
-  const byDate = new Map((isFetching ? [] : data?.days ?? []).map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
+  const originalDays = isFetching ? [] : data?.days ?? [];
+  const salaryDays = new Set(originalDays.filter(day => day.entries.some(isSalaryEntry)).map(day => day.date));
+  const byDate = new Map(originalDays.map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
 
   function moveMonth(delta: number) {
     const next = shiftMonth(month, delta);
@@ -100,7 +102,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
             const date = `${month}-${pad(d)}`;
             const wd = (firstWeekday + i) % 7;
             const lines = dayLines(byDate.get(date) ?? []);
-            const isPayday = paydays.includes(date) || (byDate.get(date) ?? []).some(isSalaryEntry);
+            const isPayday = paydays.includes(date) || salaryDays.has(date);
             const words = [formatDayLabel(date), ...lines.map((l) => `${l.label} ${l.spoken}`)];
             if (date === today) words.push('오늘');
             if (isPayday) words.push('월급일');
