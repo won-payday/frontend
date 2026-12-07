@@ -1,3 +1,9 @@
+import { LiveSalaryPage } from '../features/salary/LiveSalaryPage';
+import { LiveExecutionPage, LiveRunPage } from '../features/allocation/LiveFlow';
+import { apiDashboardService as configuredDashboard } from '../api/dashboard';
+import { apiOnboardingService } from '../api/onboarding';
+import { apiSyncService } from '../api/sync';
+import { RequestIndicator } from '../components/ui/RequestIndicator';
 import { PaydayShell } from '../components/layout/PaydayShell';
 import { SalaryJourney } from '../features/allocation/SalaryJourney';
 import type { AppliedPlan } from '../features/execution/ExecutionFlow';
@@ -8,7 +14,7 @@ import {
   type SalaryEvent,
 } from '../features/salary/SalaryArrival';
 import { defaultFixedLiving, salary } from '../features/allocation/demo';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PayrollDraft } from '../features/onboarding/SetupSheets';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
@@ -18,6 +24,9 @@ import { SalaryDashboard } from '../features/salary/SalaryPreview';
 import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
 import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
+import { apiActivity, setApiSession } from '../api/client';
+import type { LoginData } from '../api/auth';
+import { PaydayEntryPage } from '../features/payday/PaydayEntryPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
 import { PaydayTourPage } from '../features/payday/PaydayTourPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -88,6 +97,11 @@ function PreviewDashboard({
     />
   );
 }
+function ApiRequestIndicator() {
+  const pending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isPending);
+  return pending ? <RequestIndicator /> : null;
+}
+
 export function App({
   teamPreview = false,
   subscribeSalary,
@@ -103,11 +117,13 @@ export function App({
   const [settings, setSettings] = useState<PayrollDraft | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
   const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
-  const [isAuthenticated, setIsAuthenticated] = useState(startAtSalary);
+  const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const isAuthenticated = session !== null;
   const liveEvent = useSalaryEvent(
     isAuthenticated && !teamPreview ? subscribeSalary : undefined,
   );
-  const configuredDashboard = useMemo(() => settings ? createMockDashboardService({ payroll: settings }) : undefined, [settings]);
+
   const journey = (
     <SalaryJourney
       event={teamPreview ? event : liveEvent}
@@ -117,9 +133,15 @@ export function App({
       onPreviewSave={setPlan}
     />
   );
-  const signIn = () => setIsAuthenticated(true);
+  const signIn = (next?: LoginData) => {
+    if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
+    setSession(next ?? true);
+    setSessionExpired(false);
+  };
   const signOut = () => {
-    setIsAuthenticated(false);
+    setApiSession(null);
+    setSession(null);
+    setSessionExpired(false);
     setEvent(null);
     setPlan(null);
     setSettings(null);
@@ -127,8 +149,15 @@ export function App({
     queryClient.clear();
   };
 
+  const expireSession = () => {
+    signOut();
+    setSessionExpired(true);
+  };
+
+  useEffect(() => () => setApiSession(null), []);
+
   return (
-    <SessionContext.Provider value={{ isAuthenticated, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           <Routes>
@@ -150,19 +179,25 @@ export function App({
                 <Route path="menu" element={<MenuPage />} />
                 <Route path="menu/search" element={<MenuSearchPage />} />
                 <Route path="payday/intro" element={<PaydayIntroPage />} />
-                <Route path="payday/tour" element={<PaydayTourPage />} />
+                <Route path="payday/tour" element={<PaydayTourPage entryPath={teamPreview ? '/payday/consent' : '/payday/entry'} />} />
+                <Route
+                  path="payday/entry"
+                  element={session && session !== true
+                    ? <PaydayEntryPage />
+                    : <Navigate to="/payday/intro" replace />}
+                />
                 <Route path="payday/consent" element={<ConsentFlow />}>
                   <Route index element={<ConsentListPage />} />
                   <Route path=":consentId" element={<ConsentDetailPage />} />
                 </Route>
                 <Route
                   path="payday/connect"
-                  element={<InstitutionConnectPage />}
+                  element={<InstitutionConnectPage service={teamPreview ? undefined : apiSyncService} requireConsent={!teamPreview} />}
                 />
-                <Route path="onboarding" element={<AssetOverviewPage />} />
-                <Route path="onboarding/setup" element={<PayrollSetupPage onComplete={(next, schedules) => {
+                <Route path="onboarding" element={<AssetOverviewPage service={teamPreview ? undefined : apiOnboardingService} />} />
+                <Route path="onboarding/setup" element={<PayrollSetupPage service={teamPreview ? undefined : apiOnboardingService} onComplete={(next, schedules) => {
                   setSettings(next);
-                  setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
+                  if (teamPreview) setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
                 }} />} />
                 <Route
                   path="*"
@@ -186,7 +221,6 @@ export function App({
                         useCurrentCalendarDate
                         service={configuredDashboard}
                         notifications={settings?.notifications}
-                        top={liveEvent && <SalaryArrival event={liveEvent} compact={settings?.notifications === false} />}
                       />
                     )
                   }
@@ -198,12 +232,13 @@ export function App({
                   'allocation/plan',
                   'execution',
                 ].map((path) => (
-                  <Route key={path} path={path} element={journey} />
+                  <Route key={path} path={path} element={teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
                 ))}
               </Route>
             </Route>
           </Routes>
         </Router>
+        {!teamPreview && <ApiRequestIndicator />}
       </QueryClientProvider>
     </SessionContext.Provider>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronLeft, CircleX } from 'lucide-react';
+import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
 
@@ -10,11 +11,8 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 15;
 
 function normalizeUserId(value: string) {
-  return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, USER_ID_MAX_LENGTH);
-}
-
-function getNormalizedCursorPosition(value: string, position: number) {
-  return normalizeUserId(value.slice(0, position)).length;
+  const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return normalized.slice(0, USER_ID_MAX_LENGTH);
 }
 
 export function LoginPage() {
@@ -22,22 +20,27 @@ export function LoginPage() {
   const [userId, setUserId] = useState('');
   const [userIdInputRevision, setUserIdInputRevision] = useState(0);
   const [password, setPassword] = useState('');
-  const [loginFailed, setLoginFailed] = useState(false);
+  const [failure, setFailure] = useState<ReturnType<typeof authFailure> | null>(null);
+  const [pending, setPending] = useState(false);
   const [loginNotice, setLoginNotice] = useState('');
-  const { signIn } = useSession();
+  const requestRef = useRef<AbortController | null>(null);
   const loginNoticeTimerRef = useRef<number | null>(null);
+  const { signIn, liveAuth, sessionExpired } = useSession();
+  const loginFailed = failure === 'credentials';
   const userIdRef = useRef<HTMLInputElement>(null);
   const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const missingIdDialogRef = useRef<HTMLDialogElement>(null);
   const missingIdDialogActive = useRef(false);
-  const invalidUserId = userId.length > USER_ID_MAX_LENGTH || /[^A-Z0-9]/.test(userId);
-  const invalidPassword = password.length > 0 && (
-    password.length < PASSWORD_MIN_LENGTH ||
-    password.length > PASSWORD_MAX_LENGTH ||
-    /[^!-~]/.test(password)
-  );
-  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword);
+  const invalidUserId = userId !== normalizeUserId(userId);
+  const invalidPassword = liveAuth
+    ? password.length > 128
+    : password.length > 0 && (
+      password.length < PASSWORD_MIN_LENGTH ||
+      password.length > PASSWORD_MAX_LENGTH ||
+      /[^!-~]/.test(password)
+    );
+  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword && !pending);
 
   useEffect(() => {
     if (!showSplash) return;
@@ -49,6 +52,8 @@ export function LoginPage() {
     if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
   }, []);
 
+  useEffect(() => () => requestRef.current?.abort(), []);
+
   useLayoutEffect(() => {
     const input = userIdRef.current;
     const selection = userIdSelectionRef.current;
@@ -58,16 +63,29 @@ export function LoginPage() {
     userIdSelectionRef.current = null;
   }, [userIdInputRevision]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || requestRef.current) return;
 
-    // TODO: 로그인 API(API-28) 연동 후 서버 응답으로 대체한다.
-    if (!isDemoAccount(userId, password)) {
-      setLoginFailed(true);
+    if (!liveAuth) {
+      if (isDemoAccount(userId, password)) signIn();
+      else setFailure('credentials');
       return;
     }
-    signIn();
+
+    const request = new AbortController();
+    requestRef.current = request;
+    setFailure(null);
+    setPending(true);
+    try {
+      const session = await login(userId, password, request.signal);
+      if (!request.signal.aborted) signIn(session);
+    } catch (error) {
+      if (!request.signal.aborted) setFailure(authFailure(error));
+    } finally {
+      requestRef.current = null;
+      if (!request.signal.aborted) setPending(false);
+    }
   }
 
   function showAlternativeLoginNotice() {
@@ -80,6 +98,8 @@ export function LoginPage() {
   }
 
   function handleLoginBack() {
+    requestRef.current?.abort();
+    setPending(false);
     if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
     loginNoticeTimerRef.current = null;
     setLoginNotice('');
@@ -115,6 +135,7 @@ export function LoginPage() {
               autoComplete="username"
               autoCapitalize="characters"
               ref={userIdRef}
+              readOnly={pending}
               className="login-user-id"
               name="username"
               value={userId}
@@ -125,12 +146,12 @@ export function LoginPage() {
                 const selectionStart = event.currentTarget.selectionStart ?? value.length;
                 const selectionEnd = event.currentTarget.selectionEnd ?? selectionStart;
                 userIdSelectionRef.current = {
-                  start: getNormalizedCursorPosition(value, selectionStart),
-                  end: getNormalizedCursorPosition(value, selectionEnd),
+                  start: normalizeUserId(value.slice(0, selectionStart)).length,
+                  end: normalizeUserId(value.slice(0, selectionEnd)).length,
                 };
                 setUserId(normalizeUserId(value));
                 setUserIdInputRevision((revision) => revision + 1);
-                setLoginFailed(false);
+                setFailure(null);
               }}
               placeholder="최대 10자리 입력(영문+숫자)"
             />
@@ -148,7 +169,7 @@ export function LoginPage() {
                 name="password"
                 type="password"
                 value={password}
-                readOnly={!userId}
+                readOnly={!userId || pending}
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter') return;
                   event.preventDefault();
@@ -166,7 +187,7 @@ export function LoginPage() {
                 onChange={(event) => {
                   if (!userId) return;
                   setPassword(event.target.value);
-                  setLoginFailed(false);
+                  setFailure(null);
                 }}
                 placeholder="비밀번호 입력"
               />
@@ -175,10 +196,11 @@ export function LoginPage() {
                   <span aria-label="비밀번호 글자 수">{password.length}자</span>
                   <button
                     aria-label="비밀번호 전체 삭제"
+                    disabled={pending}
                     type="button"
                     onClick={() => {
                       setPassword('');
-                      setLoginFailed(false);
+                      setFailure(null);
                       passwordRef.current?.focus();
                     }}
                   >
@@ -188,8 +210,12 @@ export function LoginPage() {
               )}
             </div>
           </div>
+          {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
+          {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
+          {pending && <p role="status">로그인 중…</p>}
+          {sessionExpired && !pending && <p className="login-field-error" role="status">로그인이 만료되었어요. 다시 로그인해 주세요.</p>}
           {invalidPassword && (
-            <p className="login-field-error" id="login-password-error" role="alert">비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.</p>
+            <p className="login-field-error" id="login-password-error" role="alert">{liveAuth ? '비밀번호는 최대 128자까지 입력해 주세요.' : '비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.'}</p>
           )}
           {loginFailed && (
             <p className="login-field-error" id="login-credentials-error" role="alert">
@@ -210,7 +236,7 @@ export function LoginPage() {
             다른 방법으로 로그인
           </button>
         </form>
-        <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>
+        {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
       {loginNotice && <div className="toast-message login-alternative-notice" role="status">{loginNotice}</div>}
       <dialog

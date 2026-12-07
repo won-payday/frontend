@@ -30,6 +30,10 @@ export const GRADE_RULES: [string, string][] = [
   ['국내 일반 선순위 회사채 · B+ 이하 또는 공식 무등급', '1등급'],
 ];
 
+export function accountGrade(account: Account) {
+  return account.riskGrade == null ? '위험등급 미확인' : `위험등급 ${account.riskGrade}등급`;
+}
+
 export type HoldingRow = { key: string; name: string; grade: string; amount: number | null; group: AssetGroupKind };
 
 /**
@@ -40,7 +44,7 @@ export function holdingRows(assets: Assets): HoldingRow[] {
   const accounts = assets.accounts.map((account): HoldingRow => ({
     key: account.accountRef,
     name: account.kind === 'SECURITIES' ? `${accountName(account)} · 예수금` : accountName(account),
-    grade: '위험등급 6등급',
+    grade: accountGrade(account),
     amount: account.balanceKrw,
     group: account.kind === 'SAVING' ? 'SAVING' : 'CASH',
   }));

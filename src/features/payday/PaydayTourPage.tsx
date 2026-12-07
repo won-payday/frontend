@@ -227,7 +227,7 @@ function ExecutionPreview({ active }: { active: boolean }) {
 
 const PREVIEWS = [SalaryPreview, MeetingPreview, ExecutionPreview];
 
-export function PaydayTourPage() {
+export function PaydayTourPage({ entryPath = '/payday/consent' }: { entryPath?: string }) {
   const navigate = useNavigate();
   const railRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -277,7 +277,7 @@ export function PaydayTourPage() {
         {/* 마지막 장면 전까지는 다음 장면으로, 마지막 장면에서 약관 동의로 이동 */}
         {index < SLIDES.length - 1
           ? <button className="button button--primary pd-primary" onClick={() => goTo(index + 1)} type="button">다음</button>
-          : <button className="button button--primary pd-primary" onClick={() => navigate('/payday/consent')} type="button">약관 동의하기</button>}
+          : <button className="button button--primary pd-primary" onClick={() => navigate(entryPath)} type="button">약관 동의하기</button>}
       </div>
     </div>
   );

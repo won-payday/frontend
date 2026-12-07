@@ -42,7 +42,7 @@ export function AppShell() {
   function goBack() {
     if (pathname === '/menu/search') navigate('/menu');
     else if (pathname.startsWith('/payday/consent/')) navigate('/payday/consent');
-    else if (pathname === '/payday/consent') navigate('/payday/tour');
+    else if (pathname === '/payday/consent' || pathname === '/payday/entry') navigate('/payday/tour');
     else if (pathname === '/payday/tour') navigate('/payday/intro');
     else if (pathname === '/payday/connect') navigate('/payday/consent');
     else if (pathname === '/onboarding') navigate('/payday/connect');

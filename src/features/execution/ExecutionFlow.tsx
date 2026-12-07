@@ -1,6 +1,6 @@
 import { PaydayActions } from '../../components/layout/PaydayActions';
 import { TransferSchedule } from '../../components/payday/TransferSchedule';
-import { RequestIndicator } from '../allocation/RequestIndicator';
+import { RequestIndicator } from '../../components/ui/RequestIndicator';
 import { mockResponse } from '../allocation/mockResponse';
 import { useEffect, useRef, useState } from 'react';
 import {

@@ -1,8 +1,11 @@
 import { createContext, useContext } from 'react';
+import type { LoginData } from '../api/auth';
 
 type SessionContextValue = {
   isAuthenticated: boolean;
-  signIn: () => void;
+  liveAuth?: boolean;
+  sessionExpired?: boolean;
+  signIn: (session?: LoginData) => void;
   signOut: () => void;
 };
 

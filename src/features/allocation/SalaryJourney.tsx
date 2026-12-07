@@ -1,4 +1,4 @@
-import { RequestIndicator } from '../allocation/RequestIndicator';
+import { RequestIndicator } from '../../components/ui/RequestIndicator';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { SalaryEntry } from '../salary/SalaryEntry';

@@ -18,9 +18,10 @@ const sections: Record<string, { label: string; back: string }> = {
 
 export function PaydayShell() {
   const [label,setLabel] = useState<string | null>(null);
-  const { pathname, state } = useLocation();
+  const { pathname, search, state } = useLocation();
   const path = pathname.replace(/\/$/, '').toLowerCase();
-  const section = sections[path];
+  const route = sections[path];
+  const section = route.back === '/payday' && search ? { ...route, back: route.back + search } : route;
 
   return (
     <div className="payday-shell">
