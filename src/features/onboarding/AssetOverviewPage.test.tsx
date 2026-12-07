@@ -262,3 +262,24 @@ it('질문창 바깥 클릭이나 ESC는 거래 용도를 저장하거나 질문
   expect(sheet).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
 });
+
+
+it('실제 거래 ID가 Mock과 같아도 서버가 주지 않은 상세와 분류 후보를 표시하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const expenses = await service.getExpenses();
+  vi.spyOn(service, 'getExpenses').mockResolvedValue({ ...expenses, needsClassification: [{ transactionId: 'P01-TX-1112', label: '서버 거래명', date: '2026-12-01', amountKrw: 12345 }] });
+  renderPage(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+  await user.click(next);
+  const sheet = await screen.findByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' });
+  expect(within(sheet).getByText('서버 거래명')).toBeInTheDocument();
+  expect(within(sheet).getByText('2026.12.01')).toBeInTheDocument();
+  expect(within(sheet).getByText('출금 12,345원')).toBeInTheDocument();
+  expect(within(sheet).queryByText('우리 급여통장 · 4821')).not.toBeInTheDocument();
+  expect(within(sheet).queryByText('이서진')).not.toBeInTheDocument();
+  expect(within(sheet).queryByText(/매월/)).not.toBeInTheDocument();
+  expect(within(sheet).queryByRole('button', { name: '생활비로 보냈어요' })).not.toBeInTheDocument();
+  expect(within(sheet).getByRole('button', { name: /잘 모르겠어요/ })).toBeInTheDocument();
+});
