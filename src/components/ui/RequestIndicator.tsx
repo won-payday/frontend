@@ -14,7 +14,7 @@ export function RequestIndicator({ onCancel }: { onCancel?: () => void }) {
       dialog?.close();
     };
   }, [onCancel]);
-  if (!onCancel) return <div className={`app-loading-progress${visible ? ' is-visible' : ''}`} aria-hidden="true"><i /></div>;
+  if (!onCancel) return <div className={`app-loading-progress${visible ? ' is-visible' : ''}`} role="progressbar" aria-label="처리 중" aria-hidden={!visible}><i /></div>;
   return (
     <dialog
       className="request-indicator"
