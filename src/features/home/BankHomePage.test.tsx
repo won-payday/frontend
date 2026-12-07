@@ -11,18 +11,6 @@ const renderBankHomePage = () =>
   );
 
 describe('BankHomePage', () => {
-  it('이벤트 안내를 닫을 수 있다', () => {
-    renderBankHomePage();
-
-    expect(
-      screen.getByText('겨울 이벤트와 새로운 혜택을 확인해 보세요.'),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '이벤트 안내 닫기' }));
-    expect(
-      screen.queryByText('겨울 이벤트와 새로운 혜택을 확인해 보세요.'),
-    ).not.toBeInTheDocument();
-  });
-
   it('추천, 생활, 그룹 서비스를 표시한다', () => {
     renderBankHomePage();
 

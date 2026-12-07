@@ -13,7 +13,6 @@ import {
   Pause,
   Play,
   Snowflake,
-  X,
 } from 'lucide-react';
 
 // Add images under public/images/home and set their public URLs here.
@@ -65,7 +64,6 @@ function HomeImageSlot({
 }
 
 export function BankHomePage() {
-  const [showNotice, setShowNotice] = useState(true);
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [activeEvent, setActiveEvent] = useState(0);
   const [eventPaused, setEventPaused] = useState(false);
@@ -103,15 +101,6 @@ export function BankHomePage() {
   return (
     <div className="bank-home-page">
       <div className="home-campaign-area">
-        {showNotice && (
-          <div className="home-event-notice">
-            <span className="home-event-notice-icon"><Gift size={19} strokeWidth={1.8} /></span>
-            <p>겨울 이벤트와 새로운 혜택을 확인해 보세요.</p>
-            <button type="button" aria-label="이벤트 안내 닫기" onClick={() => setShowNotice(false)}>
-              <X size={18} />
-            </button>
-          </div>
-        )}
         <section className="home-seasonal-hero" aria-label="겨울 프로모션">
           <HomeImageSlot
             src={homeImageSources.winterHero}
