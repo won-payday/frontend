@@ -41,7 +41,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     refetchInterval: (q) =>
       !q.state.error &&
       (['RUNNING', 'NEEDS_CALCULATION'].includes(q.state.data?.state ?? '') ||
-        q.state.data?.opinions.some((o) => o.status === 'RUNNING'))
+        q.state.data?.opinions.some((o) => ['PENDING', 'RUNNING'].includes(o.status)))
         ? 1500
         : false,
   });
@@ -134,6 +134,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>월급 배분 분석</h1>
+      {r.dataAsOf && <small>금융정보 기준 {r.dataAsOf.slice(0, 10)}</small>}
       <fieldset disabled={action.pending || action.needsRefresh || action.awaitingOutcome || run.isFetching && !r.isCurrent}>
         {!r.isCurrent && (
           <p>
@@ -232,7 +233,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         )}
         {r.speeches.map((s) => (
           <p key={s.messageId}>
-            <b>{roleNames[s.role] ?? s.role}</b> {s.message}
+            <b>{roleNames[s.role] ?? s.role}</b> {s.stage && <small>{speechStage[s.stage]}</small>} {s.message}
           </p>
         ))}
         {r.opinions
@@ -255,22 +256,19 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 <h2>{roleNames[c.role]}의 배분안</h2>
                 {c.lines.map((l) => (
                   <div key={l.lineId} className="live-plan-line">
-                    <p>{LINE_LABEL[l.category]} {formatWon(l.amountKrw)}</p>
+                    <PlanLineDetails line={l} />
                     <FinancialEffects effects={l.effects} />
                   </div>
                 ))}
-                {[
-                  ...c.advantages,
-                  ...c.drawbacks,
-                  ...c.issues.map((i) => i.message),
-                ].map((t, n) => (
-                  <p key={n}>{t}</p>
-                ))}
+                <CandidateReason candidate={c} />
                 {Object.keys(roleNames)
                   .filter((role) => role !== c.role)
-                  .map((role) => (
-                    <button
+                  .map((role) => {
+                    const opinion = r.opinions.find(o => o.candidateId === c.candidateId && o.opponentRole === role);
+                    const button = opinionButton(opinion);
+                    return <button
                       key={role}
+                      disabled={button.disabled}
                       onClick={() => {
                         const body = {
                           ...version,
@@ -282,9 +280,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         );
                       }}
                     >
-                      {roleNames[role]} 의견 듣기
-                    </button>
-                  ))}
+                      {roleNames[role]} {button.label}
+                    </button>;
+                  })}
                 <button
                   disabled={!c.selectable}
                   onClick={() => {
@@ -321,21 +319,23 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
             <section className="pd-card">
               <h2>{roleNames[selected.role]}의 선택한 배분안</h2>
+              {!r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} /><FinancialEffects effects={l.effects} /></div>)}
+              {!r.impact && <CandidateReason candidate={selected} />}
               {r.impact && (
                 <>
+                  {r.impact.executable !== true && <p role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
                   {r.impact.edited.map((l) => (
                     <div key={l.lineId} className="live-plan-line">
-                      <p>{LINE_LABEL[l.category]} {formatWon(l.amountKrw)} ·{' '}
-                      {l.executionDate ?? (l.timing === 'KEEP' ? '계좌에 유지' : '실행일 확인 필요')}</p>
+                      <PlanLineDetails line={l} />
                       {r.impact?.executable === true && <FinancialEffects effects={l.effects} />}
                     </div>
                   ))}
                   {r.impact.executable === true && <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />}
                   {r.impact.changes.map((c) => (
-                    <p key={c.lineId}>{c.description}</p>
+                    <p key={c.lineId}>{changeLabel(c.deltaKrw)}{c.description}</p>
                   ))}
                   {[
-                    ...new Set([...r.impact.benefits, ...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text))),
+                    ...new Set([...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text))),
                   ].map((t, n) => (
                     <p key={n}>{t}</p>
                   ))}
@@ -399,6 +399,42 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       <Link to="/dashboard">대시보드로</Link>
     </section>
   );
+}
+
+const speechStage = { OPENING: '발표', CHALLENGE: '반박', REPLY: '재반박' };
+
+export function opinionButton(opinion?: AnalysisRun['opinions'][number]) {
+  if (!opinion) return { label: '의견 듣기', disabled: false };
+  if (opinion.status === 'COMPLETED') return { label: '의견 완료', disabled: true };
+  if (opinion.status === 'FAILED') return { label: '의견 다시 요청', disabled: !opinion.issues.some(i => i.retryable) };
+  return { label: '의견 확인 중…', disabled: true };
+}
+
+export function changeLabel(delta?: number) {
+  if (typeof delta !== 'number' || !Number.isSafeInteger(delta)) return '';
+  return delta > 0 ? '증액 · ' : delta < 0 ? '감액 · ' : '금액 유지 · ';
+}
+
+export function PlanLineDetails({ line }: { line: PlanLine }) {
+  const direct = line.timing !== 'KEEP';
+  return <>
+    <p>{LINE_LABEL[line.category]} {formatWon(line.amountKrw)}</p>
+    {line.targetLabel && <small>{line.targetLabel}</small>}
+    <small>{direct ? '직접 실행' : line.executionDate ? '기관 자동처리 예정' : '계좌에 유지'}{line.executionDate ? ' · ' + line.executionDate : direct ? ' · 실행일 확인 필요' : ''}</small>
+    {line.deadline && <small>기한 {line.deadline}</small>}
+    {direct && line.executionTotalKrw !== null && line.executionTotalKrw !== line.amountKrw && <small>총 출금 {formatWon(line.executionTotalKrw)}</small>}
+    {line.conditions?.length > 0 && <details><summary>실행 조건</summary>{line.conditions.map((condition, index) => <p key={index}>{condition}</p>)}</details>}
+  </>;
+}
+
+function CandidateReason({ candidate }: { candidate: Candidate }) {
+  return <>
+    {candidate.finalReason && <p>{candidate.finalReason}</p>}
+    {!!candidate.premises?.length && <details><summary>배분 전제</summary>{candidate.premises.map((p, i) => <p key={i}>{p}</p>)}</details>}
+    {candidate.advantages.map((t, i) => <p key={'adv-' + i}>장점 · {t}</p>)}
+    {candidate.drawbacks.map((t, i) => <p key={'draw-' + i}>주의점 · {t}</p>)}
+    {candidate.issues.map((issue, i) => <p key={'issue-' + i}>{issue.message}</p>)}
+  </>;
 }
 
 function EditForm({
