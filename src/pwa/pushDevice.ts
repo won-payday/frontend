@@ -33,7 +33,7 @@ export function decodeVapidKey(value: string) {
   return bytes;
 }
 
-export function subscriptionInput(deviceId: string, subscription: PushSubscription): PushSubscriptionInput {
+export function subscriptionInput(deviceId: string, subscription: Pick<PushSubscription, 'toJSON' | 'expirationTime'>): PushSubscriptionInput {
   const json = subscription.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error('구독 정보 확인 실패');
   return { deviceId, endpoint: json.endpoint, expirationTime: subscription.expirationTime,

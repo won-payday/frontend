@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, X } from 'lucide-react';
-import { pushApi, type PushConfig, type SalaryNotification } from '../api/push';
+import { pushApi, PushRequestError, type PushConfig, type SalaryNotification } from '../api/push';
 import { disableDevicePush, enableDevicePush, getDeviceId, pushEnvironment, supportsSystemPush } from './pushDevice';
 import './push.css';
 
@@ -59,7 +59,7 @@ export function PushNotifications({ token }: { token: string }) {
       window.clearTimeout(timer);
       if (enabled && id && !controller.signal.aborted) {
         void pushApi.heartbeat(token, {
-          deviceId: id, clientId, sequence: ++sequence, active: false, acknowledgedNotificationIds: [...ack.current],
+          deviceId: id, clientId, sequence: ++sequence, active: false, acknowledgedNotificationIds: [...ack.current].slice(0, 100),
         }, undefined, true).catch(() => undefined);
       }
     }
@@ -69,7 +69,7 @@ export function PushNotifications({ token }: { token: string }) {
       if (inFlight) { active = true; rerun = true; return; }
       inFlight = true;
       active = true;
-      const sentAck = [...ack.current];
+      const sentAck = [...ack.current].slice(0, 100);
       try {
         const result = await pushApi.heartbeat(token, {
           deviceId: id, clientId, sequence: ++sequence, active: true, acknowledgedNotificationIds: sentAck,
@@ -89,11 +89,17 @@ export function PushNotifications({ token }: { token: string }) {
             break;
           }
         }
-      } catch {
+      } catch (cause) {
+        // 신규 등록 한도/소유권 오류를 5초마다 반복하지 않는다.
+        if (cause instanceof PushRequestError && [403, 429].includes(cause.status)) {
+          enabled = false;
+          setToast(null);
+          setConfig(null);
+        }
         // 선택 기능 오류는 기존 화면이나 세션에 영향을 주지 않는다.
       } finally {
         inFlight = false;
-        if (active && !controller.signal.aborted && document.visibilityState === 'visible') {
+        if (enabled && active && !controller.signal.aborted && document.visibilityState === 'visible') {
           timer = window.setTimeout(() => void tick(), rerun ? 0 : HEARTBEAT_INTERVAL_MS);
         }
         rerun = false;

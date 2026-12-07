@@ -25,6 +25,12 @@ export type HeartbeatResult = {
 };
 type MutationResult = { success: boolean };
 
+export class PushRequestError extends Error {
+  constructor(readonly status: number) {
+    super(status === 429 ? '알림 등록 한도에 도달했어요. 나중에 다시 시도해 주세요.' : status === 403 ? '이 기기의 알림 등록 정보를 확인해 주세요.' : '알림 서버 연결 실패');
+  }
+}
+
 async function request<T>(token: string, path: string, method: string, body?: unknown, signal?: AbortSignal, keepalive = false): Promise<T> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -38,7 +44,7 @@ async function request<T>(token: string, path: string, method: string, body?: un
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    if (!response.ok) throw new Error('알림 서버 연결 실패');
+    if (!response.ok) throw new PushRequestError(response.status);
     const envelope: ApiResponse<T> = await response.json();
     if (envelope.success !== true || envelope.data == null) throw new Error('알림 요청 실패');
     return envelope.data;
