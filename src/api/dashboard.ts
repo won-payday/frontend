@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios';
 import { apiClient, type ApiResponse } from './client';
 import type { Certainty } from './onboarding';
+import { toKstDate } from '../utils/format';
 
 // 대시보드(#9) API 타입. 백엔드 OpenAPI(API-13, 24~27)와 같은 이름·형식만 쓰고 필드를 임의로 추가하지 않는다.
 // 금액·상태는 서버 값을 그대로 보여준다. null은 '미확인'이며 0원과 다르다.
@@ -125,8 +126,8 @@ export interface DashboardService {
   getCalendar(month: string, signal?: AbortSignal): Promise<Calendar>;
   getHistory(signal?: AbortSignal, cursor?: string|null): Promise<History>;
   getPlan(planId: string, signal?: AbortSignal): Promise<PlanDetail>;
-  /** 다음 월급날. API에 아직 필드가 없어 실제 연동 시에는 null(백엔드 확인 필요). */
-  getNextPaydayDate(): Promise<string | null>;
+  /** API-25의 서버 급여 예정일만 사용한다. */
+  getNextPaydayDate(today?: string, signal?: AbortSignal): Promise<string | null>;
 }
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -146,5 +147,19 @@ export const apiDashboardService: DashboardService = {
   getCalendar: (month, signal) => get(`/calendar?month=${encodeURIComponent(month)}`, signal),
   getHistory: (signal, cursor) => get(cursor ? '/plans?cursor='+encodeURIComponent(cursor) : '/plans', signal),
   getPlan: (planId, signal) => get(`/plans/${encodeURIComponent(planId)}`, signal),
-  getNextPaydayDate: async () => null,
+  getNextPaydayDate: (today = toKstDate(new Date()), signal) => findNextPayday(apiDashboardService.getCalendar, today, signal),
 };
+
+/** 서버가 계산한 실제 달력 날짜만 선택한다. 휴일 보정은 FE에서 재계산하지 않는다. */
+export async function findNextPayday(load: DashboardService['getCalendar'], today: string, signal?: AbortSignal): Promise<string | null> {
+  const month = today.slice(0, 7);
+  const [year, number] = month.split('-').map(Number);
+  const next = new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 7);
+  for (const target of [month, next]) {
+    const calendar = await load(target, signal);
+    if (calendar.month !== target) throw new Error('급여 예정일 조회 월이 일치하지 않아요.');
+    const dates = calendar.entries.filter(e => e.direction === 'IN' && e.state === 'ESTIMATED' && e.label === '급여 입금 예정' && e.date >= today && e.date.startsWith(target + '-')).map(e => e.date).sort();
+    if (dates.length) return dates[0];
+  }
+  return null;
+}

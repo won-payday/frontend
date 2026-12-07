@@ -56,13 +56,13 @@ function dayLines(entries: CalendarEntry[]) {
 export function FinancialCalendar({ today, asOf, paydays, service, groupEstimates = false }: { groupEstimates?: boolean; today: string; asOf: string | null; paydays: string[]; service: DashboardService }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
-  const { data, isPending, isError, refetch } = useQuery({ queryKey: [...CALENDAR_KEY, month, asOf], queryFn: ({ signal }) => service.getCalendar(month, signal), refetchOnMount: 'always' });
+  const { data, isPending, isFetching, isError, refetch } = useQuery({ queryKey: [...CALENDAR_KEY, month, asOf], queryFn: ({ signal }) => service.getCalendar(month, signal), refetchOnMount: 'always', staleTime: 0 });
 
   const [y, m] = month.split('-').map(Number);
   const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const trailing = (7 - ((firstWeekday + lastDay) % 7)) % 7;
-  const byDate = new Map((data?.days ?? []).map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
+  const byDate = new Map((isFetching ? [] : data?.days ?? []).map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
 
   function moveMonth(delta: number) {
     const next = shiftMonth(month, delta);
@@ -92,7 +92,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
           <button className="button pd-soft" onClick={() => refetch()} type="button">다시 시도</button>
         </div>
       ) : (
-        <div className="days" aria-busy={isPending}>
+        <div className="days" aria-busy={isPending || isFetching}>
           {WEEKDAYS.map((w, i) => <span key={w} className={`wk${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}`} aria-hidden="true">{w}</span>)}
           {Array.from({ length: firstWeekday }, (_, i) => <span key={`lead-${i}`} aria-hidden="true" />)}
           {Array.from({ length: lastDay }, (_, i) => {
@@ -119,7 +119,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
 
       <div className="cal-list" aria-live="polite">
         <div className="cal-list-head"><b>{formatDayLabel(selected)}</b>{selected === today && <small>오늘</small>}</div>
-        {isPending ? (
+        {isPending || isFetching ? (
           <p className="cal-empty">불러오는 중이에요…</p>
         ) : isError ? null : selectedEntries.length ? (
           selectedEntries.map((e) => (

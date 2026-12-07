@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { apiDashboardService, canAllocateSalary, type DashboardService, type HistoryRow, type Home, type PendingAction, type Salary } from '../../api/dashboard';
+import { apiDashboardService, canAllocateSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { Button } from '../../components/ui/Button';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
@@ -75,17 +75,19 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const manualSalaryId = availableSalaryId === currentSalaryId ? null : availableSalaryId;
   const currentSalary = useDashboardSalary(dashboard, currentSalaryId);
   const manualSalary = useDashboardSalary(dashboard, manualSalaryId);
-  const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday'], queryFn: () => dashboard.getNextPaydayDate() });
+  const referenceDay = useCurrentCalendarDate ? currentDate : toKstDate(home.data?.asOf ?? new Date());
+  const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday', referenceDay, home.data?.asOf], queryFn: ({ signal }) => dashboard.getNextPaydayDate(referenceDay, signal), enabled: home.isSuccess, refetchOnMount: 'always' });
   const history = useInfiniteQuery({
     queryKey: [...DASHBOARD_KEY, 'history'],
     initialPageParam: null as string|null,
     queryFn: ({ signal,pageParam }) => dashboard.getHistory(signal,pageParam),
     getNextPageParam: page => page.nextCursor ?? undefined,
-    select: data => ({ items: data.pages.flatMap(page => page.items) }),
+    select: data => ({ items: [...new Map(data.pages.flatMap(page => page.items).map(item => [item.planId, item])).values()] }),
+    refetchOnMount: 'always',
     enabled: Boolean(home.data?.hasPlan),
   });
 
-  if (home.isPending) return <StatusMessage text="대시보드를 불러오는 중이에요…" />;
+  if (home.isPending || (home.isFetching && !home.data)) return <StatusMessage text="대시보드를 불러오는 중이에요…" />;
   if (home.isError) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
@@ -93,7 +95,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const newSalary = currentSalary.data;
   const existingSalary = manualSalary.data;
   const existingSalaryMessage = existingSalary ? salaryAllocationMessage(existingSalary) : null;
-  const nextPaydayDate = nextPayday.data ?? null;
+  const nextPaydayDate = nextPayday.isError || nextPayday.isFetching ? null : nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
   const paydays = [newSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = (salary: Salary) => {
@@ -113,7 +115,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
         ) : newSalary ? (
           (closedBannerSalaryId === newSalary.salaryId || !notifications) ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} />
         ) : (
-          <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
+          nextPayday.isError ? <StatusMessage text="월급 예정일을 불러오지 못했어요." onRetry={() => nextPayday.refetch()} /> : <DdayCard today={referenceDay} nextPaydayDate={nextPaydayDate} />
         )}
           {manualSalary.isSuccess && existingSalary && <>
             {existingSalaryMessage && <p>{existingSalary.employerLabel} · {formatWon(existingSalary.amountKrw)} · {existingSalaryMessage}</p>}
@@ -125,10 +127,10 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
 
       {home.data.hasPlan ? (
         <>
-          <LivingCard home={home.data} planId={latest?.planId ?? null} service={dashboard} />
+          <LivingCard home={home.data} />
           <PendingSection items={home.data.pending} today={today} onOpen={(item) => navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          <HistorySection rows={history.data?.items ?? []} isPending={history.isPending || (history.isFetching && !history.isFetchingNextPage)} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
           {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
@@ -159,10 +161,8 @@ function useDashboardSalary(service: DashboardService, salaryId: string | null) 
 const BAR_COLORS = { reserved: '#9CA3AF', remaining: '#0083CA', spent: '#DDE1E6' };
 
 /** 이번 달 생활비: 서버가 준 금액(예정 지출·남은 생활비·사용한 생활비)을 그대로 보여준다. */
-function LivingCard({ home, planId, service }: { home: Home; planId: string | null; service: DashboardService }) {
-  // '이번 달 생활비 ○○ 중'은 계획의 생활비 항목 금액(API-27)을 그대로 쓴다. 프론트에서 더하지 않는다.
-  const plan = useQuery({ queryKey: [...DASHBOARD_KEY, 'plan', planId], queryFn: ({ signal }) => service.getPlan(planId as string, signal), enabled: Boolean(planId) });
-  const living = plan.data?.latest.find((line) => line.category === 'LIVING');
+function LivingCard({ home }: { home: Home }) {
+  // API-24는 현재 생활비 기준 planId/총액을 제공하지 않는다. 과거 이력으로 대체하지 않는다.
   const parts = [
     { key: 'reserved', label: '예정 지출', value: home.reservedKrw, color: BAR_COLORS.reserved },
     { key: 'remaining', label: '남은 생활비', value: home.remainingLivingKrw, color: BAR_COLORS.remaining },
@@ -174,10 +174,9 @@ function LivingCard({ home, planId, service }: { home: Home; planId: string | nu
 
   return (
     <section className="pd-card living-card" aria-labelledby="livingTitle">
-      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2>{living?.targetLabel && <small>{living.targetLabel.replace('우리 ', '')}</small>}</div>
+      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2></div>
       <span className="living-label">남은 생활비</span>
       <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
-      {living && <span className="living-sub">이번 달 생활비 {formatWon(living.amountKrw)} 중</span>}
       {!hasUnknown ? (
         <div className="living-bar" aria-hidden="true">
           {parts.map((part) => (part.value ? <i key={part.key} style={{ flexGrow: part.value, background: part.color }} /> : null))}
@@ -202,7 +201,7 @@ function PendingSection({ items, today, onOpen }: { items: PendingAction[]; toda
     return (
       <section className="pd-card dash-done">
         <CheckCircle2 aria-hidden="true" className="dash-check" size={28} />
-        <div><b>미실행 항목 0건</b><p>모든 항목을 실행했어요.</p></div>
+        <div><b>미실행 항목 0건</b><p>실행할 항목이 없어요.</p></div>
       </section>
     );
   }
@@ -244,7 +243,7 @@ function HistorySection({ rows, isPending, isError, onRetry, service }: { rows: 
 /** 이력 한 건. 펼칠 때 계획 상세(API-27)를 불러와 항목별 실행 결과를 보여준다. */
 function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardService }) {
   const [open, setOpen] = useState(false);
-  const detail = useQuery({ queryKey: [...DASHBOARD_KEY, 'plan', row.planId], queryFn: ({ signal }) => service.getPlan(row.planId, signal), enabled: open });
+  const detail = useQuery({ queryKey: [...DASHBOARD_KEY, 'plan', row.planId], queryFn: ({ signal }) => service.getPlan(row.planId, signal), enabled: open, staleTime: 0, refetchOnMount: 'always' });
   const [, month, day] = row.salaryDate.split('-').map(Number);
   const lines = detail.data?.latest ?? [];
   const mainLines = lines.filter((line) => line.category !== 'EXTRA_CASH');
@@ -254,11 +253,11 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
     <details className="history-item" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
-        <span className="history-name"><b>{month}월 {day}일 월급</b><small>{HISTORY_STATUS[row.status]}</small></span>
+        <span className="history-name"><b>{month}월 {day}일 월급</b><small>{HISTORY_STATUS[row.status]}</small><small>{open ? '접기' : '자세히 보기'}</small></span>
         <strong>{formatWon(row.principalKrw)}</strong>
       </summary>
       <div className="history-detail">
-        {detail.isPending ? <StatusMessage text="실행 내역을 불러오는 중이에요…" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
+        {detail.isPending || detail.isFetching ? <StatusMessage text="실행 내역을 불러오는 중이에요…" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
           <>
             {mainLines.map((line) => {
               const status = lineStatus(line, detail.data.executions);
@@ -266,6 +265,7 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
                 <div key={line.lineId} className="history-row">
                   <span className="history-line"><b>{LINE_LABEL[line.category]}</b>{line.targetLabel && <small>{line.targetLabel}</small>}</span>
                   <span className="history-val"><i className={`status-chip ${status.tone}`}>{status.label}</i><b>{formatWon(line.amountKrw)}</b></span>
+                  <HistoryLineDetails line={line} executions={detail.data.executions} />
                 </div>
               );
             })}
@@ -280,10 +280,37 @@ function HistoryItem({ row, service }: { row: HistoryRow; service: DashboardServ
               </div>
             )}
             {service === apiDashboardService && <Link to={'/execution?planId='+encodeURIComponent(row.planId)}>계획 확인·승인·실행</Link>}
+            <p className="history-total">미배분 급여 {formatWon(detail.data.plan.unallocatedKrw)}</p>
             <p className="history-total">실제 실행 금액 {formatWon(row.actualExecutedKrw)}</p>
           </>
         )}
       </div>
     </details>
   );
+}
+
+/** 개별 실행 증빙의 금액을 그대로 표시한다. 누적액을 프론트에서 계산하지 않는다. */
+function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: ExecutionReceipt[] }) {
+  const receipts = executions.filter(e => e.lineId === line.lineId);
+  const effects = line.effects.flatMap(value => {
+    if (!value || typeof value !== 'object') return [];
+    const e = value as Record<string, unknown>;
+    if (typeof e.label !== 'string' || e.metric === 'POST_DEPOSIT_SCORE') return [];
+    return [e];
+  });
+  if (line.timing === 'KEEP' && !effects.length) return null;
+  return <div className="history-line-detail">
+    {line.timing !== 'KEEP' && <>
+      {receipts.map((receipt, index) => <div key={receipt.executionId}>
+        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}실제 실행 {formatWon(receipt.executedKrw)}</small>
+        {index === receipts.length - 1 && <small>미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
+      </div>)}
+      {!receipts.length && <small>실행 기록 없음</small>}
+    </>}
+    {effects.map((effect, index) => <div key={index}>
+      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'}{effect.certainty === 'CONDITIONAL' ? ' (조건부)' : effect.certainty === 'ESTIMATED' ? ' (추정)' : ''}</small>
+      {typeof effect.comparisonEndDate === 'string' && <small>비교 기준일 {effect.comparisonEndDate}</small>}
+      {typeof effect.evidenceSummary === 'string' && <small>{effect.evidenceSummary}</small>}
+    </div>)}
+  </div>;
 }

@@ -218,7 +218,7 @@ it('배분 후: 생활비는 서버 금액 그대로, 미실행 항목은 카드
   renderPage(mock('planned'));
   const living = await screen.findByRole('heading', { name: '이번 달 생활비' }).then((h) => h.closest('section') as HTMLElement);
   expect(within(living).getAllByText('1,068,000원')).toHaveLength(2);
-  expect(await within(living).findByText('이번 달 생활비 1,700,000원 중')).toBeInTheDocument();
+  expect(within(living).queryByText('이번 달 생활비 1,700,000원 중')).not.toBeInTheDocument();
   expect(within(living).getByText('632,000원')).toBeInTheDocument();
   const todo = section('미실행 항목');
   expect(within(todo).getByText('3건')).toBeInTheDocument();
@@ -264,7 +264,7 @@ it('일부 성공은 남은 금액을, 실패는 다시 실행을 보여주고 �
 it('모두 실행하면 미실행 0건을 보여준다', async () => {
   renderPage(mock('done'));
   expect(await screen.findByText('미실행 항목 0건')).toBeInTheDocument();
-  expect(screen.getByText('모든 항목을 실행했어요.')).toBeInTheDocument();
+  expect(screen.getByText('실행할 항목이 없어요.')).toBeInTheDocument();
 });
 
 it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유지는 완료로 표시하지 않으며 추가 여유금은 따로 보여준다', async () => {
@@ -279,6 +279,8 @@ it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유�
   expect(within(row('대출 추가 상환')).getByText('미실행')).toBeInTheDocument();
   expect(row('추가 여유금').closest('.history-extra')).not.toBeNull();
   expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
+  expect(within(history).getByText('실제 실행 250,000원')).toBeInTheDocument();
+  expect(within(history).getByText('미실행 잔여 150,000원')).toBeInTheDocument();
 });
 
 it('대시보드에서 시연 초기화를 제공하지 않는다', async () => {
