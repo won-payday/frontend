@@ -15,7 +15,7 @@ export function PushNavigation() {
   useEffect(() => {
     if (!pushEnvironment()) return;
     const receive = (event: MessageEvent) => {
-      if (event.data?.type === 'PAYDAY_PUSH_OPEN') {
+      if (event.data?.type === 'PAYDAY_PUSH_OPEN' && event.source instanceof ServiceWorker) {
         void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
         navigate(PUSH_ENTRY);
       }
@@ -44,35 +44,35 @@ export function PushNotifications({ token }: { token: string }) {
 
   useEffect(() => {
     if (!pushEnvironment()) return;
-    const id = getDeviceId();
-    if (!id) return;
+    let id: string | null = null;
     const clientId = crypto.randomUUID();
     const controller = new AbortController();
     let timer: number | undefined;
     let inFlight = false;
     let enabled = false;
     let active = false;
+    let sequence = 0;
     let rerun = false;
 
     function inactive() {
       active = false;
       window.clearTimeout(timer);
-      if (enabled && !controller.signal.aborted) {
+      if (enabled && id && !controller.signal.aborted) {
         void pushApi.heartbeat(token, {
-          deviceId: id, clientId, active: false, acknowledgedNotificationIds: [...ack.current],
+          deviceId: id, clientId, sequence: ++sequence, active: false, acknowledgedNotificationIds: [...ack.current],
         }, undefined, true).catch(() => undefined);
       }
     }
     async function tick() {
       window.clearTimeout(timer);
-      if (!enabled || controller.signal.aborted || document.visibilityState !== 'visible') return;
-      if (inFlight) { rerun = true; return; }
+      if (!enabled || !id || controller.signal.aborted || document.visibilityState !== 'visible') return;
+      if (inFlight) { active = true; rerun = true; return; }
       inFlight = true;
       active = true;
       const sentAck = [...ack.current];
       try {
         const result = await pushApi.heartbeat(token, {
-          deviceId: id, clientId, active: true, acknowledgedNotificationIds: sentAck,
+          deviceId: id, clientId, sequence: ++sequence, active: true, acknowledgedNotificationIds: sentAck,
         }, controller.signal);
         if (controller.signal.aborted) return;
         sentAck.forEach(item => ack.current.delete(item));
@@ -84,7 +84,6 @@ export function PushNotifications({ token }: { token: string }) {
             if (item.type !== 'SALARY_DEPOSIT' || typeof item.notificationId !== 'string' || !item.notificationId) continue;
             if (seen.current.has(item.notificationId)) { ack.current.add(item.notificationId); continue; }
             // 한 번에 한 건만 표시한다. 다음 알림은 다음 heartbeat에서 전달받는다.
-            seen.current.add(item.notificationId);
             setToast(item);
             void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
             break;
@@ -107,6 +106,8 @@ export function PushNotifications({ token }: { token: string }) {
     refresh.current = () => void tick();
     void pushApi.config(token, controller.signal).then(result => {
       if (controller.signal.aborted || result.enabled !== true) return;
+      id = getDeviceId();
+      if (!id) return;
       enabled = true;
       setConfig(result);
       setDeviceId(id);
@@ -129,6 +130,7 @@ export function PushNotifications({ token }: { token: string }) {
   // 수신 확인은 화면에 실제 반영된 이후 다음 heartbeat에서 전달한다.
   useEffect(() => {
     if (!toast || document.visibilityState !== 'visible') return;
+    seen.current.add(toast.notificationId);
     ack.current.add(toast.notificationId);
     refresh.current();
     const timer = window.setTimeout(() => setToast(null), 8000);
@@ -136,7 +138,7 @@ export function PushNotifications({ token }: { token: string }) {
   }, [toast]);
 
   async function changeSubscription() {
-    if (!deviceId || busy || !config?.vapidPublicKey) return;
+    if (!deviceId || busy || action.current || !config?.vapidPublicKey) return;
     const controller = new AbortController();
     action.current = controller;
     setBusy(true);
@@ -144,7 +146,10 @@ export function PushNotifications({ token }: { token: string }) {
     try {
       if (subscribed) await disableDevicePush(token, deviceId);
       else await enableDevicePush(token, deviceId, config.vapidPublicKey, controller.signal);
-      if (!controller.signal.aborted) refresh.current();
+      if (!controller.signal.aborted) {
+        setSubscribed(!subscribed);
+        refresh.current();
+      }
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '알림 설정을 변경하지 못했어요.');
     } finally {
@@ -154,7 +159,7 @@ export function PushNotifications({ token }: { token: string }) {
   }
 
   if (!config) return null;
-  const showSettings = location.pathname === '/dashboard' && notificationsEnabled && supportsSystemPush() && !!config.vapidPublicKey;
+  const showSettings = location.pathname === '/dashboard' && supportsSystemPush() && !!config.vapidPublicKey && (notificationsEnabled || subscribed);
   return <>
     {showSettings && <aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">
       <button type="button" disabled={busy} onClick={() => void changeSubscription()}>

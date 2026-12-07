@@ -81,7 +81,7 @@ export async function disableDevicePush(token: string, deviceId: string) {
     pushApi.unsubscribe(token, deviceId).then(result => { if (!result.success) throw new Error('구독 해제 실패'); }),
     registration().then(async worker => { const sub = await worker.pushManager.getSubscription(); if (sub && !await sub.unsubscribe()) throw new Error('기기 구독 해제 실패'); }),
   ]);
-  if (outcomes.every(outcome => outcome.status === 'rejected')) throw new Error('알림을 해제하지 못했어요. 다시 시도해 주세요.');
+  if (outcomes.some(outcome => outcome.status === 'rejected')) throw new Error('알림을 해제하지 못했어요. 다시 시도해 주세요.');
 }
 
 // 명시적 로그아웃/계정 변경에만 실행. 페이지 종료·새로고침은 구독을 유지한다.

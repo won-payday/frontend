@@ -13,6 +13,8 @@ export type SalaryNotification = { notificationId: string; type: 'SALARY_DEPOSIT
 export type HeartbeatInput = {
   deviceId: string;
   clientId: string;
+  // 동일 clientId 내 역순 도착한 heartbeat는 서버에서 무시한다.
+  sequence: number;
   active: boolean;
   acknowledgedNotificationIds: string[];
 };

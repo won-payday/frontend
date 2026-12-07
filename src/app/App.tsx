@@ -141,8 +141,7 @@ export function App({
     setSession(next ?? true);
     setSessionExpired(false);
   };
-  const signOut = () => {
-    if (session && session !== true) revokePushDevice(session.accessToken);
+  const clearSession = () => {
     setApiSession(null);
     setSession(null);
     setSessionExpired(false);
@@ -153,8 +152,14 @@ export function App({
     queryClient.clear();
   };
 
+  const signOut = () => {
+    if (session && session !== true) revokePushDevice(session.accessToken);
+    clearSession();
+  };
+
+  // JWT 만료는 명시적인 로그아웃이 아니므로 이미 동의한 기기 구독은 유지한다.
   const expireSession = () => {
-    signOut();
+    clearSession();
     setSessionExpired(true);
   };
 
