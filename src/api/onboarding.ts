@@ -173,7 +173,7 @@ export interface OnboardingService {
 }
 
 function unwrap<T>(body: ApiResponse<T>): T {
-  if (!body.success || body.data === null) throw new OnboardingApiError(body.error?.message || '정보를 불러오지 못했어요.', body.error?.code);
+  if (body?.success !== true || body.data == null) throw new OnboardingApiError(body?.error?.message || '정보를 불러오지 못했어요.', body?.error?.code);
   return body.data;
 }
 
