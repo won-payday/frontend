@@ -103,29 +103,27 @@ it('대기 카드에서 기존 급여를 직접 선택하면 해당 급여 원�
   expect(page).toHaveAttribute('data-search', '?salaryId=previous-salary&mode=remaining');
 });
 
-it('대기 화면에서 4초마다 신규 급여를 확인하고 입금 확인 후 폴링을 멈춘다', async () => {
+it('대기 중 자동 금융 조회 없이 알림 이벤트의 캐시 무효화로 신규 급여를 표시한다', async () => {
+  const base = mock('first');
+  const initial = await base.getDashboard();
   vi.useFakeTimers();
   try {
-    const base = mock('first');
-    const initialPromise = base.getDashboard();
-    await vi.advanceTimersByTimeAsync(0);
-    const initial = await initialPromise;
     let arrived = false;
     const getDashboard = vi.fn(async () => ({ ...initial, currentSalaryId: arrived ? 'new-salary' : null, availableSalaryId: arrived ? 'new-salary' : 'previous-salary' }));
-    renderPage({ ...base, getDashboard });
+    const { client } = renderPage({ ...base, getDashboard });
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
-    expect(getDashboard).toHaveBeenCalledTimes(1);
     arrived = true;
-    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(12000); });
+    expect(getDashboard).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
+      await vi.advanceTimersByTimeAsync(100);
+    });
     expect(screen.getByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
     expect(getDashboard).toHaveBeenCalledTimes(2);
-    await act(async () => { await vi.advanceTimersByTimeAsync(8000); });
-    expect(getDashboard).toHaveBeenCalledTimes(2);
-  } finally {
-    vi.useRealTimers();
-  }
+  } finally { vi.useRealTimers(); }
 });
 
 it('알림 설정이 꺼져 있어도 신규 급여는 큰 배너를 표시한다', async () => {
@@ -383,18 +381,3 @@ it('신규 급여는 일반 상세 조회를 사용하고 권장 여부와 관�
   expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), false);
 });
 
-it('대기 중 조회가 일시 실패해도 다음 폴링에서 신규 급여를 감지한다', async () => {
-  const base = mock('first');
-  const initial = await base.getDashboard();
-  vi.useFakeTimers();
-  try {
-    const getDashboard = vi.fn().mockResolvedValueOnce(initial).mockRejectedValueOnce(new Error('temporary')).mockResolvedValue({ ...initial, currentSalaryId: 'new-salary', availableSalaryId: 'new-salary' });
-    renderPage({ ...base, getDashboard });
-    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
-    expect(screen.getByText('대시보드를 불러오지 못했어요.')).toBeInTheDocument();
-    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
-    expect(screen.getByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
-    expect(getDashboard).toHaveBeenCalledTimes(3);
-  } finally { vi.useRealTimers(); }
-});

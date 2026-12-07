@@ -1,4 +1,4 @@
-import axios, { isAxiosError } from 'axios';
+import { isAxiosError } from 'axios';
 import { apiClient, type ApiResponse } from './client';
 import type { Certainty } from './onboarding';
 
@@ -138,12 +138,9 @@ export interface DashboardService {
   getNextPaydayDate(): Promise<string | null>;
 }
 
-// 동일 Axios 인스턴스의 인증/오류 인터셉터는 유지하되 주기 조회는 전역 모달을 열지 않는다.
-const dashboardReadAdapter = axios.getAdapter(axios.defaults.adapter);
-
-async function get<T>(path: string, signal?: AbortSignal, quiet = false): Promise<T> {
+async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   try {
-    const { data } = await apiClient.get<ApiResponse<T>>(path, { signal, ...(quiet ? { adapter: dashboardReadAdapter } : {}) });
+    const { data } = await apiClient.get<ApiResponse<T>>(path, { signal });
     if (!data.success || data.data === null) throw new Error(data.error?.message || '정보를 불러오지 못했어요.');
     return data.data;
   } catch (error) {
@@ -153,7 +150,7 @@ async function get<T>(path: string, signal?: AbortSignal, quiet = false): Promis
 }
 
 export const apiDashboardService: DashboardService = {
-  getDashboard: (signal) => get('/dashboard', signal, true),
+  getDashboard: (signal) => get('/dashboard', signal),
   getSalary: (salaryId, signal, includeRecommendation = false) => get(`/salaries/${encodeURIComponent(salaryId)}${includeRecommendation ? '?includeRecommendation=true' : ''}`, signal),
   getCalendar: (month, signal) => get(`/calendar?month=${encodeURIComponent(month)}`, signal),
   getHistory: (signal, cursor) => get(cursor ? '/plans?cursor='+encodeURIComponent(cursor) : '/plans', signal),

@@ -69,11 +69,8 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      return !top && !preview && data && Object.hasOwn(data, 'availableSalaryId') && !data.currentSalaryId ? 4000 : false;
-    },
-    refetchIntervalInBackground: false,
+    // 입금 이벤트는 알림 계층에서 dashboard를 무효화한다. 금융 조회는 반복하지 않는다.
+    refetchInterval: false,
   });
   // 구 API-24의 currentSalaryId에는 과거 미적용 급여도 들어갈 수 있다.
   const hasAvailableSalaryField = home.data != null && Object.hasOwn(home.data, 'availableSalaryId');

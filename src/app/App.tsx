@@ -119,7 +119,7 @@ export function App({
     const scenario = previewScenario === 'waiting' ? 'first' : previewScenario === 'payday' ? 'payday' : 'existing';
     const service = createMockDashboardService({ scenario });
     if (previewScenario !== 'zero' && previewScenario !== 'unknown' && previewScenario !== 'low') return service;
-    return { ...service, getSalary: async (id: string) => ({ ...(await service.getSalary(id)), selectableMaxKrw: previewScenario === 'zero' ? 0 : previewScenario === 'low' ? 400000 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : previewScenario === 'low' ? 'ELIGIBLE' as const : 'UNCONFIRMED' as const }) };
+    return { ...service, getSalary: async (id: string, signal?: AbortSignal, includeRecommendation?: boolean) => ({ ...(await service.getSalary(id, signal, includeRecommendation)), allocationRecommended: false, allocationRecommendationStatus: previewScenario === 'unknown' ? 'UNCONFIRMED' as const : 'BELOW_THRESHOLD' as const, selectableMaxKrw: previewScenario === 'zero' ? 0 : previewScenario === 'low' ? 400000 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : previewScenario === 'low' ? 'ELIGIBLE' as const : 'UNCONFIRMED' as const }) };
   }, [previewScenario]);
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   useEffect(() => {
