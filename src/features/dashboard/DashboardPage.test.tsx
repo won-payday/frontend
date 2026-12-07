@@ -12,13 +12,13 @@ function StateProbe({ title }: { title: string }) {
   return <><h1 data-state={JSON.stringify(location.state)} data-search={location.search}>{title}</h1><Link to="/dashboard">대시보드로 돌아가기</Link></>;
 }
 
-function renderPage(service: DashboardService, notifications = true) {
+function renderPage(service: DashboardService, notifications = true, preview = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000 } } });
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
-          <Route path="/dashboard" element={<DashboardPage service={service} notifications={notifications} />} />
+          <Route path="/dashboard" element={<DashboardPage service={service} notifications={notifications} preview={preview} />} />
           <Route path="/payday" element={<StateProbe title="월급 배분 시작" />} />
           <Route path="/execution" element={<StateProbe title="계획 실행" />} />
           <Route path="/payday/intro" element={<h1>페이데이 소개</h1>} />
@@ -415,4 +415,18 @@ it('배분 기록 재조회 중 펼친 상세를 유지한다', async () => {
   await act(async () => { await client.invalidateQueries({ queryKey: DASHBOARD_KEY }); });
   expect(opened).toHaveAttribute('open');
   expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
+});
+
+
+it('목업 계획을 접은 뒤 계획 확인을 다시 누르면 상세를 다시 펼친다', async () => {
+  const user = userEvent.setup();
+  const { container } = renderPage(mock('partial'), true, true);
+  const buttons = await screen.findAllByRole('button', { name: '계획 확인' });
+  await user.click(buttons[0]);
+  await waitFor(() => expect(container.querySelector('.history-item')).toHaveAttribute('open'));
+  const summary = container.querySelector('.history-item summary') as HTMLElement;
+  await user.click(summary);
+  await waitFor(() => expect(container.querySelector('.history-item')).not.toHaveAttribute('open'));
+  await user.click(buttons[0]);
+  await waitFor(() => expect(container.querySelector('.history-item')).toHaveAttribute('open'));
 });

@@ -59,7 +59,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
       window.removeEventListener('focus', refreshDate);
     };
   }, [useCurrentCalendarDate]);
-  const [previewPlanId, setPreviewPlanId] = useState<string | null>(null);
+  const [previewPlanRequest, setPreviewPlanRequest] = useState<{ planId: string; sequence: number } | null>(null);
   const [closedBannerSalaryId, setClosedBannerSalaryId] = useState<string | null>(null);
   const [collapsedExistingSalaryId, setCollapsedExistingSalaryId] = useState<string | null>(null);
   const splitStarted = useRef(false);
@@ -121,8 +121,8 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   };
 
   const openPreviewPlan = (planId: string) => {
-    setPreviewPlanId(planId);
-    document.getElementById('historyTitle')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    setPreviewPlanRequest(previous => ({ planId, sequence: (previous?.sequence ?? 0) + 1 }));
+    document.getElementById('historyTitle')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   };
   const openPlan = (salary: Salary) => salary.existingPlanId ? () => navigate(`/execution?${new URLSearchParams({ planId: salary.existingPlanId as string })}`) : undefined;
 
@@ -149,7 +149,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
           <LivingCard home={home.data} />
           <PendingSection items={home.data.pending} today={today} preview={preview} onOpen={(item) => preview ? openPreviewPlan(item.planId) : navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <HistorySection previewPlanId={previewPlanId} rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
+          <HistorySection previewPlanRequest={previewPlanRequest} rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
           {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
@@ -254,13 +254,13 @@ function PendingSection({ items, today, onOpen, preview = false }: { items: Pend
   );
 }
 
-function HistorySection({ rows, isPending, refreshing, isError, onRetry, service, previewPlanId }: { rows: HistoryRow[]; isPending: boolean; refreshing: boolean; isError: boolean; onRetry: () => void; service: DashboardService; previewPlanId?: string | null }) {
+function HistorySection({ rows, isPending, refreshing, isError, onRetry, service, previewPlanRequest }: { rows: HistoryRow[]; isPending: boolean; refreshing: boolean; isError: boolean; onRetry: () => void; service: DashboardService; previewPlanRequest?: { planId: string; sequence: number } | null }) {
   return (
     <section className="pd-card history-card" aria-labelledby="historyTitle">
       <h2 id="historyTitle">월급 배분 기록</h2>
       {refreshing && rows.length > 0 && <small role="status">기록을 업데이트하고 있어요.</small>}
       {isPending ? <StatusMessage text="기록을 불러오는 중이에요…" /> : isError ? <StatusMessage text="기록을 불러오지 못했어요." onRetry={onRetry} /> : rows.length ? (
-        rows.map((row) => <HistoryItem key={row.planId + (previewPlanId === row.planId ? '-open' : '')} row={row} service={service} initiallyOpen={previewPlanId === row.planId} />)
+        rows.map((row) => <HistoryItem key={row.planId + (previewPlanRequest?.planId === row.planId ? `-open-${previewPlanRequest.sequence}` : '')} row={row} service={service} initiallyOpen={previewPlanRequest?.planId === row.planId} />)
       ) : (
         <p className="cal-empty">첫 월급을 나누면 여기에 기록돼요.</p>
       )}
