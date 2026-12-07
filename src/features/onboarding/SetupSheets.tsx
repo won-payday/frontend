@@ -22,8 +22,8 @@ export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: Payr
   const [payday, setPayday] = useState(draft.payday ? String(draft.payday) : '');
   const [salaryAccountRef, setSalaryAccountRef] = useState(validPayrollAccount(draft.salaryAccountRef, accounts) ? draft.salaryAccountRef : '');
   const [livingAccountRef, setLivingAccountRef] = useState(validPayrollAccount(draft.livingAccountRef, accounts) ? draft.livingAccountRef : '');
-  const [confirmedRule, setConfirmedRule] = useState(draft.paydayShiftRule === 'PREVIOUS_BUSINESS_DAY');
-  const valid = confirmedRule && employer.trim().length > 0 && payday !== '' && validPayrollAccount(salaryAccountRef, accounts) && validPayrollAccount(livingAccountRef, accounts);
+  const [confirmedRule, setConfirmedRule] = useState(false);
+  const valid = (draft.paydayShiftRule === 'PREVIOUS_BUSINESS_DAY' || confirmedRule) && employer.trim().length > 0 && payday !== '' && validPayrollAccount(salaryAccountRef, accounts) && validPayrollAccount(livingAccountRef, accounts);
 
   function submit(event: FormEvent) {
     event.preventDefault();

@@ -45,7 +45,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     : lookup.isPending || lookup.isFetching ? { status: 'pending' }
     : { status: 'ready', saved: lookup.data ?? null };
 
-  const [edited, setEdited] = useState<PayrollDraft | null>(null);
+  const [edited, setEdited] = useState<Partial<PayrollDraft>>({});
   const [payrollOpen, setPayrollOpen] = useState(false);
   const [editing, setEditing] = useState<EditingExpense>(null);
   const [savingExpense, setSavingExpense] = useState(false);
@@ -61,7 +61,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK' && account.institution === 'BANK');
   const displayLookup: PayrollLookupState = lookup.data !== undefined ? { status: 'ready', saved: lookup.data } : lookupState;
   const baseDraft = assets.data ? initialPayrollDraft(bankAccounts, assets.data.payrollRecommendation, displayLookup) : null;
-  const draft: PayrollDraft | null = baseDraft && (edited ?? baseDraft);
+  const draft: PayrollDraft | null = baseDraft && { ...baseDraft, ...edited };
   const invalidAccount = Boolean(draft && (!validPayrollAccount(draft.salaryAccountRef, bankAccounts) || !validPayrollAccount(draft.livingAccountRef, bankAccounts)));
 
   const living = (expenses.data?.schedules ?? []).filter((expense) => expense.active);
@@ -180,11 +180,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
           <label className="ob-notify">
             <span>월급 입금 알림 받기</span>
             <span className="ob-switch">
-              <input checked={draft.notifications === true} onChange={(event) => setEdited({ ...draft, notifications: event.target.checked })} role="switch" type="checkbox" />
+              <input checked={draft.notifications === true} onChange={(event) => setEdited(previous => ({ ...previous, notifications: event.target.checked }))} role="switch" type="checkbox" />
               <span aria-hidden="true" />
             </span>
           </label>
-          {draft.notifications === null && <div className="ob-note">기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요. <button type="button" className="ob-edit-link" onClick={() => setEdited({ ...draft, notifications: true })}>받기</button> <button type="button" className="ob-edit-link" onClick={() => setEdited({ ...draft, notifications: false })}>받지 않기</button></div>}
+          {draft.notifications === null && <div className="ob-note">기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요. <button type="button" className="ob-edit-link" onClick={() => setEdited(previous => ({ ...previous, notifications: true }))}>받기</button> <button type="button" className="ob-edit-link" onClick={() => setEdited(previous => ({ ...previous, notifications: false }))}>받지 않기</button></div>}
         </section>
       )}
 
@@ -240,18 +240,18 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 
       <div className="consent-action connect-action">
         {finishError && <p className="connect-action-note" role="alert">{finishError}</p>}
-        <button className="button button--primary full-width" disabled={!draft || !expenses.data || loading || failed || finishing} onClick={() => void finish()} type="button">
+        <button className="button button--primary full-width" disabled={!draft || !expenses.data || loading || failed || finishing || lookupState.status !== 'ready'} onClick={() => void finish()} type="button">
           {finishing ? '저장하는 중…' : '내 대시보드 보기'}
         </button>
       </div>
 
       {payrollOpen && draft && (
-        <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { setEdited(next); setPayrollOpen(false); setFinishError(null); }} />
+        <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { setEdited(previous => ({ ...previous, ...next })); setPayrollOpen(false); setFinishError(null); }} />
       )}
       {editing && (
         <ExpenseSheet
           accounts={bankAccounts}
-          defaultAccountRef={draft?.livingAccountRef ?? bankAccounts[0]?.accountRef ?? ''}
+          defaultAccountRef={lookupState.status === 'ready' ? draft?.livingAccountRef ?? '' : ''}
           error={expenseError}
           expense={editing.expense}
           // 저장 중에 닫으면 늦게 온 저장 응답이 새로 연 시트까지 닫을 수 있어, 저장이 끝날 때까지 닫지 않는다.
