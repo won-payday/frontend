@@ -419,8 +419,11 @@ function EditForm({
   );
   const total = items.reduce((sum, item) => sum + item.amountKrw, 0);
   const validAmounts = items.every(item => Number.isSafeInteger(item.amountKrw) && item.amountKrw >= 0) && Number.isSafeInteger(total);
-  const totalMatches = principal === undefined || total === principal;
-  const fixedAmount = (line: PlanLine) => line.timing === 'KEEP' && line.executionDate !== null || line.purpose === 'REQUIRED_PAYMENT';
+  const validPrincipal = typeof principal === 'number' && Number.isSafeInteger(principal) && principal >= 0;
+  const totalMatches = validPrincipal && total === principal;
+  const fixedAmount = (line: PlanLine) => (line.timing === 'KEEP' && line.executionDate !== null) || line.purpose === 'REQUIRED_PAYMENT';
+  const fixedDate = (line: PlanLine) => line.timing === 'KEEP' || fixedAmount(line);
+  const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(initialLines[index]) && !item.executionDate);
   return (
     <div className="live-edit-form">
       {items.map((item, index) => (
@@ -442,7 +445,7 @@ function EditForm({
           />
           <input
             aria-label="실행일"
-            readOnly={initialLines[index].timing === 'KEEP' || fixedAmount(initialLines[index])}
+            readOnly={fixedDate(initialLines[index])}
             type="date"
             value={item.executionDate ?? ''}
             onChange={(e) =>
@@ -457,10 +460,12 @@ function EditForm({
           />
         </label>
       ))}
-      {principal !== undefined && <p className="live-edit-total">배분 원금 {formatWon(principal)} · 입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</p>}
-      {validAmounts && !totalMatches && <p role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
+      <p className="live-edit-total">배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'} · 입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</p>
+      {!validPrincipal && <p role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
+      {missingEditableDate && <p role="status">직접 실행할 배분 항목의 실행일을 입력해 주세요.</p>}
+      {validPrincipal && validAmounts && !totalMatches && <p role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
       <button
-        disabled={!validAmounts || !totalMatches || items.some((item, index) => item.amountKrw > 0 && initialLines[index].timing !== 'KEEP' && !item.executionDate)}
+        disabled={!validAmounts || !totalMatches || missingEditableDate}
         onClick={() => onSubmit(items)}
       >
         수정안 비교 요청
