@@ -208,7 +208,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
           {rows.length === 0 ? <p>표시할 상품이 없어요.</p> : rows.map((row) => (
             <div className="ob-holding" key={row.key}>
               <i className="ob-swatch" style={{ background: GROUP_VIEWS[row.group].color }} />
-              <div className="ob-holding-name"><b><HoldingName accounts={assets.accounts} row={row} /></b><small>{row.grade}</small></div>
+              <div className="ob-holding-name"><b><HoldingName accounts={assets.accounts} row={row} /></b><small>{row.grade}{row.gradeSourceLabel && ` · ${row.gradeSourceLabel}`}</small></div>
               <strong className={row.group === 'DEBT' ? 'is-debt' : undefined}>{formatWon(row.amount)}</strong>
             </div>
           ))}
@@ -241,7 +241,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
         ) : (
           <p className="ob-profile-text">구성 지표 확인 중이에요. 위험등급을 확인한 저축·투자 자산과 기준 시각이 확정되면 위치를 보여드려요.</p>
         )}
-        <p className="ob-note ob-note--basis">※ 예적금·투자만 반영해요. 생활비·대출은 제외해요.</p>
+        <p className="ob-note ob-note--basis">※ 예적금·증권 예수금·투자상품만 반영해요. 입출금 통장과 대출은 제외해요.</p>
         {assets.unclassifiedKrw != null && assets.unclassifiedKrw > 0 && <p className="ob-note">등급 미확인 {formatWon(assets.unclassifiedKrw)}은 위치 계산에서 제외했어요.</p>}
       </section>
     </>
@@ -252,7 +252,7 @@ function AssetSummary({ assets }: { assets: Assets }) {
 function HoldingName({ accounts, row }: { accounts: Assets['accounts']; row: ReturnType<typeof holdingRows>[number] }) {
   const securities = accounts.find((account) => account.accountRef === row.key && account.kind === 'SECURITIES' && account.maskedNumber);
   if (!securities) return <>{row.name}</>;
-  return <>{securities.label}<span className="ob-holding-sub">{securities.maskedNumber} · 예수금</span></>;
+  return <>{securities.label}<span className="ob-holding-sub">{securities.maskedNumber}{!securities.label.includes('예수금') && ' · 예수금'}</span></>;
 }
 
 function DonutChart({ assets, groups }: { assets: Assets; groups: Assets['groups'] }) {
