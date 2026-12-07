@@ -1,0 +1,49 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { WorkflowConflict, WorkflowRejected } from '../../api/analysis';
+import { useLiveAction } from './useLiveAction';
+
+function Harness({ task, refresh }: {
+  task: (opts: { key: string; signal: AbortSignal }) => Promise<void>;
+  refresh: () => Promise<unknown>;
+}) {
+  const action = useLiveAction(refresh);
+  return <>
+    <button disabled={action.pending || action.needsRefresh} onClick={() => void action.submit('request', task)}>요청</button>
+    {action.feedback}
+  </>;
+}
+
+it('응답 유실은 동일 요청 키로 다시 시도한다', async () => {
+  const task = vi.fn<(opts: { key: string; signal: AbortSignal }) => Promise<void>>().mockRejectedValueOnce(new Error('연결 실패')).mockResolvedValue(undefined);
+  render(<Harness task={task} refresh={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  fireEvent.click(await screen.findByRole('button', { name: '같은 요청 다시 시도' }));
+  expect(task).toHaveBeenCalledTimes(2);
+  expect(task.mock.calls[0][0].key).toBe(task.mock.calls[1][0].key);
+});
+
+it('버전 충돌은 오래된 요청을 버리고 최신 조회 성공 후 새 요청을 허용한다', async () => {
+  const task = vi.fn<(opts: { key: string; signal: AbortSignal }) => Promise<void>>().mockRejectedValueOnce(new WorkflowConflict('버전 변경', 'STALE_VERSION')).mockResolvedValue(undefined);
+  const refresh = vi.fn().mockResolvedValue(undefined);
+  render(<Harness task={task} refresh={refresh} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  const button = await screen.findByRole('button', { name: '최신 상태 다시 조회' });
+  expect(screen.queryByRole('button', { name: '같은 요청 다시 시도' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '요청' })).toBeDisabled();
+  fireEvent.click(button);
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: '요청' })).toBeEnabled());
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(task).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  expect(task.mock.calls[0][0].key).not.toBe(task.mock.calls[1][0].key);
+});
+
+it('서버가 입력 오류로 거부하면 같은 요청 재시도 버튼을 표시하지 않는다', async () => {
+  const task = vi.fn().mockRejectedValue(new WorkflowRejected('입력값 확인', 422));
+  render(<Harness task={task} refresh={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('입력값 확인');
+  expect(screen.queryByRole('button', { name: '같은 요청 다시 시도' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '최신 상태 다시 조회' })).not.toBeInTheDocument();
+});

@@ -20,7 +20,6 @@ export function LiveExecutionPage() {
 }
 function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   const client = useQueryClient();
-  const action = useLiveAction();
   const detail = useQuery({
     queryKey: ['dashboard', 'plan', id],
     queryFn: ({ signal }) => apiDashboardService.getPlan(id, signal),
@@ -30,6 +29,10 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   const [notice, setNotice] = useState('');
   const [unresolvedLine, setUnresolvedLine] = useState('');
   const [receiptId, setReceiptId] = useState('');
+  const action = useLiveAction(async () => {
+    setCheck(null);
+    await detail.refetch({ throwOnError: true });
+  });
   async function findExecution(lineId: string) {
     const refreshed = await detail.refetch();
     if (!refreshed.isSuccess) return;
@@ -115,7 +118,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       <p>배분 원금 {formatWon(plan.principalKrw)}</p>
       <fieldset
         disabled={
-          action.pending ||
+          action.pending || action.needsRefresh ||
           awaitingReceipt ||
           Boolean(unresolvedLine) ||
           detail.isFetching

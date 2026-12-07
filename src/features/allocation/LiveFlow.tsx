@@ -30,7 +30,6 @@ export function LiveRunPage() {
 function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const action = useLiveAction();
   const [params, setParams] = useSearchParams();
   const key = ['payday', 'run', id];
   const run = useQuery({
@@ -59,6 +58,13 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const [editing, setEditing] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [amount, setAmount] = useState('');
+  const action = useLiveAction(async () => {
+    setEditing(false);
+    setConfirmed(false);
+    setAmount('');
+    await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
+    await run.refetch({ throwOnError: true });
+  });
   if (run.isError)
     return (
       <StatusPanel
@@ -126,7 +132,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>월급 배분 분석</h1>
-      <fieldset disabled={action.pending}>
+      <fieldset disabled={action.pending || action.needsRefresh || run.isFetching && !r.isCurrent}>
         {!r.isCurrent && (
           <p>
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.

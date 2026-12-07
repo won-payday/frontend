@@ -95,6 +95,13 @@ export class WorkflowConflict extends Error {
   }
 }
 
+/** 서버가 명시적으로 거부한 요청은 같은 내용으로 자동 재전송하지 않는다. */
+export class WorkflowRejected extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export type QuestionAnswer =
   | { answerType: 'OPTION'; optionId: string }
   | { answerType: 'DIRECT_AMOUNT'; amountKrw: number }
@@ -114,6 +121,13 @@ async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
         conflict.code,
         conflict.executionId,
       );
+    const status = error.response?.status;
+    if (status !== undefined && status >= 400 && status < 500 && status !== 408) {
+      throw new WorkflowRejected(
+        conflict?.message ?? '요청 내용을 확인해 주세요.',
+        status,
+      );
+    }
     throw new Error(
       error.response?.data?.error?.message ??
         '서버와 연결하지 못했어요. 다시 시도해 주세요.',
