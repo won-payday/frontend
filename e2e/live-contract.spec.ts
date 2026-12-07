@@ -166,7 +166,11 @@ for (const execution of [
       });
       await page.route('**/execution-check', (route) => {
         expect(route.request().postDataJSON()).toEqual(flow.check.request);
-        return route.fulfill({ json: flow.check.response });
+        // The fixture is historical; the server issues a fresh, short-lived check.
+        const response = structuredClone(flow.check.response);
+        response.data.checkedAt = new Date().toISOString();
+        response.data.expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+        return route.fulfill({ json: response });
       });
       await page.route('**/items/*/executions', (route) => {
         executions++;
