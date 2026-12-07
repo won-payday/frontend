@@ -6,7 +6,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canAllocateSalary, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
-import { FinancialCalendar } from './FinancialCalendar';
+import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
+import { nextPaydayInMonth, followingMonth } from './calendarQueries';
 import { getDefaultDashboardService } from './mockDashboardService';
 import { DdayCard, ExistingSalaryCard, PaydayBanner, PaydayMini } from './PaydayTopCard';
 import '../../styles/payday-intro.css';
@@ -82,7 +83,16 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const currentSalary = useDashboardSalary(dashboard, currentSalaryId);
   const manualSalary = useDashboardSalary(dashboard, manualSalaryId, true);
   const referenceDay = useCurrentCalendarDate ? currentDate : toKstDate(home.data?.asOf ?? new Date());
-  const nextPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday', referenceDay, home.data?.asOf], queryFn: ({ signal }) => dashboard.getNextPaydayDate(referenceDay, signal), enabled: home.isSuccess, refetchOnMount: 'always' });
+  const needsCountdown = home.isSuccess && !currentSalaryId && !top;
+  const liveCalendar = dashboard === apiDashboardService;
+  const month = referenceDay.slice(0, 7);
+  const asOf = home.data?.asOf ?? null;
+  const currentMonth = useQuery({ ...calendarQueryOptions(dashboard, month, asOf), enabled: needsCountdown && liveCalendar });
+  const currentPayday = currentMonth.isSuccess ? nextPaydayInMonth(currentMonth.data, referenceDay) : null;
+  const nextMonth = useQuery({ ...calendarQueryOptions(dashboard, followingMonth(month), asOf), enabled: needsCountdown && liveCalendar && currentMonth.isSuccess && !currentMonth.isFetching && !currentPayday });
+  const previewPayday = useQuery({ queryKey: [...DASHBOARD_KEY, 'next-payday', referenceDay, asOf], queryFn: ({ signal }) => dashboard.getNextPaydayDate(referenceDay, signal), enabled: needsCountdown && !liveCalendar, refetchOnMount: 'always' });
+  const nextPaydayError = liveCalendar ? currentMonth.isError || (!currentPayday && nextMonth.isError) : previewPayday.isError;
+  const retryPayday = () => liveCalendar ? currentMonth.isError ? currentMonth.refetch() : nextMonth.refetch() : previewPayday.refetch();
   const history = useInfiniteQuery({
     queryKey: [...DASHBOARD_KEY, 'history'],
     initialPageParam: null as string|null,
@@ -100,7 +110,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const calendarDate = useCurrentCalendarDate ? currentDate : today;
   const newSalary = currentSalary.data;
   const existingSalary = manualSalary.data;
-  const nextPaydayDate = nextPayday.isError || nextPayday.isFetching ? null : nextPayday.data ?? null;
+  const nextPaydayDate = !needsCountdown || nextPaydayError ? null : liveCalendar ? currentPayday ?? (currentMonth.isSuccess && nextMonth.isSuccess ? nextPaydayInMonth(nextMonth.data, referenceDay) : null) : previewPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
   const paydays = [newSalary?.creditedDate, existingSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = (salary: Salary, remaining = false) => {
@@ -122,7 +132,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
         ) : newSalary ? (
           closedBannerSalaryId === newSalary.salaryId ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary)} onPlan={openPlan(newSalary)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} onPlan={openPlan(newSalary)} />
         ) : (
-          nextPayday.isError ? <StatusMessage text="월급 예정일을 불러오지 못했어요." onRetry={() => nextPayday.refetch()} /> : <DdayCard today={referenceDay} nextPaydayDate={nextPaydayDate} />
+          nextPaydayError ? <StatusMessage text="월급 예정일을 불러오지 못했어요." onRetry={() => void retryPayday()} /> : <DdayCard today={referenceDay} nextPaydayDate={nextPaydayDate} />
         )}
           {manualSalaryId && manualSalary.isPending && <StatusMessage text="기존 월급 정보를 확인하는 중이에요…" />}
           {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary, true)} onPlan={openPlan(existingSalary)} onRetry={() => void manualSalary.refetch()} checking={manualSalary.isFetching} collapsed={collapsedExistingSalaryId === existingSalary.salaryId} onToggle={() => setCollapsedExistingSalaryId((id) => id === existingSalary.salaryId ? null : existingSalary.salaryId)} />}

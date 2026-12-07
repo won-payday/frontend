@@ -6,6 +6,14 @@ import { formatDayLabel, formatManWon, formatWon } from '../../utils/format';
 
 export const CALENDAR_KEY = ['dashboard', 'calendar'] as const;
 
+export function calendarQueryOptions(service: DashboardService, month: string, asOf: string | null) {
+  return { queryKey: [...CALENDAR_KEY, month, asOf], queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const calendar = await service.getCalendar(month, signal);
+    if (calendar.month !== month) throw new Error('캘린더 조회 월이 일치하지 않아요.');
+    return calendar;
+  }, refetchOnMount: 'always' as const, staleTime: 0 };
+}
+
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (n: number) => String(n).padStart(2, '0');
 // 서버 state 그대로 실제(POSTED)·예정(SCHEDULED)·추정(ESTIMATED)을 구분해 보여준다. 추정을 예정으로 묶지 않는다.
@@ -56,13 +64,13 @@ function dayLines(entries: CalendarEntry[]) {
 export function FinancialCalendar({ today, asOf, paydays, service, groupEstimates = false }: { groupEstimates?: boolean; today: string; asOf: string | null; paydays: string[]; service: DashboardService }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
-  const { data, isPending, isFetching, isError, refetch } = useQuery({ queryKey: [...CALENDAR_KEY, month, asOf], queryFn: ({ signal }) => service.getCalendar(month, signal), refetchOnMount: 'always', staleTime: 0 });
+  const { data, isPending, isFetching, isError, refetch } = useQuery(calendarQueryOptions(service, month, asOf));
 
   const [y, m] = month.split('-').map(Number);
   const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const trailing = (7 - ((firstWeekday + lastDay) % 7)) % 7;
-  const originalDays = isFetching ? [] : data?.days ?? [];
+  const originalDays = data?.days ?? [];
   const salaryDays = new Set(originalDays.filter(day => day.entries.some(isSalaryEntry)).map(day => day.date));
   const byDate = new Map(originalDays.map((d) => [d.date, groupEstimates ? d.entries.map(entry => entry.state === 'ESTIMATED' ? { ...entry, state: 'SCHEDULED' as const } : entry) : d.entries]));
 
@@ -121,7 +129,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
 
       <div className="cal-list" aria-live="polite">
         <div className="cal-list-head"><b>{formatDayLabel(selected)}</b>{selected === today && <small>오늘</small>}</div>
-        {isPending || isFetching ? (
+        {isPending ? (
           <p className="cal-empty">불러오는 중이에요…</p>
         ) : isError ? null : selectedEntries.length ? (
           selectedEntries.map((e) => (

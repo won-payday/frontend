@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import type { DashboardService, Home, Salary } from '../../api/dashboard';
+import { apiDashboardService, type DashboardService, type Home, type Salary, type Calendar } from '../../api/dashboard';
 import { DashboardPage, DASHBOARD_KEY } from './DashboardPage';
 import { createMockDashboardService, type DashboardMockScenario } from './mockDashboardService';
 
@@ -383,3 +383,21 @@ it('신규 급여는 일반 상세 조회를 사용하고 권장 여부와 관�
   expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), false);
 });
 
+
+it.each([false, true])('실제 API의 월별 조회를 공유하고 신규 급여 배너 여부 %s에 따라 다음 달 조회를 생략한다', async (newSalary) => {
+  const base = mock('payday');
+  const empty = (month: string): Calendar => ({ month, entries: [], days: [] });
+  const home = await base.getDashboard();
+  const getHome = vi.spyOn(apiDashboardService, 'getDashboard').mockResolvedValue({ ...home, hasPlan: false, currentSalaryId: newSalary ? home.currentSalaryId : null, availableSalaryId: newSalary ? home.availableSalaryId : null, asOf: '2026-12-25T12:00:00+09:00' });
+  const getSalary = vi.spyOn(apiDashboardService, 'getSalary').mockImplementation(base.getSalary);
+  const getCalendar = vi.spyOn(apiDashboardService, 'getCalendar').mockImplementation(async month => month === '2026-12' ? empty(month) : ({ ...empty(month), entries: [{ entryId: 'next', date: '2027-01-25', direction: 'IN', label: '급여 입금 예정', state: 'ESTIMATED', amountKrw: null, certainty: 'ESTIMATED' }] }));
+  const getNext = vi.spyOn(apiDashboardService, 'getNextPaydayDate');
+  try {
+    const { client } = renderPage(apiDashboardService);
+    if (newSalary) await screen.findByRole('heading', { name: '이번 달도 수고했어요' });
+    else await screen.findByText('월급날까지 31일 남았어요');
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(getCalendar.mock.calls.map(([month]) => month)).toEqual(newSalary ? ['2026-12'] : ['2026-12', '2027-01']);
+    expect(getNext).not.toHaveBeenCalled();
+  } finally { getHome.mockRestore(); getSalary.mockRestore(); getCalendar.mockRestore(); getNext.mockRestore(); }
+});
