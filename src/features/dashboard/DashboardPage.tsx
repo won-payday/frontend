@@ -59,6 +59,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     };
   }, [useCurrentCalendarDate]);
   const [closedBannerSalaryId, setClosedBannerSalaryId] = useState<string | null>(null);
+  const [collapsedExistingSalaryId, setCollapsedExistingSalaryId] = useState<string | null>(null);
   const splitStarted = useRef(false);
   useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
 
@@ -121,7 +122,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
         )}
           {manualSalaryId && manualSalary.isPending && <StatusMessage text="기존 월급 정보를 확인하는 중이에요…" />}
-          {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary)} onPlan={openPlan(existingSalary)} />}
+          {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary)} onPlan={openPlan(existingSalary)} collapsed={collapsedExistingSalaryId === existingSalary.salaryId} onToggle={() => setCollapsedExistingSalaryId((id) => id === existingSalary.salaryId ? null : existingSalary.salaryId)} />}
           {manualSalaryId && manualSalary.isError && <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => manualSalary.refetch()} />}
         </>}
       </div>
