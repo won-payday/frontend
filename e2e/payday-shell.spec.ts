@@ -62,7 +62,7 @@ test('은행 홈 복귀는 JWT를 유지하고 명시적 로그아웃은 세션�
     await expect(page).toHaveURL('/');
   }
 
-  expect(authRequests).toEqual(['/api/v1/auth/login']);
+  expect(authRequests).toEqual(['/api/v1/auth/session', '/api/v1/auth/login']);
   await page.getByRole('link', { name: '전체 메뉴' }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL('/login');
