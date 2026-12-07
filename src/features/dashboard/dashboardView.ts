@@ -45,15 +45,20 @@ const RECEIPT_STATUS: Record<ExecutionReceipt['status'], StatusView> = {
   UNKNOWN: { label: '결과 확인 필요', tone: 'is-warn' },
 };
 
+/** 실행 시각 순으로 정렬하며 동일 시각은 서버 반환 순서를 유지한다. */
+export function receiptsForLine(executions: ExecutionReceipt[], lineId: string) {
+  return executions.filter(item => item.lineId === lineId)
+    .sort((a, b) => Date.parse(a.asOf) - Date.parse(b.asOf));
+}
+
 /** 항목별 실행 상태. KEEP(통장에 유지)은 이체가 아니므로 성공으로 표시하지 않는다. */
 export function lineStatus(line: PlanLine, executions: ExecutionReceipt[]): StatusView {
   if (line.timing === 'KEEP') return { label: '통장에 유지', tone: '' };
-  // BE AppliedPlanReadService는 실행 ID 오름차순으로 영수증을 반환한다.
-  const receipt = executions.filter((item) => item.lineId === line.lineId).at(-1);
+  const receipt = receiptsForLine(executions, line.lineId).at(-1);
   if (!receipt) return { label: '미실행', tone: 'is-todo' };
   // API-27의 잔여액은 서버가 계산한 현재 항목 잔여액이다. 개별 실행 성공과 항목 완료를 구분한다.
   if (receipt.status === 'SUCCEEDED' && receipt.remainingKrw !== 0) {
-    return { label: '실행 성공', tone: 'is-done' };
+    return receipt.remainingKrw == null ? { label: '잔여 확인 필요', tone: 'is-warn' } : { label: '일부 성공', tone: 'is-warn' };
   }
   return RECEIPT_STATUS[receipt.status];
 }
