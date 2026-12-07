@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 ENV VITE_API_BASE_URL=/api/v1
-RUN npm run lint && npm test && npm run build
+RUN npm run lint && npm test -- --pool=threads && npm run build
 
 FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 COPY nginx.conf /etc/nginx/conf.d/default.conf
