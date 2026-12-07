@@ -128,10 +128,10 @@ export function InstitutionConnectPage({ service, pollMs = 800, revealMs = 540 }
         <div className="connect-progress" aria-hidden="true"><i className="is-on" /><i /><i /></div>
       </div>
 
-      <h1 id="connect-title">월급을 받는 통장을<br />연결해요</h1>
+      <h1 id="connect-title">월급 관리에 필요한<br />금융기관을 연결해요</h1>
 
       <div className="connect-hero">
-        <p>월급 관리의 첫걸음!<br />동의한 금융기관을 연결해 주세요.</p>
+        <p>은행·카드·증권 정보를 모아<br />나에게 맞는 월급 배분안을 제안해요.</p>
         <img alt="" src={wibeeArt} />
       </div>
 

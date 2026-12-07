@@ -13,10 +13,19 @@
 .banner-amount { display: block; margin: 14px 0 8px; color: var(--pd-primary); font-size: 46px; font-weight: 800; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .banner-amount span { margin-left: 2px; font-size: 26px; letter-spacing: 0; }
 .app-main .payday-banner .banner-ask { color: var(--pd-text-2); font-size: 14px; }
-.banner-split { min-height: 56px; margin-top: 20px; border-radius: 14px; font-size: 17px; }
+.banner-split { min-height: 54px; margin-top: 20px; border-radius: 12px; font-size: 15px; }
 .banner-close { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--pd-text-2); cursor: pointer; }
 .banner-close::before { position: absolute; inset: 8px; border-radius: 50%; background: rgb(17 24 39 / 6%); content: ''; }
 .banner-close svg { position: relative; }
+/* 대시보드 월급 입금 배너('오늘은 페이데이!'): 배경을 헤더 바로 아래부터 앱 너비 양끝까지.
+   배너가 담기는 틀(salary-arrival-slot)이 넘침을 잘라내므로, 틀을 콘텐츠 여백만큼 바깥으로 넓히고
+   배너가 아닐 때(D-day 카드)는 같은 만큼 안쪽 여백을 줘 원래 자리를 지킨다. 배너 아래 4px·캘린더 간격은 그대로. */
+.pd-dash .salary-arrival-slot { margin: calc(-1 * var(--gap)) calc(-1 * var(--pad-right)) 0 calc(-1 * var(--pad-left)); }
+.pd-dash .salary-arrival-content { padding: var(--gap) var(--pad-right) 0 var(--pad-left); }
+.pd-dash .salary-arrival-content:has(> .payday-banner) { padding: 0; }
+.pd-dash .salary-arrival-content > .payday-banner { margin: 0 0 4px; padding-inline: var(--pad-left) var(--pad-right); }
+/* 배너 하단 전환: '월급 나누러 가기' 버튼 아래(하단 여백 30px)에서 연한 하늘색 → 실제 페이지 배경(페이데이 화면 흰색, --c-surface)으로. 회색(--page)으로 끝나 생기던 띠를 없앤다. */
+.pd-dash .salary-arrival-content > .payday-banner { background: linear-gradient(180deg, #fff 0%, #f3f9ff 28%, #d3eafd 70%, #dcedfc calc(100% - 30px), var(--c-surface) 100%); }
 .sparkle { position: absolute; width: 8px; height: 8px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; pointer-events: none; animation: twinkle 3s ease-in-out infinite; }
 .sparkle.s1 { top: 24%; left: 11%; background: #8ec8f2; }
 .sparkle.s2 { top: 16%; right: 22%; width: 6px; height: 6px; background: #a9d6f7; animation-delay: .8s; }
@@ -29,7 +38,8 @@
 .payday-mini .pd-primary { width: auto; min-height: 44px; padding: 0 16px; font-size: 14px; }
 
 /* ── 금융 캘린더 ── */
-.pd-card { margin-bottom: 12px; padding: 18px 12px; border-radius: 20px; background: #fff; }
+/* 일반 카드는 흰 페이지 위 #F9FAFB(--c-surface-sub). 좌우 12px은 캘린더 7칸 폭을 위한 예외로 두고, 제목은 아래 6px 들여쓰기로 18px 선에 맞춘다. */
+.pd-card { margin-bottom: 12px; padding: 18px 12px; border-radius: 20px; background: var(--c-surface-sub); }
 .pd-card > h2 { margin: 0 0 6px 6px; font-size: 17px; font-weight: 700; }
 .calhead { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 2px; }
 .calhead b { min-width: 112px; font-size: 17px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
@@ -44,6 +54,8 @@
 .cal-legend .lg-est { border: 1.5px dotted var(--pd-text-3); }
 .cal-legend .lg-pay { border-radius: 3px; background: var(--pd-soft-blue); box-shadow: inset 0 0 0 1px #bfddf6; }
 .cal-legend .lg-today { box-shadow: inset 0 0 0 1.5px var(--pd-primary); }
+/* 월급 입금 전 대시보드(.pd-dash) 범례: 배분 후 화면처럼 왼쪽 정렬, 첫 점을 '금융 캘린더' 제목 시작선(카드 안쪽 12px + 제목 6px)에 맞춘다. 항목 간격 12px은 그대로. */
+.pd-dash .cal-legend { justify-content: flex-start; padding-left: 6px; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .days .wk { padding: 4px 0 8px; color: var(--pd-text-3); font-size: 13px; font-weight: 600; text-align: center; }
 .days .wk.is-sun, .cal-day.is-sun .cal-num { color: #d9483f; }
@@ -81,18 +93,27 @@
 .cal-tx strong.in { color: var(--pd-income); }
 .cal-tx strong.out { color: var(--pd-expense); }
 .app-main .cal-empty { margin: 0; padding: 16px 0 6px; color: var(--pd-text-3); font-size: 14px; text-align: center; }
+/* 대시보드 금융 캘린더 '선택일 상세 내역': 같은 카드 안에서 흰 영역으로 묶어 회색 달력 배경과 구분(그림자·테두리 없음).
+   날짜 제목·거래명은 왼쪽 14px, 금액은 오른쪽 14px 같은 선. 제목과 첫 거래 글자 사이 약 12px, 거래 사이 얇은 선만. */
+.pd-dash .cal-list { margin: 12px 0 0; padding: 14px 14px 2px; border-top: 0; border-radius: 14px; background: #fff; }
+.pd-dash .cal-list-head { margin-bottom: 0; }
+.pd-dash .tx-tag.is-plan { border: 0; background: var(--pd-fill); color: #4B5563; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.5); } 50% { opacity: .95; transform: scale(1); } }
 @keyframes bannerIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
 /* ── 첫 화면(배분 전) 안내 카드 ── */
 .dash-list { padding: 4px 18px; }
-.dash-row { padding: 14px 0; border-bottom: 1px solid var(--pd-line-light); }
+/* 금융 캘린더 아래 안내 카드: 흰 페이지와 구분되는 회청색 배경, 캘린더와 최종 20px. */
+.pd-card.dash-list { margin-top: 20px; background: #F2F5F8; }
+.dash-row { padding: 14px 0; border-bottom: 1px solid #DDE3E8; }
 .dash-row:last-child { border-bottom: 0; }
 .dash-row b { display: block; font-size: 15px; font-weight: 700; }
 .app-main .dash-row p { margin: 4px 0 0; color: var(--pd-text-3); font-size: 14px; }
+/* 안내 문구는 본문 보조색으로 제목과 구분(대시보드는 .app-main 밖이라 위 규칙이 닿지 않는다). */
+.pd-card.dash-list .dash-row p { color: #4B5563; }
 
 /* ── 이번 달 생활비 ── */
-.living-card { padding: 20px 18px; }
+.living-card { padding: 18px; }
 .living-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .living-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .living-head small { color: var(--pd-text-3); font-size: 13px; font-weight: 600; }
@@ -118,7 +139,7 @@
 .todo-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .todo-title b { font-size: 15px; font-weight: 700; }
 .todo-amt { display: block; margin-top: 2px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.todo-main small { display: block; margin-top: 2px; color: var(--pd-text-3); font-size: 12px; }
+.todo-main small { display: block; margin-top: 2px; color: var(--pd-text-3); font-size: 13px; }
 .todo-main .todo-remain { color: #b45309; font-weight: 600; }
 .todo-btn.button { flex-shrink: 0; width: auto; min-height: 44px; margin: 0; padding: 0 14px; font-size: 14px; }
 .dash-done { display: flex; align-items: center; gap: 12px; padding: 18px; }
@@ -161,3 +182,11 @@
   .payday-banner, .sparkle { animation: none; }
   .sparkle { opacity: .6; }
 }
+
+/* 금융 캘린더(월급 전): 범례는 '예정'·'월급일'만, 오늘 표시는 두지 않음 */
+.pd-dash .cal-legend span:has(> .lg-in, > .lg-out, > .lg-est, > .lg-today) { display: none; }
+.pd-dash .cal-legend { gap: 4px 14px; }
+.pd-dash .cal-legend span:has(> .lg-plan) { text-decoration: underline dashed 1px; text-underline-offset: 3px; }
+.pd-dash .cal-legend .lg-plan { display: none; }
+.pd-dash .cal-legend .lg-pay { width: 12px; height: 12px; border-radius: 3px; box-shadow: none; }
+.pd-dash .cal-day.is-today:not([aria-pressed="true"]) .cal-num { box-shadow: none; }

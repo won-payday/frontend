@@ -68,22 +68,22 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .full-width { width: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 /* ID and password sign-in */
-.login-page { position: relative; display: flex; width: min(100%, 480px); min-height: 100dvh; flex-direction: column; margin: 0 auto; padding: 24px 24px calc(34px + env(safe-area-inset-bottom)); background: #fff; }
-.login-back { position: absolute; top: calc(22px + env(safe-area-inset-top)); left: 18px; display: grid; width: 42px; height: 42px; place-items: center; border: 0; background: transparent; color: #353a3e; }
+.login-page { position: relative; display: flex; width: min(100%, 480px); min-height: 100dvh; flex-direction: column; margin: 0 auto; padding: 24px clamp(16px, 5vw, 24px) calc(28px + env(safe-area-inset-bottom)); background: #fff; }
+.login-back { position: absolute; top: calc(6px + env(safe-area-inset-top)); left: 6px; display: grid; width: 42px; height: 42px; place-items: center; border: 0; background: transparent; color: #353a3e; }
 .login-brand { display: none; }
-.login-content { display: flex; width: min(100%, 390px); flex: 1; flex-direction: column; margin: clamp(130px, 19vh, 185px) auto 0; }
-.login-content h1 { margin: 0; color: #353a3e; font-size: 28px; letter-spacing: -1px; text-align: center; }
+.login-content { display: flex; width: min(100%, 390px); flex: 1; flex-direction: column; margin: clamp(64px, 11dvh, 96px) auto 0; }
+.login-content h1 { margin: 0; color: #353a3e; font-size: 22px; font-weight: 700; letter-spacing: -.6px; text-align: center; }
 .login-content .body-copy { display: none; }
-.login-form { display: flex; flex: 1; flex-direction: column; margin-top: 30px; }
-.form-field { display: grid; min-height: 72px; gap: 2px; margin: 0 0 14px; padding: 10px 18px; border: 1px solid #e7eaee; border-radius: 20px; color: #4c5258; font-size: 14px; font-weight: 500; }
-.form-field input { width: 100%; height: 29px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #1d2938; font-size: 17px; }
-.form-field input::placeholder { color: #737a80; font-size: 17px; font-weight: 400; }
+.login-form { display: flex; flex: 1; flex-direction: column; margin-top: 28px; }
+.form-field { display: grid; min-height: 72px; gap: 2px; margin: 0 0 16px; padding: 10px 20px; border: 1px solid #e7eaee; border-radius: 16px; color: #4c5258; font-size: 14px; font-weight: 400; }
+.form-field input { width: 100%; height: 29px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #1d2938; font-size: 16px; font-weight: 400; }
+.form-field input::placeholder { color: #737a80; font-size: 16px; font-weight: 600; }
 .form-field:focus-within { border-color: #c8cdd2; box-shadow: 0 0 0 1px #c8cdd233; }
 .form-field input:focus { outline: none; }
-.login-help { display: flex; align-items: center; justify-content: center; gap: 14px; margin: auto 0 12px; }
-.login-help button { padding: 4px; border: 0; background: none; color: #737a80; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.login-help { display: flex; align-items: center; justify-content: center; gap: 14px; margin: auto 0 30px; padding-top: 24px; }
+.login-help button { padding: 4px; border: 0; background: none; color: #737a80; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .login-help span { width: 1px; height: 14px; background: #d6dce2; }
-.login-alternative { width: max-content; min-width: 158px; height: 54px; align-self: center; border: 1px solid #dfe2e5; border-radius: 28px; background: #fff; color: #4c5258; }
+.login-alternative { width: max-content; min-width: 158px; height: 40px; min-height: 40px; align-self: center; padding: 0 12px; border: 1px solid #dfe2e5; border-radius: 999px; background: #fff; color: #4c5258; font-size: 13.5px; font-weight: 700; }
 .login-alternative-notice { bottom: calc(28px + env(safe-area-inset-bottom)); }
 .login-help button:disabled { cursor: default; opacity: 1; }
 .login-user-id:focus:not(:placeholder-shown) { text-decoration: underline; text-underline-offset: 3px; }
@@ -181,6 +181,129 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .home-news p { flex: 1; margin: 0; color: #778391; font-size: 8px; }
 .home-news strong { color: #536171; }
 .home-news > svg { flex: none; color: #9aa4ae; }
+/* 우리WON뱅킹 홈 디자인 조정: 실제 홈 캡처(360dp) 기준. 홈 헤더·홈 본문·홈 하단 탭 아래로만 적용한다. */
+.app-header--home { min-height: 52px; padding: 0 10px 0 16px; background: #f3f5f7; }
+.app-header--home .home-mode-toggle { height: 28px; padding: 2px; border: 0; border-radius: 14px; background: #7a8285; color: #fff; font-size: 12.5px; }
+.app-header--home .home-mode-toggle > span, .app-header--home .home-mode-toggle > button { height: 24px; padding: 0 10px; border-radius: 12px; }
+.app-header--home .home-mode-toggle > span { background: #fff; color: #2f3337; font-weight: 700; box-shadow: none; }
+.app-header--home .home-mode-toggle > button:disabled { color: #fff; cursor: default; }
+.app-header--home .header-actions { gap: 0; }
+.app-header--home .header-icon { color: #2f3337; }
+.app-header--home .header-icon:disabled, .app-header--home .header-icon:disabled:hover { color: #2f3337; cursor: default; }
+.app-header--home .header-icon svg { width: 22px; height: 22px; stroke-width: 2; }
+/* 지갑·AI 아이콘: 기존 버튼(크기·이름·동작)은 그대로 두고 그림만 교체. 원본 PNG 배경이 불투명 체크무늬라 대비 보정 후 곱하기 합성으로 배경을 지운다. */
+.app-header--home .header-actions > .header-icon:nth-child(-n+2) svg { display: none; }
+.app-header--home .header-actions > .header-icon:nth-child(-n+2)::before { width: 26px; height: 26px; background: center / contain no-repeat; content: ""; filter: contrast(1.5) brightness(1.08); mix-blend-mode: multiply; }
+.app-header--home .header-actions > .header-icon:nth-child(1)::before { background-image: url("/payday/wallet.png"); }
+.app-header--home .header-actions > .header-icon:nth-child(2)::before { width: 27px; height: 27px; background-image: url("/payday/ai.png"); }
+.app-main--home { background: #fff; }
+.app-shell:has(> .app-main--home) { background: #fff; }
+.bank-home-page { padding: 0 14px 32px; word-break: keep-all; background: linear-gradient(180deg, #f3f5f7 0, #eff4f8 70px, #e2effb 250px, #e7f5fd 320px, #f2fafe 390px, #fff 450px); }
+.bank-home-page .home-campaign-area { margin: 0 -14px; padding: 4px 14px 0; background: transparent; }
+.bank-home-page .home-event-notice { display: none; }
+.bank-home-page .home-event-notice-icon { width: 36px; height: 36px; border-radius: 12px; background: #fce8e9; color: #e0625f; }
+.bank-home-page .home-event-notice-icon svg { width: 20px; height: 20px; }
+.bank-home-page .home-event-notice p { color: #222629; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+.bank-home-page .home-event-notice button { width: 32px; height: 32px; align-self: flex-start; color: #6b7177; }
+.bank-home-page .home-seasonal-hero { min-height: 0; margin: 0 -14px; padding: calc((100% + 28px) * 0.5581) 0 0; background: url("/payday/home.png") center top / 100% auto no-repeat, radial-gradient(140% 46px at 22% 100%, #f4f9fd 97%, transparent 100%), linear-gradient(180deg, #dceaf3 0%, #e4f0f9 100%); }
+.bank-home-page .home-seasonal-image, .bank-home-page .home-seasonal-copy { display: none; }
+.bank-home-page .home-seasonal-image .home-image-fallback { width: 100%; color: #a9c8e4; }
+.bank-home-page .home-seasonal-image .home-image-fallback svg { width: 100%; height: 100%; }
+.bank-home-page .home-seasonal-copy > span { color: #5b7f9e; font-size: 10px; }
+.bank-home-page .home-seasonal-copy h1 { font-size: 21px; }
+.bank-home-page .home-seasonal-copy p { font-size: 12px; }
+.bank-home-page .home-seasonal-pagination { top: 10px; right: auto; bottom: auto; left: 50%; gap: 5px; transform: translateX(-50%); }
+.bank-home-page .home-seasonal-pagination i { width: 6px; height: 6px; background: #8c96a0; }
+.bank-home-page .home-seasonal-pagination i.is-active { width: 18px; background: #2f3337; }
+.bank-home-page .home-account-section { margin: 0; }
+.bank-home-page .home-account-controls { position: relative; z-index: 1; margin-top: -50px; padding: 0 0 32px; }
+.bank-home-page .home-account-controls button { height: 30px; gap: 5px; padding: 0 10px; border-radius: 15px; background: #ffffffd9; color: #62686b; font-size: 12.5px; font-weight: 600; line-height: 1; }
+.bank-home-page .home-account-controls svg { width: 15px; height: 15px; }
+/* 홈계좌설정: 은행 아이콘 그림 대신 속이 채워진 회색 톱니바퀴(lucide Settings 외곽선 + 가운데 구멍)를 표시한다. */
+.bank-home-page .home-account-controls > button:first-child { font-weight: 600; }
+.bank-home-page .home-account-controls > button:first-child svg { display: none; }
+.bank-home-page .home-account-controls > button:first-child::before { width: 15px; height: 15px; flex: none; background: #7c8590; content: ""; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' fill-rule='evenodd' d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' fill-rule='evenodd' d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* 잔액 숨김: 눈 아이콘 대신 문구 오른쪽에 스위치 장식. 기존 아이콘 클래스(lucide-eye = 잔액 보이는 중 / lucide-eye-off = 숨김 중)로 손잡이 위치를 정한다. */
+.bank-home-page .home-account-controls > button:has(> .lucide-eye, > .lucide-eye-off) { gap: 5px; padding-right: 7px; }
+.bank-home-page .home-account-controls > button:has(> .lucide-eye, > .lucide-eye-off) svg { display: none; }
+.bank-home-page .home-account-controls > button:has(> .lucide-eye, > .lucide-eye-off)::after { width: 27px; height: 16px; flex: none; border-radius: 8px; background: radial-gradient(circle at 8px 50%, #fff 6px, transparent 6.5px), #7c8590; content: ""; transition: background .2s; }
+.bank-home-page .home-account-controls > button:has(> .lucide-eye-off)::after { background: radial-gradient(circle at 19px 50%, #fff 6px, transparent 6.5px), #2388f2; }
+.bank-home-page .home-account-card { padding: 18px 16px 16px; border: 0; border-radius: 16px; box-shadow: 0 2px 12px #1d4a7a0f; }
+.bank-home-page .home-account-card-heading { align-items: flex-start; gap: 10px; }
+/* 우리은행 원형 로고: 원본 PNG(1024x1024)는 하늘색 원 바깥이 불투명 체크무늬라, 하늘색 원(지름 약 850px)이 원형 틀에 꼭 맞도록 정사각형 그대로 확대해 가운데 둔다. 기존 파란 배경은 쓰지 않는다. */
+.bank-home-page .home-account-icon { width: 36px; height: 36px; overflow: hidden; background: url("/payday/woori-bank.png") center / 120.5% 120.5% no-repeat; color: #fff; }
+.bank-home-page .home-account-icon svg { display: none; }
+.bank-home-page .home-account-identity p { display: none; }
+.bank-home-page .home-account-identity h2 { color: #1f2327; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.bank-home-page .home-account-number { margin-top: 3px; color: #858c94; font-size: 13.5px; }
+.bank-home-page .home-account-settings { width: 32px; height: 32px; margin: -4px -6px 0 0; color: #858c94; }
+.bank-home-page .home-account-settings span { display: inline-block; transform: rotate(90deg); }
+.bank-home-page .home-account-balance { min-height: 0; gap: 0; padding: 14px 0 0 46px; }
+.bank-home-page .home-account-balance span { display: none; }
+.bank-home-page .demo-amount-badge { font-size: 11px; }
+.bank-home-page .home-account-balance strong { color: #16191c; font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.bank-home-page .home-all-accounts { min-height: 42px; gap: 2px; margin-top: 12px; border-color: #e2e6ea; border-radius: 11px; color: #2f3337; font-size: 15px; font-weight: 600; }
+.bank-home-page .home-all-accounts svg { display: none; }
+.bank-home-page .home-feature-carousel { min-height: 108px; margin: 36px 0 0; padding: 22px 20px 41px; border-radius: 16px; background: #fef2f6; }
+.bank-home-page .home-feature-copy { width: calc(100% - 104px); }
+.bank-home-page .home-feature-copy > span { font-size: 11.5px; }
+.bank-home-page .home-feature-copy h2 { margin: 2px 0 6px; color: #1f2327; font-size: 16.5px; font-weight: 700; line-height: 1.4; }
+.bank-home-page .home-feature-copy p { color: #6f767e; font-size: 13.5px; line-height: 1.5; white-space: pre-line; }
+.bank-home-page .home-feature-image { top: 12px; right: 14px; width: 84px; height: 84px; }
+.bank-home-page .home-feature-image.home-image-slot--placeholder { border-radius: 50%; background: #ffe3ea; }
+/* PAYDAY 홍보 슬라이드(위비 그림이 있는 슬라이드)에만: 연한 하늘색 배경, 위비는 비율 유지(원본 흰 배경은 곱하기 합성으로 바탕에 녹임). */
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/wibee-saving.png"]) { background: #eaf5ff; }
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/wibee-saving.png"]) .home-feature-copy > span { color: #0067ac; }
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/wibee-saving.png"]) .home-feature-image { padding: 10px; border-radius: 50%; background: #fff; }
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/wibee-saving.png"]) .home-feature-image img { object-fit: contain; border-radius: 0; mix-blend-mode: multiply; }
+/* 캘린더 이벤트 슬라이드: 사진 속 연노란 원만 보이도록 둥글게 잘라 표시한다(원본의 바깥 바둑판 무늬는 그림에 포함되어 있음). */
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/iu-calender.png"]) .home-feature-copy { width: calc(100% - 96px); }
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/iu-calender.png"]) .home-feature-image { overflow: hidden; border-radius: 50%; background: #fde5b5; }
+.bank-home-page .home-feature-carousel:has(img[src$="/payday/iu-calender.png"]) .home-feature-image img { object-fit: cover; border-radius: 0; transform: scale(1.1); }
+.bank-home-page .home-carousel-controls { right: 12px; bottom: 10px; gap: 0; padding: 0; border-radius: 0; background: transparent; color: #4b5157; font-size: 12px; }
+.bank-home-page .home-carousel-controls button { width: 26px; height: 26px; border-radius: 13px; color: #4b5157; }
+/* 이전·쪽수·다음은 한 개의 흰 알약처럼, 일시정지는 따로 떨어진 흰 원으로 보이게 한다. */
+.bank-home-page .home-carousel-controls > button:nth-of-type(1), .bank-home-page .home-carousel-controls > button:nth-of-type(2), .bank-home-page .home-carousel-controls > span { background: #fff; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(1) { width: 30px; padding-left: 4px; border-radius: 13px 0 0 13px; }
+.bank-home-page .home-carousel-controls > span { display: flex; height: 26px; align-items: center; padding: 0 4px; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(2) { width: 30px; padding-right: 4px; border-radius: 0 13px 13px 0; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(3) { margin-left: 6px; background: #fff; }
+/* 자동 넘김 중(일시정지 아이콘)일 때만: 테두리 대신 속이 채워진 짙은 회색 막대 두 개로 보이게 한다. 재생 아이콘은 그대로. */
+.bank-home-page .home-carousel-controls > button:nth-of-type(3) > .lucide-pause { width: 14px; height: 14px; color: #3a3f44; fill: currentColor; stroke: none; }
+.bank-home-page .home-recommendations, .bank-home-page .home-group-services { margin: 38px 0 0; }
+.bank-home-page .home-section-heading { margin-bottom: 14px; }
+.bank-home-page .home-section-heading h2 { color: #1f2327; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+.bank-home-page .home-section-heading button { width: 32px; height: 32px; color: #6b7177; }
+.bank-home-page .home-recommendation-list, .bank-home-page .home-group-service-list { gap: 10px; margin: 0 -14px; padding: 0 14px 4px; scroll-padding-inline: 14px; }
+.bank-home-page .home-recommendation-card { min-height: 190px; flex-basis: 78%; padding: 18px 16px 12px; border-radius: 16px; background: #f5ebf6; }
+.bank-home-page .home-recommendation-card:nth-child(even) { background: #e8edff; }
+.bank-home-page .home-recommendation-copy { gap: 12px; padding-right: 40px; }
+.bank-home-page .home-recommendation-icon { width: 40px; height: 40px; color: #3d7fc0; }
+.bank-home-page .home-recommendation-icon svg { width: 22px; height: 22px; }
+.bank-home-page .home-recommendation-copy h3 { color: #1f2327; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.bank-home-page .home-recommendation-copy p { margin-top: 3px; color: #6f767e; font-size: 12.5px; line-height: 1.4; }
+.bank-home-page .home-recommendation-links { gap: 0; margin-top: 12px; }
+.bank-home-page .home-recommendation-links > div { min-height: 44px; color: #2f3337; font-size: 14px; }
+.bank-home-page .home-recommendation-image { top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 10px; }
+.bank-home-page .home-recommendation-image .home-image-fallback svg { width: 20px; height: 20px; }
+.bank-home-page .home-group-service-list > div { min-height: 140px; flex-basis: 122px; justify-content: flex-start; gap: 6px; padding: 16px 14px; border-color: #e6e8eb; border-radius: 18px; }
+.bank-home-page .home-group-service-icon { width: 34px; height: 34px; margin-bottom: 4px; border-radius: 11px; }
+.bank-home-page .home-group-service-icon svg { width: 20px; height: 20px; }
+.bank-home-page .home-group-service-list strong { color: #2f3337; font-size: 16px; font-weight: 700; }
+.bank-home-page .home-group-service-list > div:has(.home-group-service-icon--blue) strong { color: #2b6fd1; }
+.bank-home-page .home-group-service-list > div:has(.home-group-service-icon--pink) strong { color: #8a3fb0; }
+.bank-home-page .home-group-service-list > div:has(.home-group-service-icon--gold) strong { color: #11896b; }
+.bank-home-page .home-group-service-list small { color: #6f767e; font-size: 12.5px; line-height: 1.4; }
+.bank-home-page .home-news { min-height: 52px; gap: 10px; margin-top: 40px; padding: 0 12px 0 14px; border-color: #e7e7e7; border-radius: 12px; }
+.bank-home-page .home-news-icon { width: 26px; height: 26px; background: #666970; color: #fff; }
+.bank-home-page .home-news-icon svg { width: 15px; height: 15px; }
+.bank-home-page .home-news p { color: #2f3337; font-size: 13.5px; line-height: 1.4; }
+.bank-home-page .home-news strong { color: #1f2327; font-weight: 600; }
+.bank-home-page .home-news > svg { color: #6b7177; }
+.app-main--home ~ .app-nav { border-top: 0; background: #f4f4f4; }
+.app-main--home ~ .app-nav a, .app-main--home ~ .app-nav button, .app-main--home ~ .app-nav button:disabled { gap: 4px; color: #2f3337; font-size: 12px; }
+.app-main--home ~ .app-nav a.active { color: #2388f2; font-weight: 700; }
+.app-main--home ~ .app-nav button:disabled { cursor: default; }
 .toast-message { position: fixed; z-index: 30; bottom: 82px; left: 50%; max-width: calc(100% - 36px); padding: 12px 16px; transform: translateX(-50%); border-radius: 12px; background: #243344; color: #fff; font-size: 12px; box-shadow: 0 6px 18px #0002; }
 /* All menu and search */
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; margin: 3px 0 16px; }
@@ -296,13 +419,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .menu-shell-header .header-actions { gap: 9px; }
 .search-result > svg { flex: none; color: #98a3ad; }
 /* Payday consent screens */
-.consent-page { padding-bottom: 8px; }
-.consent-page > h1 { margin: 3px 0 0; font-size: 24px; }
-.consent-page > .body-copy { margin-bottom: 17px; }
+/* 페이데이 공통 규격(docs/payday-ui.md)에 맞춘다. 이 화면은 .payday-shell·.payday-scope 밖이라 같은 값을 이 범위에서 직접 지정한다.
+   전역 변수는 이 화면 안에서만 페이데이 값으로 바꿔 쓴다(로그인·홈 영향 없음). */
+.consent-page, .consent-detail-page {
+  --woori-blue: #0067ac;
+  --woori-blue-dark: #00568f;
+  --ink: #111827;
+  min-height: calc(100dvh - 58px - 66px);
+  margin: -20px -18px -108px;
+  padding: 20px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right)) 132px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-left));
+  background: #fff;
+  color: #111827;
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+}
+.consent-page > .eyebrow, .consent-detail-page > .eyebrow { font-size: 13px; }
+/* 약관동의 목록만: 제목 위 서비스명 문구는 헤더와 겹치므로 숨기고, 헤더~제목 여백을 투어 화면(26px)에 맞춘다. 상세 화면은 그대로. */
+.consent-page > .eyebrow { display: none; }
+.consent-page > h1 { margin: 6px 0 0; font-size: 27px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; }
+.consent-page > .body-copy { margin-bottom: 20px; color: #4b5563; font-size: 15px; }
 .consent-all { display: flex; align-items: center; gap: 11px; min-height: 70px; padding: 13px 14px; border-radius: 14px; background: #eff5f9; cursor: pointer; }
 .consent-all > span:last-child { display: grid; gap: 4px; }
-.consent-all strong { font-size: 14px; }
-.consent-all small { color: #758290; font-size: 10px; }
+.consent-all strong { font-size: 15px; }
+.consent-all small { color: #6b7280; font-size: 13px; }
 .consent-checkbox { display: flex; width: 100%; align-items: center; gap: 10px; cursor: pointer; }
 .consent-checkbox input, .consent-all input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .custom-checkbox { position: relative; display: inline-grid; width: 21px; height: 21px; flex: none; place-items: center; border: 1.5px solid #b6c1cb; border-radius: 7px; background: #fff; }
@@ -315,21 +453,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .consent-row { padding: 13px 1px 9px; border-bottom: 1px solid #e8edf1; }
 .consent-row-main { display: flex; align-items: center; }
 .consent-label { display: grid; flex: 1; min-width: 0; gap: 5px; }
-.consent-label small { color: #788592; font-size: 10px; }
-.consent-label strong { font-size: 12px; line-height: 1.4; }
-.consent-detail-link { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0 31px; color: #72808d; font-size: 10px; }
+.consent-label small { color: #6b7280; font-size: 13px; }
+.consent-label strong { font-size: 14px; line-height: 1.4; }
+.consent-detail-link { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0 31px; color: #4b5563; font-size: 13px; }
 .consent-detail-link span { font-size: 15px; }
-.consent-notice { margin: 12px 0 8px; padding: 11px 12px; border-radius: 11px; background: #f5f7f8; color: #6c7986; font-size: 10px; line-height: 1.6 !important; }
-.legal-demo-note { margin: 9px 0; color: #9a7b36; font-size: 10px; line-height: 1.55 !important; }
-.consent-action { position: fixed; z-index: 8; bottom: 0; left: 50%; width: min(100%, 480px); padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); border-top: 1px solid #edf0f3; background: #fffffff2; }
-.consent-action .button { min-height: 50px; }
-.consent-detail-page { padding-bottom: 8px; }
-.consent-detail-page > h1 { margin: 4px 0 10px; font-size: 21px; line-height: 1.45; }
-.development-label { display: inline-block; padding: 5px 8px; border-radius: 7px; background: #fff4d9; color: #8c6a1b; font-size: 10px; font-weight: 700; }
+.consent-notice { margin: 12px 0 8px; padding: 12px 14px; border-radius: 14px; background: #f9fafb; color: #4b5563; font-size: 13px; line-height: 1.6 !important; }
+.legal-demo-note { margin: 9px 0; color: #9a7b36; font-size: 13px; line-height: 1.55 !important; }
+/* 약관동의 목록만: 개발 안내 문단을 숨기고(상세 화면은 유지), 하단 여백 중복을 정리한다.
+   고정 버튼 영역(74px + 안전 영역)은 앱 셸의 하단 패딩(66px + 안전 영역)이 이미 대부분 확보하므로,
+   본문 하단 패딩은 132px → 20px. 회색 박스 아래 8px + 20px + 66px − 74px = 버튼 위 20px만 보인다. */
+.consent-page > .legal-demo-note { display: none; }
+.consent-page { padding-bottom: 20px; }
+.consent-action { position: fixed; z-index: 8; bottom: 0; left: 50%; width: min(100%, 480px); padding: 10px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-left)); transform: translateX(-50%); border-top: 1px solid #e5e7eb; background: #fffffff2; }
+/* 동의·연결·자산·급여 설정 하단 주요 버튼: 높이 54px, 모서리 12px, 15px/750. 비활성은 #F2F4F6 바탕에 #6B7280 글자. */
+.consent-action .button { min-height: 54px; border-radius: 12px; font-size: 15px; font-weight: 750; }
+.consent-action .button:disabled { background: #f2f4f6; color: #6b7280; }
+.consent-detail-page > h1 { margin: 4px 0 10px; font-size: 22px; font-weight: 700; line-height: 1.45; }
+/* 약관 상세: 하단 안내 문구를 뺀 뒤 남는 빈 공간 정리. 고정 버튼 자리는 앱 셸 하단 패딩(66px + 안전 영역)이 대부분 확보하므로 132px → 20px. */
+.consent-detail-page { padding-bottom: 20px; }
 .legal-document { margin: 15px 0 10px; border-top: 1px solid #e8edf1; }
 .document-section { padding: 13px 0; border-bottom: 1px solid #e8edf1; }
-.document-section h2 { margin: 0 0 6px; font-size: 12px; }
-.document-section p { margin: 0; color: #687684; font-size: 12px; line-height: 1.65 !important; }
+.document-section h2 { margin: 0 0 6px; font-size: 14px; }
+.document-section p { margin: 0; color: #4b5563; font-size: 15px; line-height: 1.65 !important; }
 @media (min-width: 560px) {
   body { padding: 20px 0; }
   .app-shell, .login-page { min-height: calc(100dvh - 40px); border-radius: 23px; overflow: clip; }
@@ -337,3 +482,44 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .app-nav { position: absolute; bottom: 0; border-radius: 0 0 23px 23px; }
   .consent-action { position: absolute; }
 }
+
+/* 은행 홈 추천 서비스 첫 카드: 연분홍 카드 한 장에 세 서비스 행 */
+.bank-home-page .home-recommendation-card--stack { display: grid; grid-template-rows: repeat(3, 1fr); gap: 0; padding: 8px 16px; background: #f5ebf6; }
+.bank-home-page .home-stack-row { display: flex; min-height: 56px; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.bank-home-page .home-stack-icon { display: grid; width: 40px; height: 40px; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: #fff; color: #3d7fc0; }
+.bank-home-page .home-stack-icon img { display: block; width: 28px; height: 28px; object-fit: contain; }
+.bank-home-page .home-stack-copy { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.bank-home-page .home-stack-copy strong { color: #1f2327; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.2px; }
+.bank-home-page .home-stack-copy small { color: #7c838a; font-size: 13px; font-weight: 400; line-height: 1.4; letter-spacing: -.2px; }
+
+/* 추천서비스 영역: 실제 앱 비율(390px 기준 카드 폭 275px, 왼쪽 여백 16px, 카드 간격 12px) */
+.bank-home-page .home-recommendations .home-recommendation-list { gap: 12px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
+.bank-home-page .home-recommendation-card--stack { flex: 0 0 calc((100% + 32px) * .705); grid-template-rows: repeat(3, auto); align-content: center; row-gap: 24px; padding: 20px 16px; }
+.bank-home-page .home-recommendation-card--stack .home-stack-row { min-height: 44px; gap: 8px; }
+.bank-home-page .home-recommendation-card--stack .home-stack-icon { width: 44px; height: 44px; }
+.bank-home-page .home-recommendation-card--stack .home-stack-icon img { width: 31px; height: 31px; }
+.bank-home-page .home-recommendation-card--stack .home-stack-copy { gap: 3px; }
+.bank-home-page .home-recommendation-card--stack .home-stack-copy strong { font-size: 14px; }
+.bank-home-page .home-recommendation-card--stack .home-stack-copy small { font-size: 12px; }
+.bank-home-page .home-recommendations + .home-group-services { margin-top: 31.5px; }
+
+/* 우리금융그룹 서비스 카드: 제목·설명은 왼쪽 위, 아이콘은 색상 박스 없이 오른쪽 아래 */
+.bank-home-page .home-group-service-list > div { position: relative; min-height: 148px; flex-basis: 148px; gap: 4px; padding: 16px; border: 1px solid #e6e8eb; background: #fff; }
+.bank-home-page .home-group-service-list > div > .home-group-service-icon { position: absolute; right: 16px; bottom: 16px; width: 32px; height: 32px; margin: 0; border-radius: 0; background: transparent; }
+.bank-home-page .home-group-service-list > div > .home-group-service-icon svg { width: 32px; height: 32px; }
+.bank-home-page .home-group-service-list > div > small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; word-break: keep-all; }
+
+/* 우리금융그룹 서비스(시안): 처음에 보험·캐피탈 두 장이 온전히 보이고 양옆 카드 끝이 10px씩 보이게 */
+.bank-home-page .home-group-services .home-group-service-list { --group-peek: 10px; gap: 12px; }
+.bank-home-page .home-group-service-list > div { flex: 0 0 calc((100% + 28px - 2 * var(--group-peek) - 3 * 12px) / 2); min-height: 150px; border-radius: 18px; }
+.bank-home-page .home-group-service-list strong { font-size: 19px; line-height: 1.3; }
+.bank-home-page .home-group-service-list > div > small { font-size: 15px; line-height: 1.35; color: #6f767e; }
+.bank-home-page .home-group-service-list > .home-group-service--insurance strong { color: #8a3fb0; }
+.bank-home-page .home-group-service-list > .home-group-service--capital strong { color: #11896b; }
+.bank-home-page .home-group-service-art { position: absolute; right: 16px; bottom: 16px; width: auto; height: 42px; object-fit: contain; }
+.bank-home-page .home-group-service--capital .home-group-service-art { height: 36px; }
+
+/* 은행 홈 하단 공지 띠: 방패 아이콘 대신 '공지' 알약 배지, 높이 약 44px */
+.bank-home-page .home-news { min-height: 44px; gap: 8px; padding-block: 0; }
+.bank-home-page .home-news-badge { display: inline-flex; flex: none; align-items: center; padding: 3px 8px; border-radius: 999px; background: #666970; color: #fff; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.bank-home-page .home-news p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

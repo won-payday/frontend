@@ -154,7 +154,7 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
   }
   await expect(page.getByRole('tooltip')).toContainText('원');
   await expect(page.locator('.plan-split')).toHaveCSS('border-top-width', '0px');
-  await page.getByRole('button', { name: '다른 안 선택하기' }).click();
+  await page.getByRole('button', { name: '다른 안 보기' }).click();
   await expect(
     page.getByRole('dialog').getByRole('button', { name: /푸딩/ }),
   ).toHaveCount(0);
@@ -190,7 +190,7 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
   await page.getByRole('button', { name: '일정 보기' }).first().click();
   await expect(page.locator('.txn-scheduled dd').first()).toHaveText(/원$/);
   await expect(page.locator('.txn-scheduled time')).toHaveText(
-    /\d{4}-\d{2}-\d{2}/,
+    /\d{4}년 \d{1,2}월 \d{1,2}일/,
   );
   await page.getByRole('button', { name: '실행 목록으로' }).click();
   const investment = page

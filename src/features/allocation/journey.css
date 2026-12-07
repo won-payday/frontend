@@ -4,6 +4,7 @@
   align-items: center;
   gap: 12px;
   margin: 12px 0;
+  font-size: var(--fs-label);
 }
 .plan-detail-row small,
 .plan-detail-row strong {
@@ -185,7 +186,7 @@
   font-size: var(--fs-caption);
 }
 .txn-screen.approval {
-  background: var(--c-bg);
+  background: var(--c-surface);
   margin: -12px calc(-1 * var(--gutter)) 0;
   padding: 24px var(--gutter) 100px;
   min-height: calc(100dvh - 54px);
@@ -210,26 +211,52 @@
   border-radius: var(--r-inner);
   margin: 12px 0 22px;
 }
+/* 납부 일정(예정 거래) 카드: 1안 금액 중심. '예정 금액' → 금액(대표 금액 30px/800) → 달력 아이콘+예정일(한 단계 작게) 세로·왼쪽 정렬. */
 .txn-scheduled {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px 16px;
+  display: grid;
+  justify-items: start;
   margin: 0;
+  text-align: left;
 }
 .txn-scheduled dt {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   font-size: var(--fs-caption);
+  font-weight: 600;
   color: var(--c-text-2);
 }
 .txn-scheduled dd {
-  margin: 4px 0 0;
-  font-size: var(--fs-heading);
-  font-weight: 700;
+  margin: 0;
+}
+.txn-scheduled .txn-scheduled-amount {
+  margin-top: 4px;
+  font-size: var(--fs-display);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.txn-scheduled .txn-scheduled-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.txn-scheduled-date svg {
+  flex-shrink: 0;
+  color: var(--c-primary);
+}
+/* 납부 일정 화면의 거래 상세(거래 종류·대상 계좌): 두 행 사이에만 얇은 구분선. */
+.txn-screen.is-scheduled .txn-rows > div + div {
+  border-top: 1px solid var(--c-line);
+}
+/* 두 행의 좌우 안쪽 여백 8px: 항목명·값만 안쪽으로, 행 너비(구분선 길이)는 그대로. */
+.txn-screen.is-scheduled .txn-rows > div {
+  padding-inline: 8px;
 }
 .txn-account,
 .txn-foot,
@@ -559,7 +586,7 @@
 .plan-stack button {min-width:0;flex-basis:0;padding:0;border:0;cursor:pointer;}
 .plan-tip {position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--c-text);color:white;padding:5px 10px;border-radius:8px;font-size:var(--fs-caption);white-space:nowrap;pointer-events:none;}
 .plan-tip {transform:none;max-width:100%;box-sizing:border-box;}
-.auto-transfer-note {margin:16px 0;padding:16px;background:var(--c-soft-blue);border-radius:var(--r-inner);font-size:var(--fs-label);}
+.auto-transfer-note {margin:var(--gap) 0;padding:16px;background:var(--c-soft-blue);border-radius:var(--r-inner);font-size:var(--fs-label);}
 .auto-transfer-note strong {display:flex;align-items:center;gap:6px;color:var(--c-primary);}
 .auto-transfer-note p {margin:6px 0 12px;}
 
@@ -570,3 +597,24 @@
 .plan-editor .amount-input:focus-within { border-color: var(--c-primary); }
 .plan-editor .amount-input input:focus { outline: none; }
 .request-indicator .request-cancel { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 0; border-radius: var(--r-btn); background: var(--c-surface); padding: 8px 14px; white-space: nowrap; }
+
+/* 선택한 월급 계획(.proposal): 본문 좌우 여백 +4px(제목·그래프·배분 내역·카드 같은 기준선). */
+.payday-content .proposal.payday-with-action { padding-inline: 4px; }
+/* '이 계획을 선택하면' 카드: 흰 배경·연회색 1px 테두리·둥근 모서리. 좋은 점(초록 체크)/고려할 점(주황 안내) 두 행, 사이에만 얇은 구분선. */
+.payday-content .proposal .card { border: 1px solid var(--c-line); border-radius: var(--r-card); background: var(--c-surface); }
+.proposal .plan-tradeoff { padding: 12px 0; }
+.proposal .plan-tradeoff:last-child { padding-bottom: 0; }
+.proposal .plan-tradeoff + .plan-tradeoff { border-top: 1px solid var(--c-line); }
+.proposal .plan-tradeoff b { display: flex; align-items: center; gap: 6px; font-size: var(--fs-label); font-weight: 700; }
+.proposal .plan-tradeoff.is-good b { color: var(--c-positive); }
+.proposal .plan-tradeoff.is-cost b { color: var(--c-warning); }
+.proposal .plan-tradeoff b svg { flex-shrink: 0; }
+.proposal .plan-tradeoff p { margin: 4px 0 0 22px; color: var(--c-text-2); font-size: var(--fs-label); line-height: 1.5; }
+/* 하단 버튼: '다른 안 보기' 연한 하늘색 44px·좌우 16px(내용 너비), '이 계획으로 확정하기' 파란색 52px·남은 너비. 한 줄 세로 가운데. */
+.proposal .payday-action-buttons:has(> :nth-child(2)) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.proposal .payday-action-buttons > .button--secondary { min-height: 52px; height: 52px; padding-inline: 16px; }
+.proposal .payday-action-buttons > .button--primary { min-height: 52px; height: 52px; }
+
+/* 실행 예정 항목 안내 문구: 1px 작게, 시계 아이콘은 글자와 세로 중앙 정렬 */
+.exec-group > small { font-size: 12px; line-height: 1.4; }
+.exec-group > small > svg { display: block; flex-shrink: 0; }

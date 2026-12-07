@@ -19,7 +19,7 @@
   box-shadow: none;
 }
 .salary-preview {
-  background: var(--c-bg);
+  background: var(--c-surface);
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 var(--gutter) var(--gutter);
 }
@@ -321,6 +321,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 9px 0;
+  font-size: var(--fs-label);
   border-bottom: 1px solid var(--c-line-light);
 }
 .living-track {
@@ -361,9 +362,10 @@
 .salary-preview .salary-arrival-content:has(>.payday-banner) {padding:0;}
 .salary-preview .salary-arrival-content>.payday-banner {margin:0;}
 
+/* 실행 후 대시보드도 첫 대시보드와 같이 흰 페이지 위에 #F9FAFB 카드로 보이게 한다. */
 .payday-shell:has(.salary-preview),
 .payday-content:has(> .salary-preview) {
-  background: var(--c-bg);
+  background: var(--c-surface);
 }
 .salary-preview {
   .calhead {
@@ -714,3 +716,11 @@
 
 .salary-preview .cal-card .cal-empty {margin:0 0 8px;color:var(--c-text-3);}
 .salary-preview .history-item summary {font-weight:700;}
+
+/* 금융 캘린더(배분 후): 범례는 '예정'·'월급일'만, 오늘 표시는 두지 않음 */
+.salary-preview .cal-legend span:has(> .lg-in, > .lg-out, > .lg-today) { display: none; }
+.salary-preview .cal-legend { gap: 4px 14px; }
+.salary-preview .cal-legend span:has(> .lg-plan) { text-decoration: underline dashed 1px; text-underline-offset: 3px; }
+.salary-preview .cal-legend .lg-plan { display: none; }
+.salary-preview .cal-legend .lg-pay { width: 12px; height: 12px; border-radius: 3px; box-shadow: none; }
+.salary-preview .cal-day.is-today:not([aria-pressed='true']) .cal-num { box-shadow: none; }

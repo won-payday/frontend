@@ -90,8 +90,7 @@ export function LoginPage() {
     return (
       <main className="login-page">
         <div className="login-splash" role="status" aria-label="우리WON뱅킹 시작 화면">
-          <span className="woori-symbol" aria-hidden="true">W</span>
-          <span>우리WON뱅킹</span>
+          <img className="won-icon won-icon--splash" src="/payday/won_bank.png" alt="" aria-hidden="true" />
         </div>
       </main>
     );

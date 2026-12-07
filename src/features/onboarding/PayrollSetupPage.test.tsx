@@ -97,7 +97,7 @@ it('급여 정보를 수정하면 화면에 반영하고, 완료 시 수정한 �
   expect(within(sheet).queryByRole('combobox', { name: '급여일이 휴일이면' })).not.toBeInTheDocument();
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
   expect(screen.getByText('우리페이')).toBeInTheDocument();
-  expect(screen.getByText(/지정한 날짜가 없는 달은 말일로/)).toBeInTheDocument();
+  expect(screen.getByText(/급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요/)).toBeInTheDocument();
 
   await user.click(screen.getByRole('switch', { name: '월급 입금 알림 받기' }));
   await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));

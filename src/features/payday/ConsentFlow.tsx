@@ -162,7 +162,6 @@ export function ConsentDetailPage() {
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">
       <p className="eyebrow">금융정보 활용 동의</p>
       <h1 id="consent-detail-title">{item.institution}<br />{item.title}</h1>
-      <span className="development-label">개발용 예시 · 정식 동의서 아님</span>
       <div className="legal-document">
         <DocumentSection title="정보를 제공하는 기관">{item.institution}</DocumentSection>
         <DocumentSection title="정보를 제공받는 기관">{item.recipient}</DocumentSection>
@@ -173,7 +172,6 @@ export function ConsentDetailPage() {
         <DocumentSection title="동의 거부 시 제한 사항">{item.decline}</DocumentSection>
         <DocumentSection title="동의 철회 방법">서비스 내 설정 또는 우리은행 고객센터를 통해 철회를 요청할 수 있도록 기획 중입니다. 정확한 방법은 확정 후 안내합니다.</DocumentSection>
       </div>
-      <p className="legal-demo-note">보유기간과 법률 문구는 내부 검토 후 확정해야 합니다.</p>
       <div className="consent-action consent-action--detail">
         <Link className="button button--primary full-width" to="/payday/consent">확인</Link>
       </div>
