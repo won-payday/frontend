@@ -78,3 +78,18 @@ it('다음을 눌러 마지막 장면까지 가면 약관 동의하기로 바뀌
   act(() => { screen.getByRole('button', { name: '약관 동의하기' }).click(); });
   expect(screen.getByRole('heading', { name: '약관 동의' })).toBeInTheDocument();
 });
+
+it('마지막 장면으로 이동 중 발생한 이전 위치 스크롤로 버튼 문구가 돌아가지 않는다', () => {
+  const { container } = renderPage();
+  const rail = container.querySelector('.tour-rail') as HTMLDivElement;
+  Object.defineProperty(rail, 'clientWidth', { configurable: true, value: 390 });
+  rail.scrollTo = vi.fn();
+  act(() => { screen.getByRole('button', { name: '2번째 소개 보기' }).click(); });
+  act(() => { rail.scrollLeft = 390; rail.dispatchEvent(new Event('scroll')); });
+  act(() => { screen.getByRole('button', { name: '다음' }).click(); });
+  act(() => { rail.scrollLeft = 430; rail.dispatchEvent(new Event('scroll')); });
+  expect(screen.getByRole('button', { name: '약관 동의하기' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '다음' })).not.toBeInTheDocument();
+  act(() => { rail.scrollLeft = 780; rail.dispatchEvent(new Event('scroll')); });
+  expect(screen.getByRole('button', { name: '약관 동의하기' })).toBeInTheDocument();
+});
