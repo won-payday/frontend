@@ -117,7 +117,9 @@ export function App({
   const previewScenario = new URLSearchParams(window.location.search).get('mock');
   const directService = useMemo(() => {
     const scenario = previewScenario === 'waiting' ? 'first' : previewScenario === 'payday' ? 'payday' : 'existing';
-    return createMockDashboardService({ scenario });
+    const service = createMockDashboardService({ scenario });
+    if (previewScenario !== 'zero' && previewScenario !== 'unknown') return service;
+    return { ...service, getSalary: async (id: string) => ({ ...(await service.getSalary(id)), selectableMaxKrw: previewScenario === 'zero' ? 0 : null, eligibility: previewScenario === 'zero' ? 'UNAVAILABLE' as const : 'UNCONFIRMED' as const }) };
   }, [previewScenario]);
   const [event, setEvent] = useState<SalaryEvent | null>(() => directDashboard && previewScenario !== 'waiting' ? { id: 'P01-SAL-20261125', salary } : null);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
