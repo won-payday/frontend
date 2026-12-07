@@ -106,17 +106,24 @@ export function App({
   teamPreview = false,
   subscribeSalary,
   salaryOnly = false,
-}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary } = {}) {
+  dashboardPreview = false,
+}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean } = {}) {
   // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
   const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
     ? window.parent
     : window;
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
-  const [event, setEvent] = useState<SalaryEvent | null>(null);
+  const directDashboard = import.meta.env.DEV && teamPreview && dashboardPreview;
+  const previewScenario = new URLSearchParams(window.location.search).get('mock');
+  const directService = useMemo(() => {
+    const scenario = previewScenario === 'waiting' ? 'first' : previewScenario === 'payday' ? 'payday' : 'existing';
+    return createMockDashboardService({ scenario });
+  }, [previewScenario]);
+  const [event, setEvent] = useState<SalaryEvent | null>(() => directDashboard && previewScenario !== 'waiting' ? { id: 'P01-SAL-20261125', salary } : null);
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
   const [settings, setSettings] = useState<PayrollDraft | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
-  const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
+  const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const isAuthenticated = session !== null;
@@ -208,7 +215,9 @@ export function App({
                 <Route
                   path="dashboard"
                   element={
-                    teamPreview ? (
+                    directDashboard ? (
+                      <DashboardPage preview service={directService} />
+                    ) : teamPreview ? (
                       <PreviewDashboard
                         event={event}
                         plan={plan}
