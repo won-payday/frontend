@@ -54,6 +54,12 @@ import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
 import { isLogoutPending, markLogoutPending } from './logoutPending';
 import { clearRunReferences } from '../features/allocation/runReference';
+// 공유 저장소에는 인증 변경 신호만 남긴다. 고객 ID·토큰·금융정보는 저장하지 않는다.
+const SESSION_CHANGE_KEY = 'payday-session-changed';
+function announceSessionChange() {
+  try { localStorage.setItem(SESSION_CHANGE_KEY, crypto.randomUUID()); } catch { /* storage unavailable */ }
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
@@ -194,13 +200,22 @@ export function App({
     setSessionExpired(true);
   }, [clearSession]);
 
-  const signIn = useCallback((next?: LoginData) => {
+  const restoreSession = useCallback((next?: LoginData) => {
     if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
     sessionOwner.current = next?.user.id;
     setSession(next ?? true);
     setSessionExpired(false);
     setExpiredUserId(undefined);
   }, [expireSession]);
+
+  const signIn = useCallback((next?: LoginData) => {
+    if (next && sessionOwner.current !== next.user.id) {
+      clearRunReferences();
+      clearSession();
+    }
+    restoreSession(next);
+    if (!teamPreview && next?.tokenType === 'Cookie') announceSessionChange();
+  }, [clearSession, restoreSession, teamPreview]);
 
   const signOut = () => {
     clearRunReferences();
@@ -223,6 +238,7 @@ export function App({
     ]) : Promise.resolve();
     void cleanup.finally(() => window.clearTimeout(timeout)).then(() => logoutBrowserSession()).then(() => {
       markLogoutPending(false);
+      announceSessionChange();
       setLogoutFailed(false);
       setRestoring(false);
     }).catch(() => {
@@ -239,12 +255,13 @@ export function App({
     const restore = pending
       ? logoutBrowserSession().then(() => {
         markLogoutPending(false);
+        announceSessionChange();
         return null;
       })
       : restoreBrowserSession(controller.signal);
     void restore.then((next) => {
       if (controller.signal.aborted) return;
-      if (next) signIn(next);
+      if (next) restoreSession(next);
       setRestoring(false);
     }).catch(() => {
       if (controller.signal.aborted) return;
@@ -253,7 +270,23 @@ export function App({
       setRestoring(false);
     });
     return () => controller.abort();
-  }, [teamPreview, signIn, restoreAttempt]);
+  }, [teamPreview, restoreSession, restoreAttempt]);
+
+  useEffect(() => {
+    if (teamPreview) return;
+    function sessionChanged(event: StorageEvent) {
+      if (event.key !== SESSION_CHANGE_KEY || !event.newValue || isLogoutPending()) return;
+      // Bearer 인증은 탭별 독립 세션이다.
+      if (session && session !== true && session.tokenType === 'Bearer') return;
+      clearRunReferences();
+      clearSession();
+      setRestoreError(false);
+      setRestoring(true);
+      setRestoreAttempt(value => value + 1);
+    }
+    window.addEventListener('storage', sessionChanged);
+    return () => window.removeEventListener('storage', sessionChanged);
+  }, [teamPreview, session, clearSession]);
 
   useEffect(() => () => setApiSession(null), []);
 
@@ -267,6 +300,7 @@ export function App({
         if (logoutFailed) {
           void logoutBrowserSession().then(() => {
             markLogoutPending(false);
+            announceSessionChange();
             setLogoutFailed(false);
             setRestoring(false);
           }).catch(() => {
