@@ -320,8 +320,9 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
 
 /** 개별 실행 증빙의 금액을 그대로 표시한다. 누적액을 프론트에서 계산하지 않는다. */
 function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: ExecutionReceipt[] }) {
-  // API-27 AppliedPlanReadService는 실행 ID 오름차순을 유지한다.
-  const receipts = executions.filter(e => e.lineId === line.lineId);
+  // API 응답 배열 순서와 무관하게 실행 시각 기준으로 최신 잔여액을 표시한다.
+  const receipts = executions.filter(e => e.lineId === line.lineId)
+    .sort((a, b) => Date.parse(a.asOf) - Date.parse(b.asOf));
   const effects = line.effects.flatMap(value => {
     if (!value || typeof value !== 'object') return [];
     const e = value as Record<string, unknown>;
