@@ -332,3 +332,18 @@ it('정기지출 저장 응답 유실 후 기존 내용과 키로만 다시 확�
   expect(save.mock.calls[0].slice(0, 2)).toEqual(save.mock.calls[1].slice(0, 2));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
+
+
+it('정기지출 처리 예정일과 확실성을 서버 값대로 구분한다', async () => {
+  const service = mock();
+  const original = await service.getExpenses();
+  vi.spyOn(service, 'getExpenses').mockResolvedValue({
+    ...original,
+    schedules: original.schedules.map(expense => ({ ...expense, expectedProcessingDate: null, certainty: 'UNKNOWN' as const })),
+    institutionSchedules: original.institutionSchedules.map(expense => ({ ...expense, expectedProcessingDate: '2026-12-23', certainty: 'ESTIMATED' as const })),
+  });
+  renderPage(service);
+  const bills = await screen.findByRole('heading', { name: '매달 나가는 돈' });
+  expect(within(bills.closest('section')!).getAllByText('처리 예정일 미확인 · 미확인').length).toBeGreaterThan(0);
+  expect(within(section('자동 이체 혹은 상환 일정')).getAllByText('처리 예정일 12/23 · 추정').length).toBeGreaterThan(0);
+});
