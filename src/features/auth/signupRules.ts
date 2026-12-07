@@ -18,7 +18,9 @@ export function passwordByteLength(value: string): number {
   return encoder.encode(value).length;
 }
 
+/** 8자 이상, UTF-8 72바이트 이하이며 공백만으로 이루어지지 않은 비밀번호인지 본다. */
 export function isValidSignupPassword(value: string): boolean {
+  if (value.trim().length === 0) return false;
   return value.length >= PASSWORD_MIN_LENGTH && passwordByteLength(value) <= PASSWORD_MAX_BYTES;
 }
 

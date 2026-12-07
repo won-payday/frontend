@@ -24,6 +24,12 @@ it('비밀번호는 8자 이상, UTF-8 72바이트 이하만 허용한다', () =
   expect(isValidSignupPassword('abcd' + '가'.repeat(23))).toBe(false);
 });
 
+it('공백 8자는 통과하지 않는다', () => {
+  expect(isValidSignupPassword(' '.repeat(8))).toBe(false);
+  expect(isValidSignupPassword('\t'.repeat(8))).toBe(false);
+  expect(isValidSignupPassword(' abc def ')).toBe(true);
+});
+
 it('닉네임은 앞뒤 공백을 뺀 뒤 1~100자만 허용한다', () => {
   expect(isValidNickname('   ')).toBe(false);
   expect(isValidNickname('')).toBe(false);

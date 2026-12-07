@@ -1,0 +1,243 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LoginData } from '../../api/auth';
+import { apiClient } from '../../api/client';
+import { SessionContext } from '../../app/SessionContext';
+import { server } from '../../test/server';
+import { SignupPage } from './SignupPage';
+
+const base = 'http://localhost:8080/api/v1';
+const originalBaseURL = apiClient.defaults.baseURL;
+
+const loginData: LoginData = {
+  accessToken: 'signup-access-token',
+  tokenType: 'Bearer',
+  expiresIn: 3600,
+  user: { id: 'user-1', name: '새회원' },
+};
+
+function renderSignup({ liveAuth = false, isAuthenticated = false, path = '/signup' } = {}) {
+  const signIn = vi.fn();
+  render(
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth, signIn, signOut: vi.fn() }}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/login" element={<p>로그인 화면</p>} />
+          <Route path="/" element={<p>홈 화면</p>} />
+        </Routes>
+      </MemoryRouter>
+    </SessionContext.Provider>,
+  );
+  return { signIn };
+}
+
+const fields = {
+  loginId: () => screen.getByRole('textbox', { name: '아이디' }),
+  password: () => screen.getByLabelText('비밀번호'),
+  confirm: () => screen.getByLabelText('비밀번호 확인'),
+  nickname: () => screen.getByRole('textbox', { name: '닉네임' }),
+  submit: () => screen.getByRole('button', { name: '가입하기' }),
+};
+
+type FormValues = { loginId?: string; password?: string; confirm?: string; nickname?: string };
+
+function fillForm({ loginId = 'NEWUSER1', password = 'secret-pass', confirm = password, nickname = '새회원' }: FormValues = {}) {
+  fireEvent.change(fields.loginId(), { target: { value: loginId } });
+  fireEvent.change(fields.password(), { target: { value: password } });
+  fireEvent.change(fields.confirm(), { target: { value: confirm } });
+  fireEvent.change(fields.nickname(), { target: { value: nickname } });
+}
+
+it('4개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', () => {
+  renderSignup();
+
+  expect(screen.getByRole('heading', { name: '회원가입' })).toBeInTheDocument();
+  expect(fields.loginId()).toHaveAttribute('autocomplete', 'username');
+  expect(fields.loginId()).toHaveAttribute('autocapitalize', 'characters');
+  expect(fields.password()).toHaveAttribute('type', 'password');
+  expect(fields.password()).toHaveAttribute('autocomplete', 'new-password');
+  expect(fields.confirm()).toHaveAttribute('type', 'password');
+  expect(fields.confirm()).toHaveAttribute('autocomplete', 'new-password');
+  expect(fields.nickname()).toHaveAttribute('autocomplete', 'nickname');
+  expect(screen.getByText('가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.')).toBeInTheDocument();
+  expect(screen.getByText('실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.')).toBeInTheDocument();
+  expect(screen.getByText('아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
+  expect(fields.submit()).toBeDisabled();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('아이디의 소문자는 대문자로 바꾸고 영문·숫자 10자만 남긴다', () => {
+  renderSignup();
+  fireEvent.change(fields.loginId(), { target: { value: 'pay-가 day!12345678' } });
+
+  expect(fields.loginId()).toHaveValue('PAYDAY1234');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['7자', { password: 'abcdefg' }, '비밀번호는 8자 이상 입력해 주세요.', fields.password],
+  ['공백만', { password: '        ' }, '공백만으로는 비밀번호를 만들 수 없어요.', fields.password],
+  ['72바이트 초과', { password: 'a'.repeat(73) }, '비밀번호가 너무 길어요. 영문 기준 72자까지 입력할 수 있어요.', fields.password],
+  ['확인 불일치', { password: 'secret-pass', confirm: 'secret-pas' }, '비밀번호가 일치하지 않아요.', fields.confirm],
+  ['닉네임 101자', { nickname: '가'.repeat(101) }, '닉네임은 100자까지 입력할 수 있어요.', fields.nickname],
+])('%s이면 안내 문구를 보여 주고 가입 버튼을 막는다', (_, values, message, field) => {
+  renderSignup();
+  fillForm(values);
+
+  const alert = screen.getByRole('alert');
+  expect(alert).toHaveTextContent(message);
+  expect(field()).toHaveAttribute('aria-invalid', 'true');
+  expect(field()).toHaveAttribute('aria-describedby', alert.id);
+  expect(fields.submit()).toBeDisabled();
+});
+
+it('모든 값이 맞으면 가입 버튼을 활성화한다', () => {
+  renderSignup();
+  fillForm();
+  expect(fields.submit()).toBeEnabled();
+});
+
+it('뒤로가기를 누르면 로그인 화면으로 이동한다', () => {
+  renderSignup();
+  fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
+  expect(screen.getByText('로그인 화면')).toBeInTheDocument();
+});
+
+it('이미 로그인되어 있으면 홈으로 보낸다', () => {
+  renderSignup({ isAuthenticated: true });
+  expect(screen.getByText('홈 화면')).toBeInTheDocument();
+});
+
+describe('시연 모드', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function finishMockRequest() {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200);
+    });
+  }
+
+  it('요청 중에는 버튼을 막고 입력칸을 잠근 뒤 "가입 중…"을 보여 준다', async () => {
+    const { signIn } = renderSignup();
+    fillForm();
+    fireEvent.click(fields.submit());
+
+    expect(screen.getByRole('status')).toHaveTextContent('가입 중…');
+    expect(fields.submit()).toBeDisabled();
+    expect(fields.loginId()).toHaveAttribute('readonly');
+    expect(fields.password()).toHaveAttribute('readonly');
+    // 중복 제출은 무시한다.
+    fireEvent.submit(fields.submit().closest('form') as HTMLFormElement);
+
+    await finishMockRequest();
+    expect(signIn).toHaveBeenCalledOnce();
+  });
+
+  it('정상 입력이면 인자 없이 signIn을 호출한다', async () => {
+    const { signIn } = renderSignup();
+    fillForm();
+    fireEvent.click(fields.submit());
+    await finishMockRequest();
+
+    expect(signIn).toHaveBeenCalledOnce();
+    expect(signIn).toHaveBeenCalledWith();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('예약 아이디 PAYDAY는 사용할 수 없다고 안내하고 아이디를 바꾸면 문구를 지운다', async () => {
+    const { signIn } = renderSignup();
+    fillForm({ loginId: 'PAYDAY' });
+    fireEvent.click(fields.submit());
+    await finishMockRequest();
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.');
+    expect(fields.loginId()).toHaveAttribute('aria-invalid', 'true');
+    expect(fields.loginId()).toHaveAttribute('aria-describedby', alert.id);
+    expect(signIn).not.toHaveBeenCalled();
+
+    fireEvent.change(fields.loginId(), { target: { value: 'PAYDAY2' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fields.loginId()).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it.each([
+    ['disabled', '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.'],
+    ['rate', '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.'],
+    ['limit', '지금은 체험 가입 인원이 모두 찼어요.'],
+  ])('?mock=%s 이면 해당 문구를 보여 준다', async (scenario, message) => {
+    const { signIn } = renderSignup({ path: `/signup?mock=${scenario}` });
+    fillForm();
+    fireEvent.click(fields.submit());
+    await finishMockRequest();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(signIn).not.toHaveBeenCalled();
+    expect(fields.submit()).toBeEnabled();
+  });
+});
+
+describe('실서버 모드', () => {
+  beforeEach(() => {
+    apiClient.defaults.baseURL = base;
+  });
+
+  afterEach(() => {
+    apiClient.defaults.baseURL = originalBaseURL;
+  });
+
+  it('가입에 성공하면 LoginData로 signIn을 호출하고 확인 값 없이 세 필드만 보낸다', async () => {
+    let body: unknown;
+    server.use(
+      http.post(base + '/auth/signup', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ success: true, data: loginData, error: null });
+      }),
+    );
+    const { signIn } = renderSignup({ liveAuth: true });
+    fillForm({ nickname: '  새회원  ' });
+    fireEvent.click(fields.submit());
+
+    await vi.waitFor(() => expect(signIn).toHaveBeenCalledWith(loginData));
+    expect(body).toEqual({ loginId: 'NEWUSER1', password: 'secret-pass', name: '새회원' });
+    expect(Object.keys(body as object).sort()).toEqual(['loginId', 'name', 'password']);
+  });
+
+  it('응답을 받지 못하면 가입됐다고 추정하지 않고 확인 안내를 보여 준다', async () => {
+    server.use(http.post(base + '/auth/signup', () => HttpResponse.error()));
+    const { signIn } = renderSignup({ liveAuth: true });
+    fillForm();
+    fireEvent.click(fields.submit());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '가입 결과를 확인하지 못했어요. 같은 아이디로 로그인해 보시고, 안 되면 잠시 후 다시 시도해 주세요.',
+    );
+    expect(signIn).not.toHaveBeenCalled();
+    expect(fields.submit()).toBeEnabled();
+  });
+
+  it('실패 문구는 입력값을 바꾸면 사라진다', async () => {
+    server.use(
+      http.post(base + '/auth/signup', () =>
+        HttpResponse.json({ success: false, data: null, error: { code: 'COMMON_400' } }, { status: 400 }),
+      ),
+    );
+    renderSignup({ liveAuth: true });
+    fillForm();
+    fireEvent.click(fields.submit());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('입력한 내용을 다시 확인해 주세요.');
+    fireEvent.change(fields.nickname(), { target: { value: '다른이름' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

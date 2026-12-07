@@ -1,0 +1,242 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
+import { useSession } from '../../app/SessionContext';
+import { mockSignup, readSignupScenario } from './mockSignup';
+import {
+  NAME_MAX_LENGTH,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
+  isValidLoginId,
+  isValidNickname,
+  isValidSignupPassword,
+  passwordByteLength,
+} from './signupRules';
+import './signup.css';
+
+const LOGIN_ID_MAX_LENGTH = 10;
+const LOGIN_ID_UNAVAILABLE_ERROR_ID = 'signup-login-id-unavailable';
+
+function normalizeLoginId(value: string) {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LOGIN_ID_MAX_LENGTH);
+}
+
+// 입력칸 아래 안내 문구. 값이 비어 있으면 보여 주지 않는다.
+function passwordError(value: string) {
+  if (!value) return null;
+  if (value.trim().length === 0) return '공백만으로는 비밀번호를 만들 수 없어요.';
+  if (value.length < PASSWORD_MIN_LENGTH) return '비밀번호는 8자 이상 입력해 주세요.';
+  if (passwordByteLength(value) > PASSWORD_MAX_BYTES) return '비밀번호가 너무 길어요. 영문 기준 72자까지 입력할 수 있어요.';
+  return null;
+}
+
+const FAILURE_MESSAGES: Record<Exclude<SignupFailure, 'loginIdUnavailable'>, string> = {
+  invalid: '입력한 내용을 다시 확인해 주세요.',
+  limitReached: '지금은 체험 가입 인원이 모두 찼어요.',
+  rateLimited: '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.',
+  disabled: '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.',
+  unavailable: '가입 결과를 확인하지 못했어요. 같은 아이디로 로그인해 보시고, 안 되면 잠시 후 다시 시도해 주세요.',
+  unexpected: '회원가입 요청을 처리하지 못했어요. 다시 시도해 주세요.',
+};
+
+export function SignupPage() {
+  const [loginId, setLoginId] = useState('');
+  const [loginIdRevision, setLoginIdRevision] = useState(0);
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [failure, setFailure] = useState<SignupFailure | null>(null);
+  const [pending, setPending] = useState(false);
+  const requestRef = useRef<AbortController | null>(null);
+  const loginIdRef = useRef<HTMLInputElement>(null);
+  const loginIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
+  const { isAuthenticated, liveAuth, signIn } = useSession();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const passwordMessage = passwordError(password);
+  const confirmMessage = passwordConfirm && passwordConfirm !== password ? '비밀번호가 일치하지 않아요.' : null;
+  const nicknameMessage = nickname.trim().length > NAME_MAX_LENGTH ? '닉네임은 100자까지 입력할 수 있어요.' : null;
+  const loginIdUnavailable = failure === 'loginIdUnavailable';
+  const canSubmit =
+    isValidLoginId(loginId) &&
+    isValidSignupPassword(password) &&
+    passwordConfirm === password &&
+    isValidNickname(nickname) &&
+    !pending;
+
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  // 아이디를 정제한 뒤에도 입력 중이던 커서 위치를 유지한다.
+  useLayoutEffect(() => {
+    const input = loginIdRef.current;
+    const selection = loginIdSelectionRef.current;
+    if (!input || !selection) return;
+    input.setSelectionRange(selection.start, selection.end);
+    loginIdSelectionRef.current = null;
+  }, [loginIdRevision]);
+
+  if (isAuthenticated) return <Navigate to="/" replace />;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSubmit || requestRef.current) return;
+
+    const request = new AbortController();
+    requestRef.current = request;
+    setFailure(null);
+    setPending(true);
+    // 비밀번호 확인 값은 화면에서만 비교하고 보내지 않는다.
+    const input: SignupInput = { loginId, password, name: nickname.trim() };
+    try {
+      if (liveAuth) {
+        const session = await signup(input, request.signal);
+        if (!request.signal.aborted) signIn(session);
+      } else {
+        // 시연 모드: 가짜 토큰을 API 세션에 넣지 않고 시연 로그인과 같은 방식으로 들어간다.
+        await mockSignup(input, request.signal, readSignupScenario(location.search));
+        if (!request.signal.aborted) signIn();
+      }
+    } catch (error) {
+      if (!request.signal.aborted) setFailure(signupFailure(error));
+    } finally {
+      requestRef.current = null;
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
+  function handleBack() {
+    requestRef.current?.abort();
+    navigate('/login');
+  }
+
+  return (
+    <main className="login-page signup-page">
+      <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleBack}>
+        <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
+      </button>
+      <section className="login-content signup-content" aria-labelledby="signup-title">
+        <h1 id="signup-title">회원가입</h1>
+        <ul className="signup-notice" aria-label="회원가입 안내">
+          <li>가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.</li>
+          <li>실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.</li>
+          <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
+        </ul>
+        <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
+          <label className="form-field">
+            <span>아이디</span>
+            <input
+              ref={loginIdRef}
+              name="username"
+              autoComplete="username"
+              autoCapitalize="characters"
+              readOnly={pending}
+              value={loginId}
+              aria-invalid={loginIdUnavailable}
+              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : undefined}
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+                const selectionStart = event.currentTarget.selectionStart ?? value.length;
+                const selectionEnd = event.currentTarget.selectionEnd ?? selectionStart;
+                loginIdSelectionRef.current = {
+                  start: normalizeLoginId(value.slice(0, selectionStart)).length,
+                  end: normalizeLoginId(value.slice(0, selectionEnd)).length,
+                };
+                setLoginId(normalizeLoginId(value));
+                setLoginIdRevision((revision) => revision + 1);
+                setFailure(null);
+              }}
+              placeholder="영문 대문자·숫자 1~10자"
+            />
+          </label>
+          {loginIdUnavailable && (
+            <p className="login-field-error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
+              사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
+            </p>
+          )}
+
+          <div className="form-field">
+            <label htmlFor="signup-password">비밀번호</label>
+            <input
+              id="signup-password"
+              name="new-password"
+              type="password"
+              autoComplete="new-password"
+              readOnly={pending}
+              value={password}
+              aria-invalid={Boolean(passwordMessage)}
+              aria-describedby={passwordMessage ? 'signup-password-error' : undefined}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setFailure(null);
+              }}
+              placeholder="8자 이상"
+            />
+          </div>
+          {passwordMessage && (
+            <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
+          )}
+
+          <div className="form-field">
+            <label htmlFor="signup-password-confirm">비밀번호 확인</label>
+            <input
+              id="signup-password-confirm"
+              type="password"
+              autoComplete="new-password"
+              readOnly={pending}
+              value={passwordConfirm}
+              aria-invalid={Boolean(confirmMessage)}
+              aria-describedby={confirmMessage ? 'signup-password-confirm-error' : undefined}
+              onChange={(event) => {
+                setPasswordConfirm(event.target.value);
+                setFailure(null);
+              }}
+              placeholder="비밀번호를 한 번 더 입력"
+            />
+          </div>
+          {confirmMessage && (
+            <p className="login-field-error" id="signup-password-confirm-error" role="alert">{confirmMessage}</p>
+          )}
+
+          <div className="form-field">
+            <label htmlFor="signup-nickname">닉네임</label>
+            <input
+              id="signup-nickname"
+              name="nickname"
+              autoComplete="nickname"
+              readOnly={pending}
+              value={nickname}
+              aria-invalid={Boolean(nicknameMessage)}
+              aria-describedby={nicknameMessage ? 'signup-nickname-error' : undefined}
+              onChange={(event) => {
+                setNickname(event.target.value);
+                setFailure(null);
+              }}
+              placeholder="화면에 보일 이름 (1~100자)"
+            />
+          </div>
+          {nicknameMessage && (
+            <p className="login-field-error" id="signup-nickname-error" role="alert">{nicknameMessage}</p>
+          )}
+
+          <div className="signup-actions">
+            {failure && failure !== 'loginIdUnavailable' && (
+              <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
+            )}
+            {pending && <p className="signup-pending" role="status">가입 중…</p>}
+            <button className="button button--primary signup-submit" disabled={!canSubmit} type="submit">
+              가입하기
+            </button>
+            <p className="signup-login-link">
+              이미 계정이 있나요?
+              <Link to="/login">로그인</Link>
+            </p>
+          </div>
+        </form>
+        {!liveAuth && <p className="demo-note">시연용 회원가입입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
+      </section>
+    </main>
+  );
+}

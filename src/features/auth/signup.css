@@ -1,0 +1,17 @@
+/* 회원가입 화면 전용. 공통 로그인 클래스(.login-page, .form-field 등)와 함께 쓴다. */
+.signup-page .login-back { width: 44px; height: 44px; }
+.signup-content { margin-top: clamp(56px, 8dvh, 72px); }
+
+.signup-notice { display: grid; gap: 6px; margin: 20px 0 0; padding: 14px 18px 14px 34px; border-radius: 12px; background: #f4f7fb; color: #4c5258; font-size: 13.5px; line-height: 1.55; word-break: keep-all; }
+.signup-notice li::marker { color: #8a949e; }
+
+/* 입력칸은 공통 .form-field(높이 72px)를 그대로 써서 48px 이상을 만족한다. */
+.signup-form { margin-top: 20px; }
+
+.signup-actions { display: flex; flex-direction: column; margin-top: auto; padding-top: 8px; }
+.signup-failure { margin: 0 0 12px; }
+.signup-pending { margin: 0 0 12px; color: #4c5258; font-size: 14px; text-align: center; }
+.signup-submit { width: 100%; min-height: 54px; }
+
+.signup-login-link { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px 0 0; color: #737a80; font-size: 14px; }
+.signup-login-link a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 6px; color: var(--woori-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
