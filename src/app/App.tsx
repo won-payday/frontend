@@ -53,6 +53,7 @@ import { SignupPage } from '../features/auth/SignupPage';
 import { LoginRoute, RequireAuth } from './RequireAuth';
 import { SessionContext } from './SessionContext';
 import { isLogoutPending, markLogoutPending } from './logoutPending';
+import { clearRunReferences } from '../features/allocation/runReference';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
@@ -202,6 +203,7 @@ export function App({
   }, [expireSession]);
 
   const signOut = () => {
+    clearRunReferences();
     const pushSession = !teamPreview && session && session !== true ? session : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
       clearSession();

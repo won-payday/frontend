@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiAnalysisService, type AnalysisSession } from '../../api/analysis';
+import { apiAnalysisService, WorkflowConflict, WorkflowRejected, type AnalysisSession } from '../../api/analysis';
 import { apiDashboardService, canAllocateSalary } from '../../api/dashboard';
 import { newIdempotencyKey } from '../../api/onboarding';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { formatWon } from '../../utils/format';
 import { SalaryEntry } from './SalaryEntry';
+import { useSession } from '../../app/SessionContext';
+import { readRunReference, saveRunReference } from '../allocation/runReference';
 
 type Attempt = {
   principal: number;
@@ -18,8 +20,9 @@ type Attempt = {
 export function LiveSalaryPage({ eventSalaryId }: { eventSalaryId?: string }) {
   const [params] = useSearchParams();
   const id = params.get('salaryId') ?? eventSalaryId;
+  const { userId } = useSession();
   return id ? (
-    <SalaryDetails key={id} id={id} remainingMode={params.get('mode') === 'remaining'} />
+    <SalaryDetails key={JSON.stringify([userId, id])} id={id} remainingMode={params.get('mode') === 'remaining'} />
   ) : (
     <StatusPanel
       state="empty"
@@ -40,17 +43,26 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const navigate = useNavigate();
   const salary = useSalaryDetails(id);
   const client = useQueryClient();
-  const [openedAt] = useState(() => Date.now());
+  const { userId } = useSession();
   const activeKey = ['payday', 'active-run', id];
-  const active = client.getQueryData<AnalysisSession>(activeKey);
+  const [storedRunId] = useState(() => readRunReference(userId, id) ?? client.getQueryData<AnalysisSession>(activeKey)?.runId ?? null);
+  const active = useQuery({
+    queryKey: ['payday', 'resume-run', userId, id, storedRunId],
+    queryFn: ({ signal }) => apiAnalysisService.get(storedRunId!, signal),
+    enabled: Boolean(storedRunId && salary.data && salary.data.salaryId === id && canAllocateSalary(salary.data)),
+    staleTime: 0,
+    retry: false,
+  });
   const request = useRef<AbortController | null>(null);
   const attempt = useRef<Attempt | null>(null);
   const [starting, setStarting] = useState(false);
+  const [uncertainPrincipal, setUncertainPrincipal] = useState<number | null>(null);
+  const uncertain = uncertainPrincipal !== null;
   const [error, setError] = useState<string | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
   async function start(principal: number) {
-    if (request.current) return;
+    if (request.current || (uncertain && attempt.current?.principal !== principal)) return;
     if (attempt.current?.principal !== principal) {
       attempt.current = {
         principal,
@@ -71,24 +83,31 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         controller.signal,
       );
       if (controller.signal.aborted) return;
-      await apiAnalysisService.start(
+      const started = await apiAnalysisService.start(
         current.session,
         current.startKey,
         controller.signal,
       );
       if (!controller.signal.aborted) {
-        client.setQueryData(activeKey, current.session);
+        saveRunReference(userId, id, started.runId);
+        client.setQueryData(activeKey, { ...current.session, expiresAt: started.expiresAt });
+        attempt.current = null;
+        setUncertainPrincipal(null);
         navigate(
           `/allocation?${new URLSearchParams({ salaryId: id, runId: current.session.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })}`,
         );
       }
     } catch (failure) {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
+        const rejected = failure instanceof WorkflowRejected || failure instanceof WorkflowConflict;
+        if (!uncertain && rejected) attempt.current = null;
+        else setUncertainPrincipal(current.principal);
         setError(
           failure instanceof Error
             ? failure.message
             : '분석을 시작하지 못했어요.',
         );
+      }
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setStarting(false);
@@ -147,17 +166,17 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   }
   return (
     <>
-      {active && Date.parse(active.expiresAt) > openedAt && (
+      {!uncertain && active.data?.runId === storedRunId && active.data.isCurrent && (
         <Link
           to={
             '/allocation?' +
-            new URLSearchParams({ salaryId: id, runId: active.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })
+            new URLSearchParams({ salaryId: id, runId: active.data.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })
           }
         >
           진행 중인 분석 이어보기
         </Link>
       )}
-      <div inert={starting}>
+      <div inert={starting || uncertain}>
         <SalaryEntry
           salary={{
             employer: employerLabel,
@@ -173,6 +192,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       {starting && (
         <StatusPanel state="loading" message="분석을 접수하고 있어요." />
       )}
+      {uncertainPrincipal !== null && <button type="button" disabled={starting} onClick={() => void start(uncertainPrincipal)}>같은 분석 요청 다시 시도 · {formatWon(uncertainPrincipal)}</button>}
       {error && (
         <p className="pd-status" role="alert">
           {error}

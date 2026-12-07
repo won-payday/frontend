@@ -15,6 +15,8 @@ import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from './useLiveAction';
+import { useSession } from '../../app/SessionContext';
+import { removeRunReference } from './runReference';
 export { LiveExecutionPage } from '../execution/LiveExecutionPage';
 
 const roleNames: Record<string, string> = {
@@ -31,6 +33,7 @@ export function LiveRunPage() {
 }
 function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const client = useQueryClient();
+  const { userId } = useSession();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const key = ['payday', 'run', id];
@@ -121,6 +124,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     };
     void action.submit(JSON.stringify(body), async (opts) => {
       const plan = await workflowApi.apply(id, body, opts);
+      removeRunReference(userId, salaryId, id);
       client.removeQueries({
         queryKey: ['payday', 'active-run', salaryId],
         exact: true,
@@ -379,6 +383,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               onClick={() =>
                 void action.submit('cancel', async (opts) => {
                   await workflowApi.cancel(id, opts);
+                  removeRunReference(userId, salaryId, id);
                   client.removeQueries({
                     queryKey: ['payday', 'active-run', salaryId],
                     exact: true,
