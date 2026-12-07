@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronLeft, CircleX } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
+import './signup.css';
 
 const SPLASH_DURATION_MS = 1500;
 const USER_ID_MAX_LENGTH = 10;
@@ -16,7 +18,9 @@ function normalizeUserId(value: string) {
 }
 
 export function LoginPage() {
-  const [showSplash, setShowSplash] = useState(true);
+  const location = useLocation();
+  // 회원가입 화면에서 돌아오면 시작 화면 없이 바로 로그인 폼을 보여 준다.
+  const [showSplash, setShowSplash] = useState(() => location.state?.skipSplash !== true);
   const [userId, setUserId] = useState('');
   const [userIdInputRevision, setUserIdInputRevision] = useState(0);
   const [password, setPassword] = useState('');
@@ -225,6 +229,18 @@ export function LoginPage() {
           <button className="button button--primary" disabled={!canSubmit} type="submit">
             로그인
           </button>
+          <p className="login-signup-link">
+            처음이신가요?
+            <Link
+              to={{ pathname: '/signup', search: location.search }}
+              aria-disabled={pending || undefined}
+              onClick={(event) => {
+                if (pending) event.preventDefault();
+              }}
+            >
+              회원가입
+            </Link>
+          </p>
           <div className="login-help" aria-label="로그인 도움말">
             <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
           </div>
