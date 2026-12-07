@@ -10,7 +10,7 @@ const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 export type PayrollDraft = {
   employer: string;
   payday: number | null;
-  paydayShiftRule: PaydayShiftRule;
+  paydayShiftRule: PaydayShiftRule | null;
   notifications: boolean | null;
   salaryAccountRef: string;
   livingAccountRef: string;
@@ -22,7 +22,8 @@ export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: Payr
   const [payday, setPayday] = useState(draft.payday ? String(draft.payday) : '');
   const [salaryAccountRef, setSalaryAccountRef] = useState(validPayrollAccount(draft.salaryAccountRef, accounts) ? draft.salaryAccountRef : '');
   const [livingAccountRef, setLivingAccountRef] = useState(validPayrollAccount(draft.livingAccountRef, accounts) ? draft.livingAccountRef : '');
-  const valid = employer.trim().length > 0 && payday !== '' && validPayrollAccount(salaryAccountRef, accounts) && validPayrollAccount(livingAccountRef, accounts);
+  const [confirmedRule, setConfirmedRule] = useState(draft.paydayShiftRule === 'PREVIOUS_BUSINESS_DAY');
+  const valid = confirmedRule && employer.trim().length > 0 && payday !== '' && validPayrollAccount(salaryAccountRef, accounts) && validPayrollAccount(livingAccountRef, accounts);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -44,6 +45,7 @@ export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: Payr
 
         </div>
         <p className="ob-form-note">{PAYDAY_RULE_NOTICE}</p>
+        {draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY' && <label className="ob-field"><span><input type="checkbox" checked={confirmedRule} onChange={event => setConfirmedRule(event.target.checked)} /> 직전 영업일 보정 규칙을 확인했어요.</span></label>}
         <AccountSelect accounts={accounts} label="급여가 들어오는 계좌" onChange={setSalaryAccountRef} value={salaryAccountRef} />
         <AccountSelect accounts={accounts} label="생활비를 쓰는 계좌" onChange={setLivingAccountRef} value={livingAccountRef} />
         <button className="button button--primary pd-primary" disabled={!valid} type="submit">저장하기</button>

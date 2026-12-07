@@ -28,7 +28,7 @@ export function initialPayrollDraft(accounts: Account[], recommendation: Assets[
     payday: saved ? saved.payday ?? null : recommendation?.payday ?? null,
     salaryAccountRef: validPayrollAccount(salaryRef, accounts) ? salaryRef : '',
     livingAccountRef: validPayrollAccount(livingRef, accounts) ? livingRef : '',
-    paydayShiftRule: saved?.paydayShiftRule ?? 'PREVIOUS_BUSINESS_DAY',
+    paydayShiftRule: saved ? saved.paydayShiftRule : 'PREVIOUS_BUSINESS_DAY',
     notifications: saved ? saved.notifications : true,
   };
 }

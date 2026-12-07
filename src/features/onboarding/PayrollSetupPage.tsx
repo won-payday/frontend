@@ -59,7 +59,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
 
   // 급여·생활비 계좌는 조회된 본인 입출금 계좌에서만 고른다.
   const bankAccounts = (assets.data?.accounts ?? []).filter((account) => account.kind === 'BANK' && account.institution === 'BANK');
-  const baseDraft = assets.data ? initialPayrollDraft(bankAccounts, assets.data.payrollRecommendation, lookupState) : null;
+  const displayLookup: PayrollLookupState = lookup.data !== undefined ? { status: 'ready', saved: lookup.data } : lookupState;
+  const baseDraft = assets.data ? initialPayrollDraft(bankAccounts, assets.data.payrollRecommendation, displayLookup) : null;
   const draft: PayrollDraft | null = baseDraft && (edited ?? baseDraft);
   const invalidAccount = Boolean(draft && (!validPayrollAccount(draft.salaryAccountRef, bankAccounts) || !validPayrollAccount(draft.livingAccountRef, bankAccounts)));
 
@@ -95,7 +96,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   async function finish() {
     if (!draft || requestRef.current || !assets.isSuccess || !expenses.isSuccess || lookupState.status !== 'ready') return;
     if (draft.notifications === null) { setFinishError('월급 입금 알림을 직접 선택해 주세요.'); return; }
-    if (!canSavePayrollDraft(draft, bankAccounts, lookupState) || draft.payday === null) {
+    if (!canSavePayrollDraft(draft, bankAccounts, lookupState) || draft.payday === null || draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY') {
       setFinishError(invalidAccount ? '급여·생활비 계좌를 다시 선택해 주세요.' : '급여 정보를 모두 확인해 주세요.');
       setPayrollOpen(true);
       return;
@@ -137,7 +138,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     }
   }
 
-  const loading = assets.isPending || expenses.isPending || lookupState.status === 'pending';
+  const loading = assets.isPending || expenses.isPending || (lookupState.status === 'pending' && lookup.data === undefined);
   const failed = assets.isError || expenses.isError || lookupState.status === 'error' || lookupState.status === 'unavailable';
   const accountLabel = (ref: string | null) => {
     const account = bankAccounts.find((item) => item.accountRef === ref);

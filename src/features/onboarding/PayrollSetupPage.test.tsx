@@ -297,3 +297,20 @@ it('미확인 기존 알림은 직접 선택하기 전 저장하지 않는다', 
   expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
   expect(save).toHaveBeenCalledWith(existingPayroll, expect.any(AbortSignal));
 });
+
+
+it('기존 급여 보정 규칙이 미확인이면 직접 확인하기 전 저장하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, paydayShiftRule: null } });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  await screen.findByText(/현재 급여일 보정 규칙/);
+  await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
+  expect(save).not.toHaveBeenCalled();
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await user.click(within(dialog).getByRole('checkbox', { name: /직전 영업일/ }));
+  await user.click(within(dialog).getByRole('button', { name: '저장하기' }));
+  await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+});
