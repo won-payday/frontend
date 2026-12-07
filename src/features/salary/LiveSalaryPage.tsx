@@ -8,7 +8,7 @@ import { StatusPanel } from '../../components/ui/StatusPanel';
 import { formatWon } from '../../utils/format';
 import { SalaryEntry } from './SalaryEntry';
 import { useSession } from '../../app/SessionContext';
-import { readRunReference, saveRunReference } from '../allocation/runReference';
+import { readRunReference, saveRunReference, removeRunReference } from '../allocation/runReference';
 
 type Attempt = {
   principal: number;
@@ -100,6 +100,15 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
     } catch (failure) {
       if (!controller.signal.aborted) {
         const rejected = failure instanceof WorkflowRejected || failure instanceof WorkflowConflict;
+        if (current.session && failure instanceof WorkflowRejected && failure.status === 404 && failure.code === 'RUN_NOT_AVAILABLE') {
+          removeRunReference(userId, id, current.session.runId);
+          client.removeQueries({ queryKey: activeKey, exact: true });
+          attempt.current = null;
+          setUncertainPrincipal(null);
+          void salary.refetch();
+          setError('분석 세션이 만료되었거나 유효하지 않아요. 월급 정보를 다시 확인하고 새로 분석해 주세요.');
+          return;
+        }
         if (!uncertain && rejected) attempt.current = null;
         else setUncertainPrincipal(current.principal);
         setError(
@@ -176,7 +185,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           진행 중인 분석 이어보기
         </Link>
       )}
-      <div inert={starting || uncertain}>
+      <div inert={starting || uncertain || salary.isFetching}>
         <SalaryEntry
           salary={{
             employer: employerLabel,
