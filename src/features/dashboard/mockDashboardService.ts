@@ -158,7 +158,7 @@ export function createMockDashboardService({ scenario = 'first', delayMs = 300, 
       await wait(delayMs);
       return {
         salaryId, employerLabel: '우리기획', creditedAt: '2026-11-25T09:00:00+09:00', creditedDate: '2026-11-25', amountKrw: 3200000,
-        selectableMaxKrw: hasPlan ? null : scenario === 'existing' ? 400000 : 3200000, currency: 'KRW', existingPlanId: hasPlan ? PLAN_ID : null, eligibility: hasPlan ? 'ALREADY_PLANNED' : 'ELIGIBLE',
+        selectableMaxKrw: hasPlan ? null : scenario === 'existing' ? 2800000 : 3200000, currency: 'KRW', existingPlanId: hasPlan ? PLAN_ID : null, eligibility: hasPlan ? 'ALREADY_PLANNED' : 'ELIGIBLE',
       };
     },
     async getCalendar(month) {
