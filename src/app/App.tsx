@@ -4,6 +4,8 @@ import { apiDashboardService as configuredDashboard } from '../api/dashboard';
 import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
+import { PushNavigation, PushNotifications } from '../pwa/PushNotifications';
+import { revokePushDevice } from '../pwa/pushDevice';
 import { PaydayShell } from '../components/layout/PaydayShell';
 import { SalaryJourney } from '../features/allocation/SalaryJourney';
 import type { AppliedPlan } from '../features/execution/ExecutionFlow';
@@ -14,7 +16,7 @@ import {
   type SalaryEvent,
 } from '../features/salary/SalaryArrival';
 import { defaultFixedLiving, salary } from '../features/allocation/demo';
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { PayrollDraft } from '../features/onboarding/SetupSheets';
 import { firstCycleFixedLiving, nextDemoPayday, scheduledPayday } from '../features/onboarding/demoSchedule';
 import { DdayCard } from '../features/dashboard/PaydayTopCard';
@@ -121,6 +123,8 @@ export function App({
   const startAtSalary = import.meta.env.DEV && teamPreview && salaryOnly;
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionOwner = useRef<string | undefined>(undefined);
+  const [expiredUserId, setExpiredUserId] = useState<string>();
   const [restoring, setRestoring] = useState(!teamPreview);
   const [restoreError, setRestoreError] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
@@ -141,6 +145,8 @@ export function App({
   );
   const clearSession = useCallback(() => {
     setApiSession(null);
+    sessionOwner.current = undefined;
+    setExpiredUserId(undefined);
     setSession(null);
     setSessionExpired(false);
     setEvent(null);
@@ -151,19 +157,25 @@ export function App({
   }, []);
 
   const expireSession = useCallback(() => {
+    const owner = sessionOwner.current;
     clearSession();
+    setExpiredUserId(owner);
     setSessionExpired(true);
   }, [clearSession]);
 
   const signIn = useCallback((next?: LoginData) => {
     if (next) setApiSession({ accessToken: next.accessToken, onExpired: expireSession });
+    sessionOwner.current = next?.user.id;
     setSession(next ?? true);
     setSessionExpired(false);
+    setExpiredUserId(undefined);
   }, [expireSession]);
 
   const signOut = () => {
+    const pushToken = !teamPreview && session && session !== true ? session.accessToken : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
       clearSession();
+      if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
       return;
     }
     // Hide financial content while the server clears the cookie. Do not silently
@@ -171,6 +183,7 @@ export function App({
     setRestoring(true);
     clearSession();
     markLogoutPending(true);
+    if (pushToken !== null) void revokePushDevice(pushToken).catch(() => undefined);
     void logoutBrowserSession().then(() => {
       markLogoutPending(false);
       setLogoutFailed(false);
@@ -231,9 +244,11 @@ export function App({
   );
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+          {!teamPreview && <PushNavigation />}
+          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} />}
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route path="/signup" element={<SignupPage />} />

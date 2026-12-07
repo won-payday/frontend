@@ -19,6 +19,16 @@ async function login(page: Page) {
   await page.getByRole('button', { name: '로그인', exact: true }).click();
 }
 
+async function enterAllocation(page: Page) {
+  await page.goto('/login');
+  await login(page);
+  await expect(page).toHaveURL('/');
+  await page.evaluate(destination => {
+    history.pushState({}, '', destination);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, allocation);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/**', (route) => route.abort());
   await stubLogin(page);
@@ -47,8 +57,7 @@ for (const type of ['OPTION', 'DIRECT_AMOUNT', 'SKIP'] as const) {
       answered = true;
       return route.fulfill({ json: flow.meeting });
     });
-    await page.goto(allocation);
-    await login(page);
+    await enterAllocation(page);
     if (type !== 'SKIP') await page.getByRole('checkbox').check();
     if (type === 'DIRECT_AMOUNT')
       await page.getByRole('spinbutton').fill('200');
@@ -195,8 +204,7 @@ for (const execution of [
           return route.fulfill({ json: flow.receipt });
         },
       );
-      await page.goto(allocation);
-      await login(page);
+      await enterAllocation(page);
       const choose = page
         .locator('section.pd-card')
         .filter({ has: page.getByRole('heading', { name: '위비의 배분안' }) })
@@ -218,8 +226,8 @@ for (const execution of [
       await button('금액·실행일 수정').click();
       await button('수정안 비교 요청').click();
       await expect(button('수정안 최종 적용')).toBeVisible();
+      await page.route('**/api/v1/auth/session', route => route.fulfill({ json: { success: true, data: { userId: 'user_test' }, error: null } }));
       await page.reload();
-      await login(page);
       await button('수정안 최종 적용').click();
       await button('이 계획 승인하기').click();
       await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
