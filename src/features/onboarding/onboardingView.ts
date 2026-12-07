@@ -34,7 +34,12 @@ export function accountGrade(account: Account) {
   return account.riskGrade == null ? '위험등급 미확인' : `위험등급 ${account.riskGrade}등급`;
 }
 
-export type HoldingRow = { key: string; name: string; grade: string; amount: number | null; group: AssetGroupKind };
+function gradeSourceLabel(source: string | null | undefined, grade: number | null | undefined) {
+  if (grade == null) return undefined;
+  return source === 'OFFICIAL' ? '상품 공시' : source === 'PAYDAY_RULE' ? '페이데이 기준' : '등급 출처 미확인';
+}
+
+export type HoldingRow = { key: string; name: string; grade: string; gradeSourceLabel?: string; amount: number | null; group: AssetGroupKind };
 
 /**
  * '상세 보유 상품 보기' 목록. 계좌(급여통장·예적금·예수금)는 기준표의 6등급,
@@ -43,8 +48,9 @@ export type HoldingRow = { key: string; name: string; grade: string; amount: num
 export function holdingRows(assets: Assets): HoldingRow[] {
   const accounts = assets.accounts.map((account): HoldingRow => ({
     key: account.accountRef,
-    name: account.kind === 'SECURITIES' ? `${accountName(account)} · 예수금` : accountName(account),
+    name: account.kind === 'SECURITIES' && !account.label.includes('예수금') ? `${accountName(account)} · 예수금` : accountName(account),
     grade: accountGrade(account),
+    gradeSourceLabel: gradeSourceLabel(account.gradeSource, account.riskGrade),
     amount: account.balanceKrw,
     group: account.kind === 'SAVING' ? 'SAVING' : 'CASH',
   }));
@@ -52,6 +58,7 @@ export function holdingRows(assets: Assets): HoldingRow[] {
     key: holding.holdingRef,
     name: holding.label,
     grade: holding.riskGrade == null ? '위험등급 미확인' : `위험등급 ${holding.riskGrade}등급`,
+    gradeSourceLabel: gradeSourceLabel(holding.gradeSource, holding.riskGrade),
     amount: holding.valuationKrw,
     group: 'INVESTMENT',
   }));
