@@ -62,3 +62,26 @@ it('저장된 주소 없이 로그인하면 홈으로 이동한다', () => {
 
   expect(screen.getByRole('heading', { name: '홈 화면' })).toBeInTheDocument();
 });
+
+
+it.each([['customer-a', 'customer-a', true], ['customer-a', 'customer-b', false], [undefined, 'customer-b', false]] as const)('재인증 이전 고객 %s / 현재 고객 %s 분석 복귀 %s', (owner, current, resume) => {
+  function SessionHarness() {
+    const [authenticated, setAuthenticated] = useState(false);
+    return <SessionContext.Provider value={{ isAuthenticated: authenticated, userId: authenticated ? current : undefined, expiredUserId: owner, signIn: () => setAuthenticated(true), signOut: () => setAuthenticated(false) }}>
+      <button type="button" onClick={() => setAuthenticated(true)}>재인증 완료</button>
+      <MemoryRouter initialEntries={['/allocation?runId=previous-run&salaryId=previous-salary']}>
+        <Routes>
+          <Route path="/login" element={<LoginRoute />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/" element={<h1>홈 화면</h1>} />
+            <Route path="/allocation" element={<ConsentDestination />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </SessionContext.Provider>;
+  }
+  render(<SessionHarness />);
+  fireEvent.click(screen.getByRole('button', { name: '재인증 완료' }));
+  if (resume) expect(screen.getByRole('heading', { name: '동의 화면 ?runId=previous-run&salaryId=previous-salary' })).toBeInTheDocument();
+  else expect(screen.getByRole('heading', { name: '홈 화면' })).toBeInTheDocument();
+});
