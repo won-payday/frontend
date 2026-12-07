@@ -21,7 +21,7 @@ type Props = {
   saving: boolean;
   error: string | null;
   onChoose: (category: ClassificationCategory) => void;
-  /** 건너뛰면 서버에는 아무것도 보내지 않아 '미확인'으로 남는다. */
+  /** 건너뛰기도 UNKNOWN으로 확정하며 저장 성공 후에만 다음 질문으로 이동한다. */
   onSkip: () => void;
 };
 

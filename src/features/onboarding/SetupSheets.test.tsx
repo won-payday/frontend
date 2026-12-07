@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Expense } from '../../api/onboarding';
 import { ExpenseSheet } from './SetupSheets';
@@ -28,4 +28,38 @@ it('금액이 미확인인 정기지출은 0원으로 바꿔 빼지 않도록 �
   remove.click();
   expect(onSave).not.toHaveBeenCalled();
   expect(screen.getByText(/금액을 확인 중인 항목이라/)).toBeInTheDocument();
+});
+
+it('기타 목적 및 카드 결제 일정의 금액만 수정하면 기존 분류와 결제수단을 보존한다', () => {
+  const expense: Expense = { ...unknownAmount, itemType: 'OTHER', itemName: '기타 정기지출', purpose: 'OTHER', paymentMethod: 'CARD', amountKrw: 100000 };
+  const onSave = vi.fn();
+  render(<ExpenseSheet accounts={[]} defaultAccountRef="ACC-1" error={null} expense={expense} onClose={vi.fn()} onSave={onSave} saving={false} />);
+  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '150000' } });
+  fireEvent.click(screen.getByRole('button', { name: '저장하기' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    itemType: 'OTHER', purpose: 'OTHER', itemName: expense.itemName,
+    paymentMethod: 'CARD', paymentAccountRef: 'ACC-1', amountKrw: 150000, active: true,
+  }));
+});
+
+it('목록에서 빼기는 아직 저장하지 않은 입력값 대신 원본의 모든 속성을 보낸다', () => {
+  const expense: Expense = { ...unknownAmount, itemType: null, itemName: '기존 기타 일정', purpose: 'OTHER', paymentMethod: 'CARD', amountKrw: 100000, counterpartyLabel: '거래처' };
+  const onSave = vi.fn();
+  render(<ExpenseSheet accounts={[]} defaultAccountRef="OTHER-ACCOUNT" error={null} expense={expense} onClose={vi.fn()} onSave={onSave} saving={false} />);
+  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '150000' } });
+  fireEvent.click(screen.getByRole('button', { name: '목록에서 빼기' }));
+  expect(onSave).toHaveBeenCalledWith({
+    scheduleId: expense.scheduleId, itemType: null, itemName: expense.itemName,
+    counterpartyLabel: expense.counterpartyLabel, amountKrw: 100000, dueDay: 20,
+    paymentMethod: 'CARD', paymentAccountRef: 'ACC-1', purpose: 'OTHER', active: false,
+  });
+});
+
+it('기존 금융 목적 일정은 활성 수정하지 않고 원래 분류로 비활성화한다', () => {
+  const expense: Expense = { ...unknownAmount, itemType: 'LOAN_INSTALLMENT', itemName: '기존 원리금 일정', purpose: 'DEBT', amountKrw: 100000 };
+  const onSave = vi.fn();
+  render(<ExpenseSheet accounts={[]} defaultAccountRef="ACC-1" error={null} expense={expense} onClose={vi.fn()} onSave={onSave} saving={false} />);
+  expect(screen.queryByRole('button', { name: '저장하기' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '목록에서 빼기' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ itemType: 'LOAN_INSTALLMENT', purpose: 'DEBT', active: false }));
 });

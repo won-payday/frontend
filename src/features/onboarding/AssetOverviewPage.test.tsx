@@ -110,7 +110,7 @@ it("'잘 모르겠어요'는 UNKNOWN으로 저장해 거래는 남기고 분석�
   expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'UNKNOWN', expect.any(AbortSignal));
 });
 
-it('건너뛰면 아무것도 저장하지 않고(미확인 유지) 다음 화면으로 간다', async () => {
+it('건너뛰면 UNKNOWN으로 저장한 뒤 다음 화면으로 간다', async () => {
   const user = userEvent.setup();
   const service = mock();
   const classify = vi.spyOn(service, 'classifyTransaction');
@@ -118,7 +118,7 @@ it('건너뛰면 아무것도 저장하지 않고(미확인 유지) 다음 화�
 
   await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
   await user.click(await screen.findByRole('button', { name: '건너뛰기' }));
-  expect(classify).not.toHaveBeenCalled();
+  expect(classify).toHaveBeenCalledWith('P01-TX-1112', 'UNKNOWN', expect.any(AbortSignal));
   expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
 });
 
@@ -187,4 +187,19 @@ it('정기지출을 불러오는 사이 자산 재조회가 실패하면 설정 
 
   expect(screen.getByRole('button', { name: '기관 연결로 이동' })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
+});
+
+it('건너뛰기 저장 실패 시 질문을 유지하고 다시 저장할 수 있다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction').mockRejectedValueOnce(new Error('저장 실패'));
+  renderPage(service);
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  await user.click(await screen.findByRole('button', { name: '건너뛰기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '급여와 정기지출 화면' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '건너뛰기' }));
+  expect(classify).toHaveBeenCalledTimes(2);
+  expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
 });
