@@ -56,7 +56,8 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const request = useRef<AbortController | null>(null);
   const attempt = useRef<Attempt | null>(null);
   const [starting, setStarting] = useState(false);
-  const [uncertain, setUncertain] = useState(false);
+  const [uncertainPrincipal, setUncertainPrincipal] = useState<number | null>(null);
+  const uncertain = uncertainPrincipal !== null;
   const [error, setError] = useState<string | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
@@ -91,7 +92,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         saveRunReference(userId, id, started.runId);
         client.setQueryData(activeKey, { ...current.session, expiresAt: started.expiresAt });
         attempt.current = null;
-        setUncertain(false);
+        setUncertainPrincipal(null);
         navigate(
           `/allocation?${new URLSearchParams({ salaryId: id, runId: current.session.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })}`,
         );
@@ -100,7 +101,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       if (!controller.signal.aborted) {
         const rejected = failure instanceof WorkflowRejected || failure instanceof WorkflowConflict;
         if (!uncertain && rejected) attempt.current = null;
-        else setUncertain(true);
+        else setUncertainPrincipal(current.principal);
         setError(
           failure instanceof Error
             ? failure.message
@@ -191,7 +192,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       {starting && (
         <StatusPanel state="loading" message="분석을 접수하고 있어요." />
       )}
-      {uncertain && attempt.current && <button type="button" disabled={starting} onClick={() => void start(attempt.current!.principal)}>같은 분석 요청 다시 시도 · {formatWon(attempt.current.principal)}</button>}
+      {uncertainPrincipal !== null && <button type="button" disabled={starting} onClick={() => void start(uncertainPrincipal)}>같은 분석 요청 다시 시도 · {formatWon(uncertainPrincipal)}</button>}
       {error && (
         <p className="pd-status" role="alert">
           {error}
