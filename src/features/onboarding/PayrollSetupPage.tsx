@@ -15,6 +15,11 @@ import '../../styles/payday-intro.css';
 import '../../styles/payday-connect.css';
 import '../../styles/onboarding.css';
 
+const CERTAINTY_LABEL: Record<Expense['certainty'], string> = { CONFIRMED: '확인됨', ESTIMATED: '추정', CONDITIONAL: '조건부', UNKNOWN: '미확인' };
+function scheduleBasis(expense: Expense) {
+  return `처리 예정일 ${formatMonthDay(expense.expectedProcessingDate) ?? '미확인'} · ${CERTAINTY_LABEL[expense.certainty] ?? '미확인'}`;
+}
+
 const SOURCE_TAG: Record<Expense['sourceType'], string> = { MOCK_SOURCE: '거래내역에서 찾음', CUSTOMER_INPUT: '직접 추가', CUSTOMER_OVERRIDE: '직접 수정' };
 
 type EditingExpense = { expense: Expense | null } | null;
@@ -211,6 +216,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                       <small>{expense.purpose === 'CARD'
                         ? `이번 청구액 · ${formatMonthDay(expense.expectedProcessingDate) ?? '날짜 확인 중'} 결제 예정`
                         : `${INSTITUTION_SCHEDULE_LABEL[expense.purpose as Exclude<Expense['purpose'], 'LIVING'>]} · 매월 ${expense.dueDay}일`}</small>
+                      <small>{scheduleBasis(expense)}</small>
                     </span>
                     <strong>{formatWon(expense.amountKrw)}</strong>
                   </li>
@@ -233,6 +239,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                       <span className="ob-bill-name">
                         <b>{expense.itemName}</b>
                         <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small><small>받는 분·거래처 · {expense.counterpartyLabel || '미입력'}</small>
+                        <small>{scheduleBasis(expense)}</small>
                       </span>
                       <strong>{formatWon(expense.amountKrw)}</strong>
                       <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
