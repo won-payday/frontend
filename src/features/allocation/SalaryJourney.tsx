@@ -108,8 +108,9 @@ export function SalaryJourney({
       setError('');
       if (stage !== '/execution') navigate('/execution', { replace: true });
     } catch {
-      if (!controller.signal.aborted)
-        setError('저장 공간을 확인한 뒤 다시 시도해 주세요.');
+      setError(controller.signal.aborted
+        ? '화면 이동으로 저장이 취소됐어요. 배분 계획을 다시 확인해 주세요.'
+        : '저장 공간을 확인한 뒤 다시 시도해 주세요.');
     } finally {
       request.current = null;
       setSaving('');
