@@ -122,7 +122,7 @@ async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
         conflict.executionId,
       );
     const status = error.response?.status;
-    if (status !== undefined && status >= 400 && status < 500 && status !== 408) {
+    if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 409) {
       throw new WorkflowRejected(
         conflict?.message ?? '요청 내용을 확인해 주세요.',
         status,

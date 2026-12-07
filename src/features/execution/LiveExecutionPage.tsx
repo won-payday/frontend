@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiDashboardService, type PlanLine } from '../../api/dashboard';
-import { workflowApi, WorkflowConflict, type Check } from '../../api/analysis';
+import { workflowApi, WorkflowConflict, WorkflowRejected, type Check } from '../../api/analysis';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL } from '../dashboard/dashboardView';
@@ -63,7 +63,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       <StatusPanel
         state="error"
         message={detail.error.message}
-        onRetry={() => void detail.refetch()}
+        onRetry={() => void (action.needsRefresh ? action.refresh() : detail.refetch())}
       />
     );
   if (!detail.data)
@@ -248,6 +248,10 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                           setReceiptId(r.executionId);
                           setNotice('');
                         } catch (error) {
+                          if (error instanceof WorkflowRejected) {
+                            setCheck(null);
+                            throw error;
+                          }
                           if (!(error instanceof WorkflowConflict)) throw error;
                           setNotice(error.message);
                           if (error.code === 'EXECUTION_IN_PROGRESS') {

@@ -64,6 +64,7 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
     pending,
     needsRefresh: recovery === 'refresh',
     submit,
+    refresh,
     feedback: error && (
       <div role="alert">
         <p>{error}</p>

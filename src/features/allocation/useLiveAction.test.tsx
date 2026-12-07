@@ -10,6 +10,7 @@ function Harness({ task, refresh }: {
   const action = useLiveAction(refresh);
   return <>
     <button disabled={action.pending || action.needsRefresh} onClick={() => void action.submit('request', task)}>요청</button>
+    {action.needsRefresh && <button onClick={() => void action.refresh()}>오류 화면 다시 시도</button>}
     {action.feedback}
   </>;
 }
@@ -46,4 +47,17 @@ it('서버가 입력 오류로 거부하면 같은 요청 재시도 버튼을 �
   expect(await screen.findByRole('alert')).toHaveTextContent('입력값 확인');
   expect(screen.queryByRole('button', { name: '같은 요청 다시 시도' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '최신 상태 다시 조회' })).not.toBeInTheDocument();
+});
+
+it('충돌 복구 조회가 실패한 뒤 오류 화면에서 성공하면 입력 잠금을 해제한다', async () => {
+  const task = vi.fn().mockRejectedValue(new WorkflowConflict('버전 변경', 'STALE_VERSION'));
+  const refresh = vi.fn().mockRejectedValueOnce(new Error('조회 실패')).mockResolvedValueOnce(undefined);
+  render(<Harness task={task} refresh={refresh} />);
+  fireEvent.click(screen.getByRole('button', { name: '요청' }));
+  fireEvent.click(await screen.findByRole('button', { name: '최신 상태 다시 조회' }));
+  expect(await screen.findByText('조회 실패')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '요청' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: '오류 화면 다시 시도' }));
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: '요청' })).toBeEnabled());
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

@@ -70,7 +70,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       <StatusPanel
         state="error"
         message={run.error.message}
-        onRetry={() => void run.refetch()}
+        onRetry={() => void (action.needsRefresh ? action.refresh() : run.refetch())}
       />
     );
   if (!r)
