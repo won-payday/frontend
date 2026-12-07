@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import type { OnboardingService } from '../../api/onboarding';
 import { createMockOnboardingService, MOCK_SALARY_ACCOUNT, type OnboardingMockScenario } from './mockOnboardingService';
+import type { PayrollLookup, SavedPayroll } from './payrollDraft';
 import { PayrollSetupPage } from './PayrollSetupPage';
 
-function renderPage(service: OnboardingService) {
+function renderPage(service: OnboardingService & Partial<PayrollLookup>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -112,7 +113,9 @@ it('서버가 설정 완료(completed=true)를 확인하면 대시보드로 이�
   const service = mock();
   const complete = vi.spyOn(service, 'complete');
   renderPage(service);
-  await user.click(await screen.findByRole('button', { name: '내 대시보드 보기' }));
+  const finish = await screen.findByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
   expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
   expect(complete).toHaveBeenCalledTimes(1);
 });
@@ -120,7 +123,9 @@ it('서버가 설정 완료(completed=true)를 확인하면 대시보드로 이�
 it('completed=false면 대시보드로 가지 않고 안내한다', async () => {
   const user = userEvent.setup();
   renderPage(mock('incomplete'));
-  await user.click(await screen.findByRole('button', { name: '내 대시보드 보기' }));
+  const finish = await screen.findByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
   expect(await screen.findByRole('alert')).toHaveTextContent('아직 최초 설정이 끝나지 않았어요');
   expect(screen.queryByRole('heading', { name: '대시보드' })).not.toBeInTheDocument();
 });
@@ -130,7 +135,9 @@ it('급여 정보 저장에 실패하면 완료 요청을 보내지 않고 실�
   const service = mock('save-failed');
   const complete = vi.spyOn(service, 'complete');
   renderPage(service);
-  await user.click(await screen.findByRole('button', { name: '내 대시보드 보기' }));
+  const finish = await screen.findByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
   expect(await screen.findByRole('alert')).toHaveTextContent('급여 정보를 저장하지 못했어요');
   expect(complete).not.toHaveBeenCalled();
 });
@@ -156,6 +163,7 @@ it('완료 응답이 끊기면 급여를 다시 저장하지 않고 같은 키�
   const complete = vi.spyOn(service, 'complete').mockRejectedValueOnce(new Error('연결이 끊겼어요.'));
   renderPage(service);
   const finish = await screen.findByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
   await user.click(finish);
   expect(await screen.findByRole('alert')).toHaveTextContent('연결이 끊겼어요.');
   await user.click(finish);
@@ -178,4 +186,131 @@ it('추천 계좌 ID를 목록에서 찾아 표시하고 추천되지 않은 회
   expect(within(salary).getByText('입력해 주세요')).toBeInTheDocument();
   expect(within(salary).getByText('매월 7일')).toBeInTheDocument();
   expect(within(salary).getAllByText('우리 급여통장 · 4821')).toHaveLength(2);
+});
+
+const existingPayroll: SavedPayroll = {
+  employer: '기존 회사', payday: 10, paydayShiftRule: 'PREVIOUS_BUSINESS_DAY', notifications: false,
+  salaryAccountRef: MOCK_SALARY_ACCOUNT, livingAccountRef: MOCK_SALARY_ACCOUNT,
+};
+
+it('기존 설정은 추천 회사와 급여일 대신 저장값을 복원하고 알림 OFF를 유지한다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: existingPayroll });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  const salary = await screen.findByRole('region', { name: '급여 정보' });
+  expect(within(salary).getByText('기존 회사')).toBeInTheDocument();
+  expect(within(salary).getByText('매월 10일')).toBeInTheDocument();
+  expect(within(salary).queryByText('매월 25일')).not.toBeInTheDocument();
+  expect(within(salary).getByRole('switch')).not.toBeChecked();
+  const finish = screen.getByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledWith(existingPayroll, expect.any(AbortSignal));
+});
+
+it('유효하지 않은 기존 계좌는 추천으로 대체하지 않고 직접 재선택해야 저장된다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, livingAccountRef: 'REMOVED-ACCOUNT' } });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  expect(await screen.findByText('급여·생활비 계좌를 다시 선택해 주세요.')).toBeInTheDocument();
+  const finish = screen.getByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
+  expect(save).not.toHaveBeenCalled();
+  const sheet = screen.getByRole('dialog', { name: '급여 정보 수정' });
+  const account = within(sheet).getByRole('combobox', { name: '생활비를 쓰는 계좌' });
+  expect(account).toHaveValue('');
+  expect(within(sheet).getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await user.selectOptions(account, MOCK_SALARY_ACCOUNT);
+  await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
+  await user.click(finish);
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledWith(existingPayroll, expect.any(AbortSignal));
+});
+
+it('조회 실패는 신규 고객으로 간주하지 않고 재시도 성공 전까지 저장을 막는다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: existingPayroll });
+  vi.spyOn(service, 'loadSavedPayroll').mockRejectedValueOnce(new Error('기존 설정 조회 실패'));
+  const save = vi.spyOn(service, 'savePayroll');
+  const complete = vi.spyOn(service, 'complete');
+  renderPage(service);
+  const finish = screen.getByRole('button', { name: '내 대시보드 보기' });
+  expect(finish).toBeDisabled();
+  expect(await screen.findByRole('alert')).toHaveTextContent('기존 설정 조회 실패');
+  await user.click(finish);
+  expect(save).not.toHaveBeenCalled();
+  expect(complete).not.toHaveBeenCalled();
+  expect(screen.queryByRole('region', { name: '급여 정보' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '다시 불러오기' }));
+  expect(await screen.findByText('기존 회사')).toBeInTheDocument();
+  expect(screen.getByRole('switch')).not.toBeChecked();
+  await waitFor(() => expect(finish).toBeEnabled());
+});
+
+it('조회 포트가 없는 실제 연동 대기 상태는 저장을 차단하고 Mock으로 전환하지 않는다', async () => {
+  const mockService = mock();
+  const service = { ...mockService, loadSavedPayroll: undefined };
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  expect(await screen.findByRole('alert')).toHaveTextContent('기존 급여 설정 조회를 아직 사용할 수 없어요.');
+  expect(screen.getByRole('button', { name: '내 대시보드 보기' })).toBeDisabled();
+  expect(screen.queryByRole('region', { name: '급여 정보' })).not.toBeInTheDocument();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('기존 회사명 원문을 복원할 수 없으면 추천 회사명으로 자동 저장하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, employer: null } });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  const salary = await screen.findByRole('region', { name: '급여 정보' });
+  expect(within(salary).getByText('입력해 주세요')).toBeInTheDocument();
+  expect(within(salary).queryByText('우리기획')).not.toBeInTheDocument();
+  const finish = screen.getByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
+  expect(save).not.toHaveBeenCalled();
+  const sheet = screen.getByRole('dialog', { name: '급여 정보 수정' });
+  await user.type(within(sheet).getByRole('textbox', { name: '회사 이름' }), '직접 확인한 회사');
+  await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
+  await user.click(finish);
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledWith({ ...existingPayroll, employer: '직접 확인한 회사' }, expect.any(AbortSignal));
+});
+
+it('미확인 기존 알림은 직접 선택하기 전 저장하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, notifications: null } });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  await screen.findByText(/기존 알림 설정을 확인할 수 없어요/);
+  const finish = screen.getByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
+  expect(save).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: /^받지 않기$/ }));
+  await user.click(finish);
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledWith(existingPayroll, expect.any(AbortSignal));
+});
+
+
+it('기존 급여 보정 규칙이 미확인이면 직접 확인하기 전 저장하지 않는다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, paydayShiftRule: null } });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service);
+  await screen.findByText(/현재 급여일 보정 규칙/);
+  await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
+  expect(save).not.toHaveBeenCalled();
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await user.click(within(dialog).getByRole('checkbox', { name: /직전 영업일/ }));
+  await user.click(within(dialog).getByRole('button', { name: '저장하기' }));
+  await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
 });
