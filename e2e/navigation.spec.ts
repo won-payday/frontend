@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { expectBearer, stubLogin } from './auth-fixtures';
 
-test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동한다', async ({ page }) => {
+test('로그인·기관 동의 후 추천 급여 정보를 수정하고 첫 대시보드에서 새 월급을 기다린다', async ({ page }) => {
+  // UTC는 11월, 한국은 12월인 시점에서 실제 서비스의 캘린더 기준을 확인한다.
+  await page.clock.setFixedTime(new Date('2026-11-30T15:05:00Z'));
   await stubLogin(page);
-  await page.route('**/api/v1/dashboard', route => route.fulfill({json:{success:true,data:{hasPlan:false, currentSalaryId:null, pending:[], asOf:null}}}));
+  await page.route('**/api/v1/dashboard', route => route.fulfill({json:{success:true,data:{hasPlan:false, currentSalaryId:null, pending:[], reservedKrw:null, remainingLivingKrw:null, spentKrw:null, asOf:'2026-11-25T09:00:00+09:00'}}}));
   await page.route('**/api/v1/calendar?*', route => route.fulfill({json:{success:true,data:{entries:[],days:[],month:'2026-12'}}}));
   await page.route('**/api/v1/entry', (route) => route.fulfill({
     json: { success: true, data: { next: 'CONNECT', completed: false }, error: null },
@@ -39,6 +41,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   const account = { accountRef: 'test-bank', label: '연동 급여계좌', institution: 'BANK', kind: 'BANK',
     isSalaryAccount: true, isLivingAccount: false, balanceKrw: 123456, riskGrade: 5 };
   await page.route('**/api/v1/assets', route => route.fulfill({ json: { success: true, data: {
+    payrollRecommendation: { employer: '모의회사 P01', payday: 7, salaryAccountRef: account.accountRef, sampleCount: 3 },
     accounts: [account], holdings: [], groups: [], scopes: [], scoreDistribution: [],
     financialAssetsKrw: 123456, debtKrw: 0, netAssetsKrw: 123456, currentScore: null,
   } } }));
@@ -141,17 +144,23 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await page.getByRole('button', { name: '내 자산 보기' }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
-  // 최초 설정: 내 자산 → 거래 용도 확인 → 급여와 정기지출 → 대시보드 (#43, Mock)
+  // 서버 추천을 먼저 표시하고, 고객이 수정한 값을 API-07로 저장한다.
   await expect(page.getByRole('heading', { name: '자산 구성 한 눈에 보기' })).toBeVisible();
   await page.getByRole('button', { name: '급여와 정기지출 설정하기' }).click();
   await expect(page).toHaveURL(/\/onboarding\/setup$/);
   await expect(page.getByText(account.label, { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: '수정', exact: true }).click();
   const payroll = page.getByRole('dialog', { name: '급여 정보 수정' });
+  await expect(payroll.getByLabel('회사 이름')).toHaveValue('모의회사 P01');
+  await expect(payroll.getByLabel('매월 급여일')).toHaveValue('7');
   await payroll.getByLabel('회사 이름').fill('모의 급여 회사');
   await payroll.getByLabel('매월 급여일').selectOption('25');
   await payroll.getByRole('button', { name: '저장하기' }).click();
+  const calendarRequest = page.waitForRequest(request => new URL(request.url()).pathname === '/api/v1/calendar');
   await page.getByRole('button', { name: '내 대시보드 보기' }).click();
+  expect(new URL((await calendarRequest).url()).searchParams.get('month')).toBe('2026-12');
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /12월 1일.*오늘/ })).toBeVisible();
+  await expect(page.getByText('다음 월급날까지')).toBeVisible();
+  await expect(page.getByRole('button', { name: '월급 나누기' })).toHaveCount(0);
 });
