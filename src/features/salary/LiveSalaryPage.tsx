@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiAnalysisService, type AnalysisSession } from '../../api/analysis';
-import { apiDashboardService } from '../../api/dashboard';
+import { apiDashboardService, canAllocateSalary } from '../../api/dashboard';
 import { newIdempotencyKey } from '../../api/onboarding';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { formatWon } from '../../utils/format';
@@ -115,19 +115,19 @@ function SalaryDetails({ id }: { id: string }) {
     amountKrw,
     creditedDate,
     employerLabel,
+    existingPlanId,
     selectableMaxKrw,
   } = salary.data;
-  if (
-    eligibility !== 'ELIGIBLE' ||
-    selectableMaxKrw === null ||
-    selectableMaxKrw <= 0
-  ) {
+  if (!canAllocateSalary(salary.data) || salary.data.salaryId !== id) {
+    const planned = eligibility === 'ALREADY_PLANNED' || Boolean(existingPlanId);
     const message =
-      eligibility === 'ALREADY_PLANNED'
+      planned
         ? '이미 배분 계획을 적용한 월급이에요.'
         : selectableMaxKrw === 0
           ? '이번에 배분할 수 있는 금액은 0원이에요.'
-          : '배분할 수 있는 금액을 확인하지 못했어요.';
+          : selectableMaxKrw === null
+            ? '배분할 수 있는 금액을 확인하지 못했어요.'
+            : '이번 월급은 배분할 수 없어요.';
     return (
       <section className="salary-input">
         <h1>월급 입금 내역</h1>
@@ -135,7 +135,13 @@ function SalaryDetails({ id }: { id: string }) {
           {employerLabel} · {creditedDate} · {formatWon(amountKrw)}
         </p>
         <StatusPanel state="empty" message={message} />
-        <Link to="/dashboard">대시보드로 이동</Link>
+        {planned && existingPlanId && salary.data.salaryId === id ? (
+          <Link to={`/execution?${new URLSearchParams({ planId: existingPlanId })}`}>
+            기존 배분 계획 확인하기
+          </Link>
+        ) : (
+          <Link to="/dashboard">대시보드로 이동</Link>
+        )}
       </section>
     );
   }
@@ -157,7 +163,7 @@ function SalaryDetails({ id }: { id: string }) {
             employer: employerLabel,
             creditedDate,
             amount: amountKrw,
-            available: selectableMaxKrw,
+            available: salary.data.selectableMaxKrw,
           }}
           onStart={(principal) => void start(principal)}
           showRemaining={false}
