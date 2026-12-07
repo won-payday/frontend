@@ -61,14 +61,14 @@
 .ob-holding:last-child { border-bottom: 0; }
 .ob-holding .ob-swatch { flex-shrink: 0; align-self: flex-start; margin: 8px 0 0; }
 .ob-holding-name { flex: 1; min-width: 0; }
-.ob-holding-name b { display: block; font-size: 15px; font-weight: 600; word-break: keep-all; }
+.ob-holding-name b { display: block; font-size: 15px; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
 /* 증권 계좌 둘째 줄('끝번호 · 예수금')은 한 묶음으로. 글자 크기는 상품명과 같다. */
 .ob-holding-sub { display: block; white-space: nowrap; }
 /* 상세 보유 상품 보기(첫 접이식)를 펼친 내용: 좌우 6px 안쪽(제목 행과 같은 선). 행 구분선은 그대로 전체 폭. */
 .ob-section.is-first > .ob-disclosure:first-of-type > :not(summary) { padding-inline: 6px; }
 /* 같은 영역의 상단 만기 안내 줄만 13px → 12px (목록이 없을 때의 빈 안내 문구는 마지막 자식이라 제외). */
 .app-main .ob-section.is-first > .ob-disclosure:first-of-type > p:not(:last-child) { font-size: 12px; }
-.ob-holding-name small { display: block; margin-top: 1px; color: var(--pd-text-3); font-size: 13px; }
+.ob-holding-name small { display: block; margin-top: 1px; color: var(--pd-text-3); font-size: 13px; overflow-wrap: anywhere; }
 .ob-holding strong { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* 안정적~공격적 위치 막대 */
@@ -133,6 +133,7 @@
 .ob-bill-name { flex: 1; min-width: 0; }
 .ob-bill-name b { display: block; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .ob-bill-name small { display: block; margin-top: 1px; overflow: hidden; color: var(--pd-text-3); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-bill-name small.ob-schedule-basis { white-space: normal; overflow-wrap: anywhere; }
 .ob-bill strong { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ob-bill-add { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; margin-top: 8px; border: 1px dashed var(--pd-line-strong); border-radius: 14px; background: none; color: var(--pd-primary); cursor: pointer; font-size: 14px; font-weight: 700; }
 .ob-bill-add:hover { background: var(--pd-soft-blue); }
