@@ -314,3 +314,21 @@ it('기존 급여 보정 규칙이 미확인이면 직접 확인하기 전 저�
   await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
   expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
 });
+
+
+it('정기지출 저장 응답 유실 후 기존 내용과 키로만 다시 확인한다', async () => {
+  const user = userEvent.setup();
+  const service = mock();
+  const save = vi.spyOn(service, 'saveExpenses').mockRejectedValueOnce(new Error('응답 유실'));
+  renderPage(service);
+  await user.click(await screen.findByRole('button', { name: /도시가스/ }));
+  await user.click(within(screen.getByRole('dialog', { name: '정기지출 수정' })).getByRole('button', { name: '목록에서 빼기' }));
+  const recovery = await screen.findByRole('dialog', { name: '정기지출 저장 확인' });
+  expect(within(recovery).queryByRole('textbox')).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(recovery).toBeInTheDocument();
+  await user.click(within(recovery).getByRole('button', { name: '같은 저장 요청 다시 확인' }));
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[0].slice(0, 2)).toEqual(save.mock.calls[1].slice(0, 2));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
