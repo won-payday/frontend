@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { Salary } from '../../api/dashboard';
+import { canAllocateSalary, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
 
 /** 월급 입금 전: 다음 월급날까지 남은 날 */
@@ -23,8 +23,17 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
 
 const sparkles = [1, 2, 3, 4, 5];
 
+export function salaryAllocationMessage(salary: Salary): string | null {
+  if (salary.eligibility === 'ALREADY_PLANNED' || salary.existingPlanId) return '이미 배분 계획을 적용한 월급이에요.';
+  if (salary.selectableMaxKrw === 0) return '이번에 배분할 수 있는 금액은 0원이에요.';
+  if (salary.eligibility === 'UNCONFIRMED') return '배분 가능 여부를 아직 확인하지 못했어요.';
+  if (salary.selectableMaxKrw === null) return '배분 한도를 아직 확인하지 못했어요.';
+  return canAllocateSalary(salary) ? null : '이번 월급은 배분할 수 없어요.';
+}
+
 /** 월급 입금 후 아직 나누지 않았을 때: 큰 배너 */
 export function PaydayBanner({ salary, today, onSplit, onClose }: { salary: Salary; today: string; onSplit: () => void; onClose: () => void }) {
+  const allocationMessage = salaryAllocationMessage(salary);
   return (
     <section className="payday-banner" aria-labelledby="paydayTitle">
       {sparkles.map((n) => <span key={n} className={`sparkle s${n}`} aria-hidden="true" />)}
@@ -33,18 +42,19 @@ export function PaydayBanner({ salary, today, onSplit, onClose }: { salary: Sala
       <h2 id="paydayTitle">이번 달도 수고했어요</h2>
       <p>{salary.employerLabel}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">{formatWon(salary.amountKrw).replace(/원$/, '')}<span>원</span></strong>
-      <p className="banner-ask">이번 달 월급, 어떻게 나눠볼까요?</p>
-      <button className="button button--primary pd-primary banner-split" onClick={onSplit} type="button">월급 나누러 가기</button>
+      <p className="banner-ask">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
+      <button className="button button--primary pd-primary banner-split" onClick={onSplit} disabled={allocationMessage !== null} type="button">월급 나누러 가기</button>
     </section>
   );
 }
 
 /** 배너를 닫은 뒤: 작은 카드로 다시 열 수 있게 */
 export function PaydayMini({ salary, onSplit }: { salary: Salary; onSplit: () => void }) {
+  const allocationMessage = salaryAllocationMessage(salary);
   return (
     <section className="payday-mini">
-      <div><small>{salary.employerLabel} · 월급 입금</small><b>{formatWon(salary.amountKrw)}</b></div>
-      <button className="button button--primary pd-primary" onClick={onSplit} type="button">월급 나누기</button>
+      <div><small>{salary.employerLabel} · 월급 입금</small><b>{formatWon(salary.amountKrw)}</b>{allocationMessage && <small>{allocationMessage}</small>}</div>
+      <button className="button button--primary pd-primary" onClick={onSplit} disabled={allocationMessage !== null} type="button">월급 나누기</button>
     </section>
   );
 }

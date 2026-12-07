@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { apiDashboardService, canAllocateSalary, type DashboardService, type HistoryRow, type Home, type PendingAction } from '../../api/dashboard';
+import { apiDashboardService, canAllocateSalary, type DashboardService, type HistoryRow, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { Button } from '../../components/ui/Button';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar } from './FinancialCalendar';
 import { getDefaultDashboardService } from './mockDashboardService';
-import { DdayCard, PaydayBanner, PaydayMini } from './PaydayTopCard';
+import { DdayCard, PaydayBanner, PaydayMini, salaryAllocationMessage } from './PaydayTopCard';
 import '../../styles/payday-intro.css';
 import '../../styles/dashboard.css';
 
@@ -92,12 +92,14 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const calendarDate = useCurrentCalendarDate ? currentDate : today;
   const newSalary = currentSalary.data;
   const existingSalary = manualSalary.data;
+  const existingSalaryMessage = existingSalary ? salaryAllocationMessage(existingSalary) : null;
   const nextPaydayDate = nextPayday.data ?? null;
   const latest = history.data?.items[0] ?? null;
   const paydays = [newSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
-  const goSplit = (salaryId: string) => {
-    if (splitStarted.current) return;
+  const goSplit = (salary: Salary) => {
+    if (splitStarted.current || !canAllocateSalary(salary)) return;
     splitStarted.current = true;
+    const { salaryId } = salary;
     navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}`, { state: { salaryId } });
   };
 
@@ -109,11 +111,14 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
         ) : currentSalaryId && currentSalary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => currentSalary.refetch()} />
         ) : newSalary ? (
-          (closedBannerSalaryId === newSalary.salaryId || !notifications) ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary.salaryId)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary.salaryId)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} />
+          (closedBannerSalaryId === newSalary.salaryId || !notifications) ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} />
         ) : (
           <DdayCard today={today} nextPaydayDate={nextPaydayDate} />
         )}
-          {manualSalary.isSuccess && existingSalary && <Button variant="secondary" onClick={() => goSplit(existingSalary.salaryId)}>기존 월급 나누기</Button>}
+          {manualSalary.isSuccess && existingSalary && <>
+            {existingSalaryMessage && <p>{existingSalary.employerLabel} · {formatWon(existingSalary.amountKrw)} · {existingSalaryMessage}</p>}
+            <Button variant="secondary" disabled={existingSalaryMessage !== null} onClick={() => goSplit(existingSalary)}>기존 월급 나누기</Button>
+          </>}
           {manualSalaryId && manualSalary.isError && <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => manualSalary.refetch()} />}
         </>}
       </div>
@@ -147,7 +152,7 @@ function useDashboardSalary(service: DashboardService, salaryId: string | null) 
     queryKey: [...DASHBOARD_KEY, 'salary', salaryId],
     queryFn: ({ signal }) => service.getSalary(salaryId as string, signal),
     enabled: Boolean(salaryId),
-    select: (salary) => salary.salaryId === salaryId && canAllocateSalary(salary) ? salary : null,
+    select: (salary) => salary.salaryId === salaryId ? salary : null,
   });
 }
 

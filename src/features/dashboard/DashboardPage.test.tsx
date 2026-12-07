@@ -160,12 +160,14 @@ it.each([true, false])('구 응답 여부 %s에 따라 같은 currentSalaryId의
   }
 });
 
-it.each<[string, Partial<Salary>]>([
-  ['한도 미확인', { selectableMaxKrw: null }],
-  ['한도 0원', { selectableMaxKrw: 0 }],
-  ['배분 가능 여부 미확인', { eligibility: 'UNCONFIRMED' }],
-  ['기존 계획 적용', { existingPlanId: 'applied-plan' }],
-])('%s이면 기존 급여 수동 진입을 제공하지 않는다', async (_, detail) => {
+const unavailableSalaries: [string, Partial<Salary>, string][] = [
+  ['한도 미확인', { selectableMaxKrw: null }, '배분 한도를 아직 확인하지 못했어요.'],
+  ['한도 0원', { selectableMaxKrw: 0 }, '이번에 배분할 수 있는 금액은 0원이에요.'],
+  ['배분 가능 여부 미확인', { eligibility: 'UNCONFIRMED', selectableMaxKrw: null }, '배분 가능 여부를 아직 확인하지 못했어요.'],
+  ['기존 계획 적용', { existingPlanId: 'applied-plan' }, '이미 배분 계획을 적용한 월급이에요.'],
+];
+
+it.each(unavailableSalaries)('%s인 기존 급여는 정보를 표시하고 수동 배분 버튼을 비활성화한다', async (_, detail, message) => {
   const base = mock('first');
   const { client } = renderPage({
     ...base,
@@ -174,8 +176,23 @@ it.each<[string, Partial<Salary>]>([
   });
 
   await waitFor(() => expect(client.getQueryState([...DASHBOARD_KEY, 'salary', 'previous-salary'])?.status).toBe('success'));
+  expect(await screen.findByText(`우리기획 · 3,200,000원 · ${message}`)).toBeInTheDocument();
   expect(screen.getByText('다음 월급날까지')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '기존 월급 나누기' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '기존 월급 나누기' })).toBeDisabled();
+});
+
+it.each(unavailableSalaries)('%s인 신규 급여는 입금 배너와 상태를 유지하고 배분 버튼을 비활성화한다', async (_, detail, message) => {
+  const user = userEvent.setup();
+  const base = mock('payday');
+  renderPage({ ...base, getSalary: async (id) => ({ ...(await base.getSalary(id)), ...detail }) });
+
+  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+  expect(screen.getByText(message)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '월급 나누러 가기' })).toBeDisabled();
+  expect(screen.queryByText('다음 월급날까지')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '배너 닫기' }));
+  expect(screen.getByText(message)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '월급 나누기' })).toBeDisabled();
 });
 
 it('현재 급여에 이미 배분안이 있으면 배너 대신 D-day 카드를 보여준다', async () => {
