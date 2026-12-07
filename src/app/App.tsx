@@ -305,7 +305,7 @@ export function App({
                   path="dashboard"
                   element={
                     directDashboard ? (
-                      <DashboardPage preview service={directService} />
+                      plan ? <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25)} /> : <DashboardPage preview service={directService} />
                     ) : teamPreview ? (
                       <PreviewDashboard
                         event={event}
