@@ -120,7 +120,7 @@ for (const execution of [
                     }
                   : {}),
               },
-              latest: flow.approval.response.data.items,
+              latest: flow.approval.response.data.items.map(item => ({ ...item, executionDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) })),
               executions:
                 executions && execution === 'conflict-without-id'
                   ? [flow.execute.response.data]
