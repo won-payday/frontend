@@ -101,7 +101,8 @@ function PreviewDashboard({
 }
 function ApiRequestIndicator() {
   const pending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isPending);
-  return pending ? <RequestIndicator /> : null;
+  const executionPending = useSyncExternalStore(apiActivity.subscribe, apiActivity.isExecutionPending);
+  return pending ? <RequestIndicator blocking={executionPending} /> : null;
 }
 
 export function App({

@@ -4,10 +4,12 @@ export interface ApiResponse<T> { success: boolean; data: T | null; error: ApiEr
 export const apiClient = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1', timeout: 15000, headers: { Accept: 'application/json', 'X-Payday-Browser': '1' } });
 const transport = axios.getAdapter(apiClient.defaults.adapter);
 let pendingRequests = 0;
+let pendingExecutionWrites = 0;
 const activityListeners = new Set<() => void>();
 
 export const apiActivity = {
   isPending: () => pendingRequests > 0,
+  isExecutionPending: () => pendingExecutionWrites > 0,
   subscribe(listener: () => void) {
     activityListeners.add(listener);
     return () => { activityListeners.delete(listener); };
@@ -23,10 +25,13 @@ function updatePendingRequests(delta: number) {
 }
 
 apiClient.defaults.adapter = async (config) => {
+  const execution = config.method?.toLowerCase() === 'post' && /\/plans\/[^/]+\/items\/[^/]+\/executions$/.test(config.url ?? '');
+  if (execution) { pendingExecutionWrites += 1; activityListeners.forEach(listener => listener()); }
   updatePendingRequests(1);
   try {
     return await transport(config);
   } finally {
+    if (execution) { pendingExecutionWrites -= 1; activityListeners.forEach(listener => listener()); }
     updatePendingRequests(-1);
   }
 };
