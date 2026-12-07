@@ -238,7 +238,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                     );
                   }
                   setCheck(null);
-                  await detail.refetch({ throwOnError: true });
+                  // Approval is settled (success or explicit conflict). A failed read must not replay the write.
+                  await detail.refetch();
                 },
               );
             }}
