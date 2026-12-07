@@ -120,7 +120,7 @@ for (const execution of [
                     }
                   : {}),
               },
-              latest: flow.approval.response.data.items,
+              latest: flow.approval.response.data.items.map(item => ({ ...item, executionDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) })),
               executions:
                 executions && execution === 'conflict-without-id'
                   ? [flow.execute.response.data]
@@ -166,7 +166,11 @@ for (const execution of [
       });
       await page.route('**/execution-check', (route) => {
         expect(route.request().postDataJSON()).toEqual(flow.check.request);
-        return route.fulfill({ json: flow.check.response });
+        // The fixture is historical; the server issues a fresh, short-lived check.
+        const response = structuredClone(flow.check.response);
+        response.data.checkedAt = new Date().toISOString();
+        response.data.expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+        return route.fulfill({ json: response });
       });
       await page.route('**/items/*/executions', (route) => {
         executions++;
@@ -209,6 +213,7 @@ for (const execution of [
         await expect(
           page.getByRole('dialog', { name: '처리 중' }),
         ).toBeVisible();
+        await expect(choose).toBeDisabled();
         expect(selections).toBe(1);
       } finally {
         release();
@@ -221,6 +226,10 @@ for (const execution of [
       await page.reload();
       await login(page);
       await button('수정안 최종 적용').click();
+      await expect(page.getByText('선택한 배분 원금 100,000원', { exact: true })).toBeVisible();
+      await expect(page.getByText('미배분 급여 0원', { exact: true })).toBeVisible();
+      await expect(page.getByText(/계획 배분액 100,000원/)).toBeVisible();
+      await expect(page.getByText('계획 총출금액 100,000원', { exact: true })).toBeVisible();
       await button('이 계획 승인하기').click();
       await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
       await expect(page.getByText(/수수료 10원/)).toBeVisible();
@@ -240,6 +249,8 @@ for (const execution of [
       await expect(
         page.getByRole('status').filter({ hasText: '실행 완료' }),
       ).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '실제 실행액 100,000원' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '현재 미실행 잔여액 0원' })).toBeVisible();
       expect(executions).toBe(1);
       expect(reads).toBe(2);
     },

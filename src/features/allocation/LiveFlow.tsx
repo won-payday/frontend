@@ -9,6 +9,8 @@ import {
   type QuestionAnswer,
   type Candidate,
 } from '../../api/analysis';
+import type { PlanLine } from '../../api/dashboard';
+import { FinancialEffects, ScoreComparison } from './FinancialEffects';
 import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import { StatusPanel } from '../../components/ui/StatusPanel';
@@ -127,12 +129,12 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
         replace: true,
       });
-    });
+    }, false);
   }
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>월급 배분 분석</h1>
-      <fieldset disabled={action.pending || action.needsRefresh || run.isFetching && !r.isCurrent}>
+      <fieldset disabled={action.pending || action.needsRefresh || action.awaitingOutcome || run.isFetching && !r.isCurrent}>
         {!r.isCurrent && (
           <p>
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
@@ -252,9 +254,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               <section className="pd-card" key={c.candidateId}>
                 <h2>{roleNames[c.role]}의 배분안</h2>
                 {c.lines.map((l) => (
-                  <p key={l.lineId}>
-                    {LINE_LABEL[l.category]} {formatWon(l.amountKrw)}
-                  </p>
+                  <div key={l.lineId} className="live-plan-line">
+                    <p>{LINE_LABEL[l.category]} {formatWon(l.amountKrw)}</p>
+                    <FinancialEffects effects={l.effects} />
+                  </div>
                 ))}
                 {[
                   ...c.advantages,
@@ -304,6 +307,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         setParams(next, { replace: true });
                         void run.refetch();
                       },
+                      false,
                     );
                   }}
                 >
@@ -320,18 +324,18 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               {r.impact && (
                 <>
                   {r.impact.edited.map((l) => (
-                    <p key={l.lineId}>
-                      {LINE_LABEL[l.category]} {formatWon(l.amountKrw)} ·{' '}
-                      {l.executionDate ?? '계좌에 유지'}
-                    </p>
+                    <div key={l.lineId} className="live-plan-line">
+                      <p>{LINE_LABEL[l.category]} {formatWon(l.amountKrw)} ·{' '}
+                      {l.executionDate ?? (l.timing === 'KEEP' ? '계좌에 유지' : '실행일 확인 필요')}</p>
+                      {r.impact?.executable === true && <FinancialEffects effects={l.effects} />}
+                    </div>
                   ))}
+                  {r.impact.executable === true && <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />}
                   {r.impact.changes.map((c) => (
                     <p key={c.lineId}>{c.description}</p>
                   ))}
                   {[
-                    ...r.impact.benefits,
-                    ...r.impact.tradeoffs,
-                    ...r.impact.issues.map((i) => i.message),
+                    ...new Set([...r.impact.benefits, ...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text))),
                   ].map((t, n) => (
                     <p key={n}>{t}</p>
                   ))}
@@ -339,6 +343,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               )}
               {editing ? (
                 <EditForm
+                  key={selected.candidateId + ':' + r.revision}
+                  principal={selected.totalNewAllocationKrw}
                   initialLines={
                     r.impact?.executable ? r.impact.edited : selected.lines
                   }
@@ -378,7 +384,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     exact: true,
                   });
                   navigate('/dashboard', { replace: true });
-                })
+                }, false)
               }
             >
               전체 분석 취소 확인
@@ -397,9 +403,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
 
 function EditForm({
   initialLines,
+  principal,
   onSubmit,
 }: {
   initialLines: Candidate['lines'];
+  principal?: number;
   onSubmit: (items: Edit[]) => void;
 }) {
   const [items, setItems] = useState(() =>
@@ -409,13 +417,18 @@ function EditForm({
       executionDate,
     })),
   );
+  const total = items.reduce((sum, item) => sum + item.amountKrw, 0);
+  const validAmounts = items.every(item => Number.isSafeInteger(item.amountKrw) && item.amountKrw >= 0) && Number.isSafeInteger(total);
+  const totalMatches = principal === undefined || total === principal;
+  const fixedAmount = (line: PlanLine) => line.timing === 'KEEP' && line.executionDate !== null || line.purpose === 'REQUIRED_PAYMENT';
   return (
-    <div>
+    <div className="live-edit-form">
       {items.map((item, index) => (
         <label key={item.lineId}>
           {LINE_LABEL[initialLines[index].category]}
           <input
             aria-label="배분 금액"
+            readOnly={fixedAmount(initialLines[index])}
             type="number"
             min="0"
             value={Number.isNaN(item.amountKrw) ? '' : item.amountKrw}
@@ -429,6 +442,7 @@ function EditForm({
           />
           <input
             aria-label="실행일"
+            readOnly={initialLines[index].timing === 'KEEP' || fixedAmount(initialLines[index])}
             type="date"
             value={item.executionDate ?? ''}
             onChange={(e) =>
@@ -443,10 +457,10 @@ function EditForm({
           />
         </label>
       ))}
+      {principal !== undefined && <p className="live-edit-total">배분 원금 {formatWon(principal)} · 입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</p>}
+      {validAmounts && !totalMatches && <p role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
       <button
-        disabled={items.some(
-          (i) => !Number.isSafeInteger(i.amountKrw) || i.amountKrw < 0,
-        )}
+        disabled={!validAmounts || !totalMatches || items.some((item, index) => item.amountKrw > 0 && initialLines[index].timing !== 'KEEP' && !item.executionDate)}
         onClick={() => onSubmit(items)}
       >
         수정안 비교 요청

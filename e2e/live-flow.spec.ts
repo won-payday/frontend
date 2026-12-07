@@ -193,7 +193,7 @@ test('실행 응답 유실 시 같은 키로 재전송하고 결과 조회 실�
   });
   await button('같은 요청 다시 시도').click();
   await button('다시 시도').click();
-  await expect(page.getByRole('status')).toContainText('실행 완료');
+  await expect(page.getByRole('status').filter({ hasText: '실행 완료' })).toBeVisible();
   expect(keys[0]).toBeTruthy();
   expect(keys).toEqual([keys[0], keys[0]]);
   expect(reads).toBe(2);
