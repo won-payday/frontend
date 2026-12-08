@@ -1,4 +1,5 @@
 import './plan-visuals.css';
+import { PlanComparison, PlanDistribution, PlanChanges } from './PlanComparison';
 import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
@@ -297,13 +298,14 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               onRetry={() => void candidates.refetch()}
             />
           ) : (
-            (candidates.data?.candidates.map((c) => (
-              <section className="pd-card" key={c.candidateId}>
+            (candidates.data ? <PlanComparison candidates={candidates.data.candidates} renderDetail={(c) => (
+              <section className="pd-card plan-product-detail" key={c.candidateId}>
                 <h2>{roleNames[c.role]}의 배분안</h2>
+                <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} />
                 {c.lines.map((l) => (
                   <div key={l.lineId} className="live-plan-line">
                     <PlanLineDetails line={l} />
-                    <FinancialEffects effects={l.effects} />
+                    {l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}
                   </div>
                 ))}
                 <CandidateReason candidate={c} />
@@ -359,24 +361,28 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   이 배분안 선택
                 </button>
               </section>
-            )) ?? <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
+            )} /> : <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
           ))}
         {r.isCurrent &&
           selected &&
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
-            <section className="pd-card">
-              <h2>{roleNames[selected.role]}의 선택한 배분안</h2>
-              {!r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} /><FinancialEffects effects={l.effects} /></div>)}
-              {!r.impact && <CandidateReason candidate={selected} />}
-              {r.impact && (
+            <section className="pd-card plan-product-detail">
+              <h2>{editing ? '금액과 실행일 수정' : r.impact ? '원안과 수정안 비교' : roleNames[selected.role] + '의 선택한 배분안'}</h2>
+              {!editing && !r.impact && <PlanDistribution lines={selected.lines} principal={selected.totalNewAllocationKrw} />}
+              {!editing && !r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} />{l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}</div>)}
+              {!editing && !r.impact && <CandidateReason candidate={selected} />}
+              {!editing && r.impact && (
                 <>
                   {r.impact.executable !== true && <p className="live-notice" role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
+                  <PlanChanges original={selected.lines} edited={r.impact.edited} />
+                  <details className="plan-product-effects"><summary>수정안 상세 금융정보</summary>
                   {r.impact.edited.map((l) => (
                     <div key={l.lineId} className="live-plan-line">
                       <PlanLineDetails line={l} />
                       {r.impact?.executable === true && <FinancialEffects effects={l.effects} />}
                     </div>
                   ))}
+                  </details>
                   {r.impact.executable === true && <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />}
                   {r.impact.changes.map((c) => (
                     <p key={c.lineId}>{changeLabel(c.deltaKrw)}{c.description}</p>
@@ -414,8 +420,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>
-              {r.state === 'READY' &&
+              {editing && <Button variant="secondary" onClick={() => setEditing(false)}>수정 취소</Button>}
+              {!editing && <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>}
+              {!editing && r.state === 'READY' &&
                 r.impact?.executable &&
                 r.impact.previewId && (
                   <button className="live-primary-action" onClick={() => apply(true)}>수정안 최종 적용</button>
@@ -567,7 +574,12 @@ export function EditForm({
   const fixedDate = (line: PlanLine) => line.timing === 'KEEP' || fixedAmount(line);
   const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(originalLines[index]) && !item.executionDate);
   return (
-    <div className="live-edit-form">
+    <div className="live-edit-form plan-product-editor">
+      <div className="plan-edit-balance" role="status">
+        <small>배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'}</small>
+        <strong>{!validPrincipal || !validAmounts ? '금액 확인 필요' : totalMatches ? '배분 금액이 맞아요' : total < principal! ? formatWon(principal! - total) + ' 더 배분' : formatWon(total - principal!) + ' 줄이기'}</strong>
+        <small>입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</small>
+      </div>
       {items.map((item, index) => {
         const line = originalLines[index];
         const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
@@ -575,6 +587,7 @@ export function EditForm({
         return (
         <div className="live-edit-item" key={item.lineId}>
           <b>{LINE_LABEL[line.category]}</b>
+          {line.targetLabel && <small className="plan-edit-target">{line.targetLabel}</small>}
           <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
@@ -614,10 +627,7 @@ export function EditForm({
         </div>
         );
       })}
-      <div className="live-summary live-edit-total">
-        <div className="live-money-row"><span>배분 원금</span><strong>{validPrincipal ? formatWon(principal) : '확인 필요'}</strong></div>
-        <div className="live-money-row"><span>입력 합계</span><strong>{validAmounts ? formatWon(total) : '확인 필요'}</strong></div>
-      </div>
+ 
       {!validAmounts && <p id={amountErrorId} className="live-notice is-error" role="alert">배분 금액을 0원 이상의 정수로 입력해 주세요.</p>}
       {belowLivingMinimum && <p id={livingMinimumId} className="live-notice is-error" role="alert">생활비는 최초 배분안의 금액 이상으로 입력해 주세요.</p>}
       {!validPrincipal && <p className="live-notice is-error" role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
