@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { Check, ChevronRight, Clock3 } from 'lucide-react';
 import '../analysis/analysis.css';
 import './analysis-product.css';
+import './question-product.css';
 import './allocation-editor.css';
 import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -527,18 +528,18 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
     answer(value);
   };
   return <section className="analysis-stage-view live-question-host has-question">
-    <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby="live-question-scope" onCancel={event => event.preventDefault()}>
+    <dialog ref={ref} className={'analysis-question live-question-sheet question-product-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby={!question.requiresGlobalConfirmation && personal ? "live-question-scope" : undefined} onCancel={event => event.preventDefault()}>
       <header className="live-question-heading">
       {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b className="question-common-author">금융정보 확인</b>}
       <h2 id="live-question-title">{question.text}</h2>
-      <p id="live-question-scope" className="analysis-question-scope">{question.requiresGlobalConfirmation ? '선택한 조건은 전체 배분안에 반영돼요.' : personal ? '이 답변은 해당 친구의 배분안에만 반영돼요.' : '답변을 바탕으로 분석을 이어갈게요.'}</p>
+      {!question.requiresGlobalConfirmation && personal && <p id="live-question-scope" className="analysis-question-scope">{roleNames[role]}의 배분안에만 반영돼요.</p>}
       </header>
       <fieldset disabled={busy} aria-busy={busy}>
         <div className="analysis-question-options" role="group" aria-label="답변 선택">
           {question.choices.map(choice => <button type="button" key={choice.optionId} data-submitting={busy && chosen === choice.optionId} onClick={() => choose({ answerType: 'OPTION', optionId: choice.optionId }, choice.optionId)}><span>{choice.label}</span>{busy && chosen === choice.optionId ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}</button>)}
         </div>
         {question.allowDirectAmount && <div className="live-question-direct"><label>직접 입력할 금액
-          <input type="number" min="0" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} /></label>
+          <input type="number" min="0" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} /><span className="question-amount-unit" aria-hidden="true">원</span></label>
           <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => choose({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) }, 'direct')}>답변하기</button>
         </div>}
         <div className="analysis-question-secondary">
