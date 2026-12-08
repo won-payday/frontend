@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Account, Expense } from '../../api/onboarding';
 import { createMockOnboardingService } from './mockOnboardingService';
@@ -99,4 +99,33 @@ it('조회된 출금 계좌에 없는 참조는 저장하지 않는다', () => {
   render(<ExpenseSheet accounts={[]} defaultAccountRef="ACC-1" error={null} expense={{ ...unknownAmount, amountKrw: 100000 }} onClose={vi.fn()} onSave={onSave} saving={false} />);
   expect(screen.getByRole('button', { name: '저장하기' })).toBeDisabled();
   expect(onSave).not.toHaveBeenCalled();
+});
+
+
+it('정기지출 카드·출금일·계좌 선택을 키보드와 버튼으로 조작하고 기존 API payload를 유지한다', () => {
+  const onSave = vi.fn();
+  const onClose = vi.fn();
+  render(<ExpenseSheet accounts={[account,{...account,accountRef:'ACC-2',label:'생활비통장',maskedNumber:'****1234'}]} defaultAccountRef="ACC-1" error={null} expense={null} onClose={onClose} onSave={onSave} saving={false}/>);
+  const trigger = screen.getByRole('button',{name:'정기지출 항목 항목 선택'});
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded','true');
+  fireEvent.keyDown(trigger,{key:'Escape'});
+  expect(trigger).toHaveAttribute('aria-expanded','false');
+  expect(trigger).toHaveFocus();
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  fireEvent.click(within(screen.getByRole('group',{name:'정기지출 항목 선택 목록'})).getByRole('button',{name:'관리비',exact:true}));
+  expect(trigger).toHaveAccessibleName('정기지출 항목 관리비');
+  expect(trigger).toHaveFocus();
+  fireEvent.change(screen.getByRole('textbox',{name:'금액'}),{target:{value:'150000'}});
+  const date=screen.getByRole('button',{name:'매월 출금일 출금일 선택'});
+  fireEvent.click(date);
+  fireEvent.click(screen.getByRole('button',{name:'31일',exact:true}));
+  expect(date).toHaveAccessibleName('매월 출금일 31일');
+  const accountTrigger=screen.getByRole('button',{name:'출금 계좌 급여통장'});
+  fireEvent.click(accountTrigger);
+  fireEvent.click(screen.getByRole('button',{name:/생활비통장.*1234/}));
+  expect(accountTrigger).toHaveAccessibleName(/출금 계좌 생활비통장.*1234/);
+  fireEvent.click(screen.getByRole('button',{name:'저장하기'}));
+  expect(onSave).toHaveBeenCalledWith({itemType:'MAINTENANCE_FEE',itemName:'관리비',counterpartyLabel:null,amountKrw:150000,dueDay:31,paymentMethod:'BANK',paymentAccountRef:'ACC-2',purpose:'LIVING',active:true});
 });

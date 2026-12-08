@@ -108,9 +108,11 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(billSection.getByRole('note')).toContainText('1만 원 단위');
   await billSection.getByRole('button',{name:'＋ 정기지출 추가'}).click();
   const expenseSheet=page.getByRole('dialog',{name:'정기지출 추가'});
-  await expenseSheet.getByRole('combobox',{name:'정기지출 항목'}).selectOption('관리비');
+  await expenseSheet.getByRole('button',{name:'정기지출 항목 항목 선택'}).click();
+  await expenseSheet.getByRole('button',{name:'관리비',exact:true}).click();
   await expenseSheet.getByRole('textbox',{name:'금액'}).fill('150000');
-  await expenseSheet.getByRole('combobox',{name:'매월 출금일'}).selectOption('15');
+  await expenseSheet.getByRole('button',{name:'매월 출금일 출금일 선택'}).click();
+  await expenseSheet.getByRole('button',{name:'15일',exact:true}).click();
   await expenseSheet.getByRole('button',{name:'저장하기'}).click();
   await expect(expenseSheet).not.toBeVisible();
   await expect(billSection.getByText('3건')).toBeVisible();

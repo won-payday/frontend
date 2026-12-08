@@ -4,7 +4,15 @@ import { AmountInput } from '../../components/ui/AmountInput';
 import { validPayrollAccount } from './payrollDraft';
 import { BottomSheet } from './BottomSheet';
 import { LIVING_ITEMS, LIVING_OTHER, LIVING_CODES } from './onboardingView';
-import { AccountSelect, DAYS } from './SetupSheetFields';
+import { DAYS } from './SetupSheetFields';
+import { Building2, Droplets, Ellipsis, Flame, House, Landmark, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
+import { ExpensePicker } from './ExpensePicker';
+import './expense-picker.css';
+
+const ITEM_ICONS = {
+  월세: House, 관리비: Building2, 도시가스: Flame, 전기요금: Zap, 수도요금: Droplets,
+  통신비: Smartphone, 보험료: ShieldCheck, '정기 생활비': Wallet,
+} as const;
 
 type ExpenseSheetProps = {
   publicDemo?: boolean;
@@ -30,6 +38,7 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
     ? (expense.itemType === 'OTHER' ? LIVING_OTHER : '')
     : (known ?? (expense.itemType === 'LIVING_OTHER' ? LIVING_OTHER : ''))) : '';
   const [item, setItem] = useState(initialItem);
+  const [openPicker, setOpenPicker] = useState<'category' | 'date' | 'account' | null>(null);
   const [otherName, setOtherName] = useState(expense && !known ? expense.itemName : '');
   const [amount, setAmount] = useState(expense?.amountKrw != null ? String(expense.amountKrw) : '');
   const [dueDay, setDueDay] = useState(expense ? String(expense.dueDay) : '');
@@ -90,32 +99,26 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
     );
   }
 
+  const categories = (otherPurpose ? [LIVING_OTHER] : [...LIVING_ITEMS, LIVING_OTHER]).map(value => {
+    const Icon = ITEM_ICONS[value as keyof typeof ITEM_ICONS] ?? Ellipsis;
+    return {value, label: otherPurpose ? '기타 정기지출' : value, icon: <Icon size={21}/>};
+  });
+  const dates = DAYS.filter(day => !publicDemo || day <= 7 || day >= 11).map(day => ({value: String(day), label: day + '일'}));
+  const accountOptions = accounts.map(account => ({value: account.accountRef, label: account.label, description: account.maskedNumber ?? undefined, icon: <Landmark size={21}/>}));
+  const pickerToggle = (picker: 'category' | 'date' | 'account') => (open: boolean) => setOpenPicker(open ? picker : null);
+
   return (
-    <BottomSheet onClose={onClose} title={expense ? '정기지출 수정' : '정기지출 추가'}>
-      <form className="ob-form" onSubmit={submit}>
-        {publicDemo && <p className="ob-form-note">가상 정보로 체험해 주세요. 금액은 1만 원 단위, 출금일은 11~31일 또는 1~7일, 출금 계좌는 준비된 급여통장만 지원해요. 생활비 정기지출 합계는 160만 원까지 가능해요.</p>}
-        <label className="ob-field">정기지출 항목
-          <select onChange={(event) => setItem(event.target.value)} value={item}>
-            <option value="">항목 선택</option>
-            {otherPurpose ? <option value={LIVING_OTHER}>기타 정기지출</option> : (
-              <optgroup label="생활비">
-                {[...LIVING_ITEMS, LIVING_OTHER].map((name) => <option key={name} value={name}>{name}</option>)}
-              </optgroup>
-            )}
-          </select>
-        </label>
+    <BottomSheet className="ob-expense-sheet" onClose={onClose} title={expense ? '정기지출 수정' : '정기지출 추가'}>
+      <form className="ob-form ob-expense-form" onSubmit={submit}>
+        {publicDemo && <details className="ob-expense-guide"><summary>학생용 체험 안내</summary><p>가상 정보만 입력해 주세요. 1만 원 단위, 생활비 정기지출 합계 160만 원까지, 출금일 11~31일 또는 1~7일, 준비된 급여통장만 지원해요.</p></details>}
+        <ExpensePicker label="정기지출 항목" placeholder="항목 선택" layout="category" options={categories} value={item} disabled={saving} open={openPicker === 'category'} onToggle={pickerToggle('category')} onChange={setItem} />
         <label className="ob-field">받는 분·거래처 (선택)<input maxLength={100} placeholder="예: 김민서" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         {isOther && <label className="ob-field">기타 항목 이름<input maxLength={100} onChange={(event) => setOtherName(event.target.value)} placeholder="예: 학원비" value={otherName} /></label>}
-        <div className="ob-fields">
-          <AmountInput label="금액" onChange={setAmount} placeholder="예: 550000" thousands value={amount} />
-          <label className="ob-field">매월 출금일
-            <select onChange={(event) => setDueDay(event.target.value)} value={dueDay}>
-              <option value="">선택</option>
-              {DAYS.filter(day => !publicDemo || day <= 7 || day >= 11).map((day) => <option key={day} value={day}>{day}일</option>)}
-            </select>
-          </label>
-        </div>
-        <AccountSelect accounts={accounts} label="출금 계좌" onChange={setAccountRef} value={accountRef} />
+        <AmountInput label="금액" onChange={setAmount} placeholder="예: 150000" thousands value={amount} />
+        {publicDemo && <p className="ob-expense-hint">1만 원 단위 · 정기지출 합계 160만 원까지</p>}
+        <ExpensePicker label="매월 출금일" placeholder="출금일 선택" layout="date" options={dates} value={dueDay} disabled={saving} open={openPicker === 'date'} onToggle={pickerToggle('date')} onChange={setDueDay} />
+        {publicDemo && <p className="ob-expense-hint">11~31일 또는 1~7일 선택 가능</p>}
+        <ExpensePicker label="출금 계좌" placeholder="계좌 선택" layout="account" options={accountOptions} value={accountRef} disabled={saving} open={openPicker === 'account'} onToggle={pickerToggle('account')} onChange={setAccountRef} />
         <p className="ob-form-note">실제 자동이체는 바뀌지 않아요. 날짜가 없는 달은 말일로 계산해요.</p>
         {publicDemo && amount !== '' && !demoAmountValid && <p className="ob-sheet-error" role="status">1만 원 이상 160만 원 이하의 1만 원 단위 금액을 입력해 주세요.</p>}
         {error && <p className="ob-sheet-error" role="alert">{error}</p>}
