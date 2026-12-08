@@ -186,6 +186,10 @@ describe('시연 모드', () => {
     expect(fields.submit()).toBeDisabled();
     expect(fields.loginId()).toHaveAttribute('readonly');
     expect(fields.password()).toHaveAttribute('readonly');
+    const loginLink = screen.getByRole('link', { name: '로그인' });
+    expect(loginLink).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(loginLink);
+    expect(screen.getByRole('heading', { name: '회원가입' })).toBeInTheDocument();
     // 중복 제출은 무시한다.
     fireEvent.submit(fields.submit().closest('form') as HTMLFormElement);
 
@@ -335,4 +339,30 @@ describe('실서버 모드', () => {
     fireEvent.change(fields.loginId(), { target: { value: 'OTHERUSER' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+});
+
+it('회원가입 비밀번호 표시를 각각 제어하고 영역을 벗어나면 숨긴다', () => {
+  renderSignup();
+  fillForm();
+  const toggle = screen.getByRole('button', { name: '비밀번호 표시', exact: true });
+  fireEvent.click(toggle);
+  expect(fields.password()).toHaveAttribute('type', 'text');
+  expect(fields.confirm()).toHaveAttribute('type', 'password');
+  fireEvent.blur(toggle, { relatedTarget: fields.confirm() });
+  expect(fields.password()).toHaveAttribute('type', 'password');
+  const confirmToggle = screen.getByRole('button', { name: '비밀번호 확인 표시' });
+  fireEvent.click(confirmToggle);
+  expect(fields.confirm()).toHaveAttribute('type', 'text');
+  fireEvent.blur(confirmToggle, { relatedTarget: fields.name() });
+  expect(fields.confirm()).toHaveAttribute('type', 'password');
+  expect(fields.submit()).toBeEnabled();
+});
+
+it('아이디 확인 완료 상태는 아이디를 수정하면 해제한다', async () => {
+  renderSignup();
+  fillForm();
+  fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+  expect(await screen.findByRole('button', { name: '아이디 확인 완료' })).toBeDisabled();
+  fireEvent.change(fields.loginId(), { target: { value: 'NEWUSER2' } });
+  expect(screen.getByRole('button', { name: '아이디 중복 확인' })).toBeEnabled();
 });
