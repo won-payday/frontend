@@ -161,14 +161,3 @@
   font-weight: 500;
 }
 
-/* The reserve and validation lines belong to the amount screen. Fit the keypad
-   to the remaining viewport instead of giving every key a viewport-based height.
-   Keep normal document scrolling as a fallback for zoom/very short screens. */
-@media (max-height: 740px) {
-  .salary-input > p { margin-block: 3px; }
-  .salary-input .salary-amount { margin-block: 6px 4px; padding-block: 4px 8px; }
-  .salary-full { padding-block: 4px; }
-  .salary-pad { flex: 1 0 auto; margin-top: 6px; padding-top: 6px; }
-  .salary-keys { gap: 2px; margin-block: 4px; grid-template-rows: repeat(4, minmax(44px, 1fr)); }
-  .salary-quick button { min-height: 36px; }
-}
