@@ -166,7 +166,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
   if (!consentIds) return <Navigate to="/payday/consent" replace />;
 
   return (
-    <div className="payday-scope connect-page">
+    <div className="payday-scope connect-page institution-connect-page">
       <div className="connect-step">
         <span className="connect-step-label">1 / 3 · 계좌 연결</span>
         <div className="connect-progress" aria-hidden="true"><i className="is-on" /><i /><i /></div>
