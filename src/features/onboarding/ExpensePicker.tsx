@@ -66,7 +66,8 @@ export function ExpenseAccountPicker({ options, value, disabled = false, onChang
       const visibleBottom = Math.min(viewport.bottom, visual ? visual.offsetTop + visual.height : window.innerHeight);
       const below = Math.max(0, visibleBottom - bounds.bottom - 8);
       const above = Math.max(0, bounds.top - visibleTop - 8);
-      const desired = Math.min(240, menu.current?.scrollHeight ?? 240);
+      // 아직 레이아웃이 측정되지 않아 0이면 보수적으로 최대 높이를 사용한다.
+      const desired = Math.min(240, menu.current?.scrollHeight || 240);
       const useAbove = below < desired && above > below;
       const available = useAbove ? above : below;
       // 극단적으로 좁은 화면에서는 잘리는 오버레이 대신 스크롤 가능한 목록으로 전환한다.
