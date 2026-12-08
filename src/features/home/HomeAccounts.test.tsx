@@ -13,6 +13,12 @@ function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><SessionContext.Provider value={{ isAuthenticated: true, liveAuth: true, userId: 'test-user', signIn: vi.fn(), signOut: vi.fn() }}><MemoryRouter><BankHomePage /></MemoryRouter></SessionContext.Provider></QueryClientProvider>);
 }
+function dispatchBannerPointer(target: HTMLElement, type: 'pointerover' | 'pointerout', pointerType: 'mouse' | 'touch') {
+  const event = new MouseEvent(type, { bubbles: true, relatedTarget: null });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  fireEvent(target, event);
+}
+
 beforeEach(() => read.mockReset());
 it('조회한 계좌 이름, 마스킹 번호 및 잔액을 표시하고 숨길 수 있다', async () => {
   read.mockResolvedValue({ accounts: [account] });
@@ -127,10 +133,10 @@ it('마우스 탐색 중에는 자동 전환을 일시정지한다', () => {
     read.mockResolvedValue({ accounts: [] });
     mount();
     const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
-    fireEvent.pointerEnter(banner, { pointerType: 'mouse' });
+    dispatchBannerPointer(banner, 'pointerover', 'mouse');
     act(() => { vi.advanceTimersByTime(16000); });
     expect(banner).toHaveAttribute('data-event', 'payday');
-    fireEvent.pointerLeave(banner, { pointerType: 'mouse' });
+    dispatchBannerPointer(banner, 'pointerout', 'mouse');
     act(() => { vi.advanceTimersByTime(8000); });
     expect(banner).toHaveAttribute('data-event', 'calendar');
   } finally { vi.useRealTimers(); }
@@ -171,7 +177,7 @@ it('터치로 배너를 수동 이동해도 자동 전환을 유지한다', () =
     read.mockResolvedValue({ accounts: [] });
     mount();
     const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
-    fireEvent.pointerEnter(banner, { pointerType: 'touch' });
+    dispatchBannerPointer(banner, 'pointerover', 'touch');
     fireEvent.click(screen.getByRole('button', { name: '다음 이벤트' }));
     act(() => { vi.advanceTimersByTime(8000); });
     expect(banner).toHaveAttribute('data-event', 'payday');
