@@ -52,3 +52,106 @@
 .signup-page .signup-id-check { height: auto; min-height: 48px; align-self: stretch; white-space: normal; }
 .signup-page .signup-field-message { overflow-wrap: anywhere; }
 .login-page :is(.login-signup-link, .signup-login-link) { flex-wrap: wrap; }
+
+/* Keep the title baseline and control positions stable across authentication screens. */
+.login-page:has(.login-content) {
+  padding-top: max(56px, calc(56px + env(safe-area-inset-top)));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.login-page .login-content {
+  margin: 0 auto;
+}
+.login-page .login-content h1 {
+  font-size: 22px;
+  line-height: 1.33;
+  font-weight: 700;
+  text-align: center;
+}
+.login-page .login-password-entry {
+  position: relative;
+  min-height: 29px;
+  padding-right: 84px;
+}
+.login-page .login-password-entry input {
+  width: 100%;
+  flex: 1;
+  height: 29px;
+}
+.login-page .login-password-tools {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  transform: translateY(-50%);
+}
+.signup-page .signup-notice {
+  margin-top: 10px;
+  padding: 10px 12px 10px 28px;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.signup-page .signup-form {
+  margin-top: 12px;
+}
+.signup-page .signup-field-group {
+  margin: 0;
+  min-width: 0;
+}
+.signup-page .signup-form .form-field {
+  min-height: 56px;
+  margin: 0;
+  padding: 5px 14px;
+  gap: 1px;
+  grid-template-rows: auto 29px;
+  align-content: center;
+  line-height: 1.25;
+  border-radius: 12px;
+}
+.signup-page .signup-form .form-field input::placeholder {
+  font-size: 14px;
+  font-weight: 400;
+}
+.signup-page .signup-feedback {
+  min-height: calc(2 * 1.4 * 13px + 4px);
+  padding: 2px 2px 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.signup-page .signup-feedback :is(.signup-field-message, .login-field-error) {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.signup-page .signup-id-check {
+  align-self: stretch;
+  min-width: 88px;
+  padding: 0 10px;
+  background: #eaf5ff;
+  border: 1px solid #a9cce8;
+  color: #0067ac;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.signup-page .signup-id-check:hover:not(:disabled),
+.signup-page .signup-id-check:active:not(:disabled) {
+  background: #d8ecfc;
+  border-color: #0067ac;
+}
+.signup-page .signup-id-check.is-checked:not(:disabled) {
+  background: #eaf5ff;
+  border-color: #0067ac;
+  color: #0067ac;
+}
+.signup-page .signup-id-check:disabled {
+  background: #e9edf1;
+  border-color: #d7dde4;
+  color: #626e7b;
+}
+.signup-page .signup-actions {
+  margin-top: 0;
+  padding-top: 0;
+}
+.signup-page .signup-login-link {
+  margin-top: 2px;
+}
