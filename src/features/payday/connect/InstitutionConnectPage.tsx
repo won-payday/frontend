@@ -221,7 +221,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
       </ul>
       </section>
 
-      <div className="consent-action connect-action">
+      <div className="connect-action connect-action--inline">
         {hasProblem && <p className="connect-action-note">모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.</p>}
         {hasProblem && !error && canContinue(settled) && <button className="button button--secondary full-width" onClick={retryFailed} type="button">다시 조회</button>}
         <button

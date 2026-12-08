@@ -87,7 +87,7 @@ export function AppShell() {
             <div className="header-leading">
               {!isBankArea && <button className="header-icon" aria-label="뒤로가기" onClick={goBack} type="button"><span aria-hidden="true">‹</span></button>}
               <Link className="app-brand" to="/" aria-label="우리WON뱅킹 홈으로">
-                {isPaydayArea ? <img className="won-icon" src="/payday/won_bank.png" alt="" aria-hidden="true" /> : <span className="woori-symbol" aria-hidden="true">W</span>}<span>{title}</span>
+                {isPaydayArea ? <img className="won-icon" src="/favicon.svg" alt="" aria-hidden="true" /> : <span className="woori-symbol" aria-hidden="true">W</span>}<span>{title}</span>
               </Link>
             </div>
             <div className="header-actions">

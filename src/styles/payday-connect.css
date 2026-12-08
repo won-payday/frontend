@@ -238,3 +238,76 @@
   .app-main .institution-connect-page .connect-intro-heading h1 { font-size: 24px; }
   .institution-connect-page .connect-institutions { margin-top: 24px; }
 }
+
+/* Keep the existing connection layout; distinguish the bulk action from individual actions. */
+.institution-connect-page.connect-page { padding-bottom: 24px; }
+.institution-connect-page .connect-intro-heading img {
+  width: clamp(64px, 19vw, 82px);
+  height: auto;
+  align-self: center;
+  flex: none;
+}
+.institution-connect-page .connect-all:not(:disabled) {
+  background: var(--pd-primary);
+  color: #fff;
+  border-color: var(--pd-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .institution-connect-page .connect-all:hover:not(:disabled) {
+    background: var(--pd-primary-press);
+    color: #fff;
+    border-color: var(--pd-primary-press);
+  }
+}
+.institution-connect-page .connect-all:active:not(:disabled) {
+  background: var(--pd-primary-press);
+  color: #fff;
+}
+.institution-connect-page .connect-all:disabled {
+  background: #e9edf2;
+  color: #566373;
+}
+.institution-connect-page .connect-row--loading .connect-icon {
+  background: var(--pd-fill);
+  color: var(--pd-text-2);
+}
+.institution-connect-page .connect-row--loading .connect-spinner {
+  color: var(--pd-primary);
+}
+.institution-connect-page :is(.connect-row--partial, .connect-row--failed, .connect-row--not_connected) .connect-icon {
+  background: #fff4f2;
+  color: #a1332a;
+}
+.institution-connect-page :is(.connect-row--partial, .connect-row--failed, .connect-row--not_connected) .connect-row-main > .connect-button:not(:disabled) {
+  background: #fff;
+  border: 1px solid var(--pd-line-strong);
+  color: var(--pd-primary);
+}
+.institution-connect-page .connect-row-toggle[aria-expanded="true"] {
+  background: var(--pd-soft-blue);
+  color: var(--pd-primary);
+}
+.institution-connect-page .connect-row-toggle[aria-expanded="true"] svg {
+  color: var(--pd-primary);
+}
+.institution-connect-page .connect-detail-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.institution-connect-page .connect-detail-panel > .connect-empty {
+  padding-block: 10px;
+}
+.institution-connect-page .connect-action--inline {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.institution-connect-page .connect-action--inline .button--primary:disabled {
+  background: #e9edf2;
+  color: #566373;
+}
+.institution-connect-page .connect-action--inline .connect-action-note { margin: 0; }
+@media (max-width: 360px) {
+  .institution-connect-page .connect-intro-heading img { width: 64px; }
+}

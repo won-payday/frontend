@@ -30,6 +30,8 @@ describe('세 기관 금융정보 연결 화면', () => {
   it('연결 전에는 내 자산 보기를 누를 수 없다', () => {
     renderPage(mock('success'));
     expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '내 자산 보기' }).closest('.connect-action--inline')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '내 자산 보기' }).closest('.consent-action')).toBeNull();
     expect(screen.getAllByRole('button', { name: /연결하기$/ })).toHaveLength(4);
   });
 
