@@ -6,11 +6,9 @@ import { signup, signupFailure, type SignupFailure, type SignupInput } from '../
 import { useSession } from '../../app/SessionContext';
 import { mockSignup, readSignupScenario } from './mockSignup';
 import {
-  NAME_MAX_LENGTH,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
   isValidLoginId,
-  isValidNickname,
   isValidSignupPassword,
   passwordByteLength,
 } from './signupRules';
@@ -49,7 +47,6 @@ export function SignupPage() {
   const [loginIdRevision, setLoginIdRevision] = useState(0);
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [nickname, setNickname] = useState('');
   const [failure, setFailure] = useState<SignupFailure | null>(null);
   const [pending, setPending] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
@@ -61,13 +58,11 @@ export function SignupPage() {
 
   const passwordMessage = passwordError(password);
   const confirmMessage = passwordConfirm && passwordConfirm !== password ? '비밀번호가 일치하지 않아요.' : null;
-  const nicknameMessage = nickname.trim().length > NAME_MAX_LENGTH ? '닉네임은 100자까지 입력할 수 있어요.' : null;
   const loginIdUnavailable = failure === 'loginIdUnavailable';
   const canSubmit =
     isValidLoginId(loginId) &&
     isValidSignupPassword(password) &&
     passwordConfirm === password &&
-    isValidNickname(nickname) &&
     !pending;
 
   useEffect(() => () => requestRef.current?.abort(), []);
@@ -92,7 +87,7 @@ export function SignupPage() {
     setFailure(null);
     setPending(true);
     // 비밀번호 확인 값은 화면에서만 비교하고 보내지 않는다.
-    const input: SignupInput = { loginId, password, name: nickname.trim() };
+    const input: SignupInput = { loginId, password, name: loginId };
     try {
       if (liveAuth) {
         const session = await signup(input, request.signal);
@@ -201,27 +196,6 @@ export function SignupPage() {
           </div>
           {confirmMessage && (
             <p className="login-field-error" id="signup-password-confirm-error" role="alert">{confirmMessage}</p>
-          )}
-
-          <div className="form-field">
-            <label htmlFor="signup-nickname">닉네임</label>
-            <input
-              id="signup-nickname"
-              name="nickname"
-              autoComplete="nickname"
-              readOnly={pending}
-              value={nickname}
-              aria-invalid={Boolean(nicknameMessage)}
-              aria-describedby={nicknameMessage ? 'signup-nickname-error' : undefined}
-              onChange={(event) => {
-                setNickname(event.target.value);
-                setFailure(null);
-              }}
-              placeholder="화면에 보일 이름 (1~100자)"
-            />
-          </div>
-          {nicknameMessage && (
-            <p className="login-field-error" id="signup-nickname-error" role="alert">{nicknameMessage}</p>
           )}
 
           <div className="signup-actions">
