@@ -84,3 +84,19 @@ for (const [next, destination] of [['SETTINGS', '/onboarding'], ['DASHBOARD', '/
     await expect(page).toHaveURL((url) => url.pathname === destination);
   });
 }
+
+for (const [next, destination] of [['SETTINGS', '/onboarding'], ['DASHBOARD', '/dashboard']] as const) {
+  test(`기존 고객 ${next}는 메뉴에서 소개 없이 서비스로 진입한다`, async ({ page }) => {
+    await stubLogin(page);
+    await page.route('**/api/v1/entry', route => route.fulfill({ json: { success: true, data: { next, completed: next === 'DASHBOARD' }, error: null } }));
+    await page.goto('/login');
+    await page.getByRole('textbox', { name: '아이디' }).fill('PAYDAY');
+    await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
+    await page.getByLabel('비밀번호', { exact: true }).press('Enter');
+    await expect(page).toHaveURL('/');
+    await page.getByRole('link', { name: '전체 메뉴' }).click();
+    await page.getByRole('region', { name: '최근 및 즐겨찾기' }).getByRole('link', { name: '우리WON 페이데이' }).click();
+    await expect(page).toHaveURL((url) => url.pathname === destination);
+    await expect(page.getByRole('button', { name: '페이데이 만나보기' })).toHaveCount(0);
+  });
+}
