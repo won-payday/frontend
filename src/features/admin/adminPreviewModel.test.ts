@@ -29,12 +29,14 @@ describe('개발용 운영 콘솔의 가상 동작', () => {
     expect(isReady(paid.find(e => e.id === 'EX-01')!)).toBe(false);
     expect(payPreview(paid, ['EX-01'])).toEqual(paid);
   });
-  it('허용된 가상 대상만 최초 설정 전 상태로 돌린다', () => {
+  it('개인·선택·전체 가상 대상의 최초 상태를 복원하고 비대상은 보존한다', () => {
     const rows = initialEntries();
-    const next = resetPreview(rows, ['EX-01', 'EX-07', 'STUDEMO01']);
-    expect(next.find(e => e.id === 'EX-01')).toMatchObject({ setup: false, consent: false, devicePush: false, salary: 'waiting' });
+    const changed = payPreview(rows, ['EX-01', 'EX-02']).map(e => e.id === 'EX-07' ? {...e, consent: false} : e);
+    const next = resetPreview(changed, ['EX-01', 'EX-07', 'STUDEMO01']);
+    expect(next.find(e => e.id === 'EX-01')).toEqual(rows.find(e => e.id === 'EX-01'));
     expect(next.find(e => e.id === 'EX-07')).toEqual(rows.find(e => e.id === 'EX-07'));
-    expect(next.find(e => e.id === 'EX-02')).toEqual(rows.find(e => e.id === 'EX-02'));
-    expect(next.find(e => e.id === 'STUDEMO01')).toMatchObject({ setup: false, salary: 'paid' });
+    expect(next.find(e => e.id === 'EX-02')?.salary).toBe('paid');
+    expect(next.find(e => e.id === 'STUDEMO01')).toEqual(rows.find(e => e.id === 'STUDEMO01'));
+    expect(resetPreview(changed,rows.map(e=>e.id))).toEqual(rows);
   });
 });

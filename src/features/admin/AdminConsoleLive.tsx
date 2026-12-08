@@ -163,7 +163,6 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       <button className="ac-nav active" onClick={()=>scroll('ac-top')}><LayoutDashboard size={18}/> 운영 현황</button>
       <button className="ac-nav" onClick={()=>scroll('ac-users')}><Users size={18}/> 사용자 관리</button>
       <button className="ac-nav" disabled={blocked||!check.length} onClick={all}><Wallet size={18}/> 월급 지급</button>
-      <button className="ac-nav" onClick={()=>scroll('ac-notice')}><Bell size={18}/> 실시간 공지</button>
       <button className="ac-nav" onClick={()=>scroll('ac-history')}><Activity size={18}/> 운영 내역</button>
       <button className="ac-nav" onClick={()=>scroll('ac-reset')}><Database size={18}/> 시연 초기화</button>
       <div className="ac-side-foot"><ShieldCheck size={19}/><div><b>실제 서버 연동</b><small>승인된 운영자 전용</small></div></div>
@@ -191,7 +190,6 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
           <div className="ac-table-footer"><span>{visible.length}개 표시 · {currentSelection.length}개 선택</span><div className="ac-selection-actions"><button className="ac-secondary" disabled={blocked||!currentSelection.length} onClick={()=>setSelected([])}>선택 해제</button><button className="ac-primary" disabled={selectedButton} onClick={()=>void prepare({scope:'SELECTED',userIds:currentSelection})}>선택 월급 지급</button></div></div>
         </section>
         <aside className="ac-actions">
-          <section id="ac-notice" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon"><Bell size={19}/></div><h2>실시간 공지</h2></div><p>DB 학생 공지 API 확정 후 연결합니다. 현재 실제 공지를 전송하지 않습니다.</p><button className="ac-secondary full" disabled>공지 보내기 · 미연동</button></section>
           <section id="ac-reset" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon danger"><Database size={19}/></div><h2>시연 초기화</h2></div><p>고객별 원장 복원 API 및 승인 검증 후 연결합니다.</p><div className="ac-safe"><ShieldCheck size={16}/> 전체 DB 삭제 기능 없음</div><button className="ac-danger full" disabled>선택 계정 초기화 · 미연동</button></section>
         </aside>
       </div>

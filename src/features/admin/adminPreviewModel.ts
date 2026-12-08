@@ -35,8 +35,8 @@ export function initialEntries(): Entry[] {
     { id: 'EX-04', name: '심사위원 04', group: 'judge', persona: 'P04', presence: 'online', setup: true, consent: false, devicePush: false, salary: 'ready', amount: 3500000, resetAllowed: true },
     { id: 'EX-05', name: '발표자', group: 'presenter', persona: 'P01', presence: 'recent', setup: true, consent: true, devicePush: true, salary: 'paid', amount: 3200000, resetAllowed: true },
     { id: 'EX-06', name: '예비 계정', group: 'reserve', persona: 'P05', presence: 'offline', setup: false, consent: false, devicePush: false, salary: 'waiting', amount: 3000000, resetAllowed: true },
-    { id: 'EX-07', name: '일반 체험 01', group: 'member', persona: '미확인', presence: 'online', setup: true, consent: true, devicePush: false, salary: 'waiting', amount: 0, resetAllowed: false },
-    { id: 'EX-08', name: '일반 체험 02', group: 'member', persona: '미확인', presence: 'offline', setup: false, consent: false, devicePush: false, salary: 'waiting', amount: 0, resetAllowed: false },
+    { id: 'EX-07', name: '일반 체험 01', group: 'member', persona: '미확인', presence: 'online', setup: true, consent: true, devicePush: false, salary: 'waiting', amount: 0, resetAllowed: true },
+    { id: 'EX-08', name: '일반 체험 02', group: 'member', persona: '미확인', presence: 'offline', setup: false, consent: false, devicePush: false, salary: 'waiting', amount: 0, resetAllowed: true },
     ...Array.from({ length: 5 }, (_, i): Entry => ({
       id: 'STUDEMO' + (i + 1).toString().padStart(2, '0'),
       name: '학생 ' + (i + 1).toString().padStart(2, '0'),
@@ -52,7 +52,7 @@ export function payPreview(entries: Entry[], ids: readonly string[]): Entry[] {
 }
 export function resetPreview(entries: Entry[], ids: readonly string[]): Entry[] {
   const selected = new Set(ids);
-  return entries.map(entry => selected.has(entry.id) && entry.resetAllowed
-    ? { ...entry, setup: false, consent: false, devicePush: false, salary: isStudent(entry) && entry.salary === 'paid' ? 'paid' : 'waiting' }
-    : entry);
+  const initial = new Map(initialEntries().map(entry => [entry.id, entry]));
+  return entries.map(entry => selected.has(entry.id) && entry.resetAllowed && initial.has(entry.id)
+    ? { ...initial.get(entry.id)!, presence: entry.presence } : entry);
 }
