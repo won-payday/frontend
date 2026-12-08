@@ -34,7 +34,7 @@ export type AnalysisRun = {
     choices: { optionId: string; label: string }[];
   };
   dataAsOf?: string | null;
-  opinions: { candidateId?: string; opponentRole?: string; status: string; issues: Issue[] }[];
+  opinions: { candidateId?: string; opponentRole?: string; status: string; challengeMessageId?: string | null; replyMessageId?: string | null; issues: Issue[] }[];
   speeches: { messageId: string; role: string; message: string; stage?: 'OPENING' | 'CHALLENGE' | 'REPLY'; seq?: number }[];
   impact: null | {
     previewId: string | null;

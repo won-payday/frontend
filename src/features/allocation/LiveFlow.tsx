@@ -1,4 +1,5 @@
 import './plan-visuals.css';
+import { MeetingResult } from './MeetingResult';
 import { PlanComparison, PlanDistribution, PlanChanges } from './PlanComparison';
 import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
@@ -279,16 +280,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             )}
           </>
         )}
-        {!asking && !analyzing && !blocked && r.speeches.map((s) => (
-          <p key={s.messageId}>
-            <b>{roleNames[s.role] ?? s.role}</b> {s.stage && <small>{speechStage[s.stage]}</small>} {s.message}
-          </p>
+        {!asking && !analyzing && !blocked && <MeetingResult run={r} compact={Boolean(selected)} />}
+        {[...new Set(r.opinions.flatMap(o => o.issues.map(i => i.message)))].filter(message => !r.issues.some(issue => issue.message === message)).map(message => (
+          <p key={message} className="live-notice">{message}</p>
         ))}
-        {r.opinions
-          .flatMap((o) => o.issues)
-          .map((i, n) => (
-            <p key={n}>{i.message}</p>
-          ))}
         {r.isCurrent &&
           (r.state === 'READY' || r.mode === 'USER_EDIT') &&
           !selected &&
@@ -547,7 +542,7 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   </section>;
 }
 
-const speechStage = { OPENING: '발표', CHALLENGE: '반박', REPLY: '재반박' };
+
 
 export function opinionButton(opinion?: AnalysisRun['opinions'][number]) {
   if (!opinion) return { label: '의견 듣기', disabled: false };
