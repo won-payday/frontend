@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './loading-state.css';
+import './request-indicator.css';
 export function RequestIndicator({ onCancel, blocking = false }: { onCancel?: () => void; blocking?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState(false);
