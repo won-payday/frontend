@@ -417,7 +417,6 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {!asking && !blocked && r.isCurrent && <Button variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
       </fieldset>
       {!asking && action.feedback}
-      {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
     {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} restoreCancelFocus={questionCancelOrigin === question.questionId} />}
     <dialog ref={attachCancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
