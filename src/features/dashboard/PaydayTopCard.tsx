@@ -16,8 +16,12 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
   const message = n <= 0 ? '오늘은 월급날이에요!' : n === 1 ? '내일은 월급날이에요!' : `월급날까지 ${n}일 남았어요`;
   return (
     <section className="dday-card">
-      <div className="dday-copy"><span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span><b>{message}</b><span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span></div>
-      <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
+      <div className="dday-copy">
+        <span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span>
+        <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
+        <span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span>
+        <b>{message}</b>
+      </div>
     </section>
   );
 }
@@ -56,9 +60,8 @@ export function PaydayBanner({ salary, today, onSplit, onClose, onPlan, checking
       <h2 id="paydayTitle">이번 달도 수고했어요</h2>
       <p>{salary.employerLabel}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">{salary.amountKrw == null || !Number.isFinite(salary.amountKrw) ? formatWon(salary.amountKrw) : <>{formatWon(salary.amountKrw).replace(/원$/, '')}<span>원</span></>}</strong>
-      <div className="banner-decision">
-        <p className="banner-ask" role="status">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
-      </div>
+      {!onPlan && !checking && allocationMessage === null && <div className="salary-available"><small>배분 가능한 금액</small><b>{formatWon(salary.selectableMaxKrw)}</b></div>}
+      {allocationMessage && <div className="banner-decision"><p className="banner-ask" role="status">{allocationMessage}</p></div>}
       {!checking && onRetry && canRetryAllocation(salary) && <div className="existing-salary-check"><button type="button" onClick={onRetry}>다시 확인</button></div>}
       <button className="button button--primary pd-primary banner-split" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누러 가기'}</button>
     </section>

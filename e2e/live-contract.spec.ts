@@ -403,7 +403,7 @@ test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화
   const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
   await expect(confirmation).toBeVisible();
   completed = true;
-  await expect(page.getByRole('heading', { name: '세 친구의 배분안을 비교해 보세요', includeHidden: true })).toBeAttached({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: '어떤 배분안이 좋을까요?', includeHidden: true })).toBeAttached({ timeout: 20000 });
   await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
   await expect(page).toHaveURL(/\/payday\?salaryId=/);
   expect(cancelled).toBe(0);
@@ -429,8 +429,15 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 693], [390, 844], [
       await expect(matrix.getByRole('group', { name: '생활비 · 푸딩 · 0원', exact: true })).toHaveText('0');
       await expect(matrix.getByRole('group', { name: '생활비 · 위비 · 해당 항목 없음', exact: true })).toHaveText('—');
       await expect(matrix.getByRole('group', { name: '생활비 · 두지 · 확인 필요', exact: true })).toHaveText('확인 필요');
-      const cells = matrix.locator('.plan-matrix-values > div');
+      const columns = matrix.locator('.candidate-full-column');
+      const categoryCount = new Set(candidates.data.candidates.flatMap(candidate => candidate.lines.map(line => line.category))).size;
+      await expect(columns).toHaveCount(candidates.data.candidates.length);
+      const cells = matrix.locator('.candidate-full-column > .candidate-amount-cell');
       expect(await cells.count()).toBeGreaterThan(0);
+      await expect(cells).toHaveCount(categoryCount * candidates.data.candidates.length);
+      for (const column of await columns.all()) {
+        await expect(column.locator('.candidate-amount-cell')).toHaveCount(categoryCount);
+      }
       for (const cell of await cells.all()) {
         const rect = await cell.boundingBox();
         expect(rect).not.toBeNull();

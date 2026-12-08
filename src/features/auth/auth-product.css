@@ -66,14 +66,97 @@
 .login-page.auth-product--login .login-form { margin-top:30px; gap:24px; }
 .login-page.auth-product--login .auth-secondary-actions { border:0; padding:0; gap:12px; }
 .auth-product .auth-recovery-note { margin:0; color:var(--auth-muted); text-align:center; font-size:13px; line-height:1.5; word-break:keep-all; }
-.login-page.auth-product--signup .auth-heading { gap:6px; }
-.login-page.auth-product--signup .auth-privacy-note { margin:8px 0 0; font-size:13px; line-height:1.5; color:var(--auth-muted); word-break:keep-all; }
-.login-page.auth-product--signup .signup-form { margin-top:22px; gap:16px; }
-.login-page.auth-product--signup .signup-credentials { gap:12px; }
-.login-page.auth-product--signup .signup-id-row { grid-template-columns:minmax(0,1fr) 100px; }
-.login-page.auth-product--signup .signup-id-check { width:100%; min-width:0; max-width:100%; padding-inline:6px; gap:4px; }
-.login-page.auth-product--signup .signup-id-check svg { flex:none; }
-.login-page.auth-product--signup .auth-signup-guidance { margin:4px 0 6px; padding:0 0 0 12px; border:0; border-left:2px solid #d5dce4; border-radius:0; background:transparent; }
-.login-page.auth-product--signup .auth-guidance-title { margin-bottom:4px; }
-.login-page.auth-product--signup .signup-notice { gap:4px; }
-@media(max-height:700px){.login-page.auth-product--login {padding-top:calc(58px + env(safe-area-inset-top));} .login-page.auth-product--login .login-form {margin-top:22px;gap:16px;} .login-page.auth-product--signup .signup-form {margin-top:16px;gap:14px;} }
+/* Signup: one continuous form. */
+.login-page.auth-product--signup {
+  background: #fff;
+  padding-top: calc(52px + env(safe-area-inset-top));
+}
+.login-page.auth-product--signup .auth-heading {
+  gap: 4px;
+}
+.login-page.auth-product--signup .auth-brand {
+  margin-bottom: 8px;
+}
+.login-page.auth-product--signup .auth-heading h1 {
+  color: #172b4d;
+}
+.login-page.auth-product--signup .signup-form {
+  margin-top: 28px;
+  gap: 20px;
+}
+.login-page.auth-product--signup .signup-credentials {
+  gap: 20px;
+}
+.login-page.auth-product--signup .auth-field {
+  gap: 8px;
+}
+.login-page.auth-product--signup .auth-field-label {
+  font-size: 15px;
+}
+.login-page.auth-product--signup .signup-id-row {
+  grid-template-columns: minmax(0, 1fr) 100px;
+}
+.login-page.auth-product--signup .signup-id-check {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 6px;
+  gap: 4px;
+}
+.login-page.auth-product--signup .signup-id-check svg {
+  flex: none;
+}
+.login-page.auth-product--signup .signup-actions {
+  gap: 12px;
+}
+.signup-disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.signup-disclosure > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--auth-primary);
+}
+.signup-disclosure > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.signup-disclosure p {
+  margin: 0;
+}
+@media (max-width: 360px) {
+  .login-page.auth-product--signup .signup-id-row {
+    grid-template-columns: minmax(0, 1fr) 86px;
+  }
+}
+@media (max-height: 700px) {
+  .login-page.auth-product--login { padding-top: calc(58px + env(safe-area-inset-top)); }
+  .login-page.auth-product--login .login-form { margin-top: 22px; gap: 16px; }
+  .login-page.auth-product--signup .signup-form { margin-top: 22px; gap: 20px; }
+}
+
+/* Existing application mark; keep the source asset unchanged. */
+.login-page.auth-product--signup .auth-brand { min-height: 30px; }
+.login-page.auth-product--signup .auth-brand span { color: #0067ac; font-size: 20px; line-height: 1.4; font-weight: 750; letter-spacing: -.035em; }
+.login-page.auth-product--signup .auth-heading h1 { font-weight: 700; letter-spacing: -.04em; }
+.login-page.auth-product--signup .auth-primary-actions > .button--primary:disabled { background: #e9edf2; color: #566373; }
+
+.login-page.auth-product--signup .auth-brand img { width: 30px; height: 30px; }
+
+/* Final signup design: maintain the existing form flow at narrow and keyboard-reduced viewports. */
+.login-page.auth-product--signup { --auth-ink: #182b45; --auth-muted: #465b73; --auth-border: #dfe8f2; --auth-surface: #f5f8fc; padding-inline: 20px; }
+.login-page.auth-product--signup .auth-heading h1 { color: var(--auth-ink); font-size: 26px; }
+.login-page.auth-product--signup .signup-credentials { gap: 12px; }
+.login-page.auth-product--signup .signup-form { gap: 22px; }
+.login-page.auth-product--signup .signup-id-check { background: #f0f7ff; }
+.login-page.auth-product--signup .signup-id-check:disabled:not(.is-checked) { background: #e9edf2; color: #566373; }
+.login-page.auth-product--signup .auth-input input::placeholder { color: #63758a; }
+@media (max-height: 640px) { .login-page.auth-product--signup { padding-top: calc(36px + env(safe-area-inset-top)); } }

@@ -34,7 +34,7 @@ function renderConsentList() {
   return renderConsentPage('/payday/consent');
 }
 
-const itemNames = [/페이데이 서비스 이용약관/, /우리은행 · 수집·이용/, /우리카드 · 제3자 제공/, /우리투자증권 · 제3자 제공/];
+const itemNames = [/페이데이 서비스 이용약관/, /우리은행 개인\(신용\)정보 수집·이용/, /우리카드 개인\(신용\)정보 제3자 제공/, /우리투자증권 개인\(신용\)정보 제3자 제공/];
 
 it('정상적인 동의서 ID로 상세 내용을 표시한다', () => {
   renderConsentPage('/payday/consent/terms');
@@ -83,10 +83,16 @@ it('일부만 동의하면 전체 동의는 미선택이며 전체 동의로 모
   expect(all).not.toBePartiallyChecked();
 });
 
-it('필수/선택 구분 배지를 표시하지 않는다', () => {
+it('네 약관 모두 필수임을 표시하고 선택 약관을 만들지 않는다', () => {
   renderConsentList();
-  expect(screen.queryByText('필수')).not.toBeInTheDocument();
+  const group = screen.getByRole('group', { name: '필수 약관' });
+  expect(screen.getByText('필수 약관 4개')).toBeInTheDocument();
+  for (const name of itemNames) expect(group).toContainElement(screen.getByRole('checkbox', { name }));
   expect(screen.queryByText('선택')).not.toBeInTheDocument();
+  expect(screen.queryByText('실제 금융기관 연결이나 금융 거래는 이루어지지 않아요.')).not.toBeInTheDocument();
+  expect(screen.queryByText('약관은 예시이며 정식 동의서가 아니에요.')).not.toBeInTheDocument();
+  expect(screen.queryByText('페이데이 이용에 필요한 약관을 확인해 주세요.')).not.toBeInTheDocument();
+  expect(screen.queryByText('모든 약관에 동의해야 금융정보를 연결할 수 있어요.')).not.toBeInTheDocument();
 });
 
 it('동의 상세 링크 네 개를 현재 목록 경로 아래에 만든다', () => {
@@ -192,6 +198,7 @@ it('신규 약관 원문을 표시하고 서비스 먼저, 세 기관 개별 키
   liveConsentPage('/payday/consent/terms');
   const user = userEvent.setup();
   expect(await screen.findByText('서버 원문 demo-v2')).toBeInTheDocument();
+  expect(screen.getAllByText('SERVICE_TERMS 서버 약관')).toHaveLength(1);
   await user.click(screen.getByRole('link', { name: '확인' }));
   await acceptAll();
   expect(await screen.findByRole('heading', { name: '기관 연결' })).toBeInTheDocument();
@@ -256,4 +263,23 @@ it('약관 상세를 확인하고 돌아오면 해당 링크에 포커스를 복
   expect(screen.getByRole('link', { name })).toHaveFocus();
   expect(screen.getByRole('checkbox', { name: itemNames[1] })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: itemNames[2] })).not.toBeChecked();
+});
+
+
+it('개별 약관은 숨겨진 커스텀 표시가 아닌 독립 체크박스를 사용하고 원문 이동은 동의 상태를 바꾸지 않는다', async () => {
+  const user = userEvent.setup();
+  renderConsentList();
+  for (const name of itemNames) {
+    const control = screen.getByRole('checkbox', { name });
+    expect(control).toHaveClass('consent-item-control');
+    expect(control).toBeVisible();
+    expect(control.closest('label')).toHaveClass('consent-item-choice');
+    expect(control.parentElement?.querySelector('.custom-checkbox')).toBeNull();
+    expect(control).not.toBeChecked();
+  }
+  await user.click(screen.getByRole('checkbox', { name: itemNames[0] }));
+  await user.click(screen.getAllByRole('link', { name: /내용 확인$/ })[1]);
+  await user.click(screen.getByRole('link', { name: '확인' }));
+  expect(screen.getByRole('checkbox', { name: itemNames[0] })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: itemNames[1] })).not.toBeChecked();
 });

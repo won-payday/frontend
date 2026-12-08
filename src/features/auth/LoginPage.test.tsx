@@ -89,13 +89,13 @@ it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번�
   expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
 });
 
-it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
+it('비밀번호 글자 수를 노출하지 않고 전체 삭제할 수 있다', () => {
   const userId = renderLoginForm();
   fireEvent.change(userId, { target: { value: 'PAYDAY' } });
   const password = screen.getByLabelText('비밀번호');
   fireEvent.change(password, { target: { value: 'Abcd!' } });
 
-  expect(screen.getByText('5자')).toBeInTheDocument();
+  expect(screen.queryByText('5자')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: '비밀번호 전체 삭제' }));
 
@@ -147,7 +147,7 @@ it('회원가입 링크를 보여 주고 누르면 회원가입 화면으로 이
     vi.advanceTimersByTime(1500);
   });
 
-  expect(screen.getByText('처음이신가요?')).toBeInTheDocument();
+  expect(screen.queryByText('처음이신가요?')).not.toBeInTheDocument();
   const link = screen.getByRole('link', { name: '회원가입' });
   expect(link).toHaveAttribute('href', '/signup');
   fireEvent.click(link);
@@ -208,22 +208,11 @@ it('로그인 요청 중에는 회원가입 링크를 비활성으로 표시하�
   }
 });
 
-it('다른 로그인 방법 안내는 다시 누르면 만료 시간이 초기화되고 뒤로가기 시 제거된다', () => {
+it('지원하지 않는 로그인 방법 및 복구 기능을 노출하지 않는다', () => {
   renderLoginForm();
-  const message = '현재 다른 로그인 방법을 제공하지 않습니다.';
-  const button = screen.getByRole('button', { name: '다른 방법으로 로그인' });
-  fireEvent.click(button);
-  expect(screen.getByText(message)).toBeInTheDocument();
-  act(() => { vi.advanceTimersByTime(800); });
-  fireEvent.click(button);
-  act(() => { vi.advanceTimersByTime(200); });
-  expect(screen.getByText(message)).toBeInTheDocument();
-  act(() => { vi.advanceTimersByTime(800); });
-  expect(screen.queryByText(message)).not.toBeInTheDocument();
-  fireEvent.click(button);
-  fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
-  act(() => { vi.advanceTimersByTime(1500); });
-  expect(screen.queryByText(message)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '다른 방법으로 로그인' })).not.toBeInTheDocument();
+  expect(screen.queryByText('현재 아이디·비밀번호 찾기는 지원하지 않아요.')).not.toBeInTheDocument();
+  expect(screen.queryByText('시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.')).not.toBeInTheDocument();
 });
 
 it('비밀번호 표시를 전환하고 입력 영역을 벗어나면 다시 숨긴다', () => {
@@ -274,5 +263,6 @@ it('로그인 입력 정보를 하나의 그룹으로 제공하고 안내를 유
 it('로그인 화면에 우리WON뱅킹 브랜드를 표시한다', () => {
   renderLoginForm();
   expect(screen.getByText('우리WON뱅킹')).toBeInTheDocument();
-  expect(screen.getByText('현재 아이디·비밀번호 찾기는 지원하지 않아요.')).toBeInTheDocument();
+  expect(screen.getByLabelText('비밀번호')).not.toHaveAttribute('placeholder');
+  expect(screen.getByRole('textbox', { name: '아이디' })).not.toHaveAttribute('placeholder');
 });
