@@ -360,8 +360,8 @@ export function App({
                 />
                 <Route path="menu" element={<MenuPage />} />
                 <Route path="menu/search" element={<MenuSearchPage />} />
-                <Route path="payday/intro" element={<PaydayIntroPage />} />
-                <Route path="payday/tour" element={<PaydayTourPage entryPath={teamPreview ? '/payday/consent' : '/payday/entry'} />} />
+                <Route path="payday/intro" element={teamPreview ? <PaydayIntroPage /> : <PaydayEntryPage key="intro" introduction={<PaydayIntroPage />} />} />
+                <Route path="payday/tour" element={teamPreview ? <PaydayTourPage /> : <PaydayEntryPage key="tour" introduction={<PaydayTourPage entryPath="/payday/entry" />} />} />
                 <Route
                   path="payday/entry"
                   element={session && session !== true
