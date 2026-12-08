@@ -195,8 +195,8 @@ const BAR_COLORS = { reserved: '#9CA3AF', remaining: '#0083CA', spent: '#DDE1E6'
 function LivingCard({ home }: { home: Home }) {
   // API-24는 현재 생활비 기준 planId/총액을 제공하지 않는다. 과거 이력으로 대체하지 않는다.
   const parts = [
-    { key: 'reserved', label: '예정 지출', value: home.reservedKrw, color: BAR_COLORS.reserved },
     { key: 'remaining', label: '남은 생활비', value: home.remainingLivingKrw, color: BAR_COLORS.remaining },
+    { key: 'reserved', label: '예정 지출', value: home.reservedKrw, color: BAR_COLORS.reserved },
     { key: 'spent', label: '사용한 생활비', value: home.spentKrw, color: BAR_COLORS.spent },
   ];
   // 막대는 세 값의 비율만 그린다(flex-grow). 하나라도 미확인(null)일 때만 막대 대신 안내 문구를 보여준다.
@@ -206,10 +206,6 @@ function LivingCard({ home }: { home: Home }) {
   return (
     <section className="pd-card living-card" aria-labelledby="livingTitle">
       <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2></div>
-      <div className="living-balance">
-        <span className="living-label">남은 생활비</span>
-        <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
-      </div>
       {!hasUnknown ? (
         <div className="living-bar" aria-hidden="true">
           {parts.map((part) => (part.value ? <i key={part.key} style={{ flexGrow: part.value, background: part.color }} /> : null))}
@@ -219,9 +215,9 @@ function LivingCard({ home }: { home: Home }) {
       )}
       <div className="living-legend" aria-label="생활비 구성">
         {parts.map((part) => (
-          <div key={part.key} className="living-row">
+          <div key={part.key} className={part.key === 'remaining' ? 'living-row living-row--primary' : 'living-row'}>
             <span><i className="swatch" style={{ background: part.color }} />{part.label}</span>
-            {part.key !== 'remaining' && <b>{formatWon(part.value)}</b>}
+            <b>{formatWon(part.value)}</b>
           </div>
         ))}
       </div>

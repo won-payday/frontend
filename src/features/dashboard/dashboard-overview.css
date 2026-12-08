@@ -1,11 +1,14 @@
 /* Dashboard overview only; history and calendar are not affected. */
 .pd-product-dashboard .living-card { padding: 18px; }
 .pd-product-dashboard .living-head { margin-bottom: 10px; }
-.pd-product-dashboard .living-amount { color: var(--pd-text); }
 .pd-product-dashboard .living-bar { margin-block: 14px 10px; }
 .pd-product-dashboard .living-legend { gap: 0; }
 .pd-product-dashboard .living-row { min-height: 28px; }
-.pd-product-dashboard .living-row:has(> span):not(:has(> b)) { min-height: 24px; }
+.pd-product-dashboard .living-row--primary { min-height: 44px; margin-bottom: 4px; }
+.pd-product-dashboard .living-row--primary > span { color: var(--pd-text); font-weight: 650; }
+.pd-product-dashboard .living-row--primary > b { font-size: clamp(19px, 5.6vw, 25px); color: var(--pd-primary); line-height: 1.3; }
+.pd-product-dashboard .living-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+@media(max-width:360px){.pd-product-dashboard .living-row{grid-template-columns:minmax(0,1fr) minmax(0,56%)}}
 .pd-product-dashboard .living-row > b { min-width: 0; }
 .pd-product-dashboard .todo-head { margin-bottom: 0; }
 .pd-product-dashboard .todo-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); }
