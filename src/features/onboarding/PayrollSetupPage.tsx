@@ -168,12 +168,13 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   };
 
   return (
-    <div className="payday-scope connect-page ob-page">
+    <div className="payday-scope connect-page ob-page ob-payroll-page">
       <OnboardingStep label="3 / 3 · 급여와 정기지출" step={3} />
       <h1 className="ob-title">매달 들어오고 나가는 돈을<br />확인해 주세요</h1>
 
-      <div className="ob-guide">
-        <p><b><RefreshCw aria-hidden="true" size={17} /> Payday가 먼저 찾은 급여와 정기지출이에요!</b>{publicDemo ? '준비된 급여 정보를 확인하고 생활비 정기지출을 추가하거나 수정해 보세요.' : <>잘못된 정보가 있다면 수정하고,<br />빠진 지출은 추가해 주세요.</>}</p>
+      <div className="ob-guide ob-payroll-guide">
+        <RefreshCw aria-hidden="true" size={20} />
+        <p><b>Payday가 먼저 찾은 급여와 정기지출이에요!</b>{publicDemo ? '준비된 급여 정보를 확인하고 생활비 정기지출을 추가하거나 수정해 보세요.' : <>잘못된 정보가 있다면 수정하고, 빠진 지출은 추가해 주세요.</>}</p>
       </div>
 
       {loading && !draft && <QuerySkeleton label="급여와 정기지출을 불러오는 중이에요." variant="payroll" />}
@@ -237,7 +238,10 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       {expenses.data && (
         <>
           <section className="ob-section" aria-labelledby="ob-auto-title">
-            <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
+            <div className="ob-section-head">
+              <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
+              <span className="ob-payroll-section-meta">조회 전용</span>
+            </div>
             <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요.<br />아래 ‘매달 나가는 돈’에는 넣지 않아요.</p>
             {institution.length === 0 ? <p className="ob-empty">조회된 자동 이체·상환 일정이 없어요.</p> : (
               <ul className="ob-bill-list">
@@ -259,10 +263,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
           </section>
 
           <section className="ob-section" aria-labelledby="ob-bills-title">
-            <h2 className="ob-section-title" id="ob-bills-title">매달 나가는 돈</h2>
-            <div className="ob-bills-summary" aria-live="polite">
-              <div><small>확인된 정기지출</small><strong>{living.length}건</strong></div>
+            <div className="ob-section-head">
+              <h2 className="ob-section-title" id="ob-bills-title">매달 나가는 돈</h2>
+              <span className="ob-payroll-count" aria-live="polite" aria-label="등록된 정기지출 건수">{living.length}건</span>
             </div>
+            <p className="ob-note">생활비 정기지출을 확인하고 필요한 항목을 추가하거나 수정할 수 있어요.</p>
             {living.length === 0 ? <p className="ob-empty">등록된 정기지출이 없어요.</p> : (
               <ul className="ob-bill-list">
                 {living.map((expense) => {
