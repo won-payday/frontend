@@ -26,3 +26,12 @@
 .consent-page .consent-detail-link:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
 .consent-page .consent-all[inert], .consent-page .consent-list[inert] { cursor: default; }
 .consent-page .consent-submit-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Keep the existing baseline spacing; reserve extra space only when the footer grows. */
+.consent-page[aria-labelledby="consent-title"] {
+  padding-bottom: max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-action-height, 74px) + 24px));
+}
+.consent-page .consent-catalog-notice { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #eff5f9; color: #344f67; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.consent-detail-page #consent-detail-title:focus:not(:focus-visible) { outline: none; }
+.consent-detail-page #consent-detail-title:focus-visible { outline: 2px solid #0067ac; outline-offset: 3px; }
+.consent-page .consent-detail-link { scroll-margin-block: 96px 144px; }
