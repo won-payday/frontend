@@ -10,7 +10,7 @@ export function LoadingState({ label = '불러오는 중', fullscreen = false }:
   }, []);
   return (
     <div className={`app-loading-state${fullscreen ? ' app-loading-state--screen' : ''}`} role="status" aria-label={label}>
-      <span className="app-loading-sr">{label}</span><span className={`app-loading-dots${visible ? ' is-visible' : ''}`} aria-hidden="true"><i /><i /><i /></span>
+      <span className="app-loading-sr">{label}</span>{fullscreen && <img className="won-icon app-loading-brand" src="/payday/won_bank.png" alt="" aria-hidden="true" />}<span className={`app-loading-dots${visible ? ' is-visible' : ''}`} aria-hidden="true"><i /><i /><i /></span>
     </div>
   );
 }
