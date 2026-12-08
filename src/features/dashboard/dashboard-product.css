@@ -1,0 +1,50 @@
+/* Product-level composition, scoped to the payday dashboard. */
+.pd-product-dashboard { display: grid; gap: 20px; padding-bottom: 20px; }
+.pd-product-dashboard > .pd-top { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.pd-product-dashboard .pd-card { margin: 0; background: #fff; border: 1px solid var(--pd-line-light); border-radius: 18px; }
+.pd-product-dashboard .dday-card { padding: 18px; background: var(--pd-soft-blue); border-radius: 18px; gap: 8px; }
+.pd-product-dashboard .dday-copy { display: grid; gap: 5px; }
+.pd-product-dashboard .dday-copy b { font-size: 16px; line-height: 1.4; }
+.pd-product-dashboard .dday-copy svg { color: var(--pd-primary); }
+.pd-product-dashboard .dday-date { font-size: 12px; color: var(--pd-text-2); }
+.pd-product-dashboard .dday-card strong { font-size: clamp(30px, 9vw, 38px); }
+.pd-product-dashboard .pd-top > .payday-banner { margin: 0; padding: 28px 18px 20px; border-radius: 20px; background: linear-gradient(145deg, #f3f9ff, #dceffc); }
+.pd-product-dashboard .banner-eyebrow { background: transparent; padding: 0; }
+.pd-product-dashboard .banner-amount { font-size: clamp(30px, 10vw, 42px); margin-block: 14px; }
+.pd-product-dashboard .banner-decision { padding: 0 4px; }
+.pd-product-dashboard .banner-split { margin-top: 14px; width: 100%; }
+.pd-product-dashboard .sparkle { animation-iteration-count: 2; }
+.pd-product-dashboard .existing-salary-card { background: #f4f8fc; }
+.dash-financial-overview { display: grid; gap: 12px; min-width: 0; }
+.pd-product-dashboard .living-card { padding: 18px; }
+.pd-product-dashboard .living-head svg { color: var(--pd-primary); flex: none; }
+.pd-product-dashboard .living-balance { padding: 4px 0; }
+.pd-product-dashboard .living-amount { font-size: clamp(26px, 8vw, 34px); color: var(--pd-primary); overflow-wrap: anywhere; line-height: 1.3; }
+.pd-product-dashboard .living-bar { height: 10px; margin-block: 16px 12px; }
+.pd-product-dashboard .living-bar i { min-width: 0; }
+.pd-product-dashboard .living-legend { display: grid; gap: 2px; }
+.pd-product-dashboard .living-row { min-height: 32px; }
+.pd-product-dashboard .todo-card { padding: 16px 18px 4px; }
+.pd-product-dashboard .dash-done { padding: 14px 18px; }
+.pd-product-dashboard .cal-card { padding: 16px 10px 10px; }
+.pd-product-dashboard .cal-section-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-inline: 8px; gap: 8px; }
+.pd-product-dashboard .cal-section-head h2 { font-size: 18px; margin: 0; }
+.cal-today-reset { min-height: 44px; min-width: 44px; padding-inline: 8px; border: 0; background: transparent; color: var(--pd-primary); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 8px; }
+.cal-today-reset:focus-visible { outline: 2px solid var(--pd-primary); outline-offset: -2px; }
+.pd-product-dashboard .calhead { margin: 0; }
+.pd-product-dashboard .cal-legend { padding-inline: 8px; gap: 5px 10px; }
+.pd-product-dashboard .cal-legend span:has(> .lg-in, > .lg-out, > .lg-today) { display: inline-flex; }
+.pd-product-dashboard .cal-day.is-today:not([aria-pressed="true"]) .cal-num { box-shadow: inset 0 0 0 1.5px var(--pd-primary); }
+.pd-product-dashboard .cal-list { background: var(--c-surface-sub); padding: 12px; }
+.pd-product-dashboard .dash-list { padding: 16px 18px 4px; }
+.pd-product-dashboard .dash-list > h2 { margin: 0 0 4px; font-size: 17px; }
+.pd-product-dashboard .dash-row { display: flex; align-items: flex-start; gap: 12px; padding-block: 14px; }
+.pd-product-dashboard .dash-row svg { color: var(--pd-primary); flex: none; margin-top: 2px; }
+.pd-product-dashboard .dash-row > div { min-width: 0; }
+.pd-product-dashboard .history-card { padding: 18px; }
+.pd-product-dashboard .history-more { margin-top: -12px; }
+@media (max-width: 360px) {
+  .pd-product-dashboard { gap: 16px; }
+  .pd-product-dashboard .dday-card, .pd-product-dashboard .living-card { padding: 14px; }
+  .pd-product-dashboard .cal-card { padding-inline: 6px; }
+}

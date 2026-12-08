@@ -2,7 +2,7 @@ import { StatusPanel } from '../../components/ui/StatusPanel';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ChevronDown, Coins } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Coins, ListChecks, Wallet } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
@@ -14,6 +14,7 @@ import { getDefaultDashboardService } from './mockDashboardService';
 import { DdayCard, ExistingSalaryCard, PaydayBanner, PaydayMini } from './PaydayTopCard';
 import '../../styles/payday-intro.css';
 import '../../styles/dashboard.css';
+import './dashboard-product.css';
 
 export const DASHBOARD_KEY = ['dashboard'] as const;
 
@@ -125,7 +126,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const openPlan = (salary: Salary) => salary.existingPlanId ? () => navigate(`/execution?${new URLSearchParams({ planId: salary.existingPlanId as string })}`) : undefined;
 
   return (
-    <div className="payday-scope pd-dash">
+    <div className="payday-scope pd-dash pd-product-dashboard">
       <div className="pd-top">
         {top || <>{currentSalaryId && currentSalary.isPending ? (
           <QuerySkeleton label="월급 정보를 확인하는 중이에요…" variant="card" />
@@ -144,8 +145,10 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
 
       {home.data.hasPlan ? (
         <>
-          <LivingCard home={home.data} />
-          <PendingSection items={home.data.pending} today={today} preview={preview} onOpen={(item) => preview ? openPreviewPlan(item.planId) : navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
+          <div className="dash-financial-overview" aria-label="생활비 및 실행 현황">
+            <LivingCard home={home.data} />
+            <PendingSection items={home.data.pending} today={today} preview={preview} onOpen={(item) => preview ? openPreviewPlan(item.planId) : navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
+          </div>
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <HistorySection previewPlanRequest={previewPlanRequest} rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
           {history.hasNextPage && <button className="button button--secondary history-more" type="button" disabled={history.isFetchingNextPage} aria-busy={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>{history.isFetchingNextPage ? '기록을 불러오는 중…' : '이전 배분 기록 더 보기'}</button>}
@@ -153,10 +156,11 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
       ) : (
         <>
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
-          <section className="pd-card dash-list" aria-label="월급을 나누면 보이는 정보">
-            <div className="dash-row"><b>생활비 전망</b><p>월급을 나누면 이번 달 생활비 전망을 보여드려요.</p></div>
-            <div className="dash-row"><b>미실행 항목</b><p>아직 실행할 항목이 없어요.</p></div>
-            <div className="dash-row"><b>월급 배분 기록</b><p>첫 월급을 나누면 여기에 기록돼요.</p></div>
+          <section className="pd-card dash-list" aria-labelledby="dash-first-title">
+            <h2 id="dash-first-title">월급을 나누면 볼 수 있어요</h2>
+            <div className="dash-row"><Wallet aria-hidden="true" size={20} /><div><b>생활비 전망</b><p>월급을 나누면 이번 달 생활비 전망을 보여드려요.</p></div></div>
+            <div className="dash-row"><ListChecks aria-hidden="true" size={20} /><div><b>미실행 항목</b><p>아직 실행할 항목이 없어요.</p></div></div>
+            <div className="dash-row"><Coins aria-hidden="true" size={20} /><div><b>월급 배분 기록</b><p>첫 월급을 나누면 여기에 기록돼요.</p></div></div>
           </section>
         </>
       )}
@@ -199,9 +203,11 @@ function LivingCard({ home }: { home: Home }) {
 
   return (
     <section className="pd-card living-card" aria-labelledby="livingTitle">
-      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2></div>
-      <span className="living-label">남은 생활비</span>
-      <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
+      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2><Wallet size={20} aria-hidden="true" /></div>
+      <div className="living-balance">
+        <span className="living-label">남은 생활비</span>
+        <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
+      </div>
       {!hasUnknown ? (
         <div className="living-bar" aria-hidden="true">
           {parts.map((part) => (part.value ? <i key={part.key} style={{ flexGrow: part.value, background: part.color }} /> : null))}
