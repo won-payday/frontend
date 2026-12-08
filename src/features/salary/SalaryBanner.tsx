@@ -56,8 +56,9 @@ export function SalaryBanner({
       <h2 id="salary-arrived-title">이번 달도 수고했어요</h2>
       <p>{salary.employer}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">
-        {formatWon(salary.amount).slice(0, -1)}
-        <span>원</span>
+        {salary.amount == null || !Number.isFinite(salary.amount)
+          ? formatWon(salary.amount)
+          : <>{formatWon(salary.amount).replace(/원$/, '')}<span>원</span></>}
       </strong>
       <p className="banner-ask">이번 달 월급, 어떻게 나눠볼까요?</p>
       <Button onClick={onOpen}>월급 나누러 가기</Button>
