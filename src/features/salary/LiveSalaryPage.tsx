@@ -82,7 +82,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
     if (attempt.current?.principal !== principal) {
       attempt.current = {
         principal,
-        previousRunId: expired ? null : storedRunId,
+        previousRunId: expired || completed ? null : storedRunId,
         createKey: newIdempotencyKey(),
         startKey: newIdempotencyKey(),
       };
@@ -208,9 +208,9 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       </section>
     );
   }
-  if (!starting && !uncertain && storedRunId && (active.isPending || active.isFetching))
+  if (!starting && !uncertain && storedRunId && active.isPending)
     return <StatusPanel state="loading" message="이전 분석을 확인하고 있어요." />;
-  if (!starting && !uncertain && storedRunId && active.isError && !expired)
+  if (!starting && !uncertain && storedRunId && active.isError && !expired && !active.data)
     return <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />;
   if (!starting && !uncertain && completed && !restartChoice && active.data) {
     const completedRunId = active.data.runId;
@@ -219,15 +219,15 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         <h1>이전에 분석한 배분안이 있어요</h1>
         <Card><p>기존 배분안을 이어서 확인하거나 새로운 조건으로 다시 분석할 수 있어요.</p></Card>
         <PaydayActions>
-          <Button variant="secondary" onClick={() => setRestartChoice(true)}>다시 분석하기</Button>
-          <Button onClick={() => navigate(allocationPath(completedRunId))}>이어서 보기</Button>
+          <Button variant="secondary" disabled={active.isFetching} onClick={() => setRestartChoice(true)}>다시 분석하기</Button>
+          <Button disabled={active.isFetching} onClick={() => navigate(allocationPath(completedRunId))}>이어서 보기</Button>
         </PaydayActions>
       </section>
     );
   }
   return (
     <>
-      <div inert={starting || uncertain || salary.isFetching || Boolean(storedRunId && active.isFetching)}>
+      <div inert={starting || uncertain || salary.isFetching || Boolean(storedRunId && (active.isFetching || (active.isError && !expired)))}>
         <SalaryEntry
           salary={{
             employer: employerLabel,
@@ -240,6 +240,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           remainingMode={remainingMode}
         />
       </div>
+      {!starting && storedRunId && active.isError && !expired && <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />}
       {starting && (
         <StatusPanel state="loading" message="분석을 접수하고 있어요." />
       )}
