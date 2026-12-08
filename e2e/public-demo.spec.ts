@@ -82,7 +82,7 @@ test('공개 체험은 로그인 없이 시작하고 직접 링크, 새로고침
   verify();
 });
 
-test('공개 체험의 소개·동의·기관 연결·자산·급여 설정·대시보드는 실제 API 없이 이어진다', async ({ page }) => {
+test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API 없이 이어진다', async ({ page }) => {
   test.setTimeout(90000);
   const verify = await observeDemo(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -103,6 +103,7 @@ test('공개 체험의 소개·동의·기관 연결·자산·급여 설정·대
   await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
   await button('월급 나누러 가기').click();
   await expect(page.getByRole('heading', { name: '이번 월급, 얼마를 나눠볼까요?' })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('310만 원');
   await button('내 월급 나눠 보기').click();
   await expect(button('건너뛰기')).toBeVisible();
   await button('건너뛰기').click();

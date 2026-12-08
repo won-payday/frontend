@@ -38,7 +38,7 @@ const missing=()=>new Rejection(404,'RUN_NOT_AVAILABLE','이 분석을 찾을 �
 const unsupported='이번 체험에서는 준비된 310만원 원금과 기본 금융 설정으로만 분석할 수 있어요.';
 const now=()=>new Date().toISOString();
 const expires=()=>new Date(Date.now()+5*60_000).toISOString();
-const uuid=()=>crypto.randomUUID?.() ?? 'demo-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+const uuid=()=>globalThis.crypto?.randomUUID?.() ?? 'demo-'+Date.now()+'-'+Math.random().toString(16).slice(2);
 function session(run:NonNullable<State['run']>):AnalysisSession {
   return {runId:run.id,salaryId:SALARY_ID,principalKrw:PRINCIPAL,unallocatedKrw:0,planVersion:0,revision:run.revision,expiresAt:expires()};
 }

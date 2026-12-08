@@ -62,7 +62,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const navigate = useNavigate();
   const salary = useSalaryDetails(id);
   const client = useQueryClient();
-  const { userId } = useSession();
+  const { userId, publicDemo } = useSession();
   const activeKey = ['payday', 'active-run', id];
   const [storedRunId, setStoredRunId] = useState(() => readRunReference(userId, id) ?? client.getQueryData<AnalysisSession>(activeKey)?.runId ?? null);
   const active = useQuery({
@@ -255,6 +255,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const recommendationBlocked = !canRecommendSalary(salary.data);
   return (
     <>
+      {publicDemo && <p className="pd-status" role="note">준비된 체험 배분 금액은 310만 원이에요. 전액으로 나눠 보세요.</p>}
       <div inert={starting || uncertain || salary.isFetching || salary.isError || Boolean(storedRunId && (active.isFetching || (active.isError && !expired)))}>
         <SalaryEntry
           salary={{
