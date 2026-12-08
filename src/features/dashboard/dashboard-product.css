@@ -50,3 +50,20 @@
 }
 
 .cal-today-reset[aria-disabled="true"] { color: var(--pd-text-3); cursor: default; }
+
+/* Keep the payday countdown informational; reserve the strongest accent for actionable salary. */
+.pd-product-dashboard .dday-card { background:#fff; border:1px solid var(--pd-line-light); padding:14px 16px; }
+.pd-product-dashboard .dday-label { display:flex; align-items:center; gap:6px; }
+.pd-product-dashboard .dday-label svg { flex:none; color:var(--pd-text-2); }
+.pd-product-dashboard .dday-copy { gap:3px; }
+.pd-product-dashboard .dday-card strong { font-size:clamp(25px,7vw,30px); font-weight:700; color:var(--pd-text); }
+.pd-product-dashboard .dday-copy b { font-size:15px; }
+.pd-product-dashboard .existing-salary-card { background:#fff; }
+.pd-product-dashboard .existing-salary-card.is-allocation-ready { background:linear-gradient(145deg,#f3f9ff,#e4f1fc); border-color:#b8d8ef; padding:16px 18px 18px; }
+.pd-product-dashboard .existing-salary-card.is-allocation-ready .existing-salary-body > strong { color:var(--pd-primary); font-size:clamp(27px,8vw,34px); }
+.pd-product-dashboard .existing-salary-card.is-allocation-ready .existing-salary-body > .button { min-height:54px; margin-top:12px; }
+.pd-product-dashboard .existing-salary-card.is-allocation-ready:has(.existing-salary-body[hidden]) { padding-block:4px; }
+.pd-product-dashboard .pd-top > .payday-banner.is-allocation-ready { background:linear-gradient(155deg,#f2f9ff 0%,#d7eafd 100%); border:1px solid #c4dff3; }
+.pd-product-dashboard .payday-banner.is-allocation-ready .banner-split { min-height:54px; font-weight:700; }
+.pd-product-dashboard .payday-banner.is-allocation-ready .banner-decision { color:var(--pd-text); }
+@media(max-width:360px){.pd-product-dashboard .dday-card {padding:12px 14px;} .pd-product-dashboard .existing-salary-card.is-allocation-ready {padding-inline:14px;}}
