@@ -413,12 +413,12 @@ it('배분 기록 재조회 중 펼친 상세를 유지한다', async () => {
   const { client } = renderPage(base);
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
-  await within(history).findByText('실제 실행 금액');
+  await waitFor(() => expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원'));
   const opened = within(history).getByText('11월 25일 월급').closest('details');
   expect(opened).toHaveAttribute('open');
   await act(async () => { await client.invalidateQueries({ queryKey: DASHBOARD_KEY }); });
   expect(opened).toHaveAttribute('open');
-  expect(within(history).getByText('실제 실행 금액').parentElement!).toBeInTheDocument();
+  expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원');
 });
 
 
