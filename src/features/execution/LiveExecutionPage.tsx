@@ -71,7 +71,11 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   const [unresolvedLine, setUnresolvedLine] = useState('');
   const [receiptId, setReceiptId] = useState('');
   const attachReceiptHeading = useCallback((heading: HTMLHeadingElement | null) => {
-    if (!heading || !receiptId || focusedReceipt.current === receiptId) return;
+    if (!heading) {
+      focusedReceipt.current = '';
+      return;
+    }
+    if (!receiptId || focusedReceipt.current === receiptId) return;
     focusedReceipt.current = receiptId;
     heading.focus();
   }, [receiptId]);
@@ -383,7 +387,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         ) : (
           <section className="execution-result-panel" aria-labelledby="execution-result-title">
             <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
-            <p role="status">
+            <div className="execution-result-status" role="status" aria-atomic="true">
+            <p>
             {receipt.data
               ? {
                   PENDING: '접수되어 결과를 확인하고 있어요.',
@@ -400,6 +405,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
               {receipt.data.reason && <p>{receipt.data.reason}</p>}
             </div>}
+            </div>
           </section>
         ))}
       {receipt.data?.status === 'UNKNOWN' && (

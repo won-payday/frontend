@@ -36,7 +36,8 @@
 .execution-check-panel h2,.execution-result-panel h2 { scroll-margin-top:calc(var(--payday-header-height) + 12px); }
 .execution-result-panel { display:grid; gap:10px; padding:16px; margin-top:14px; border:1px solid var(--c-line); border-radius:16px; }
 .execution-result-panel h2 { margin:0; font-size:18px; }
-.execution-result-panel > p { font-weight:700; }
+.execution-result-status { display:grid; gap:10px; }
+.execution-result-status > p { font-weight:700; }
 .execution-result-values { display:grid; gap:8px; background:var(--c-surface-sub); padding:12px; border-radius:12px; }
 .execution-result-values p { color:var(--c-text-2); font-size:13px; }
 @media(max-width:360px){.execution-line-heading {grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .execution-line-heading > strong {font-size:17px;}}

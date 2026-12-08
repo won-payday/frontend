@@ -323,9 +323,12 @@ for (const execution of [
         },
       );
       await button('다시 시도').click();
-      await expect(
-        page.getByRole('status').filter({ hasText: '실행 완료' }),
-      ).toBeVisible();
+      const resultHeading = page.getByRole('heading', { name: '실행 결과', exact: true });
+      await expect(resultHeading).toBeFocused();
+      const resultStatus = page.getByRole('region', { name: '실행 결과', exact: true }).getByRole('status');
+      await expect(resultStatus).toContainText('실행 완료');
+      await expect(resultStatus).toContainText('100,000원');
+      await expect(resultStatus).toContainText('0원');
       await expect(page.getByRole('region', { name: '실행 결과', exact: true }).locator('.live-money-row').filter({ has: page.getByText('실제 실행액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await expect(page.getByRole('region', { name: '실행 결과', exact: true }).locator('.live-money-row').filter({ has: page.getByText('현재 미실행 잔여액', { exact: true }) }).getByText('0원', { exact: true })).toBeVisible();
       expect(executions).toBe(1);
