@@ -1,5 +1,6 @@
 import './live-flow.css';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -59,7 +60,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const selected = candidates.data?.candidates.find(
     (c) => c.candidateId === params.get('candidateId'),
   );
-  const [cancel, setCancel] = useState(false);
+  const cancelDialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
   const action = useLiveAction(async () => {
@@ -149,6 +150,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     });
   }
   return (
+    <>
     <section className="payday-scope pd-dash live-flow">
       <h1>월급 배분 분석</h1>
       {r.dataAsOf && <small>금융정보 기준 {r.dataAsOf.slice(0, 10)}</small>}
@@ -377,33 +379,32 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 )}
             </section>
           )}
-        {cancel ? (
-          <>
-            <p>이 분석을 취소할까요?</p>
-            <button
-              onClick={() =>
-                void action.submit('cancel', async (opts) => {
-                  await workflowApi.cancel(id, opts);
-                  removeRunReference(userId, salaryId, id);
-                  client.removeQueries({
-                    queryKey: ['payday', 'active-run', salaryId],
-                    exact: true,
-                  });
-                  navigate('/dashboard', { replace: true });
-                }, false)
-              }
-            >
-              전체 분석 취소 확인
-            </button>
-            <button onClick={() => setCancel(false)}>돌아가기</button>
-          </>
-        ) : (
-          <button onClick={() => setCancel(true)}>전체 분석 취소</button>
-        )}
+        <button type="button" onClick={() => cancelDialog.current?.showModal()}>전체 분석 취소</button>
       </fieldset>
       {action.feedback}
       <Link to="/dashboard">대시보드로</Link>
     </section>
+    <dialog ref={cancelDialog} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
+      <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
+      <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
+      <form method="dialog">
+        <Button variant="secondary" type="submit">계속 분석하기</Button>
+      </form>
+      <Button onClick={() => {
+        if (!cancelDialog.current?.open) return;
+        cancelDialog.current.close();
+        void action.submit('cancel', async (opts) => {
+          await workflowApi.cancel(id, opts);
+          removeRunReference(userId, salaryId, id);
+          client.removeQueries({
+            queryKey: ['payday', 'active-run', salaryId],
+            exact: true,
+          });
+          navigate('/dashboard', { replace: true });
+        }, false);
+      }}>분석 취소</Button>
+    </dialog>
+    </>
   );
 }
 
