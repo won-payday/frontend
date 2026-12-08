@@ -256,11 +256,11 @@
   transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out), box-shadow var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pd-dash :is(.cal-nav, .cal-day, .banner-close, .existing-salary-toggle, .existing-salary-check button, .todo-btn, .history-item summary, .history-detail a, .history-more):not(:disabled):hover {
+  .pd-dash :where(.cal-nav, .cal-day, .banner-close, .existing-salary-toggle, .existing-salary-check button, .todo-btn, .history-item summary, .history-detail a, .history-more):not(:disabled):hover {
     box-shadow: inset 0 0 0 100px rgb(0 103 172 / 5%);
   }
 }
-.pd-dash :is(.cal-nav, .cal-day, .banner-close, .existing-salary-toggle, .existing-salary-check button, .todo-btn, .history-item summary, .history-detail a, .history-more):not(:disabled):active {
+.pd-dash :where(.cal-nav, .cal-day, .banner-close, .existing-salary-toggle, .existing-salary-check button, .todo-btn, .history-item summary, .history-detail a, .history-more):not(:disabled):active {
   box-shadow: inset 0 0 0 100px rgb(0 103 172 / 10%);
 }
 .pd-dash :is(.cal-nav, .cal-day, .banner-close, .existing-salary-toggle, .existing-salary-check button, .todo-btn, .history-item summary, .history-detail a, .history-more):focus-visible {
