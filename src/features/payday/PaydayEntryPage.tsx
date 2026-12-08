@@ -20,6 +20,10 @@ export function PaydayEntryPage({ introduction }: { introduction?: ReactNode } =
   const failure = entry.isError ? authFailure(entry.error) : null;
 
   if (entry.isFetching && introduction && entry.data?.next === 'CONNECT') return <>{introduction}</>;
+  if (entry.fetchStatus === 'paused') {
+    if (introduction && entry.data?.next === 'CONNECT' && !failure) return <>{introduction}</>;
+    return <StatusPanel state="error" message="인터넷 연결을 확인해 주세요. 연결되면 서비스 이용 상태를 다시 확인해요." />;
+  }
   if (entry.isPending || entry.isFetching) {
     return <StatusPanel state="loading" message="서비스 이용 상태를 확인하고 있어요." />;
   }
