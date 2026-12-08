@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './loading-state.css';
-export function RequestIndicator({ onCancel, blocking = false }: { onCancel?: () => void; blocking?: boolean }) {
+import './request-indicator.css';
+export function RequestIndicator({ onCancel, blocking = false, message, execution = blocking && !message }: { onCancel?: () => void; blocking?: boolean; message?: string; execution?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState(false);
   const cancellable = Boolean(onCancel);
@@ -20,15 +21,17 @@ export function RequestIndicator({ onCancel, blocking = false }: { onCancel?: ()
     <dialog
       className="request-indicator"
       ref={ref}
-      aria-label="처리 중"
+      aria-labelledby="request-progress-title"
       onCancel={(e) => {
         e.preventDefault();
         onCancel?.();
       }}
     >
-      <i aria-hidden="true" />
-      <i aria-hidden="true" />
-      <i aria-hidden="true" />
+      <div className="request-indicator-body" role="status">
+        <span className="app-loading-dots is-visible" aria-hidden="true"><i /><i /><i /></span>
+        <strong id="request-progress-title">{message ?? (execution ? '실행 결과를 확인하고 있어요' : '요청을 처리하고 있어요')}</strong>
+        {execution && <p>중복 실행을 방지하기 위해 결과를 확인할 때까지 기다려 주세요.</p>}
+      </div>
       {onCancel && (
         <button type="button" className="request-cancel" onClick={onCancel}>
           취소
