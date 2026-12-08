@@ -28,7 +28,7 @@ describe('MenuPage', () => {
     expect(within(screen.getByRole('region', { name: '편의 서비스' })).getByRole('link', { name: '우리WON 페이데이' })).toBeInTheDocument();
     fireEvent.click(within(recentAndFavorites).getByRole('button', { name: '우리WON 페이데이 즐겨찾기 추가' }));
     expect(within(recentAndFavorites).getByRole('link', { name: '우리WON 페이데이' })).toBeInTheDocument();
-    expect(within(recentAndFavorites).getByRole('button', { name: '우리WON 페이데이 즐겨찾기 해제' })).toBeInTheDocument();
+    expect(within(recentAndFavorites).getByRole('button', { name: '우리WON 페이데이 즐겨찾기 해제' })).toBeFocused();
   });
 
   it('메뉴에 처음 들어오면 편의 서비스 섹션으로 즉시 이동한다', () => {
