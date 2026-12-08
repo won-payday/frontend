@@ -81,12 +81,11 @@ function ConsentRow({ id }: { id: ConsentId }) {
   return (
     <article className="consent-row">
       <div className="consent-row-main">
-        <label className="consent-checkbox">
-          <input checked={consents[id]} onChange={() => toggleConsent(id)} type="checkbox" />
-          <span className="custom-checkbox" aria-hidden="true" />
+        <label className="consent-item-choice">
+          <input className="consent-item-control" checked={consents[id]} onChange={() => toggleConsent(id)} type="checkbox" />
           <span className="consent-label">
             <strong>{serverDoc?.title ?? `${item.institution} ${item.title}`}</strong>
-            <small>{item.institution} · {item.type}</small>
+            {serverDoc && !serverDoc.title.includes(item.institution) && <small>{item.institution}</small>}
           </span>
         </label>
       </div>
@@ -206,33 +205,19 @@ export function ConsentListPage() {
     <section className="consent-page" ref={pageRef} aria-labelledby="consent-title">
       <header className="consent-intro">
         <h1 id="consent-title">금융정보 활용에 동의해 주세요</h1>
-        <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
       </header>
       {catalogNotice && <p className="consent-catalog-notice" role="status">{catalogNotice}</p>}
       <label className="consent-all" inert={sending}>
         <input checked={allChecked} disabled={sending} onChange={(event) => toggleAll(event.target.checked)} type="checkbox" />
         <span className="custom-checkbox" aria-hidden="true" />
-        <span className="consent-all-copy"><strong>전체 동의하기</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
+        <span className="consent-all-copy"><strong>전체 동의</strong></span>
         <span className="consent-count" aria-hidden="true">{checkedCount}/{consentOrder.length}</span>
       </label>
       <p className="consent-selection-status visually-hidden" role="status" aria-atomic="true">{consentOrder.length}개 항목 중 {checkedCount}개 동의</p>
-      <div className="consent-list" inert={sending} aria-busy={sending}>
-        <section className="consent-group" aria-labelledby="consent-group-service">
-          <h2 className="consent-group-title" id="consent-group-service">서비스 이용 동의</h2>
-          {consentOrder.filter((id) => id === 'terms').map((id) => <ConsentRow id={id} key={id} />)}
-        </section>
-        <section className="consent-group" aria-labelledby="consent-group-credit">
-          <h2 className="consent-group-title" id="consent-group-credit">개인(신용)정보 동의</h2>
-          {consentOrder.filter((id) => id !== 'terms').map((id) => <ConsentRow id={id} key={id} />)}
-        </section>
+      <div className="consent-list" inert={sending} aria-busy={sending} role="group" aria-label="필수 약관">
+        <p className="consent-required-label">필수 약관 {consentOrder.length}개</p>
+        {consentOrder.map(id => <ConsentRow id={id} key={id} />)}
       </div>
-      <p className="consent-notice">
-        월급 흐름을 정확히 분석하려면 세 기관의 정보가 모두 필요해요.
-        한 항목이라도 동의하지 않으면 금융정보를 연결할 수 없어요.
-      </p>
-      <p className="legal-demo-note">
-        {catalog?.enforced ? '교육용 모의 금융정보 연계 서비스입니다.' : '동의서의 법률 문구와 정보 보유기간은 확정 전입니다. 상세 화면의 내용은 개발용 예시이며 정식 동의서가 아닙니다.'}
-      </p>
       <div className="consent-action" ref={actionRef}>
         <span className="consent-submit-status" role="status">{sending ? '동의 내역을 확인하고 있어요.' : ''}</span>
         {error && <p role="alert">{error}</p>}
@@ -261,11 +246,10 @@ export function ConsentDetailPage() {
 
   return (
     <section className="consent-detail-page consent-reading-product" aria-labelledby="consent-detail-title">
-      <p className="eyebrow">금융정보 활용 동의</p>
       <h1 id="consent-detail-title" ref={headingRef} tabIndex={-1}>{serverDoc ? serverDoc.title : <>{item.institution}<br />{item.title}</>}</h1>
       <div className={consentId === 'terms' ? 'legal-document legal-document--terms' : 'legal-document'}>
-        {serverDoc ? <><p className="legal-document-title">{serverDoc.title}</p><p className="legal-document-body">{serverDoc.body}</p></> : <>
-        <p className="legal-document-title">&lt; {item.title} &gt;</p>
+        {serverDoc ? <p className="legal-document-body">{serverDoc.body}</p> : <>
+        <p className="consent-legal-disclosure">정식 동의서가 아닌 예시 문안입니다.</p>
         <DocumentSection title="정보를 제공하는 기관">{item.institution}</DocumentSection>
         <DocumentSection title="정보를 제공받는 기관">{item.recipient}</DocumentSection>
         <DocumentSection title="정보 수집·이용 또는 제공 목적">{item.purpose}</DocumentSection>

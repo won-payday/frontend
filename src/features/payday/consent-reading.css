@@ -1,67 +1,187 @@
-/* Consent detail is a reading screen; preserve the server document verbatim. */
-.consent-detail-page > h1 { overflow-wrap: anywhere; word-break: keep-all; }
-.consent-detail-page .legal-document { min-width: 0; }
-.consent-detail-page .legal-document-title { overflow-wrap: anywhere; }
-.consent-detail-page .legal-document-body { margin: 0; color: #4e5968; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.consent-detail-page .document-section h2 { overflow-wrap: anywhere; }
-.consent-detail-page .document-section p { overflow-wrap: anywhere; }
-.consent-page .consent-label { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
-.consent-page .consent-action > p { margin: 0 0 8px; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
-.consent-detail-page .consent-action--detail { background: #fff; }
-
-/* Scope interaction styles to consent screens; preserve the existing bank layout. */
-.consent-page .consent-checkbox { min-height: 44px; }
-.consent-page .consent-detail-link { min-width: 44px; min-height: 44px; justify-content: center; border-radius: 8px; }
-.consent-page .consent-label strong { overflow-wrap: anywhere; }
-.consent-page .consent-all .custom-checkbox { border-color: #737f8c; }
-.consent-page .consent-all input:checked + .custom-checkbox { border-color: var(--woori-blue); background: var(--woori-blue); }
-.consent-page .consent-row .consent-checkbox input:not(:checked) + .custom-checkbox { box-sizing: border-box; border: 1.5px solid #737f8c; border-radius: 50%; background: transparent; }
-.consent-page .consent-row .consent-checkbox input:not(:checked) + .custom-checkbox::after { content: none; }
-.consent-page .consent-row .consent-checkbox input:checked + .custom-checkbox { border: 0; background: transparent; }
-.consent-page .consent-row .consent-checkbox input:checked + .custom-checkbox::after { border-color: #0067ac; }
-@media (hover: hover) and (pointer: fine) {
-  .consent-page .consent-detail-link:hover { background: #eff5f9; color: #00568f; }
-}
-.consent-page .consent-detail-link:active { background: #d8ecfc; color: #00568f; }
-.consent-page .consent-detail-link:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
-.consent-page .consent-all[inert], .consent-page .consent-list[inert] { cursor: default; }
-.consent-page .consent-submit-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* Keep the existing baseline spacing; reserve extra space only when the footer grows. */
+/* Consent list and document reader: scoped to the Payday consent route. */
 .consent-page[aria-labelledby="consent-title"] {
   padding-bottom: max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-action-height, 74px) + 24px));
 }
+.consent-page .consent-intro { margin: 6px 0 28px; }
+.consent-page .consent-intro h1 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -.035em;
+  word-break: keep-all;
+}
+.consent-page .consent-intro .body-copy {
+  margin: 8px 0 0;
+  color: #4b5563;
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.consent-page .consent-all {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 14px 16px;
+  border: 1px solid #dfe8f2;
+  border-radius: 18px;
+  background: #f0f7ff;
+}
+.consent-page .consent-all:has(input:checked) {
+  border-color: var(--woori-blue);
+  background: #dceeff;
+}
+.consent-page .consent-all strong { font-size: 17px; font-weight: 700; }
+.consent-page .consent-all .consent-count {
+  display: block;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.consent-page .consent-all:has(input:checked) .consent-count { color: var(--woori-blue); }
+.consent-page :is(.consent-all, .consent-checkbox) .custom-checkbox {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 2px solid #64748b;
+  border-radius: 6px;
+  background: #fff;
+}
+.consent-page :is(.consent-all, .consent-checkbox) input:not(:checked) + .custom-checkbox::after {
+  content: none;
+}
+.consent-page :is(.consent-all, .consent-checkbox) input:checked + .custom-checkbox {
+  border: 2px solid var(--woori-blue);
+  border-radius: 6px;
+  background: var(--woori-blue);
+}
+.consent-page :is(.consent-all, .consent-checkbox) input:checked + .custom-checkbox::after {
+  content: '';
+  width: 7px;
+  height: 12px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.consent-page .consent-list {
+  border-top: 0;
+  margin-top: 22px;
+}
+.consent-page .consent-required-label {
+  margin: 0 0 4px;
+  padding-inline: 2px;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 650;
+}
+.consent-page .consent-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 0;
+}
+.consent-page .consent-row-main { min-width: 0; }
+.consent-page .consent-checkbox { min-height: 48px; gap: 12px; }
+.consent-page .consent-label {
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.consent-page .consent-label strong { font-size: 15px; font-weight: 600; line-height: 1.5; }
+.consent-page .consent-label small { font-size: 13px; line-height: 1.4; }
+.consent-page .consent-detail-link {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  justify-content: center;
+  align-self: center;
+  border-radius: 8px;
+  scroll-margin-block: 96px 144px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .consent-page .consent-detail-link:hover { background: #eff5f9; color: #00568f; }
+}
+.consent-page .consent-detail-link:active { background: #eaf4fc; color: #00568f; }
+.consent-page .consent-detail-link:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
+.consent-page .consent-all[inert], .consent-page .consent-list[inert] { cursor: default; }
+.consent-disclosures {
+  display: grid;
+  gap: 6px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+.consent-page .consent-notice, .consent-legal-disclosure {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.consent-page .consent-action > p { margin: 0 0 8px; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
+.consent-page .consent-submit-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .consent-page .consent-catalog-notice { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #eff5f9; color: #344f67; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Keep document content verbatim and let long text scroll naturally. */
+.consent-detail-page.consent-reading-product > h1 {
+  margin: 6px 0 24px;
+  color: #172b4d;
+  font-size: 24px;
+  line-height: 1.45;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.consent-reading-product .legal-document { min-width: 0; margin-top: 0; padding-top: 0; border-top: 0; }
+.consent-reading-product .legal-document-body {
+  margin: 0;
+  color: #4e5968;
+  font-size: 15px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.consent-reading-product .document-section { padding-block: 16px; }
+.consent-reading-product .document-section h2 { font-size: 15px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.consent-reading-product .document-section p { line-height: 1.75 !important; overflow-wrap: anywhere; }
+.consent-detail-page .consent-action--detail { background: #fff; }
 .consent-detail-page #consent-detail-title:focus:not(:focus-visible) { outline: none; }
 .consent-detail-page #consent-detail-title:focus-visible { outline: 2px solid #0067ac; outline-offset: 3px; }
-.consent-page .consent-detail-link { scroll-margin-block: 96px 144px; }
+@media (max-width: 360px) {
+  .consent-page .consent-intro h1 { font-size: 25px; }
+  .consent-page .consent-intro { margin-bottom: 22px; }
+  .consent-page .consent-all { padding-inline: 12px; gap: 8px; }
+  .consent-page .consent-checkbox { gap: 8px; }
+}
 
-/* Consent list: keep required information and selection in one reading flow.
-   Do not alter the fixed action area, its measurement, or document content. */
-.consent-page .consent-intro { margin:6px 0 24px; }
-.consent-page .consent-intro h1 { margin:0; font-size:27px; font-weight:750; line-height:1.4; letter-spacing:-.035em; word-break:keep-all; }
-.consent-page .consent-intro .body-copy { margin:10px 0 0; color:#4b5563; font-size:15px; line-height:1.6; word-break:keep-all; }
-.consent-page .consent-all { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:10px; padding:14px 12px; min-height:72px; background:#eff5f9; border:1px solid #dce8f1; border-radius:12px; }
-.consent-page .consent-all-copy { display:grid; gap:4px; min-width:0; }
-.consent-page .consent-all strong { font-size:16px; font-weight:700; }
-.consent-page .consent-all small { color:#4b5563; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
-.consent-page .consent-all .consent-count { display:block; font-size:14px; font-weight:650; color:var(--woori-blue); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.consent-page .consent-list { border-top:0; margin-top:20px; }
-.consent-page .consent-group + .consent-group { margin-top:20px; }
-.consent-page .consent-group-title { margin:0 0 5px; font-size:13px; line-height:1.5; font-weight:650; color:#4b5563; }
-.consent-page .consent-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:4px; padding:10px 0; }
-.consent-page .consent-row-main { min-width:0; }
-.consent-page .consent-checkbox { min-height:48px; gap:12px; }
-.consent-page .consent-label { gap:4px; }
-.consent-page .consent-label strong { font-size:15px; font-weight:600; line-height:1.45; }
-.consent-page .consent-label small { font-size:13px; line-height:1.4; }
-.consent-page .consent-detail-link { margin:0; align-self:center; }
-.consent-page .consent-notice { margin:18px 0 8px; padding:0 0 0 12px; background:transparent; border-radius:0; border-left:2px solid #dce8f1; font-size:13px; }
-.consent-reading-product > h1 { font-size:24px; line-height:1.45; letter-spacing:-.025em; }
-.consent-reading-product .legal-document { margin-top:20px; padding-top:14px; }
-.consent-reading-product .legal-document-title { font-size:15px; font-weight:650; line-height:1.5; }
-.consent-reading-product .legal-document-body { font-size:15px; line-height:1.85; }
-.consent-reading-product .document-section { padding-block:16px; }
-.consent-reading-product .document-section h2 { font-size:15px; font-weight:700; line-height:1.5; }
-.consent-reading-product .document-section p { line-height:1.75 !important; }
-@media(max-width:360px){.consent-page .consent-intro h1 {font-size:25px;} .consent-page .consent-intro {margin-bottom:18px;} .consent-page .consent-all {padding-inline:10px;gap:8px;} .consent-page .consent-checkbox {gap:8px;} }
+/* Preserve the checkbox footprint even when a long document title wraps. */
+.consent-page .consent-checkbox { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; cursor: pointer; }
+.consent-page .consent-checkbox .custom-checkbox { grid-column: 1; justify-self: start; opacity: 1; visibility: visible; }
+.consent-page .consent-checkbox .consent-label { grid-column: 2; }
+.consent-page :is(.consent-all, .consent-checkbox) input:focus-visible + .custom-checkbox { outline: 2px solid #0067ac; outline-offset: 3px; }
+
+.consent-page .consent-row { background: #fff; border-bottom: 1px solid #dfe8f2; }
+.consent-page .consent-row:last-child { border-bottom: 0; }
+.consent-page .consent-checkbox .custom-checkbox { position: relative; inset: auto; transform: none; display: inline-grid; }
+.consent-page .consent-action .button--primary { min-height: 54px; }
+
+/* Native individual controls deliberately do not use the legacy hidden-input/custom-checkbox selectors. */
+.consent-page .consent-item-choice { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; width: 100%; cursor: pointer; }
+.consent-page .consent-item-choice > input.consent-item-control { appearance: auto; -webkit-appearance: checkbox; accent-color: #0067ac; position: static; inset: auto; display: block; visibility: visible; opacity: 1; width: 24px; height: 24px; min-width: 24px; margin: 0; padding: 0; cursor: pointer; }
+.consent-page .consent-item-control:focus-visible { outline: 2px solid #0067ac; outline-offset: 3px; }
+@media (max-width: 360px) { .consent-page .consent-item-choice { gap: 8px; } }
