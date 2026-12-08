@@ -18,6 +18,8 @@ import {
 } from './signupRules';
 import { checkSignupLoginId } from './signupAvailability';
 import './signup.css';
+import { AuthHeading } from './AuthHeading';
+import './auth-product.css';
 
 const LOGIN_ID_MAX_LENGTH = 10;
 const LOGIN_ID_UNAVAILABLE_ERROR_ID = 'signup-login-id-unavailable';
@@ -174,23 +176,26 @@ export function SignupPage() {
   }
 
   return (
-    <main className="login-page signup-page">
+    <main className="login-page signup-page auth-product auth-product--signup">
       <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleBack} disabled={pending}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content signup-content" aria-labelledby="signup-title">
-        <h1 id="signup-title">회원가입</h1>
+        <AuthHeading id="signup-title" title="회원가입" description="체험에 사용할 계정을 만들어 주세요." />
+        <div className="auth-signup-guidance">
+        <p className="auth-guidance-title">가입 전 확인해 주세요</p>
         <ul className="signup-notice" aria-label="회원가입 안내">
           <li>가입 시 체험용 금융 데이터가 자동으로 준비돼요.</li>
           <li>실제 계좌·이메일·전화번호는 입력하지 않아요.</li>
           <li>아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.</li>
         </ul>
+        </div>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
-          <div className="signup-field-group">
+          <div className="signup-field-group auth-field">
+            <label className="auth-field-label" htmlFor="signup-login-id">아이디</label>
             <div className="signup-id-row">
-              <label className="form-field">
-                <span>아이디</span>
-                <input
+              <div className="form-field auth-input">
+                <input id="signup-login-id"
               ref={loginIdRef}
               name="username"
               autoComplete="username"
@@ -221,7 +226,7 @@ export function SignupPage() {
               }}
               placeholder="영문 대문자·숫자 1~10자"
             />
-              </label>
+              </div>
               <button className={`button signup-id-check${idChecked ? ' is-checked' : ''}`} type="button" aria-label={idChecked ? '아이디 확인 완료' : '아이디 중복 확인'} aria-busy={checking} disabled={!isValidLoginId(loginId) || checking || pending || idChecked} onClick={() => void handleCheck()}>
                 {checking ? '확인 중…' : idChecked ? <><Check size={15} aria-hidden="true" /> 확인 완료</> : '중복 확인'}
               </button>
@@ -238,9 +243,9 @@ export function SignupPage() {
           </div>
 
           <div className="signup-credentials" role="group" aria-label="비밀번호 설정">
-          <div className="signup-field-group">
-            <div className="form-field">
-              <label htmlFor="signup-password">비밀번호</label>
+          <div className="signup-field-group auth-field">
+            <label className="auth-field-label" htmlFor="signup-password">비밀번호</label>
+            <div className="form-field auth-input">
               <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
                 id="signup-password"
@@ -274,9 +279,9 @@ export function SignupPage() {
             </div>
           </div>
 
-          <div className="signup-field-group">
-            <div className="form-field">
-              <label htmlFor="signup-password-confirm">비밀번호 확인</label>
+          <div className="signup-field-group auth-field">
+            <label className="auth-field-label" htmlFor="signup-password-confirm">비밀번호 확인</label>
+            <div className="form-field auth-input">
               <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setConfirmVisible(false); }}>
               <input
                 id="signup-password-confirm"
@@ -311,9 +316,9 @@ export function SignupPage() {
 
           </div>
 
-          <div className="signup-field-group">
-            <div className="form-field">
-              <label htmlFor="signup-name">이름</label>
+          <div className="signup-field-group auth-field">
+            <label className="auth-field-label" htmlFor="signup-name">이름</label>
+            <div className="form-field auth-input">
               <input id="signup-name" name="name" autoComplete="off" enterKeyHint="done" value={name} readOnly={pending}
                 aria-invalid={Boolean(nameMessage)} aria-describedby={nameMessage ? 'signup-name-error' : undefined}
                 onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="이름을 입력해 주세요" />
@@ -323,7 +328,7 @@ export function SignupPage() {
             </div>
           </div>
 
-          <div className="signup-actions">
+          <div className="signup-actions auth-primary-actions">
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
             )}
