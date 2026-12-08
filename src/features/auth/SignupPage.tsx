@@ -75,6 +75,7 @@ export function SignupPage() {
     : !normalizedName ? '이름을 입력해 주세요.'
     : normalizedName.length > NAME_MAX_LENGTH ? '이름은 100자까지 입력할 수 있어요.'
     : hasNameControlCharacter(name) ? '이름에 입력할 수 없는 문자가 있어요.'
+    : /\s/u.test(normalizedName) ? '이름은 공백 없이 입력해 주세요.'
     : null;
   const canSubmit =
     isValidLoginId(loginId) &&
