@@ -284,10 +284,10 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
   const extraLines = lines.filter((line) => line.category === 'EXTRA_CASH');
 
   return (
-    <details className="history-item" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="history-item" data-history-status={row.status} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
-        <span className="history-name"><small className="history-year">{year}년</small><b>{month}월 {day}일 월급</b><small>{HISTORY_STATUS[row.status]}</small></span>
+        <span className="history-name"><small className="history-year">{year}년</small><b>{month}월 {day}일 월급</b><small className="history-state-label">{HISTORY_STATUS[row.status]}</small></span>
         <span className="history-principal"><small>배분 원금</small><strong>{formatWon(row.principalKrw)}</strong></span>
         <ChevronDown className="history-chevron" size={16} aria-hidden="true" />
       </summary>
@@ -296,8 +296,8 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
         {detail.isPending ? <QuerySkeleton label="실행 내역을 불러오는 중이에요…" variant="list" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
           <>
             <div className="history-overview">
+              <div className="history-actual"><span>실제 실행 금액</span><strong>{formatWon(row.actualExecutedKrw)}</strong></div>
               <div><span>미배분 급여</span><strong>{formatWon(detail.data.plan.unallocatedKrw)}</strong></div>
-              <div><span>실제 실행 금액</span><strong>{formatWon(row.actualExecutedKrw)}</strong></div>
             </div>
             <h3 className="history-section-title">항목별 배분 내역</h3>
             {mainLines.map((line) => {

@@ -23,3 +23,17 @@
 .history-effects > div { padding:6px 8px; background:var(--c-surface-sub,#f9fafb); margin-bottom:4px; border-radius:8px; }
 .pd-dash .history-detail .history-plan-link { display:flex; justify-content:center; margin-top:12px; min-height:48px; background:var(--pd-soft-blue); color:var(--pd-primary); font-weight:700; text-decoration:none; }
 @media(max-width:360px){.pd-dash .history-item > summary {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 16px;} .history-item > summary .history-icon {display:none;} }
+
+/* History: emphasize the actual outcome, without conflating it with planned amounts. */
+.pd-dash .history-item[open] > summary .history-icon { background:var(--pd-soft-blue); color:var(--pd-primary); }
+.pd-dash .history-item .history-state-label { font-weight:600; color:var(--pd-text-2); }
+.pd-dash .history-item[open] > summary .history-principal strong { color:var(--pd-primary); }
+.pd-dash .history-overview { background:var(--pd-soft-blue); padding:14px; gap:8px; }
+.pd-dash .history-overview .history-actual { grid-template-columns:1fr; gap:4px; padding-bottom:9px; border-bottom:1px solid var(--pd-line); }
+.pd-dash .history-overview .history-actual strong { color:var(--pd-primary); font-size:24px; text-align:left; line-height:1.4; }
+.pd-dash .history-overview > div:last-child strong { color:var(--pd-text); }
+.pd-dash .history-detail .history-row { padding-block:14px; }
+.pd-dash .history-line-detail > div { background:transparent; border-left:2px solid var(--pd-line-strong); border-radius:0; padding:4px 0 4px 10px; }
+.pd-dash .history-line-detail .history-effects > summary { margin:0; padding:8px 0; }
+.pd-dash .history-effects > div { background:var(--pd-fill); }
+.pd-dash .history-section-title { font-size:16px; font-weight:700; }

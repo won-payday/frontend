@@ -41,3 +41,40 @@
 .execution-result-values { display:grid; gap:8px; background:var(--c-surface-sub); padding:12px; border-radius:12px; }
 .execution-result-values p { color:var(--c-text-2); font-size:13px; }
 @media(max-width:360px){.execution-line-heading {grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .execution-line-heading > strong {font-size:17px;}}
+
+/* Financial review and execution use color to distinguish intent from actual outcome. */
+.live-execution .execution-product-summary { background:var(--c-soft-blue); border:1px solid var(--c-line); padding:18px; }
+.live-execution .execution-product-summary > span { color:var(--c-text); font-weight:600; }
+.live-execution .execution-product-summary > strong { font-size:clamp(25px,8vw,32px); line-height:1.35; letter-spacing:-.035em; }
+.live-execution .execution-product-line { padding:16px 0; border:0; border-bottom:1px solid var(--c-line); border-radius:0; background:transparent; box-shadow:none; gap:8px; }
+.live-execution .execution-line-heading > div { min-width:0; }
+.live-execution .execution-line-heading small { display:block; font-weight:600; }
+.live-execution .execution-product-line[data-kind="direct"] .execution-line-heading small { color:var(--c-primary); }
+.live-execution .execution-line-heading > strong { color:var(--c-text); font-weight:750; }
+.live-execution .execution-product-line > p { font-size:13px; line-height:1.5; color:var(--c-text-2); }
+.live-execution .execution-conditions { padding:8px 0 8px 12px; border-left:2px solid var(--c-line-strong); border-radius:0; background:transparent; }
+.live-execution .execution-conditions b { font-weight:650; }
+.live-execution .execution-keep-status { padding:6px 0; font-weight:600; }
+.live-execution .execution-receipt-row { background:var(--c-surface-sub); padding:10px 12px; border-radius:10px; gap:5px; }
+.execution-status-label { font-weight:700; }
+.execution-receipt-row[data-status="SUCCEEDED"] .execution-status-label { color:#16704b; }
+.execution-receipt-row:is([data-status="FAILED"],[data-status="UNKNOWN"]) .execution-status-label { color:#b42318; }
+.execution-receipt-row:is([data-status="DEFERRED"],[data-status="PARTIALLY_SUCCEEDED"]) .execution-status-label { color:#92530b; }
+.execution-receipt-row[data-status="PENDING"] .execution-status-label { color:var(--c-primary); }
+.live-execution .execution-quote { background:var(--c-surface-sub); border-color:var(--c-line-light); padding:14px; }
+.live-execution .execution-quote-total dd { font-size:18px; }
+.live-execution .execution-check-panel { background:var(--c-soft-blue); padding:16px; border-color:var(--c-line-strong); }
+.live-execution .execution-check-panel .execution-check-amounts { padding:0; background:transparent; gap:8px; }
+.execution-check-amounts .execution-requested { display:grid; grid-template-columns:1fr; gap:3px; padding-bottom:8px; border-bottom:1px solid var(--c-line); }
+.execution-check-amounts .execution-requested strong { text-align:left; color:var(--c-primary); font-size:26px; line-height:1.35; }
+.live-execution .execution-result-panel { background:var(--c-surface-sub); border-color:var(--c-line); }
+.live-execution .execution-result-panel[data-status="SUCCEEDED"] { background:#f0f8f4; border-color:#c6e3d5; }
+.execution-result-panel[data-status="SUCCEEDED"] .execution-result-status > p { color:#16704b; }
+.execution-result-panel:is([data-status="FAILED"],[data-status="UNKNOWN"]) .execution-result-status > p { color:#b42318; }
+.execution-result-panel:is([data-status="DEFERRED"],[data-status="PARTIALLY_SUCCEEDED"]) .execution-result-status > p { color:#92530b; }
+.execution-result-panel[data-status="PENDING"] .execution-result-status > p { color:var(--c-primary); }
+.live-execution .execution-result-values { background:transparent; padding:0; }
+.execution-result-values .execution-actual { grid-template-columns:1fr; gap:4px; padding-bottom:10px; border-bottom:1px solid var(--c-line); }
+.execution-result-values .execution-actual strong { text-align:left; font-size:27px; line-height:1.35; }
+.live-execution .live-primary-action { min-height:54px; }
+@media(max-width:360px){.live-execution .execution-product-summary {padding:14px;} .live-execution .execution-check-panel {padding:12px;} }
