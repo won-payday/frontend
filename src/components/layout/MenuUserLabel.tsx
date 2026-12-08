@@ -6,10 +6,10 @@ export function MenuUserLabel() {
   const { liveAuth, userId, isAuthenticated } = useSession();
   const profile = useQuery({
     queryKey: ['auth-profile', userId],
-    queryFn: ({ signal }) => getApiData<{ loginId: string }>('/auth/profile', signal),
+    queryFn: ({ signal }) => getApiData<{ name: string }>('/auth/profile', signal),
     enabled: Boolean(liveAuth && isAuthenticated && userId),
     retry: false,
   });
-  const loginId = !liveAuth ? 'PAYDAY' : profile.data?.loginId;
-  return <span className="menu-shell-user">{loginId ? <><strong style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{loginId}</strong>님</> : '회원님'}</span>;
+  const name = !liveAuth ? '페이데이' : profile.data?.name?.trim();
+  return <span className="menu-shell-user">{name ? <><strong style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{name}</strong>님</> : '회원님'}</span>;
 }
