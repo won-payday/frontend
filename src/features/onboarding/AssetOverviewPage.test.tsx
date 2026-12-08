@@ -355,3 +355,27 @@ it('키보드로 자산 범례를 재선택하면 미리보기도 닫힌다', as
   expect(debt).toHaveAttribute('aria-pressed', 'false');
   expect(screen.queryByTestId('asset-chart-tooltip')).not.toBeInTheDocument();
 });
+
+it('마우스가 다른 자산 범례에 남아 있어도 키보드 선택을 우선한다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock());
+  const debt = await screen.findByRole('button', { name: /대출 잔액/ });
+  const legend = within(document.querySelector('.ob-legend') as HTMLElement);
+  const other = legend.getAllByRole('button').find(button => button !== debt)!;
+  await user.hover(other);
+  expect(other).toHaveAttribute('data-highlighted', 'true');
+  const matches = vi.spyOn(debt, 'matches').mockReturnValue(true);
+  try {
+    act(() => debt.focus());
+    await user.keyboard('{Enter}');
+    expect(debt).toHaveAttribute('aria-pressed', 'true');
+    expect(debt).toHaveAttribute('data-highlighted', 'true');
+    expect(other).toHaveAttribute('data-highlighted', 'false');
+    expect(screen.getByTestId('asset-chart-tooltip')).toHaveTextContent('대출 잔액');
+    await user.unhover(other);
+    await user.hover(other);
+    expect(other).toHaveAttribute('data-highlighted', 'true');
+  } finally {
+    matches.mockRestore();
+  }
+});

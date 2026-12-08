@@ -66,7 +66,11 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
             key={group.kind} ref={node => { legendRefs.current[group.kind] = node; }} aria-pressed={selected === group.kind} data-highlighted={active?.kind === group.kind}
             onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(group.kind); }}
             onPointerLeave={() => setHovered(null)}
-            onFocus={event => setFocused(event.currentTarget.matches(':focus-visible') ? group.kind : null)}
+            onFocus={event => {
+              const keyboardFocus = event.currentTarget.matches(':focus-visible');
+              setFocused(keyboardFocus ? group.kind : null);
+              if (keyboardFocus) setHovered(null);
+            }}
             onBlur={() => setFocused(null)} onClick={() => toggle(group.kind)}>
             <span><i className="ob-swatch" style={{ background: GROUP_VIEWS[group.kind].color }} />{GROUP_VIEWS[group.kind].label}</span>
             <b>{formatWon(group.amountKrw)}</b>
