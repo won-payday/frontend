@@ -33,7 +33,7 @@ export default function AdminConsolePreview() {
   [entries, audience, filter, query]);
   const targets = action?.type === 'pay' ? entries.filter(e => action.ids.includes(e.id) && isReady(e))
     : action?.type === 'reset' ? entries.filter(e => action.ids.includes(e.id) && e.resetAllowed)
-    : action?.type === 'notice' ? online.filter(e => matchesAudience(e, noticeAudience)) : [];
+    : action?.type === 'notice' ? online.filter(e => e.group !== 'member' && matchesAudience(e, noticeAudience)) : [];
   const [activeSection, setActiveSection] = useState('ac-top');
   const scrollTo = (id: string) => {
     setActiveSection(id);
@@ -58,7 +58,7 @@ export default function AdminConsolePreview() {
       log('모의 실행', '예시 지급·체험 상태 변경 · 수신 동의 ' + targets.filter(e => e.consent).length + '개 · 실제 전달 없음', ids.length);
     } else if (action.type === 'notice') {
       if (!noticeTitle.trim() || !noticeText.trim()) return;
-      log('전체 공지', noticeTitle.trim() + ' · ' + audienceNames[noticeAudience] + ' · 실제 전달 없음', ids.length);
+      log('공지 전송', noticeTitle.trim() + ' · ' + audienceNames[noticeAudience] + ' · 실제 전달 없음', ids.length);
     } else {
       if (confirmText !== '초기화') return;
       setEntries(old => resetPreview(old, ids));
@@ -105,7 +105,7 @@ export default function AdminConsolePreview() {
         <Stat icon={<Wallet size={19}/>} label="지급·체험 가능" value={ready.length} note={'DB ' + ready.filter(e => !isStudent(e)).length + ' · 학생 ' + ready.filter(isStudent).length} />
         <Stat icon={<Bell size={19}/>} label="알림 동의" value={entries.filter(e => e.consent).length} note="수신 설정 ON · 가상 상태" />
       </div>
-      <section className="ac-hero" aria-label="발표 제어">
+      <section className="ac-hero" aria-label="시연 제어">
         <div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2>시연 준비 현황</h2><p>모의 급여 지급과 학생 체험 상태를 확인합니다.</p></div>
         <div className="ac-progress">
           <div className="ac-progress-heading"><span>전체 예시 대상</span><strong>{entries.length}개</strong></div>
@@ -118,13 +118,13 @@ export default function AdminConsolePreview() {
       </section>
       <div className="ac-workspace">
         <section id="ac-users" className="ac-panel ac-users" aria-labelledby="ac-users-title">
-          <div className="ac-panel-head"><div><h2 id="ac-users-title">사용자 관리</h2><p>승인 시연 계정과 익명 학생을 표시합니다. 일반 가입자는 집계만 제공합니다.</p></div><span className="ac-time"><Users size={15}/> {entries.length}개 예시 대상</span></div>
+          <div className="ac-panel-head"><div><h2 id="ac-users-title">사용자 관리</h2><p>승인 시연 계정과 익명 학생을 표시합니다. 일반 가입자는 집계만 제공합니다.</p></div><span className="ac-time"><Users size={15}/> {entries.filter(e => e.group !== 'member').length}개 상세 대상</span></div>
           <div className="ac-tabs" role="group" aria-label="사용자 유형">
             {(['real', 'student', 'all'] as const).map(mode => <button key={mode} className={audience === mode ? 'active' : ''} aria-pressed={audience === mode} onClick={() => switchAudience(mode)}>{audienceNames[mode]} <span>{entries.filter(e => e.group !== 'member' && matchesAudience(e, mode)).length}</span></button>)}
           </div>
           <div className="ac-tools"><label className="ac-search"><Search size={17}/><input aria-label="사용자 검색" placeholder="이름, 계정, 시나리오 검색" value={query} onChange={e => setQuery(e.target.value)}/></label><label className="ac-filter"><select aria-label="상태 필터" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">모든 상태</option><option value="online">접속 중</option><option value="ready">지급 가능</option><option value="paid">지급 완료</option><option value="consent">알림 동의</option></select><ChevronDown size={15}/></label></div>
           <div className="ac-table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="현재 목록 전체 선택" checked={visible.length > 0 && visible.every(e => selected.includes(e.id))} disabled={!visible.length} onChange={selectVisible}/></th><th>사용자 / 시나리오</th><th>접속</th><th>알림 동의</th><th>급여·체험 상태</th><th>작업</th></tr></thead><tbody>
-            {visible.map(e => <tr key={e.id} className={selected.includes(e.id) ? 'selected' : undefined}><td><input type="checkbox" aria-label={e.name + ' 선택'} checked={selected.includes(e.id)} onChange={() => toggle(e.id)}/></td><td><div className="ac-person"><span className={'ac-person-icon ' + (isStudent(e) ? 'student' : '')}>{isStudent(e) ? 'S' : e.name.substring(0, 1)}</span><div><strong>{e.name}</strong><small>{GROUPS[e.group]} · {e.persona}</small></div></div></td><td><span className={'ac-presence ' + e.presence}><i/>{PRESENCE[e.presence]}</span></td><td><span className={'ac-consent ' + (e.consent ? 'on' : '')}>{e.consent ? <><Check size={13}/> ON</> : 'OFF'}</span>{!isStudent(e) && e.devicePush && <small className="ac-device">기기 허용</small>}</td><td><span className={'ac-status ' + e.salary}>{isStudent(e) ? ({ ready: '체험 가능', waiting: '설정 대기', paid: '체험 시작' } as const)[e.salary] : SALARY[e.salary]}</span>{!isStudent(e) && e.amount > 0 && <small className="ac-money">{formatKrw(e.amount)}</small>}</td><td><button className="ac-mini" disabled={!isReady(e)} onClick={() => openPay([e])}>{isStudent(e) ? '체험' : '지급'}</button></td></tr>)}
+            {visible.map(e => <tr key={e.id} className={selected.includes(e.id) ? 'selected' : undefined}><td><input type="checkbox" aria-label={e.name + ' 선택'} checked={selected.includes(e.id)} onChange={() => toggle(e.id)}/></td><td><div className="ac-person"><span className={'ac-person-icon ' + (isStudent(e) ? 'student' : '')}>{isStudent(e) ? 'S' : e.name.substring(0, 1)}</span><div><strong>{e.name}</strong><small>{isStudent(e) ? '익명 체험 세션' : `${GROUPS[e.group]} · ${e.persona}`}</small></div></div></td><td><span className={'ac-presence ' + e.presence}><i/>{PRESENCE[e.presence]}</span></td><td><span className={'ac-consent ' + (e.consent ? 'on' : '')}>{e.consent ? <><Check size={13}/> ON</> : 'OFF'}</span>{!isStudent(e) && e.devicePush && <small className="ac-device">기기 허용</small>}</td><td><span className={'ac-status ' + e.salary}>{isStudent(e) ? ({ ready: '체험 가능', waiting: '설정 대기', paid: '체험 시작' } as const)[e.salary] : SALARY[e.salary]}</span>{!isStudent(e) && e.amount > 0 && <small className="ac-money">{formatKrw(e.amount)}</small>}</td><td><button className="ac-mini" disabled={!isReady(e)} onClick={() => openPay([e])}>{isStudent(e) ? '체험' : '지급'}</button></td></tr>)}
           </tbody></table>{!visible.length && <div className="ac-empty">조건에 맞는 예시 사용자가 없어요.</div>}</div>
           <div className="ac-table-footer"><div className="ac-selection-summary"><span>{visible.length}개 표시 <span aria-hidden="true">·</span> <b>{selected.length}개 선택</b></span>{selected.length > 0 && <button className="ac-clear" onClick={() => setSelected([])}>선택 해제</button>}</div><div className="ac-selection-actions"><button className="ac-secondary" disabled={!selectedRows.some(e => e.resetAllowed)} onClick={() => openReset(selectedRows)}>선택 초기화</button><button className="ac-primary" disabled={!selectedRows.some(isReady)} onClick={() => openPay(selectedRows)}>선택 모의 실행</button></div></div>
         </section>
@@ -162,7 +162,7 @@ function ActionDialog({ action, targets, confirmText, setConfirmText, noticeAudi
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, []);
-  const title = action.type === 'pay' ? '모의 실행 확인' : action.type === 'notice' ? '전체 공지 보내기' : '시연 상태 초기화';
+  const title = action.type === 'pay' ? '모의 실행 확인' : action.type === 'notice' ? '공지 보내기' : '시연 상태 초기화';
   const blocked = !targets.length || action.type === 'reset' && confirmText !== '초기화' || action.type === 'notice' && (!noticeTitle.trim() || !noticeText.trim());
   return <dialog ref={dialog} className="ac-modal" aria-labelledby="ac-modal-title" onCancel={e => { e.preventDefault(); close(); }}>
       <div className="ac-modal-head"><div><span className="ac-eyebrow">가상 작업 확인</span><h2 id="ac-modal-title">{title}</h2></div><button className="ac-icon-button" aria-label="닫기" onClick={close}><X size={20}/></button></div>
