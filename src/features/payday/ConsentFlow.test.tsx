@@ -169,7 +169,7 @@ it('서버 약관 제목과 기관명을 상세 링크 이름에 반영한다', 
     '우리카드 CARD 서버 약관 내용 확인',
     '우리투자증권 SECURITIES 서버 약관 내용 확인',
   ]) {
-    expect(await screen.findByRole('link', { name, exact: true })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name })).toHaveAccessibleName(name);
   }
 });
 
