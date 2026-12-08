@@ -300,16 +300,19 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             />
           ) : (
             (candidates.data ? <PlanComparison candidates={candidates.data.candidates} renderDetail={(c) => (
-              <section className="pd-card plan-product-detail" key={c.candidateId}>
+              <section className="pd-card plan-product-detail plan-detail-flat" key={c.candidateId}>
                 <h2>{roleNames[c.role]}의 배분안</h2>
                 <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} />
+                <details className="plan-line-disclosure"><summary>항목별 실행 조건 및 금융정보</summary>
                 {c.lines.map((l) => (
                   <div key={l.lineId} className="live-plan-line">
                     <PlanLineDetails line={l} />
                     {l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}
                   </div>
                 ))}
-                <CandidateReason candidate={c} />
+                </details>
+                <div className="plan-reason-block"><h3>배분 이유와 주의점</h3><CandidateReason candidate={c} /></div>
+                <div className="plan-opinion-block" role="group" aria-label="다른 캐릭터 의견"><h3>다른 친구의 의견</h3><div className="plan-opinion-actions">
                 {Object.keys(roleNames)
                   .filter((role) => role !== c.role)
                   .map((role) => {
@@ -332,6 +335,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                       {roleNames[role]} {button.label}
                     </button>;
                   })}
+                </div></div>
                 <button className="live-primary-action"
                   disabled={!c.selectable}
                   onClick={() => {
@@ -367,10 +371,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {r.isCurrent &&
           selected &&
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
-            <section className="pd-card plan-product-detail">
+            <section className="pd-card plan-product-detail plan-detail-flat">
               <h2>{editing ? '금액과 실행일 수정' : r.impact ? '원안과 수정안 비교' : roleNames[selected.role] + '의 선택한 배분안'}</h2>
               {!editing && !r.impact && <PlanDistribution lines={selected.lines} principal={selected.totalNewAllocationKrw} />}
-              {!editing && !r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} />{l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}</div>)}
+              {!editing && !r.impact && <details className="plan-line-disclosure"><summary>항목별 실행 조건 및 금융정보</summary>{selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} />{l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}</div>)}</details>}
               {!editing && !r.impact && <CandidateReason candidate={selected} />}
               {!editing && r.impact && (
                 <>
@@ -421,7 +425,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              {editing && <Button variant="secondary" onClick={() => setEditing(false)}>수정 취소</Button>}
+              {editing && <Button className="plan-quiet-action" variant="secondary" onClick={() => setEditing(false)}>수정 취소</Button>}
               {!editing && <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>}
               {!editing && r.state === 'READY' &&
                 r.impact?.executable &&
@@ -430,7 +434,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 )}
             </section>
           )}
-        {!asking && !blocked && r.isCurrent && <Button variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
+        {!asking && !blocked && r.isCurrent && <Button className={!analyzing && (selected || candidates.data) ? 'plan-quiet-action' : undefined} variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
       </fieldset>
       {!asking && action.feedback}
     </section>
@@ -609,9 +613,8 @@ export function EditForm({
   return (
     <div className="live-edit-form plan-product-editor">
       <div className="plan-edit-balance" role="status">
-        <small>배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'}</small>
+        <div className="plan-edit-reference"><small>배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'}</small><small>입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</small></div>
         <strong>{!validPrincipal || !validAmounts ? '금액 확인 필요' : totalMatches ? '배분 금액이 맞아요' : total < principal! ? formatWon(principal! - total) + ' 더 배분' : formatWon(total - principal!) + ' 줄이기'}</strong>
-        <small>입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</small>
       </div>
       {items.map((item, index) => {
         const line = originalLines[index];
