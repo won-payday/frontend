@@ -10,7 +10,6 @@
 .pd-product-dashboard .cal-refined .cal-day em { font-size:10px; max-width:100%; overflow-wrap:anywhere; line-height:1.35; }
 .pd-product-dashboard .cal-refined .cal-day.is-future:not([aria-pressed=true]) .cal-num { color:var(--pd-text-2); }
 .pd-product-dashboard .cal-refined .cal-day.is-payday:not([aria-pressed=true]) .cal-num { color:var(--pd-primary); }
-.pd-product-dashboard .cal-refined .cal-list { padding:12px 6px 0; margin-top:10px; }
 .pd-product-dashboard .cal-refined .cal-tx { grid-template-columns:minmax(0,1fr) minmax(0,45%); gap:10px; }
 .pd-product-dashboard .cal-refined .cal-tx > span { display:grid; gap:4px; min-width:0; }
 .pd-product-dashboard .cal-refined .cal-tx-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; }
