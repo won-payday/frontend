@@ -134,6 +134,19 @@ async function result<T>(request: Promise<{ data: ApiResponse<T> }>) {
         conflict.executionId,
       );
     const status = error.response?.status;
+    // Explicit AI admission denials are not lost responses. Only recognize the
+    // documented status/code pairs; generic gateway 429/503 remain uncertain.
+    const aiAdmissionDenied =
+      (status === 403 && conflict?.code === 'AI_ACCESS_DENIED') ||
+      (status === 429 && conflict?.code === 'AI_BUDGET_EXHAUSTED') ||
+      (status === 503 && (conflict?.code === 'AI_DISABLED' || conflict?.code === 'AI_BUDGET_UNAVAILABLE'));
+    if (aiAdmissionDenied && status !== undefined) {
+      throw new WorkflowRejected(
+        `${conflict?.message?.trim() || 'AI 이용을 확인하지 못했어요.'} 담당자에게 확인해 주세요.`,
+        status,
+        conflict?.code,
+      );
+    }
     if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 409 && status !== 429) {
       throw new WorkflowRejected(
         conflict?.message ?? '요청 내용을 확인해 주세요.',
