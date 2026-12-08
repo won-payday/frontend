@@ -64,3 +64,16 @@
   .connect-row-main { gap: 10px; }
   .app-main .connect-state, .connect-detail { margin-left: 54px; }
 }
+
+
+/* Keep the initial connection step and primary action visible on short screens. */
+@media (max-height: 740px) {
+  .connect-page { padding-top: 8px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .connect-step { margin-bottom: 14px; }
+  .connect-progress { margin-top: 8px; }
+  .connect-hero { margin-top: 12px; padding: 12px 14px; }
+  .connect-all { margin-top: 10px; min-height: 44px; }
+  .connect-list { margin-top: 6px; }
+  .connect-row { padding-block: 8px; }
+  .connect-button { min-height: 44px; }
+}
