@@ -336,6 +336,7 @@ export function MenuSearchPage() {
   const { userId } = useSession();
   const historyKey = 'payday-menu-search:' + (userId ?? 'preview');
   const [recent, setRecent] = useState(() => readRecentSearches(historyKey));
+  const [historyNotice, setHistoryNotice] = useState('');
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const normalized = query.trim().toLocaleLowerCase('ko-KR');
@@ -344,9 +345,14 @@ export function MenuSearchPage() {
     return searchTerms.filter((item) => item.aliases.some((term) => term.toLocaleLowerCase('ko-KR').includes(normalized) || normalized.includes(term.toLocaleLowerCase('ko-KR'))));
   }, [normalized]);
 
-  function updateRecent(next: string[]) {
-    setRecent(next);
-    try { sessionStorage.setItem(historyKey, JSON.stringify(next)); } catch { /* current screen remains usable */ }
+  function updateRecent(next: string[], deletionMessage?: string) {
+    try {
+      sessionStorage.setItem(historyKey, JSON.stringify(next));
+      setRecent(next);
+      setHistoryNotice(deletionMessage ?? '');
+    } catch {
+      setHistoryNotice(deletionMessage ? '검색 기록을 삭제하지 못했어요. 다시 시도해 주세요.' : '');
+    }
   }
 
   function rememberSearch(value: string) {
@@ -379,17 +385,19 @@ export function MenuSearchPage() {
           {query && <button aria-label="검색어 지우기" onClick={() => { setQuery(''); inputRef.current?.focus(); }} type="button"><X aria-hidden="true" size={18} /></button>}
         </form>
       </div>
+      <p role="status" className="visually-hidden">{historyNotice}</p>
       {!normalized ? (
         <div className="menu-search-content">
           <section className="search-suggestions" aria-labelledby="recent-search-title">
             <div className="search-section-heading">
               <h2 id="recent-search-title">최근 검색어</h2>
-              {recent.length > 0 && <button className="search-clear-history" type="button" onClick={() => updateRecent([])}>전체삭제</button>}
+              {recent.length > 0 && <button className="search-clear-history" type="button" onClick={() => updateRecent([], '최근 검색어를 모두 삭제했어요.')}>전체삭제</button>}
             </div>
+            {historyNotice.includes("삭제하지 못했어요") && <p className="search-empty-history">{historyNotice}</p>}
             {recent.length ? <div className="search-chips">
               {recent.map(term => <span className="search-recent-chip" key={term}>
                 <button type="button" onClick={() => chooseTerm(term)}>{term}</button>
-                <button type="button" aria-label={term + ' 검색 기록 삭제'} onClick={() => updateRecent(recent.filter(item => item !== term))}><X aria-hidden="true" size={16} /></button>
+                <button type="button" aria-label={term + ' 검색 기록 삭제'} onClick={() => updateRecent(recent.filter(item => item !== term), term + ' 검색 기록을 삭제했어요.')}><X aria-hidden="true" size={16} /></button>
               </span>)}
             </div> : <p className="search-empty-history">최근 검색어가 없어요.</p>}
           </section>
