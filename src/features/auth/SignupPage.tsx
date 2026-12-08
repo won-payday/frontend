@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
@@ -17,6 +18,7 @@ import './signup.css';
 
 const LOGIN_ID_MAX_LENGTH = 10;
 const LOGIN_ID_UNAVAILABLE_ERROR_ID = 'signup-login-id-unavailable';
+const LOGIN_ID_CHECK_MESSAGE_ID = 'signup-login-id-check-message';
 // 로그인 화면으로 돌아갈 때 시작 화면을 다시 보여 주지 않는다. LoginRoute의 state.from과는 키를 나눈다.
 const LOGIN_RETURN_STATE = { skipSplash: true };
 
@@ -104,8 +106,15 @@ export function SignupPage() {
         if (available) { setCheckedId(loginId); setCheckMessage('사용할 수 있는 아이디예요.'); }
         else setFailure('loginIdUnavailable');
       }
-    } catch {
-      if (!request.signal.aborted) setCheckMessage('아이디 확인을 완료하지 못했어요. 다시 시도해 주세요.');
+    } catch (error) {
+      if (!request.signal.aborted) {
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+        setCheckMessage(status === 503
+          ? '지금은 아이디 중복 확인을 이용할 수 없어요. 잠시 후 다시 시도해 주세요.'
+          : status === 429
+            ? '요청이 많아요. 잠시 후 다시 시도해 주세요.'
+            : '아이디 확인을 완료하지 못했어요. 다시 시도해 주세요.');
+      }
     } finally {
       if (checkRef.current === request) {
         checkRef.current = null;
@@ -164,9 +173,11 @@ export function SignupPage() {
           <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
         </ul>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
-          <label className="form-field">
-            <span>아이디</span>
-            <input
+          <div className="signup-field-group">
+            <div className="signup-id-row">
+              <label className="form-field">
+                <span>아이디</span>
+                <input
               ref={loginIdRef}
               name="username"
               autoComplete="username"
@@ -174,7 +185,7 @@ export function SignupPage() {
               readOnly={pending}
               value={loginId}
               aria-invalid={loginIdUnavailable}
-              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : undefined}
+              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : checkMessage ? LOGIN_ID_CHECK_MESSAGE_ID : undefined}
               onChange={(event) => {
                 const { value } = event.currentTarget;
                 const selectionStart = event.currentTarget.selectionStart ?? value.length;
@@ -194,16 +205,18 @@ export function SignupPage() {
               }}
               placeholder="영문 대문자·숫자 1~10자"
             />
-          </label>
-          <button className="button" type="button" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
-            {checking ? '확인 중…' : '아이디 중복 확인'}
-          </button>
-          {checkMessage && <p role="status">{checkMessage}</p>}
-          {loginIdUnavailable && (
-            <p className="login-field-error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
-              사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
-            </p>
-          )}
+              </label>
+              <button className="button signup-id-check" type="button" aria-label="아이디 중복 확인" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
+                {checking ? '확인 중…' : '중복 확인'}
+              </button>
+            </div>
+            {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
+            {loginIdUnavailable && (
+              <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
+                사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
+              </p>
+            )}
+          </div>
 
           <div className="form-field">
             <label htmlFor="signup-password">비밀번호</label>
