@@ -181,3 +181,15 @@
   line-height: 1.3;
 }
 .ob-assets-page .ob-legend { margin-top: 0; }
+
+/* Restore the original net-assets focal point without duplicating the amount. */
+.ob-assets-page .ob-chart-section { padding-top: 0; border-top: 0; }
+.ob-assets-page .ob-donut { width: min(244px, 100%); margin: 14px auto 10px; }
+.ob-assets-page .ob-donut-center { inset: 20%; grid-template-columns: minmax(0,1fr); align-content: center; justify-items: center; gap: 4px; }
+.ob-assets-page .ob-donut-center > small { font-size: 13px; }
+.ob-assets-page .ob-donut-center > .ob-net-center-amount { max-width: 100%; min-width: 0; margin: 0; color: #172b4d; font-size: clamp(16px, 4.8vw, 22px); line-height: 1.25; letter-spacing: -.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ob-assets-page .ob-donut-center .ob-donut-tooltip strong { font-size: 17px; }
+.ob-assets-page .ob-ratio-unavailable { font-size: 11px; color: var(--pd-text-2); }
+.ob-assets-page .ob-net-summary { padding: 0 4px 14px; border-bottom: 1px solid var(--pd-line-light); }
+.ob-assets-page .ob-net-summary dl { margin-top: 0; }
+@media(max-width:360px) { .ob-assets-page .ob-donut { width: min(228px, 100%); } }
