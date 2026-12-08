@@ -150,3 +150,13 @@
 .login-page.auth-product--signup .auth-primary-actions > .button--primary:disabled { background: #e9edf2; color: #566373; }
 
 .login-page.auth-product--signup .auth-brand img { width: 30px; height: 30px; }
+
+/* Final signup design: maintain the existing form flow at narrow and keyboard-reduced viewports. */
+.login-page.auth-product--signup { --auth-ink: #182b45; --auth-muted: #465b73; --auth-border: #dfe8f2; --auth-surface: #f5f8fc; padding-inline: 20px; }
+.login-page.auth-product--signup .auth-heading h1 { color: var(--auth-ink); font-size: 26px; }
+.login-page.auth-product--signup .signup-credentials { gap: 12px; }
+.login-page.auth-product--signup .signup-form { gap: 22px; }
+.login-page.auth-product--signup .signup-id-check { background: #f0f7ff; }
+.login-page.auth-product--signup .signup-id-check:disabled:not(.is-checked) { background: #e9edf2; color: #566373; }
+.login-page.auth-product--signup .auth-input input::placeholder { color: #63758a; }
+@media (max-height: 640px) { .login-page.auth-product--signup { padding-top: calc(36px + env(safe-area-inset-top)); } }
