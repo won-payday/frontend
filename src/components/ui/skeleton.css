@@ -4,7 +4,6 @@
 .query-skeleton--card, .query-skeleton--page { padding: 16px; border-radius: 16px; background: #f9fafb; }
 .query-skeleton--page .query-skeleton-row { min-height: 44px; }
 .query-skeleton-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-.home-account-card--skeleton .home-account-icon { background: none; }
 .bank-home-page .home-account-card--skeleton .home-account-icon { background: none; }
 .home-account-card--skeleton .home-account-identity { display: grid; gap: 4px; }
 .home-account-card--skeleton .home-account-balance .query-skeleton-block { display: block; }

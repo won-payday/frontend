@@ -8,9 +8,8 @@
 .app-loading-progress { position: fixed; z-index: 50; top: 0; left: 50%; width: min(100%, 480px); height: 3px; overflow: hidden; transform: translateX(-50%); pointer-events: none; opacity: 0; }
 .app-loading-progress.is-visible { opacity: 1; }
 .app-loading-progress i { display: block; width: 100%; height: 100%; background: #0067ac; transform-origin: left; transform: scaleX(.35); }
-.status-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 104px; padding: 20px 16px; text-align: center; color: #4b5563; font-size: 14px; }
+.status-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; min-width: 0; padding: 16px; text-align: center; color: #4b5563; font-size: 14px; border-radius: 12px; background: #f7f8fa; }
 .status-panel p { margin: 0; overflow-wrap: anywhere; }
-.status-panel .button { min-height: 48px; }
 .app-session-error { width: min(100%, 480px); min-height: 100dvh; margin: 0 auto; padding: 24px; display: flex; align-items: center; justify-content: center; background: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   .app-loading-dots.is-visible i { animation: app-loading-pulse .8s ease-in-out infinite alternate; }
@@ -34,9 +33,13 @@
 .app-loading-transition-brand .won-icon { width: 72px; height: 72px; margin: 0; }
 .app-loading-transition-brand strong { font-size: 16px; font-weight: 700; }
 
-.status-panel { gap: 8px; min-height: 104px; padding: 16px; border-radius: 12px; background: #f7f8fa; }
 .status-panel > svg { flex: none; color: #6b7280; }
 .status-panel--error > svg { color: #b42318; }
-.status-panel--error { color: #4b5563; }
 .status-panel p { line-height: 1.5; word-break: keep-all; }
-.status-panel .button { width: auto; min-width: 120px; max-width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 16px; }
+.status-panel .button, .payday-content .status-panel .button { width: auto; min-width: min(120px, 100%); max-width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 16px; background: #eaf5ff; color: #0067ac; border: 1px solid transparent; height: auto; line-height: 1.5; overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) {
+  .status-panel .button:hover:not(:disabled), .payday-content .status-panel .button:hover:not(:disabled) { background: #d8ecfc; color: #00568f; }
+}
+.status-panel .button:active:not(:disabled), .payday-content .status-panel .button:active:not(:disabled) { background: #c8e2f7; color: #00568f; }
+.status-panel .button:disabled, .payday-content .status-panel .button:disabled { background: #f2f4f6; color: #4b5563; cursor: not-allowed; }
+.status-panel .button:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
