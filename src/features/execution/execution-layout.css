@@ -10,3 +10,33 @@
 .execution-receipt-row > span { font-size: 13px; color: var(--c-text-2); overflow-wrap: anywhere; }
 .live-execution .execution-receipt-list button { text-align: left; overflow-wrap: anywhere; word-break: keep-all; }
 .live-execution .live-meta { overflow-wrap: anywhere; }
+
+/* Financial execution: distinguish review, preflight and actual results. */
+.live-execution .execution-product-intro { display:grid; gap:6px; margin-bottom:16px; }
+.execution-product-intro > small { color:var(--c-primary); font-weight:700; font-size:13px; }
+.payday-content .execution-product-intro h1 { margin:0; font-size:24px; }
+.execution-product-intro p { color:var(--c-text-2); font-size:14px; }
+.execution-product-summary { display:grid; grid-template-columns:1fr auto; gap:6px; padding:18px; margin-bottom:16px; border-radius:16px; background:var(--c-soft-blue); }
+.execution-product-summary > svg { grid-column:2; grid-row:1; color:var(--c-primary); }
+.execution-product-summary > span { grid-column:1; grid-row:1; color:var(--c-text-2); font-size:13px; }
+.execution-product-summary > strong { grid-column:1/-1; font-size:28px; color:var(--c-primary); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.execution-product-summary > .live-money-row { grid-column:1/-1; border-top:1px solid var(--c-line); padding-top:10px; margin-top:4px; }
+.live-execution .execution-product-line { background:var(--c-surface); border:1px solid var(--c-line-light); border-radius:16px; margin:0; gap:10px; }
+.execution-line-heading { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:center; gap:8px; }
+.execution-line-heading small { color:var(--c-text-2); font-size:12px; }
+.live-execution .execution-line-heading h2 { margin:3px 0 0; font-size:18px; }
+.execution-line-heading > strong { font-size:19px; font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere; }
+.execution-conditions { padding:10px 12px; border-radius:10px; background:var(--c-surface-sub); font-size:13px; color:var(--c-text-2); }
+.execution-conditions b { color:var(--c-text); }
+.execution-conditions p { margin-top:4px; }
+.execution-keep-status { display:flex; align-items:center; gap:6px; color:var(--c-text-2); font-size:12px; }
+.execution-keep-status svg { color:var(--c-primary); flex:none; }
+.live-execution .execution-check-panel { border:1px solid var(--c-primary); background:var(--c-surface); border-radius:16px; }
+.execution-check-panel h2:focus,.execution-result-panel h2:focus { outline:2px solid var(--c-primary); outline-offset:4px; }
+.execution-check-panel h2,.execution-result-panel h2 { scroll-margin-top:calc(var(--payday-header-height) + 12px); }
+.execution-result-panel { display:grid; gap:10px; padding:16px; margin-top:14px; border:1px solid var(--c-line); border-radius:16px; }
+.execution-result-panel h2 { margin:0; font-size:18px; }
+.execution-result-panel > p { font-weight:700; }
+.execution-result-values { display:grid; gap:8px; background:var(--c-surface-sub); padding:12px; border-radius:12px; }
+.execution-result-values p { color:var(--c-text-2); font-size:13px; }
+@media(max-width:360px){.execution-line-heading {grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .execution-line-heading > strong {font-size:17px;}}
