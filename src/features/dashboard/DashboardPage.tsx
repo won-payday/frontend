@@ -104,7 +104,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     enabled: Boolean(home.data?.hasPlan),
   });
 
-  if (home.isPending) return <QuerySkeleton label="대시보드를 불러오는 중이에요…" variant="page" />;
+  if (home.isPending) return <QuerySkeleton label="대시보드를 불러오는 중이에요…" variant="dashboard" />;
   if (home.isError || !home.data) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
