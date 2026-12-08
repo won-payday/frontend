@@ -164,6 +164,7 @@ export function App({
   const [restoring, setRestoring] = useState(!teamPreview);
   const [restoreError, setRestoreError] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const initialRouteChecked = useRef(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const isAuthenticated = session !== null;
   const liveEvent = useSalaryEvent(
@@ -263,6 +264,13 @@ export function App({
       : restoreBrowserSession(controller.signal);
     void restore.then((next) => {
       if (controller.signal.aborted) return;
+      if (!initialRouteChecked.current) {
+        initialRouteChecked.current = true;
+        // 최초 문서 진입은 홈을 경유한다. 이미 열린 SPA의 화면 이동 및 재인증은 건드리지 않는다.
+        if (next && routerWindow.location.pathname !== '/') {
+          routerWindow.history.replaceState(null, '', '/');
+        }
+      }
       if (next) restoreSession(next);
       setRestoring(false);
     }).catch(() => {
@@ -272,7 +280,7 @@ export function App({
       setRestoring(false);
     });
     return () => controller.abort();
-  }, [teamPreview, restoreSession, restoreAttempt]);
+  }, [teamPreview, restoreSession, restoreAttempt, routerWindow]);
 
   useEffect(() => {
     if (teamPreview) return;
