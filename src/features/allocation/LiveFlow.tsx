@@ -375,8 +375,17 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             <section className={'pd-card plan-product-detail plan-detail-flat' + (!editing && !r.impact ? ' selected-allocation-review' : '')}>
               <h2>{editing ? '금액과 실행일 수정' : r.impact ? '원안과 수정안 비교' : roleNames[selected.role] + '의 선택한 배분안'}</h2>
               {!editing && !r.impact && <PlanDistribution lines={selected.lines} principal={selected.totalNewAllocationKrw} />}
-              {!editing && !r.impact && <section className="selected-allocation-items"><h3>배분 항목 및 실행 조건</h3>{selected.lines.map(l => <article key={l.lineId} className={'live-plan-line selected-allocation-item' + (l.purpose === 'REQUIRED_PAYMENT' || l.purpose === 'LIVING_RESERVE' ? ' is-required' : '')}><PlanLineDetails line={l} />{l.effects.length > 0 && <FinancialEffects effects={l.effects} />}</article>)}</section>}
-              {!editing && !r.impact && <CandidateReason candidate={selected} />}
+              {!editing && !r.impact && <section className="selected-allocation-items"><h3>배분 항목 및 실행 조건</h3>{selected.lines.map(l => {
+                const required = l.purpose === 'REQUIRED_PAYMENT' || l.purpose === 'LIVING_RESERVE';
+                return <article key={l.lineId} className={'live-plan-line selected-allocation-item' + (required ? ' is-required' : '')}>
+                  <div className="selected-allocation-kind">{required ? '필수 배정' : '선택 배정'}</div>
+                  <PlanLineDetails line={l} />
+                  {l.purpose === 'LIVING_RESERVE' && <small className="selected-limit">수정 시 최소 {formatWon(l.amountKrw)} 확보</small>}
+                  {(l.purpose === 'REQUIRED_PAYMENT' || (l.timing === 'KEEP' && l.executionDate !== null)) && <small className="selected-limit">금액 및 실행일 변경 불가</small>}
+                  {l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 및 계산 조건</summary><FinancialEffects effects={l.effects} /></details>}
+                </article>;
+              })}</section>}
+              {!editing && !r.impact && <details className="selected-analysis-notes"><summary>배분 이유와 주의점</summary><CandidateReason candidate={selected} /></details>}
               {!editing && r.impact && (
                 <div className="revision-review">
                   {r.impact.executable !== true && <p className="live-notice" role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
@@ -622,8 +631,8 @@ export function EditForm({
         <div className="plan-edit-reference"><div><small>배분 원금</small><b>{validPrincipal ? formatWon(principal) : '확인 필요'}</b></div><div><small>입력 합계</small><b>{validAmounts ? formatWon(total) : '확인 필요'}</b></div></div>
         <strong>{!validPrincipal || !validAmounts ? '금액 확인 필요' : totalMatches ? '배분 금액이 맞아요' : total < principal! ? formatWon(principal! - total) + ' 더 배분' : formatWon(total - principal!) + ' 줄이기'}</strong>
       </div>
-      {locked.length > 0 && <details className="editor-locked-group">
-        <summary>변경할 수 없는 항목 <span>{locked.length}개</span></summary>
+      {locked.length > 0 && <section className="editor-locked-group">
+        <h3>변경할 수 없는 항목 <span>{locked.length}개</span></h3>
         {locked.map(({ item, index }) => {
           const line = originalLines[index];
           return <div className="editor-locked-row" key={item.lineId}>
@@ -631,17 +640,18 @@ export function EditForm({
             <div><strong>{formatWon(item.amountKrw)}</strong><small>실행일 {item.executionDate ?? '—'}</small></div>
           </div>;
         })}
-      </details>}
+      </section>}
       {editable.length > 0 && <h3 className="editor-group-heading">수정할 항목</h3>}
       {editable.map(({ item, index }) => {
         const line = originalLines[index];
         const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
         const belowMinimum = validAmount(item.amountKrw) && item.amountKrw < minimum;
         return (
-        <div className="live-edit-item" key={item.lineId} data-fixed={fixedAmount(line) && fixedDate(line)}>
-          <b>{LINE_LABEL[line.category]}{fixedAmount(line) && fixedDate(line) && <span className="edit-fixed-label">수정 불가</span>}</b>
+        <div className="live-edit-item" key={item.lineId} data-required={line.purpose === 'LIVING_RESERVE'}>
+          <b>{LINE_LABEL[line.category]}<span className="edit-fixed-label">{line.purpose === 'LIVING_RESERVE' ? '필수 확보' : '선택 배정'}</span></b>
           {line.targetLabel && <small className="plan-edit-target">{line.targetLabel}</small>}
-          <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && !fixedDate(line) && <small>수정 불가</small>}</span>
+          <div className="editor-original"><span>원래 배분 금액</span><b>{formatWon(line.amountKrw)}</b></div>
+          <label className="live-edit-field"><span>변경 금액 {fixedAmount(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
             aria-invalid={!validAmount(item.amountKrw) || belowMinimum}
@@ -662,9 +672,8 @@ export function EditForm({
           {line.purpose === 'LIVING_RESERVE' && <small>최소 {formatWon(minimum)}</small>}
           </label>
           <label className="live-edit-field"><span>실행일 {fixedDate(line) && !fixedAmount(line) && <small>수정 불가</small>}</span>
-          <input
+          {fixedDate(line) ? <span className="editor-readonly-date">{item.executionDate ?? '실행일 없음'}</span> : <input
             aria-label="실행일"
-            readOnly={fixedDate(line)}
             type="date"
             value={item.executionDate ?? ''}
             onChange={(e) =>
@@ -676,7 +685,7 @@ export function EditForm({
                 ),
               )
             }
-          />
+          />}
           </label>
         </div>
         );
