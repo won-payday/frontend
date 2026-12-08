@@ -1,0 +1,25 @@
+@font-face {
+  font-family: 'Pretendard Variable';
+  src: url('/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* Shared Payday primitives. Bank shell defaults and feature-specific financial colors remain scoped. */
+:root {
+  --payday-token-primary: #0067AC;
+  --payday-token-primary-press: #00568F;
+  --payday-token-accent: #20C4F4;
+  --payday-token-soft-blue: #EAF5FF;
+  --payday-token-bg: #F4F5F7;
+  --payday-token-fill: #F2F4F6;
+  --payday-token-line: #E5E7EB;
+  --payday-token-line-light: #F0F1F3;
+  --payday-token-line-strong: #D1D5DB;
+  --payday-token-text: #111827;
+  --payday-token-text-2: #4B5563;
+  --payday-token-text-3: #6B7280;
+  --payday-token-gutter: clamp(16px, 5.13vw, 20px);
+  --payday-token-font: 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --payday-token-on-primary: #FFFFFF;
+}

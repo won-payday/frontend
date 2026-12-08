@@ -1,10 +1,3 @@
-@font-face {
-  font-family: 'Pretendard Variable';
-  src: url('/fonts/PretendardVariable.woff2') format('woff2');
-  font-weight: 45 920;
-  font-display: swap;
-}
-
 :root {
   --payday-header-inset: max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right));
   /* 헤더 위쪽 여백: 폰 상태바 여백을 살리고, 그게 0일 때만 최소 8px. */
@@ -35,25 +28,25 @@
   cursor: pointer;
 }
 .payday-shell {
-  --c-primary: #0067AC;
-  --c-primary-press: #00568F;
+  --c-primary: var(--payday-token-primary);
+  --c-primary-press: var(--payday-token-primary-press);
   --c-secondary: #0083CA;
-  --c-accent: #20C4F4;
-  --c-soft-blue: #EAF5FF;
+  --c-accent: var(--payday-token-accent);
+  --c-soft-blue: var(--payday-token-soft-blue);
   --c-soft-blue-press: #D8ECFC;
   --c-page: #E9EBEE;
-  --c-bg: #F4F5F7;
+  --c-bg: var(--payday-token-bg);
   --c-surface: #FFFFFF;
   --c-surface-sub: #F9FAFB;
-  --c-fill: #F2F4F6;
-  --c-line: #E5E7EB;
-  --c-line-light: #F0F1F3;
-  --c-line-strong: #D1D5DB;
-  --c-text: #111827;
-  --c-text-2: #4B5563;
-  --c-text-3: #6B7280;
+  --c-fill: var(--payday-token-fill);
+  --c-line: var(--payday-token-line);
+  --c-line-light: var(--payday-token-line-light);
+  --c-line-strong: var(--payday-token-line-strong);
+  --c-text: var(--payday-token-text);
+  --c-text-2: var(--payday-token-text-2);
+  --c-text-3: var(--payday-token-text-3);
   --c-text-disabled: #9CA3AF;
-  --c-on-primary: #FFFFFF;
+  --c-on-primary: var(--payday-token-on-primary);
   --c-positive: #12805C;
   --c-positive-bg: #E9F7F1;
   --c-warning: #A95A06;
@@ -80,7 +73,7 @@
   --viz-available: #0083CA;
   --viz-used: #DDE1E6;
   --viz-track: #EEF0F3;
-  --font: 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --font: var(--payday-token-font);
   --fs-display: 30px;
   --fs-amount: 26px;
   --fs-title: 22px;
@@ -90,7 +83,7 @@
   --fs-caption: 13px;
   --fs-micro: 13px;
   --shell-max-width: 430px;
-  --gutter: clamp(16px, 5.13vw, 20px);
+  --gutter: var(--payday-token-gutter);
   --pad-left: max(var(--gutter), env(safe-area-inset-left));
   --pad-right: max(var(--gutter), env(safe-area-inset-right));
   --action-pad: 10px;
