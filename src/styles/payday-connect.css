@@ -311,3 +311,10 @@
 @media (max-width: 360px) {
   .institution-connect-page .connect-intro-heading img { width: 64px; }
 }
+
+/* Institution route only: preserve the existing icon assets and status semantics. */
+.app-main .institution-connect-page .connect-intro-heading h1 { color: #182b45; }
+.institution-connect-page .connect-row:not(.connect-row--loading):not(.connect-row--failed):not(.connect-row--partial):not(.connect-row--not_connected) .connect-icon { background: #fff; border: 1px solid #dfe8f2; }
+.institution-connect-page .connect-detail-panel { background: #fff; border: 1px solid #dfe8f2; border-radius: 12px; }
+.institution-connect-page .connect-action--inline { margin-top: 28px; }
+.institution-connect-page .connect-action--inline .button--primary { min-height: 54px; }
