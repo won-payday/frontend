@@ -164,14 +164,17 @@
 
 /* Institution-specific composition: the overall setup step and connection status are distinct. */
 .institution-connect-page .connect-step-label {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--pd-fill);
 }
 .institution-connect-page .connect-intro-heading {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--pd-soft-blue);
 }
 .institution-connect-page .connect-intro-copy { min-width: 0; flex: 1; }
 .app-main .institution-connect-page .connect-intro-heading h1 {
@@ -314,7 +317,7 @@
 
 /* Institution route only: preserve the existing icon assets and status semantics. */
 .app-main .institution-connect-page .connect-intro-heading h1 { color: #182b45; }
-.institution-connect-page .connect-row:not(.connect-row--loading):not(.connect-row--failed):not(.connect-row--partial):not(.connect-row--not_connected) .connect-icon { background: #fff; border: 1px solid #dfe8f2; }
-.institution-connect-page .connect-detail-panel { background: #fff; border: 1px solid #dfe8f2; border-radius: 12px; }
+.institution-connect-page .connect-row:not(.connect-row--loading):not(.connect-row--failed):not(.connect-row--partial):not(.connect-row--not_connected) .connect-icon { background: var(--pd-soft-blue); border: 0; }
+.institution-connect-page .connect-detail-panel { background: var(--pd-fill); border: 0; border-radius: 12px; }
 .institution-connect-page .connect-action--inline { margin-top: 28px; }
 .institution-connect-page .connect-action--inline .button--primary { min-height: 54px; }
