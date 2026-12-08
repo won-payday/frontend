@@ -19,7 +19,7 @@
 
 ## 토큰과 공통 부품
 
-실제 값은 [payday.css](../src/styles/payday.css)에서 관리한다. 모든 변수는 `.payday-shell`에서 상속된다. 시트를 portal로 띄울 때도 이 범위 안에 마운트한다.
+공통 색상·글꼴·좌우 여백의 원본은 [design-tokens.css](../src/styles/design-tokens.css)에서 관리한다. `.payday-shell`의 `--c-*` 및 `.payday-scope`의 `--pd-*`는 기존 사용처와 호환되는 별칭이다. 은행 홈의 전역 기본 색상과 화면별 금융 의미가 다른 색상(예: 지출)은 기존대로 별도 유지한다. 상세 크기 및 차트·캐릭터 토큰은 [payday.css](../src/styles/payday.css)에서 관리한다. 시트를 portal로 띄울 때도 이 범위 안에 마운트한다.
 
 | 용도 | HTML 기준값 · 구현 |
 |---|---|
