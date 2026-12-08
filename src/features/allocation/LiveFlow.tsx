@@ -111,9 +111,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   });
   useEffect(() => {
     function back(event: Event) {
-      if (!r?.isCurrent || r.state === 'NEEDS_REANALYSIS' || r.phase === 'COMPLETE' || r.mode === 'USER_EDIT') return;
+      if (run.isError || !cancelDialog.current || !r?.isCurrent || r.state === 'NEEDS_REANALYSIS' || r.state === 'READY' || r.phase === 'COMPLETE' || r.mode === 'USER_EDIT') return;
       event.preventDefault();
-      if (action.pending || action.needsRefresh || action.awaitingOutcome || !cancelDialog.current || cancelDialog.current.open) return;
+      if (action.pending || action.needsRefresh || action.awaitingOutcome || cancelDialog.current.open) return;
       backCancel.current = true;
       setQuestionCancelOrigin(r.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
       setConfirmingCancel(true);
@@ -121,7 +121,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     }
     window.addEventListener('payday-analysis-back', back);
     return () => window.removeEventListener('payday-analysis-back', back);
-  }, [r, action.pending, action.needsRefresh, action.awaitingOutcome]);
+  }, [r, run.isError, action.pending, action.needsRefresh, action.awaitingOutcome]);
   // API-30 응답 유실로 run이 삭제되었더라도 원래 적용 요청을 재전송할 수 있어야 한다.
   if (run.isError)
     return (
@@ -429,6 +429,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       <Button onClick={() => {
         if (!cancelDialog.current?.open) return;
         cancelDialog.current.close();
+        if (backCancel.current && (!r.isCurrent || r.state === 'READY' || r.phase === 'COMPLETE' || r.mode === 'USER_EDIT')) {
+          navigate(salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard');
+          return;
+        }
         cancelRun(backCancel.current);
       }}>분석 취소</Button>
     </dialog>
