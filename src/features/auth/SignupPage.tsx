@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import { Check, ChevronLeft, Eye, EyeOff, Info } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
@@ -42,7 +42,7 @@ function passwordError(value: string) {
 
 const FAILURE_MESSAGES: Record<Exclude<SignupFailure, 'loginIdUnavailable'>, string> = {
   invalid: '입력한 내용을 다시 확인해 주세요.',
-  limitReached: '지금은 체험 가입 인원이 모두 찼어요.',
+  limitReached: '현재 가입 가능 인원이 모두 찼어요.',
   rateLimited: '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.',
   disabled: '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.',
   unavailable: '가입 결과를 확인하지 못했어요. 같은 아이디로 로그인해 보시고, 안 되면 잠시 후 다시 시도해 주세요.',
@@ -181,9 +181,11 @@ export function SignupPage() {
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content signup-content" aria-labelledby="signup-title">
-        <AuthHeading id="signup-title" title="회원가입" description="체험에 사용할 계정을 만들어 주세요." />
+        <AuthHeading id="signup-title" title="회원가입" />
         <p className="auth-privacy-note">실제 계좌·이메일·전화번호는 입력하지 않아요.</p>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
+          <section className="signup-account-fields" aria-labelledby="signup-account-title">
+            <h2 id="signup-account-title" className="signup-section-title">로그인 정보</h2>
           <div className="signup-field-group auth-field">
             <label className="auth-field-label" htmlFor="signup-login-id">아이디</label>
             <div className="signup-id-row">
@@ -237,7 +239,10 @@ export function SignupPage() {
 
           <div className="signup-credentials" role="group" aria-label="비밀번호 설정">
           <div className="signup-field-group auth-field">
-            <label className="auth-field-label" htmlFor="signup-password">비밀번호</label>
+            <div className="signup-password-label">
+              <label className="auth-field-label" htmlFor="signup-password">비밀번호</label>
+              <p className="signup-hint" id="signup-password-hint">8자 이상 · 최대 72바이트(영문 72자)</p>
+            </div>
             <div className="form-field auth-input">
               <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
@@ -268,7 +273,7 @@ export function SignupPage() {
             <div className="signup-feedback">
             {passwordMessage ? (
               <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
-            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · 최대 영문 72자(한글 등은 더 짧음)</p>}
+            ) : null}
             </div>
           </div>
 
@@ -308,7 +313,10 @@ export function SignupPage() {
           </div>
 
           </div>
+          </section>
 
+          <section className="signup-profile-fields" aria-labelledby="signup-profile-title">
+            <h2 id="signup-profile-title" className="signup-section-title">사용자 정보</h2>
           <div className="signup-field-group auth-field">
             <label className="auth-field-label" htmlFor="signup-name">이름</label>
             <div className="form-field auth-input">
@@ -321,13 +329,15 @@ export function SignupPage() {
             </div>
           </div>
 
+          </section>
           <div className="signup-actions auth-primary-actions">
-            <div className="auth-signup-guidance">
-              <p className="auth-guidance-title">가입 전 확인해 주세요</p>
-              <ul className="signup-notice" aria-label="회원가입 안내">
-                <li>가입 시 체험용 금융 데이터가 자동으로 준비돼요.</li>
-                <li>아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.</li>
-              </ul>
+            <div className="signup-disclosure" aria-label="회원가입 안내">
+              <Info size={16} aria-hidden="true" />
+              <div>
+                <p>실제 금융 거래는 발생하지 않아요.</p>
+                <p>아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.</p>
+                {!liveAuth && <p>입력한 값은 저장하거나 전송하지 않아요.</p>}
+              </div>
             </div>
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
@@ -342,7 +352,6 @@ export function SignupPage() {
             </p>
           </div>
         </form>
-        {!liveAuth && <p className="demo-note">시연용 회원가입입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
     </main>
   );

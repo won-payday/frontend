@@ -66,54 +66,63 @@
 .login-page.auth-product--login .login-form { margin-top:30px; gap:24px; }
 .login-page.auth-product--login .auth-secondary-actions { border:0; padding:0; gap:12px; }
 .auth-product .auth-recovery-note { margin:0; color:var(--auth-muted); text-align:center; font-size:13px; line-height:1.5; word-break:keep-all; }
+/* Signup: one continuous form, with semantic sections rather than nested cards. */
 .login-page.auth-product--signup {
-  background: #f5f7fa;
-  padding-inline: 0;
-}
-.login-page.auth-product--signup .signup-content {
-  max-width: 430px;
-  width: 100%;
+  background: #fff;
+  padding-top: calc(52px + env(safe-area-inset-top));
 }
 .login-page.auth-product--signup .auth-heading {
-  padding: 12px 24px 24px;
-  gap: 8px;
+  gap: 4px;
 }
 .login-page.auth-product--signup .auth-brand {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+}
+.login-page.auth-product--signup .auth-brand img {
+  width: 30px;
+  height: 30px;
 }
 .login-page.auth-product--signup .auth-heading h1 {
   color: #172b4d;
 }
 .login-page.auth-product--signup .auth-privacy-note {
-  margin: 0 24px 24px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #eaf4fc;
-  color: #00568f;
+  margin: 8px 0 0;
+  color: var(--auth-muted);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   word-break: keep-all;
 }
 .login-page.auth-product--signup .signup-form {
-  background: #fff;
-  border-radius: 24px 24px 0 0;
-  margin: 0;
-  padding: 28px 24px 12px;
-  gap: 24px;
+  margin-top: 28px;
+  gap: 28px;
 }
-.login-page.auth-product--signup .auth-field-label {
-  font-size: 15px;
+.signup-account-fields,
+.signup-profile-fields {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.signup-section-title {
+  margin: 0;
+  color: var(--auth-primary);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.login-page.auth-product--signup .signup-credentials {
+  gap: 20px;
 }
 .login-page.auth-product--signup .auth-field {
   gap: 8px;
 }
-.login-page.auth-product--signup .signup-credentials {
-  border-block: 1px solid #e2e8f0;
-  padding-block: 24px;
-  gap: 16px;
+.login-page.auth-product--signup .auth-field-label {
+  font-size: 15px;
+}
+.signup-password-label {
+  display: grid;
+  gap: 4px;
 }
 .login-page.auth-product--signup .signup-id-row {
-  grid-template-columns: minmax(0, 1fr) 96px;
+  grid-template-columns: minmax(0, 1fr) 100px;
 }
 .login-page.auth-product--signup .signup-id-check {
   width: 100%;
@@ -125,34 +134,33 @@
 .login-page.auth-product--signup .signup-id-check svg {
   flex: none;
 }
-.login-page.auth-product--signup .auth-signup-guidance {
-  margin: 0 0 12px;
-  padding: 16px;
-  border: 0;
-  border-radius: 12px;
-  background: #f5f7fa;
-}
-.login-page.auth-product--signup .auth-guidance-title {
-  margin-bottom: 8px;
-  font-size: 14px;
-}
-.login-page.auth-product--signup .signup-notice {
-  gap: 6px;
-}
 .login-page.auth-product--signup .signup-actions {
   gap: 12px;
 }
-.login-page.auth-product--signup .demo-note {
-  padding-inline: 24px;
+.signup-disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.signup-disclosure > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--auth-primary);
+}
+.signup-disclosure > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.signup-disclosure p {
+  margin: 0;
+}
 @media (max-width: 360px) {
-  .login-page.auth-product--signup :is(.auth-heading, .signup-form, .demo-note) {
-    padding-inline: 18px;
-  }
-  .login-page.auth-product--signup .auth-privacy-note {
-    margin-inline: 18px;
-  }
   .login-page.auth-product--signup .signup-id-row {
     grid-template-columns: minmax(0, 1fr) 86px;
   }
@@ -160,8 +168,5 @@
 @media (max-height: 700px) {
   .login-page.auth-product--login { padding-top: calc(58px + env(safe-area-inset-top)); }
   .login-page.auth-product--login .login-form { margin-top: 22px; gap: 16px; }
-  .login-page.auth-product--signup .auth-heading { padding-bottom: 18px; }
-  .login-page.auth-product--signup .auth-privacy-note { margin-bottom: 18px; }
-  .login-page.auth-product--signup .signup-form { padding-top: 20px; gap: 20px; }
-  .login-page.auth-product--signup .signup-credentials { padding-block: 20px; }
+  .login-page.auth-product--signup .signup-form { margin-top: 22px; gap: 24px; }
 }
