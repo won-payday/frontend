@@ -22,6 +22,7 @@ it.each([false, true])('신규·기존 급여 입력(%s)의 실제 입금액, �
   expect(screen.getByText('3,200,000원')).toBeInTheDocument();
   expect(screen.getByText('2,300,000원', { selector: 'b' })).toBeInTheDocument();
   expect(screen.getByText('1,500,000원', { selector: 'b' })).toBeInTheDocument();
+  expect(screen.getByText('입력 범위: 1,500,000원 ~ 2,300,000원')).toBeInTheDocument();
   enter('2000000');
   expect(screen.getByText('급여통장에 남길 월급 300,000원')).toBeInTheDocument();
   fireEvent.click(submit);
@@ -32,7 +33,7 @@ it('필수 배정 예상액 바로 아래와 상한 초과는 막고 정확한 �
   const { field, enter, submit, onStart } = setup(1_500_000);
   enter('1499999');
   expect(field).toHaveAttribute('aria-invalid', 'true');
-  expect(screen.getByText('필수 배정 예상액 이상을 입력해 주세요.')).toHaveClass('salary-hint--error');
+  expect(screen.getByText('필수 배정을 위해 최소 1,500,000원이 필요해요.')).toHaveClass('salary-hint--error');
   expect(submit).toBeDisabled();
   enter('1500000');
   expect(submit).toBeEnabled();
@@ -61,4 +62,11 @@ it('필수 예상액이 0원이어도 원금 20만원 하한은 유지한다', (
   expect(submit).toBeDisabled();
   enter('200000');
   expect(submit).toBeEnabled();
+});
+
+it('필수 예상액이 최대 배분액을 초과하면 유효한 범위를 표시하지 않는다', () => {
+  const { submit } = setup(2_500_000);
+  expect(screen.queryByText(/입력 범위:/)).not.toBeInTheDocument();
+  expect(screen.getByText('필수 배정을 위해 최소 2,500,000원이 필요해요.')).toBeInTheDocument();
+  expect(submit).toBeDisabled();
 });
