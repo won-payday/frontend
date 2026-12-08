@@ -344,7 +344,7 @@ describe('실서버 모드', () => {
 it('회원가입 비밀번호 표시를 각각 제어하고 영역을 벗어나면 숨긴다', () => {
   renderSignup();
   fillForm();
-  const toggle = screen.getByRole('button', { name: '비밀번호 표시', exact: true });
+  const toggle = screen.getByRole('button', { name: '비밀번호 표시' });
   fireEvent.click(toggle);
   expect(fields.password()).toHaveAttribute('type', 'text');
   expect(fields.confirm()).toHaveAttribute('type', 'password');
@@ -371,7 +371,7 @@ it('회원가입 비밀번호를 모두 지우면 표시 상태가 초기화된�
   renderSignup();
   fillForm();
   for (const [field, label] of [[fields.password, '비밀번호 표시'], [fields.confirm, '비밀번호 확인 표시']] as const) {
-    fireEvent.click(screen.getByRole('button', { name: label, exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: label }));
     fireEvent.change(field(), { target: { value: '' } });
     expect(field()).toHaveAttribute('type', 'password');
     expect(field()).toHaveAttribute('autocapitalize', 'none');
