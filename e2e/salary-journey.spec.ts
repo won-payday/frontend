@@ -171,7 +171,7 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
   await expect(page.getByRole('status')).toHaveText('월급 금액과 맞아요.');
   await page.getByRole('button', { name: '수정한 계획 보기' }).click();
   await page
-    .getByRole('dialog', { name: '처리 중' })
+    .getByRole('dialog', { name: '요청을 처리하고 있어요' })
     .getByRole('button', { name: '취소' })
     .click();
   await expect(
