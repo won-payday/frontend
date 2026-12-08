@@ -172,18 +172,20 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
         <div className="connect-progress" aria-hidden="true"><i className="is-on" /><i /><i /></div>
       </div>
 
-      <h1 id="connect-title">월급 관리에 필요한<br />금융기관을 연결해요</h1>
-
-      <div className="connect-hero">
-        <p>은행·카드·증권 정보를 모아<br />나에게 맞는 월급 배분안을 제안해요.</p>
+      <header className="connect-intro-heading">
+        <div className="connect-intro-copy">
+          <h1 id="connect-title">월급 관리에 필요한 금융기관을 연결해요</h1>
+          <p>은행·카드·증권 정보를 모아 나에게 맞는 월급 배분안을 제안해요.</p>
+        </div>
         <img alt="" src={wibeeArt} />
-      </div>
+      </header>
 
       <section className="connect-institutions" aria-label="연결 대상 금융기관">
       <div className="connect-section-heading">
         <h2>연결할 금융기관</h2>
         <span role="status" aria-atomic="true">{completedCount} / {INSTITUTIONS.length}개 기관 완료</span>
       </div>
+      <div className="connect-task-progress" aria-hidden="true">{INSTITUTIONS.map(code => <i key={code} className={['SUCCESS','EMPTY'].includes(rowState(code)) ? 'is-complete' : undefined} />)}</div>
       {(!allLinked || checkingAll) ? (
         <button className="button connect-all" disabled={connecting || checkingAll} onClick={() => link(INSTITUTIONS)} type="button">
           {(connecting || checkingAll) && <LoaderCircle className="connect-spinner" size={18} aria-hidden="true" />}

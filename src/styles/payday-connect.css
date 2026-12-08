@@ -161,3 +161,24 @@
 @media (prefers-reduced-motion: reduce) {
   .institution-connect-page .connect-detail-toggle svg { transition: none; }
 }
+
+/* Connection: one clear task sequence, rather than a promotional banner above the list. */
+.institution-connect-page .connect-intro-heading { display:flex; align-items:center; gap:12px; }
+.institution-connect-page .connect-intro-copy { min-width:0; flex:1; }
+.app-main .institution-connect-page .connect-intro-heading h1 { margin:0; font-size:25px; line-height:1.4; word-break:keep-all; }
+.app-main .institution-connect-page .connect-intro-heading p { margin:10px 0 0; font-size:14px; line-height:1.55; color:var(--pd-text-2); word-break:keep-all; }
+.institution-connect-page .connect-intro-heading img { width:68px; height:auto; flex:none; align-self:center; }
+.institution-connect-page .connect-institutions { margin-top:30px; }
+.institution-connect-page .connect-task-progress { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:10px 0 14px; }
+.institution-connect-page .connect-task-progress i { height:4px; border-radius:3px; background:var(--pd-fill); }
+.institution-connect-page .connect-task-progress .is-complete { background:var(--pd-primary); }
+.institution-connect-page .connect-all { margin-top:0; min-height:50px; }
+.institution-connect-page .connect-all-summary { margin-top:0; min-height:50px; }
+.institution-connect-page .connect-list { margin-top:12px; }
+.institution-connect-page .connect-row { padding-block:16px; }
+.institution-connect-page .connect-row-main { align-items:center; }
+.institution-connect-page .connect-icon { border-radius:14px; }
+.institution-connect-page .connect-name strong { font-size:17px; font-weight:650; }
+.institution-connect-page .connect-button { min-height:44px; border-radius:10px; }
+.institution-connect-page .connect-detail-toggle { min-height:44px; }
+@media(max-width:360px){.institution-connect-page .connect-intro-heading {gap:8px;} .institution-connect-page .connect-intro-heading img {width:52px;} .app-main .institution-connect-page .connect-intro-heading h1 {font-size:23px;} .institution-connect-page .connect-institutions {margin-top:24px;}}
