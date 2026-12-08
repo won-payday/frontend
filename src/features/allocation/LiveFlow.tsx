@@ -95,9 +95,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
     try {
       const refreshed = await run.refetch({ throwOnError: true });
-      if (cancelDestination.current && refreshed.data && !refreshed.data.isCurrent) {
-        finishCancel(cancelDestination.current);
-      } else if (refreshed.data?.isCurrent) {
+      if (refreshed.data) {
+        // A stale run does not prove cancellation; preserve reanalysis guidance.
         cancelDestination.current = null;
       }
     } catch (error) {
