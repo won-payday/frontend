@@ -5,20 +5,13 @@
 .bank-home-page .home-account-controls button::after { pointer-events: none; }
 /* Expand the compact pills vertically without moving the existing hero/account boundary. */
 .bank-home-page .home-account-controls button::before { pointer-events: none; }
-.bank-home-page .home-account-controls { padding-bottom: 25px; }
+.bank-home-page .home-account-controls { padding-bottom: 18px; }
 .bank-home-page .home-account-controls button { min-height: 44px; }
-.bank-home-page .home-feature-carousel { padding-bottom: 62px; }
+.bank-home-page .home-feature-carousel { padding-bottom: 59px; }
 .bank-home-page .home-carousel-controls button,
 .bank-home-page .home-carousel-controls > button:nth-of-type(1),
 .bank-home-page .home-carousel-controls > button:nth-of-type(2) { width: 44px; height: 44px; }
-.bank-home-page .home-carousel-controls > span { height: 44px; }
-.bank-home-page .home-carousel-controls > button:nth-of-type(1) { border-radius: 22px 0 0 22px; }
-.bank-home-page .home-carousel-controls > button:nth-of-type(2) { border-radius: 0 22px 22px 0; }
-.bank-home-page .home-carousel-controls > button:nth-of-type(3) { border-radius: 22px; }
-.bank-home-page .home-feature-carousel[data-event="payday"] { background: #eaf5ff; }
-.bank-home-page .home-feature-carousel[data-event="payday"] .home-feature-image { padding: 10px; border-radius: 50%; background: #fff; }
-.bank-home-page .home-feature-carousel[data-event="calendar"] .home-feature-copy { width: calc(100% - 96px); }
-.bank-home-page .home-feature-carousel[data-event="calendar"] .home-feature-image { overflow: hidden; border-radius: 50%; background: #fde5b5; }
+.bank-home-page .home-carousel-controls > span { height: 26px; }
 .bank-home-page .home-feature-copy { overflow-wrap: anywhere; word-break: keep-all; }
 .bank-home-page .home-account-balance strong { overflow-wrap: anywhere; }
 .bank-home-page .home-stack-copy { overflow-wrap: anywhere; word-break: keep-all; }
@@ -26,3 +19,31 @@
 @media (prefers-reduced-motion: reduce) {
   .bank-home-page .home-account-controls > button::after { transition: none; }
 }
+
+/* Actual hit boxes remain 44px; the compact background is painted separately.
+   Keep selector specificity above the original bank stylesheet. */
+.bank-home-page .home-account-controls > button {
+  background: transparent;
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(#ffffffd9, #ffffffd9);
+  background-size: 100% 30px;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.bank-home-page .home-carousel-controls > button:nth-of-type(n) {
+  background: transparent;
+  position: relative;
+  isolation: isolate;
+}
+.bank-home-page .home-carousel-controls > button:nth-of-type(n)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 9px 0;
+  background: #fff;
+  pointer-events: none;
+}
+.bank-home-page .home-carousel-controls > button:nth-of-type(1)::before { border-radius: 13px 0 0 13px; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(2)::before { border-radius: 0 13px 13px 0; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(3)::before { inset-inline: 9px; border-radius: 50%; }
