@@ -20,3 +20,13 @@ it('오류 안내와 재시도는 유지한다', () => {
   screen.getByRole('button', { name: '다시 시도' }).click();
   expect(retry).toHaveBeenCalledOnce();
 });
+
+it('재조회 중에는 상태 패널의 재시도 버튼을 비활성화한다', () => {
+  const retry = vi.fn();
+  render(<StatusPanel state="error" message="조회 실패" onRetry={retry} retryPending />);
+  const button = screen.getByRole('button', { name: '다시 불러오는 중…' });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('aria-busy', 'true');
+  button.click();
+  expect(retry).not.toHaveBeenCalled();
+});
