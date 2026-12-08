@@ -78,6 +78,7 @@ for (const global of [true, false]) {
           }[type],
         })
         .click();
+      await page.getByRole('button', { name: '위비 효율', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: '위비의 배분안' }),
       ).toBeVisible();
@@ -268,6 +269,7 @@ for (const execution of [
         },
       );
       await enterAllocation(page);
+      await page.getByRole('button', { name: '위비 효율', exact: true }).click();
       const choose = page
         .locator('section.pd-card')
         .filter({ has: page.getByRole('heading', { name: '위비의 배분안' }) })
@@ -397,7 +399,7 @@ test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화
   const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
   await expect(confirmation).toBeVisible();
   completed = true;
-  await expect(page.getByRole('heading', { name: '위비의 배분안', includeHidden: true })).toBeAttached({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: '세 친구의 배분안을 비교해 보세요', includeHidden: true })).toBeAttached({ timeout: 20000 });
   await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
   await expect(page).toHaveURL(/\/payday\?salaryId=/);
   expect(cancelled).toBe(0);
