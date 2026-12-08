@@ -404,13 +404,14 @@ it('다른 입력칸에서 비밀번호 표시 버튼을 누른 뒤 영역을 �
 });
 
 
-it('비밀번호와 확인을 하나의 입력 그룹으로 제공하고 중복 확인 안내를 아이디에 연결한다', () => {
+it('비밀번호 입력 그룹을 유지하고 중복 확인 상시 안내를 노출하지 않는다', () => {
   renderSignup({ liveAuth: true });
   const group = screen.getByRole('group', { name: '비밀번호 설정' });
   expect(group).toContainElement(fields.password());
   expect(group).toContainElement(fields.confirm());
   expect(group).not.toContainElement(fields.name());
-  expect(fields.loginId()).toHaveAccessibleDescription('아이디 중복 확인 후 가입할 수 있어요.');
+  expect(fields.loginId()).not.toHaveAttribute('aria-describedby');
+  expect(screen.queryByText('아이디 중복 확인 후 가입할 수 있어요.')).not.toBeInTheDocument();
   expect(fields.password()).not.toHaveAttribute('aria-describedby');
   expect(screen.queryByText('8자 이상 · 최대 72바이트(영문 72자)')).not.toBeInTheDocument();
   expect(fields.confirm()).not.toHaveAttribute('placeholder');

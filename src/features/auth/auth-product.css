@@ -77,10 +77,6 @@
 .login-page.auth-product--signup .auth-brand {
   margin-bottom: 8px;
 }
-.login-page.auth-product--signup .auth-brand img {
-  width: 30px;
-  height: 30px;
-}
 .login-page.auth-product--signup .auth-heading h1 {
   color: #172b4d;
 }
@@ -146,3 +142,9 @@
   .login-page.auth-product--login .login-form { margin-top: 22px; gap: 16px; }
   .login-page.auth-product--signup .signup-form { margin-top: 22px; gap: 20px; }
 }
+
+/* Text-only service identity; no fabricated logo or wordmark. */
+.login-page.auth-product--signup .auth-brand { min-height: 30px; }
+.login-page.auth-product--signup .auth-brand span { color: #0067ac; font-size: 20px; line-height: 1.4; font-weight: 750; letter-spacing: -.035em; }
+.login-page.auth-product--signup .auth-heading h1 { font-weight: 700; letter-spacing: -.04em; }
+.login-page.auth-product--signup .auth-primary-actions > .button--primary:disabled { background: #e9edf2; color: #566373; }

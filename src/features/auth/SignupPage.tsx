@@ -198,7 +198,7 @@ export function SignupPage() {
               readOnly={pending}
               value={loginId}
               aria-invalid={loginIdUnavailable}
-              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : checkMessage ? LOGIN_ID_CHECK_MESSAGE_ID : liveAuth && !checking ? 'signup-id-hint' : undefined}
+              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : checkMessage ? LOGIN_ID_CHECK_MESSAGE_ID : undefined}
               onChange={(event) => {
                 const { value } = event.currentTarget;
                 const selectionStart = event.currentTarget.selectionStart ?? value.length;
@@ -224,7 +224,6 @@ export function SignupPage() {
               </button>
             </div>
             <div className="signup-feedback">
-              {liveAuth && !checking && !checkMessage && !loginIdUnavailable && <p id="signup-id-hint" className="signup-field-message signup-hint">아이디 중복 확인 후 가입할 수 있어요.</p>}
               {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
               {loginIdUnavailable && (
                 <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
