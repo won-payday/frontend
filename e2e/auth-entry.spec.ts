@@ -59,7 +59,10 @@ test('접속 실패를 표시하고 재시도한 뒤 만료된 세션을 로그�
   }));
   await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('status')).toContainText('로그인이 만료되었어요');
+  const notice = page.getByRole('dialog');
+  await expect(notice).toContainText('로그인이 만료되었거나 종료되었어요.');
+  await notice.getByRole('button', { name: '확인' }).click();
+  await expect(notice).not.toBeVisible();
 });
 
 for (const [next, destination] of [['SETTINGS', '/onboarding'], ['DASHBOARD', '/dashboard']] as const) {
