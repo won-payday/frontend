@@ -129,6 +129,18 @@ export function App(props: AppProps = {}) {
   // 진입 문서의 모드를 고정한다. 다른 모드로 전환할 때는 새 문서를 열어야 한다.
   const routerWindow = getRouterWindow();
   const [mode] = useState(() => getDocumentMode(routerWindow.location.pathname));
+  useEffect(() => {
+    // Prevent native image dragging without blocking text selection or touch scrolling.
+    const preventImageDrag = (event: DragEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLImageElement &&
+          target.closest('.app-shell, .payday-shell, .login-page, .signup-page')) {
+        event.preventDefault();
+      }
+    };
+    document.addEventListener('dragstart', preventImageDrag);
+    return () => document.removeEventListener('dragstart', preventImageDrag);
+  }, []);
   if (mode === 'judge') return <JudgeEntryPending />;
   return <ServiceApp {...props} publicDemo={mode === 'demo'} routerWindow={routerWindow} />;
 }

@@ -58,7 +58,7 @@ function HomeImageSlot({
   return (
     <div className={`home-image-slot ${className}${!src || imageFailed ? ' home-image-slot--placeholder' : ''}`}>
       {src && !imageFailed ? (
-        <img src={src} alt={alt} onError={() => setImageFailed(true)} />
+        <img draggable={false} src={src} alt={alt} onError={() => setImageFailed(true)} />
       ) : (
         <div className="home-image-fallback" role="img" aria-label={`${alt} 이미지 위치`}>
           {fallback}
@@ -246,29 +246,29 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         <div className="home-recommendation-list">
           <article className="home-recommendation-card home-recommendation-card--stack" aria-label="추천 서비스 모음">
             <Link className="home-stack-row" to="/payday/intro">
-              <span className="home-stack-icon"><img src="/payday/home-icon-payday.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-payday.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>우리WON 페이데이</strong><small>세 친구와 이번 달 월급 나누기</small></span>
             </Link>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img src="/payday/home-icon-exchange.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-exchange.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>환전주머니</strong><small>여행 환전을 손쉽게 준비하기</small></span>
             </div>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img src="/payday/home-icon-pension.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-pension.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>퇴직연금 한눈에</strong><small>수수료없는 퇴직연금 알아보기</small></span>
             </div>
           </article>
           <article className="home-recommendation-card home-recommendation-card--stack" aria-label="생활 서비스 모음">
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img src="/payday/home-icon-wallet.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-wallet.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>우리WON지갑</strong><small>내 지갑을 한눈에 확인하기</small></span>
             </div>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img src="/payday/home-icon-coupon.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-coupon.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>쿠폰함</strong><small>모바일 쿠폰 모아보기</small></span>
             </div>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img src="/payday/home-icon-atm.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-atm.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>ATM 출금</strong><small>카드 없이 현금 찾기</small></span>
             </div>
           </article>
@@ -285,8 +285,8 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         <div className="home-group-service-list" ref={groupListRef}>
           <div><span className="home-group-service-icon home-group-service-icon--blue"><Building2 size={22} /></span><strong>증권</strong><small>새로운 투자의 시작</small></div>
           <div><span className="home-group-service-icon home-group-service-icon--pink"><Landmark size={22} /></span><strong>저축은행</strong><small>나에게 꼭 맞는 대출</small></div>
-          <div className="home-group-service--insurance"><img className="home-group-service-art" src="/payday/group-insurance.png" alt="" aria-hidden="true" /><strong>보험</strong><small>나를 지켜주는<br />든든한 보장</small></div>
-          <div className="home-group-service--capital"><img className="home-group-service-art" src="/payday/group-capital.png" alt="" aria-hidden="true" /><strong>캐피탈</strong><small>내 자동차<br />대출 한도</small></div>
+          <div className="home-group-service--insurance"><img draggable={false} className="home-group-service-art" src="/payday/group-insurance.png" alt="" aria-hidden="true" /><strong>보험</strong><small>나를 지켜주는<br />든든한 보장</small></div>
+          <div className="home-group-service--capital"><img draggable={false} className="home-group-service-art" src="/payday/group-capital.png" alt="" aria-hidden="true" /><strong>캐피탈</strong><small>내 자동차<br />대출 한도</small></div>
           <div><span className="home-group-service-icon home-group-service-icon--gold"><CircleDollarSign size={22} /></span><strong>꿀머니</strong><small>우리금융그룹 통합 포인트</small></div>
         </div>
       </section>
