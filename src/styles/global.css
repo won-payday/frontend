@@ -524,3 +524,33 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .bank-home-page .home-news { min-height: 44px; gap: 8px; padding-block: 0; }
 .bank-home-page .home-news-badge { display: inline-flex; flex: none; align-items: center; padding: 3px 8px; border-radius: 999px; background: #666970; color: #fff; font-size: 11px; font-weight: 600; line-height: 1.3; }
 .bank-home-page .home-news p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
+/* Bank menu search: shared WON typography, spacing and controls. */
+.app-shell--search { padding-bottom: 0; background: #fff; }
+.app-main--search { padding: 0 max(18px, env(safe-area-inset-right)) 28px max(18px, env(safe-area-inset-left)); background: #fff; }
+.menu-search-page { font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif; color: #111827; }
+.menu-search-toolbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: 12px 0; background: #fff; }
+.menu-search-toolbar .menu-search-back { width: 44px; height: 48px; margin-left: -8px; color: #32383f; }
+.menu-search-toolbar .search-form { flex: 1; min-width: 0; height: 48px; border: 1px solid transparent; border-radius: 12px; background: #f0f3f5; padding: 0 12px; color: #64717d; }
+.menu-search-toolbar .search-form:focus-within { border-color: #0067ac; box-shadow: 0 0 0 3px #0067ac13; }
+.menu-search-toolbar .search-form input { font-size: 15px; color: #111827; }
+.menu-search-toolbar .search-form input:focus-visible { outline: none; }
+.menu-search-toolbar .search-form input::placeholder { color: #64717d; }
+.menu-search-toolbar .search-form > svg { flex: none; }
+.menu-search-toolbar .search-form button { display: grid; flex: none; place-items: center; width: 32px; height: 40px; background: transparent; }
+.menu-search-page .search-suggestions { margin-top: 28px; }
+.menu-search-page .search-suggestions + .search-suggestions { margin-top: 32px; }
+.menu-search-page .search-suggestions h2 { margin: 0 0 16px; font-size: 18px; font-weight: 700; letter-spacing: -.4px; }
+.search-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.menu-search-page .search-section-heading h2 { margin: 0; }
+.search-clear-history { min-height: 44px; border: 0; background: transparent; color: #4b5563; font-size: 13px; cursor: pointer; }
+.menu-search-page .search-chips { gap: 8px; }
+.menu-search-page .search-chips > button { min-height: 44px; padding: 8px 13px; border: 0; border-radius: 12px; background: #f0f3f5; color: #374151; font-size: 14px; cursor: pointer; }
+.search-recent-chip { display: inline-flex; align-items: center; min-width: 0; border-radius: 12px; background: #eaf5ff; }
+.menu-search-page .search-recent-chip button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: transparent; color: #00568f; font-size: 14px; cursor: pointer; }
+.menu-search-page .search-recent-chip button:last-child { display: grid; place-items: center; width: 44px; padding: 0; flex: none; color: #4b5563; }
+.search-empty-history { margin: 12px 0 0; color: #64717d; font-size: 14px; }
+.menu-search-page .search-results { margin-top: 16px; }
+.menu-search-page .search-result strong { font-size: 15px; }
+.menu-search-page .search-result small { font-size: 13px; color: #64717d; }
