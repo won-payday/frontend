@@ -1,10 +1,18 @@
-export function formatWon(amount: number | null | undefined): string { return amount == null || !Number.isFinite(amount) ? '확인 필요' : `${new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 }).format(amount)}원`; }
+const wonFormatter = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
+const manWonFormatter = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
+const kstDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function formatWon(amount: number | null | undefined): string { return amount == null || !Number.isFinite(amount) ? '확인 필요' : `${wonFormatter.format(amount)}원`; }
 
 /** 캘린더 칸처럼 좁은 곳에 쓰는 만 원 단위 표시. 320000 → "32만", 7000 → "0.7만" */
-export function formatManWon(amount: number): string { return `${new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(amount / 10000)}만`; }
+export function formatManWon(amount: number | null | undefined): string { return amount == null || !Number.isFinite(amount) ? '확인 필요' : `${manWonFormatter.format(amount / 10000)}만`; }
 
 /** ISO 시각을 한국 날짜(YYYY-MM-DD)로 바꾼다. */
-export function toKstDate(value: string | Date): string { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value)); }
+export function toKstDate(value: string | Date): string {
+  const parts = kstDateFormatter.formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
 
 /** "2026-11-24" → "11월 24일 화요일" */
 export function formatDayLabel(isoDate: string): string { const [y, m, d] = isoDate.split('-').map(Number); return `${m}월 ${d}일 ${'일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}요일`; }
