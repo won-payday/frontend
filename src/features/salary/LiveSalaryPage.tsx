@@ -12,7 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { PaydayActions } from '../../components/layout/PaydayActions';
 import { formatWon } from '../../utils/format';
 import { SalaryEntry } from './SalaryEntry';
-import { SUPPORTED_PRINCIPALS } from '../demo/publicScenario';
+import { supportedAmountsForReserve } from '../demo/publicScenario';
 import { useSession } from '../../app/SessionContext';
 import { readRunReference, saveRunReference, removeRunReference, readSelectionReference } from '../allocation/runReference';
 
@@ -265,7 +265,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
             available: salary.data.selectableMaxKrw,
             requiredReserve: reserve,
           }}
-          supportedAmounts={publicDemo ? SUPPORTED_PRINCIPALS : undefined}
+          supportedAmounts={publicDemo ? supportedAmountsForReserve(reserve) : undefined}
           onStart={(principal) => void start(principal)}
           disabled={recommendationBlocked || salary.isFetching || salary.isError}
           remainingMode={remainingMode}

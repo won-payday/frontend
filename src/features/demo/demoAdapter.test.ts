@@ -9,9 +9,9 @@ beforeEach(() => {
 });
 afterEach(() => { sessionStorage.clear(); });
 
-async function request(method: string, url: string, data?: unknown) {
+async function request(method: string, url: string, data?: unknown, key?: string) {
   const { demoAdapter } = await import('./demoAdapter');
-  const config: InternalAxiosRequestConfig = { method, url, data, headers: new AxiosHeaders() };
+  const config: InternalAxiosRequestConfig = { method, url, data, headers: new AxiosHeaders(key ? {'Idempotency-Key':key} : {}) };
   const response = await demoAdapter(config);
   return response.data.data;
 }
@@ -168,4 +168,78 @@ it('기관 연결 성공 응답과 자산 조회의 15개 원천 및 기준시�
   const service=createMockSyncService({successScopes:scopes,delayMs:0});
   const started=await service.start({consentIds:['a','b','c']},'key');
   expect(await service.get(started.syncId)).toMatchObject({state:'COMPLETED',scopes});
+});
+
+
+it('161개 정적 지출 변형의 필수·선택·미배분·실행 후 자산을 독립 산술로 확인한다', async () => {
+  const {EXPENSE_VARIANTS, candidate, ROLES, assets}=await import('./publicScenario');
+  expect(EXPENSE_VARIANTS).toHaveLength(161);
+  const initial=assets(false);
+  for(const variant of EXPENSE_VARIANTS){
+    expect(variant.livingKrw).toBe(variant.billsKrw+500000);
+    expect(variant.fixedLivingKrw).toBe(variant.billsKrw+300000);
+    expect(variant.mandatoryKrw).toBe(variant.billsKrw+1300000);
+    expect(variant.surplusKrw+variant.mandatoryKrw).toBe(3100000);
+    for(const preset of variant.presets)for(const role of ROLES){
+      const card=candidate(role,preset,variant);
+      expect(card.lines.reduce((sum,line)=>sum+line.amountKrw,0)).toBe(preset.principalKrw);
+      expect(preset.principalKrw+preset.unallocatedKrw).toBe(3100000);
+      expect(card.lines.filter(l=>['LIVING','REQUIRED_DEBT','SAVING'].includes(l.category)).reduce((sum,l)=>sum+l.amountKrw,0)).toBe(variant.mandatoryKrw);
+    }
+    const after=assets(true,true,variant);
+    expect(after.accounts.find(x=>x.accountRef==='P01-B001')?.balanceKrw).toBe(3450000-variant.surplusKrw);
+    expect(after.accounts.find(x=>x.accountRef==='P01-SEC001')?.balanceKrw).toBe(1000000+variant.surplusKrw);
+    expect(after.financialAssetsKrw).toBe(initial.financialAssetsKrw);
+    expect(after.netAssetsKrw).toBe(initial.netAssetsKrw);
+    expect(after.currentScore).toBeCloseTo((46400000+variant.surplusKrw)/(14400000+variant.surplusKrw),8);
+  }
+});
+
+it('정기지출 추가·수정·제외와 재요청·복원·분석·실행이 동일한 변형 원안을 사용한다', async()=>{
+  const input={itemType:'MAINTENANCE_FEE',itemName:'관리비',counterpartyLabel:null,amountKrw:150000,dueDay:15,paymentMethod:'BANK',paymentAccountRef:'P01-B001',purpose:'LIVING',active:true};
+  const patch=(change:unknown,key:string)=>request('patch','/expenses',{changes:[change]},key);
+  const added=await patch(input,'add');
+  const row=added.schedules.find((x:{itemName:string})=>x.itemName==='관리비');
+  expect(row).toMatchObject({amountKrw:150000,expectedProcessingDate:'2026-12-15',active:true});
+  expect((await patch(input,'add')).schedules).toHaveLength(3);
+  await expect(patch({...input,amountKrw:200000},'add')).rejects.toMatchObject({response:{status:409}});
+  await patch({...input,scheduleId:row.scheduleId,amountKrw:200000,dueDay:6},'edit');
+  vi.resetModules();
+  expect((await request('get','/expenses')).schedules.find((x:{scheduleId:string})=>x.scheduleId===row.scheduleId)).toMatchObject({amountKrw:200000,expectedProcessingDate:'2027-01-06'});
+  expect((await request('get','/calendar?month=2027-01')).entries).toEqual(expect.arrayContaining([expect.objectContaining({label:'관리비',date:'2027-01-06',amountKrw:200000})]));
+  await patch({...input,scheduleId:row.scheduleId,active:false},'remove');
+  expect((await request('get','/calendar?month=2027-01')).entries.some((x:{entryId:string})=>x.entryId===row.scheduleId)).toBe(false);
+  await patch(input,'again');
+  const salaried=await request('get','/salaries/demo-p01-salary?includeRecommendation=true');
+  expect(salaried).toMatchObject({requiredReserveKrw:2200000,allocatableSurplusKrw:900000,selectableMaxKrw:3100000});
+  for(const invalid of [{amountKrw:155000},{amountKrw:1000000},{dueDay:8},{paymentAccountRef:'P01-B002'},{purpose:'DEBT'}]) {
+    await expect(patch({...input,...invalid},'bad-'+JSON.stringify(invalid))).rejects.toMatchObject({response:{status:422}});
+  }
+  expect((await request('get','/expenses')).schedules.filter((x:{active:boolean})=>x.active)).toHaveLength(3);
+  const id=await start(),run='/runs/'+id;
+  await expect(patch({...input,amountKrw:10000},'locked')).rejects.toMatchObject({response:{status:409}});
+  await request('post',run+'/questions/demo-variable-question/answers',{revision:1,factPackVersion:null,answerType:'SKIP'});
+  const cards=await request('get',run+'/candidates');
+  const duji=cards.candidates.find((x:{role:string})=>x.role==='DOOJI');
+  expect(duji.lines.find((x:{category:string})=>x.category==='LIVING').amountKrw).toBe(1400000);
+  expect(duji.lines.find((x:{category:string})=>x.category==='INVESTMENT').amountKrw).toBe(900000);
+  const choice={revision:1,factPackVersion:1,planVersion:0,candidateId:'demo-candidate-DOOJI'};
+  await request('put',run+'/selection',choice);
+  await request('post',run+'/apply',{...choice,expectedPlanVersion:0,salaryId:'demo-p01-salary',source:'CANDIDATE'});
+  await request('post','/plans/demo-p01-plan/approvals',{planVersion:1,confirmed:true,confirmedQuotes:[]});
+  const line='/plans/demo-p01-plan/items/demo-candidate-DOOJI-investment';
+  const execution={approvalId:'demo-approval',planVersion:1,requestedKrw:900000};
+  await expect(request('post',line+'/execution-check',{...execution,requestedKrw:1050000})).rejects.toMatchObject({response:{status:422}});
+  const check=await request('post',line+'/execution-check',execution);
+  await request('post',line+'/executions',{...execution,checkRef:check.checkRef,confirmed:true});
+  vi.resetModules();
+  const result=await request('get','/assets');
+  expect(result.accounts.find((x:{accountRef:string})=>x.accountRef==='P01-B001').balanceKrw).toBe(2550000);
+  expect(result.accounts.find((x:{accountRef:string})=>x.accountRef==='P01-SEC001').balanceKrw).toBe(1900000);
+  expect((await request('get','/dashboard'))).toMatchObject({reservedKrw:1200000,remainingLivingKrw:200000,pending:[]});
+  expect((await request('get','/plans')).items[0].actualExecutedKrw).toBe(900000);
+  expect((await request('get','/calendar?month=2026-12')).entries).toEqual(expect.arrayContaining([expect.objectContaining({label:'관리비',amountKrw:150000}),expect.objectContaining({entryId:'demo-investment',amountKrw:900000,state:'POSTED'})]));
+  const {resetDemoStorage}=await import('../../app/demoSession');resetDemoStorage();vi.resetModules();
+  expect((await request('get','/expenses')).schedules).toHaveLength(2);
+  expect((await request('get','/salaries/demo-p01-salary?includeRecommendation=true')).requiredReserveKrw).toBe(2050000);
 });

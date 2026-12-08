@@ -105,9 +105,16 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(page.locator('.ob-donut')).toHaveAttribute('aria-label', /-61,800,000원/);
   await button('급여와 정기지출 설정하기').click();
   const billSection = page.getByRole('region', { name: '매달 나가는 돈' });
-  await expect(billSection.getByText('조회 전용')).toBeVisible();
-  await expect(billSection.getByRole('note')).toContainText('정기지출 추가·수정·제외는 지원하지 않아요.');
-  await expect(billSection.getByRole('button')).toHaveCount(0);
+  await expect(billSection.getByRole('note')).toContainText('1만 원 단위');
+  await billSection.getByRole('button',{name:'＋ 정기지출 추가'}).click();
+  const expenseSheet=page.getByRole('dialog',{name:'정기지출 추가'});
+  await expenseSheet.getByRole('combobox',{name:'정기지출 항목'}).selectOption('관리비');
+  await expenseSheet.getByRole('textbox',{name:'금액'}).fill('150000');
+  await expenseSheet.getByRole('combobox',{name:'매월 출금일'}).selectOption('15');
+  await expenseSheet.getByRole('button',{name:'저장하기'}).click();
+  await expect(expenseSheet).not.toBeVisible();
+  await expect(billSection.getByText('3건')).toBeVisible();
+  await expect(billSection.getByRole('button',{name:/관리비/})).toContainText('150,000원');
   const salarySection = page.getByRole('region', { name: '급여 정보' });
   await expect(salarySection.getByText('조회 전용')).toBeVisible();
   await expect(salarySection.getByRole('button', { name: '수정', exact: true })).toHaveCount(0);
@@ -117,7 +124,7 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
   await button('남은 돈 나누기').click();
   await expect(page.getByRole('heading', { name: '남은 돈, 얼마를 나눠볼까요?' })).toBeVisible();
-  await expect(page.locator('#salary-input-range')).toContainText('2,050,000원');
+  await expect(page.locator('#salary-input-range')).toContainText('2,200,000원');
   await expect(page.locator('#salary-input-range')).toContainText('3,000,000원');
   await expect(page.locator('#salary-input-range')).toContainText('3,100,000원');
   await page.getByRole('textbox', {name:'나눌 금액'}).fill('2500000');
@@ -147,7 +154,7 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await page.goto('/demo/dashboard');
   await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
   await page.goto('/demo');
-  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('2,400,000원', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('2,550,000원', { exact: true })).toBeVisible();
   verify();
 });
 

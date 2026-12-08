@@ -144,7 +144,7 @@ function ConsentRow({ id }: { id: ConsentId }) {
           </span>
         </label>
       </div>
-      <Link className="consent-detail-link" to={id} aria-label="내용 확인"><ChevronRight aria-hidden="true" size={20} /></Link>
+      <Link className="consent-detail-link" to={id} aria-label={`${item.institution} ${serverDoc?.title ?? item.title} 내용 확인`}><ChevronRight aria-hidden="true" size={20} /></Link>
     </article>
   );
 }
@@ -243,11 +243,11 @@ export function ConsentListPage() {
       <h1 id="consent-title">금융정보 활용에<br />동의해 주세요</h1>
       <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
       <label className="consent-all" inert={sending}>
-        <input checked={allChecked} onChange={(event) => toggleAll(event.target.checked)} type="checkbox" />
+        <input checked={allChecked} disabled={sending} onChange={(event) => toggleAll(event.target.checked)} type="checkbox" />
         <span className="custom-checkbox" aria-hidden="true" />
         <span><strong>전체 동의하기</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
       </label>
-      <div className="consent-list" inert={sending}>
+      <div className="consent-list" inert={sending} aria-busy={sending}>
         <section className="consent-group" aria-labelledby="consent-group-service">
           <h2 className="consent-group-title" id="consent-group-service">서비스 이용 동의</h2>
           {consentOrder.filter((id) => id === 'terms').map((id) => <ConsentRow id={id} key={id} />)}
@@ -265,6 +265,7 @@ export function ConsentListPage() {
         {catalog?.enforced ? '교육용 모의 금융정보 연계 서비스입니다.' : '동의서의 법률 문구와 정보 보유기간은 확정 전입니다. 상세 화면의 내용은 개발용 예시이며 정식 동의서가 아닙니다.'}
       </p>
       <div className="consent-action">
+        <span className="consent-submit-status" role="status">{sending ? '동의 내역을 확인하고 있어요.' : ''}</span>
         {error && <p role="alert">{error}</p>}
         <button className="button button--primary full-width" disabled={!allChecked || sending} onClick={connectInstitutions} type="button">
           {sending ? '동의 확인 중…' : allChecked ? (error ? '다시 시도' : '연결하기') : '모든 항목에 동의해 주세요'}

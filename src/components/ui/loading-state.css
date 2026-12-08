@@ -43,3 +43,15 @@
 .status-panel .button:active:not(:disabled), .payday-content .status-panel .button:active:not(:disabled) { background: #c8e2f7; color: #00568f; }
 .status-panel .button:disabled, .payday-content .status-panel .button:disabled { background: #f2f4f6; color: #4b5563; cursor: not-allowed; }
 .status-panel .button:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
+
+/* Inline financial recovery stays distinct from full-screen query errors. */
+.recovery-feedback { min-width: 0; padding: 12px; border-radius: 12px; background: #fff2f0; color: #a1332a; }
+.recovery-feedback p { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
+.recovery-feedback-actions { display: grid; gap: 8px; margin-top: 10px; }
+.recovery-feedback .button, .payday-content .recovery-feedback .button { width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 8px 12px; background: #fff; color: #00568f; border: 1px solid #d1d5db; font-size: 14px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) {
+  .recovery-feedback .button:hover:not(:disabled), .payday-content .recovery-feedback .button:hover:not(:disabled) { background: #eaf5ff; color: #00568f; }
+}
+.recovery-feedback .button:active:not(:disabled), .payday-content .recovery-feedback .button:active:not(:disabled) { background: #d8ecfc; color: #00568f; }
+.recovery-feedback .button:disabled, .payday-content .recovery-feedback .button:disabled { background: #f2f4f6; color: #4b5563; cursor: not-allowed; }
+.recovery-feedback .button:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
