@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
-import { mockSignup, readSignupScenario } from './mockSignup';
+import { isReservedSignupLoginId, mockSignup, readSignupScenario } from './mockSignup';
 import {
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
@@ -98,7 +98,7 @@ export function SignupPage() {
     try {
       const available = liveAuth
         ? await checkSignupLoginId(loginId, request.signal)
-        : !/^(PAYDAY[0-9]*|P0[1-5])$/.test(loginId);
+        : !isReservedSignupLoginId(loginId);
       if (!request.signal.aborted) {
         if (available) { setCheckedId(loginId); setCheckMessage('사용할 수 있는 아이디예요.'); }
         else setFailure('loginIdUnavailable');
