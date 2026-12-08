@@ -1,5 +1,5 @@
 import './live-flow.css';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import '../analysis/analysis.css';
 import { Button } from '../../components/ui/Button';
@@ -66,14 +66,19 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   );
   const cancelDialog = useRef<HTMLDialogElement>(null);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const attachCancelDialog = useCallback((dialog: HTMLDialogElement | null) => {
+    cancelDialog.current = dialog;
+    if (!dialog) setConfirmingCancel(false);
+  }, [setConfirmingCancel]);
   const cancelDestination = useRef<string | null>(null);
   const [questionCancelOrigin, setQuestionCancelOrigin] = useState<string | null>(null);
   const backCancel = useRef(false);
   function openCancelDialog() {
+    if (!cancelDialog.current || cancelDialog.current.open) return;
     backCancel.current = false;
     setQuestionCancelOrigin(r?.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
     setConfirmingCancel(true);
-    cancelDialog.current?.showModal();
+    cancelDialog.current.showModal();
   }
   function finishCancel(destination: string) {
     removeRunReference(userId, salaryId, id);
@@ -92,8 +97,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
     try {
       const refreshed = await run.refetch({ throwOnError: true });
-      if (cancelDestination.current && refreshed.data && !refreshed.data.isCurrent) {
-        finishCancel(cancelDestination.current);
+      if (refreshed.data) {
+        // A stale run does not prove cancellation; preserve reanalysis guidance.
+        cancelDestination.current = null;
       }
     } catch (error) {
       if (cancelDestination.current && error instanceof WorkflowRejected && error.code === 'RUN_NOT_AVAILABLE') {
@@ -414,7 +420,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
     {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} restoreCancelFocus={questionCancelOrigin === question.questionId} />}
-    <dialog ref={cancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
+    <dialog ref={attachCancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
       <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
       <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
       <form method="dialog">

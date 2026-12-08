@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Bot, ChartPie, ChevronLeft, House, IdCard, Menu, Search, Settings, ShoppingBag } from 'lucide-react';
 import { PaydayHomeLink } from './PaydayHomeLink';
 import { useSession } from '../../app/SessionContext';
+import { MenuUserLabel } from './MenuUserLabel';
 
 /** 하단 탭 '주식' 아이콘: 둥근 사각형 안의 상승 꺾은선 (lucide와 같은 24px·선 2px·currentColor) */
 function StockTabIcon() {
@@ -72,7 +73,7 @@ export function AppShell() {
           <div className="menu-shell-header">
             <div className="header-leading">
               <Link className="header-icon" aria-label="홈으로" to="/"><ChevronLeft aria-hidden="true" size={23} /></Link>
-              <span className="menu-shell-user">페이데이고객님</span>
+              <MenuUserLabel />
               <button className="menu-shell-logout" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button">로그아웃</button>
             </div>
             <div className="header-actions">

@@ -1,23 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
-import { mockSignup, readSignupScenario } from './mockSignup';
+import { isReservedSignupLoginId, mockSignup, readSignupScenario } from './mockSignup';
 import {
-  NAME_MAX_LENGTH,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
   isValidLoginId,
-  isValidNickname,
   isValidSignupPassword,
   passwordByteLength,
 } from './signupRules';
+import { checkSignupLoginId } from './signupAvailability';
 import './signup.css';
 
 const LOGIN_ID_MAX_LENGTH = 10;
 const LOGIN_ID_UNAVAILABLE_ERROR_ID = 'signup-login-id-unavailable';
+const LOGIN_ID_CHECK_MESSAGE_ID = 'signup-login-id-check-message';
 // 로그인 화면으로 돌아갈 때 시작 화면을 다시 보여 주지 않는다. LoginRoute의 state.from과는 키를 나눈다.
 const LOGIN_RETURN_STATE = { skipSplash: true };
 
@@ -49,7 +50,11 @@ export function SignupPage() {
   const [loginIdRevision, setLoginIdRevision] = useState(0);
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [nickname, setNickname] = useState('');
+  const [name, setName] = useState('');
+  const [checkedId, setCheckedId] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState('');
+  const checkRef = useRef<AbortController | null>(null);
   const [failure, setFailure] = useState<SignupFailure | null>(null);
   const [pending, setPending] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
@@ -61,16 +66,18 @@ export function SignupPage() {
 
   const passwordMessage = passwordError(password);
   const confirmMessage = passwordConfirm && passwordConfirm !== password ? '비밀번호가 일치하지 않아요.' : null;
-  const nicknameMessage = nickname.trim().length > NAME_MAX_LENGTH ? '닉네임은 100자까지 입력할 수 있어요.' : null;
   const loginIdUnavailable = failure === 'loginIdUnavailable';
+  const normalizedName = name.trim().normalize('NFC');
+  const nameMessage = name && !/^[\p{L}]+(?:[ '-][\p{L}]+)*$/u.test(normalizedName) ? '이름은 문자와 이름 사이 공백, 하이픈, 작은따옴표만 입력해 주세요.' : name && (normalizedName.length < 2 || normalizedName.length > 30) ? '이름은 2~30자로 입력해 주세요.' : null;
   const canSubmit =
     isValidLoginId(loginId) &&
+    (!liveAuth || checkedId === loginId) &&
+    !checking && normalizedName.length >= 2 && !nameMessage &&
     isValidSignupPassword(password) &&
     passwordConfirm === password &&
-    isValidNickname(nickname) &&
     !pending;
 
-  useEffect(() => () => requestRef.current?.abort(), []);
+  useEffect(() => () => { requestRef.current?.abort(); checkRef.current?.abort(); }, []);
 
   // 아이디를 정제한 뒤에도 입력 중이던 커서 위치를 유지한다.
   useLayoutEffect(() => {
@@ -83,6 +90,39 @@ export function SignupPage() {
 
   if (isAuthenticated) return <Navigate to="/" replace />;
 
+  async function handleCheck() {
+    if (!isValidLoginId(loginId) || pending || checkRef.current) return;
+    const request = new AbortController();
+    checkRef.current = request;
+    setChecking(true);
+    setCheckedId('');
+    setCheckMessage('');
+    setFailure(null);
+    try {
+      const available = liveAuth
+        ? await checkSignupLoginId(loginId, request.signal)
+        : !isReservedSignupLoginId(loginId);
+      if (!request.signal.aborted) {
+        if (available) { setCheckedId(loginId); setCheckMessage('사용할 수 있는 아이디예요.'); }
+        else setFailure('loginIdUnavailable');
+      }
+    } catch (error) {
+      if (!request.signal.aborted) {
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+        setCheckMessage(status === 503
+          ? '지금은 아이디 중복 확인을 이용할 수 없어요. 잠시 후 다시 시도해 주세요.'
+          : status === 429
+            ? '요청이 많아요. 잠시 후 다시 시도해 주세요.'
+            : '아이디 확인을 완료하지 못했어요. 다시 시도해 주세요.');
+      }
+    } finally {
+      if (checkRef.current === request) {
+        checkRef.current = null;
+        setChecking(false);
+      }
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit || requestRef.current) return;
@@ -92,7 +132,7 @@ export function SignupPage() {
     setFailure(null);
     setPending(true);
     // 비밀번호 확인 값은 화면에서만 비교하고 보내지 않는다.
-    const input: SignupInput = { loginId, password, name: nickname.trim() };
+    const input: SignupInput = { loginId, password, name: normalizedName };
     try {
       if (liveAuth) {
         const session = await signup(input, request.signal);
@@ -103,7 +143,11 @@ export function SignupPage() {
         if (!request.signal.aborted) signIn();
       }
     } catch (error) {
-      if (!request.signal.aborted) setFailure(signupFailure(error));
+      if (!request.signal.aborted) {
+        const reason = signupFailure(error);
+        if (reason === 'loginIdUnavailable') { setCheckedId(''); setCheckMessage(''); }
+        setFailure(reason);
+      }
     } finally {
       requestRef.current = null;
       if (!request.signal.aborted) setPending(false);
@@ -112,6 +156,7 @@ export function SignupPage() {
 
   function handleBack() {
     requestRef.current?.abort();
+    checkRef.current?.abort();
     navigate({ pathname: '/login', search: location.search }, { state: LOGIN_RETURN_STATE });
   }
 
@@ -128,9 +173,11 @@ export function SignupPage() {
           <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
         </ul>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
-          <label className="form-field">
-            <span>아이디</span>
-            <input
+          <div className="signup-field-group">
+            <div className="signup-id-row">
+              <label className="form-field">
+                <span>아이디</span>
+                <input
               ref={loginIdRef}
               name="username"
               autoComplete="username"
@@ -138,7 +185,7 @@ export function SignupPage() {
               readOnly={pending}
               value={loginId}
               aria-invalid={loginIdUnavailable}
-              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : undefined}
+              aria-describedby={loginIdUnavailable ? LOGIN_ID_UNAVAILABLE_ERROR_ID : checkMessage ? LOGIN_ID_CHECK_MESSAGE_ID : undefined}
               onChange={(event) => {
                 const { value } = event.currentTarget;
                 const selectionStart = event.currentTarget.selectionStart ?? value.length;
@@ -147,18 +194,29 @@ export function SignupPage() {
                   start: normalizeLoginId(value.slice(0, selectionStart)).length,
                   end: normalizeLoginId(value.slice(0, selectionEnd)).length,
                 };
+                checkRef.current?.abort();
+                checkRef.current = null;
+                setChecking(false);
+                setCheckedId('');
+                setCheckMessage('');
                 setLoginId(normalizeLoginId(value));
                 setLoginIdRevision((revision) => revision + 1);
                 setFailure(null);
               }}
               placeholder="영문 대문자·숫자 1~10자"
             />
-          </label>
-          {loginIdUnavailable && (
-            <p className="login-field-error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
-              사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
-            </p>
-          )}
+              </label>
+              <button className="button signup-id-check" type="button" aria-label="아이디 중복 확인" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
+                {checking ? '확인 중…' : '중복 확인'}
+              </button>
+            </div>
+            {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
+            {loginIdUnavailable && (
+              <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
+                사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
+              </p>
+            )}
+          </div>
 
           <div className="form-field">
             <label htmlFor="signup-password">비밀번호</label>
@@ -173,7 +231,7 @@ export function SignupPage() {
               aria-describedby={passwordMessage ? 'signup-password-error' : undefined}
               onChange={(event) => {
                 setPassword(event.target.value);
-                setFailure(null);
+                setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
               }}
               placeholder="8자 이상"
             />
@@ -194,7 +252,7 @@ export function SignupPage() {
               aria-describedby={confirmMessage ? 'signup-password-confirm-error' : undefined}
               onChange={(event) => {
                 setPasswordConfirm(event.target.value);
-                setFailure(null);
+                setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
               }}
               placeholder="비밀번호를 한 번 더 입력"
             />
@@ -204,25 +262,12 @@ export function SignupPage() {
           )}
 
           <div className="form-field">
-            <label htmlFor="signup-nickname">닉네임</label>
-            <input
-              id="signup-nickname"
-              name="nickname"
-              autoComplete="nickname"
-              readOnly={pending}
-              value={nickname}
-              aria-invalid={Boolean(nicknameMessage)}
-              aria-describedby={nicknameMessage ? 'signup-nickname-error' : undefined}
-              onChange={(event) => {
-                setNickname(event.target.value);
-                setFailure(null);
-              }}
-              placeholder="화면에 보일 이름 (1~100자)"
-            />
+            <label htmlFor="signup-name">이름</label>
+            <input id="signup-name" name="name" autoComplete="off" value={name} readOnly={pending}
+              aria-invalid={Boolean(nameMessage)} aria-describedby={nameMessage ? 'signup-name-error' : undefined}
+              onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="체험용 이름 2~30자" />
           </div>
-          {nicknameMessage && (
-            <p className="login-field-error" id="signup-nickname-error" role="alert">{nicknameMessage}</p>
-          )}
+          {nameMessage && <p className="login-field-error" id="signup-name-error" role="alert">{nameMessage}</p>}
 
           <div className="signup-actions">
             {failure && failure !== 'loginIdUnavailable' && (

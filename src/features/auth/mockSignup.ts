@@ -21,7 +21,9 @@ export type SignupMockScenario = 'ok' | 'invalid' | 'taken' | 'limit' | 'rate' |
 const SCENARIOS: SignupMockScenario[] = ['ok', 'invalid', 'taken', 'limit', 'rate', 'disabled', 'error'];
 
 // 서버 예약 아이디 중 시연에 쓰이는 값. 실제 판단은 서버가 한다.
-const RESERVED_LOGIN_IDS = new Set(['PAYDAY', 'P01', 'P02', 'P03', 'P04', 'P05']);
+export function isReservedSignupLoginId(loginId: string): boolean {
+  return /^(PAYDAY[0-9]*|P0[1-5])$/.test(loginId);
+}
 
 const FAILURES: Record<Exclude<SignupMockScenario, 'ok'>, { status: number; code: string }> = {
   invalid: { status: 400, code: 'COMMON_400' },
@@ -55,7 +57,7 @@ export async function mockSignup(
   signal: AbortSignal,
   scenario: SignupMockScenario = 'ok',
 ): Promise<LoginData> {
-  const failure = RESERVED_LOGIN_IDS.has(input.loginId) ? FAILURES.taken : scenario === 'ok' ? null : FAILURES[scenario];
+  const failure = isReservedSignupLoginId(input.loginId) ? FAILURES.taken : scenario === 'ok' ? null : FAILURES[scenario];
   const name = input.name.trim();
   await mockResponse(null, 0, signal);
   if (failure) throw mockFailure(failure.status, failure.code);

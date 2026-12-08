@@ -37,8 +37,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .home-mode-toggle > span { background: #fff; color: #293849; font-weight: 700; box-shadow: 0 1px 3px #152b410f; }
 .home-mode-toggle > button:disabled { color: #89949e; cursor: not-allowed; }
 .menu-shell-header { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.menu-shell-header .header-leading { gap: 11px; }
-.menu-shell-user { color: #273546; font-size: 14px; font-weight: 750; }
+.menu-shell-header .header-leading { gap: 11px; min-width: 0; flex: 1; }
+.menu-shell-header .header-leading > .header-icon, .menu-shell-header .header-actions, .menu-shell-logout { flex-shrink: 0; }
+.menu-shell-user { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #273546; font-size: 14px; font-weight: 750; }
 .menu-shell-logout { display: inline-flex; height: 30px; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid #dfe3e6; border-radius: 18px; background: #fff; color: #687480; font-size: 11px; white-space: nowrap; }
 .app-brand { gap: 8px; color: #1e3348; font-size: 15px; font-weight: 800; letter-spacing: -.4px; white-space: nowrap; }
 .woori-symbol { display: inline-grid; width: 29px; height: 29px; flex: none; place-items: center; border-radius: 10px; background: var(--woori-blue); color: #fff; font-size: 15px; font-weight: 800; font-style: italic; }
