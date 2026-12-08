@@ -42,8 +42,10 @@ export function SalaryEntry({
       : reserve !== undefined && !reserveKnown
         ? '필수 배정 예상액을 확인하지 못했어요.'
         : reserveKnown && amount < reserve
-          ? '필수 배정 예상액 이상을 입력해 주세요.'
+          ? `필수 배정을 위해 최소 ${formatWon(reserve)}이 필요해요.`
           : null;
+  const minimum = reserveKnown ? Math.max(MIN_ALLOCATION_KRW, reserve) : null;
+  const hasRange = minimum !== null && minimum <= salary.available;
   const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
   const amountField = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -81,12 +83,13 @@ export function SalaryEntry({
       </p>
       <p>배분 가능한 금액 <b>{formatWon(salary.available)}</b></p>
       {reserve !== undefined && <p>필수 배정 예상액 <b>{reserveKnown ? formatWon(reserve) : '확인 필요'}</b></p>}
+      {hasRange && <p id="salary-input-range">입력 범위: {formatWon(minimum)} ~ {formatWon(salary.available)}</p>}
       <input
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
         aria-invalid={amountError !== null}
-        aria-describedby="salary-minimum-error"
+        aria-describedby={hasRange ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
         inputMode="numeric"
         type="text"
         autoComplete="off"
