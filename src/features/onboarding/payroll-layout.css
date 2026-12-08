@@ -80,14 +80,17 @@
 .ob-payroll-page.connect-page { padding-bottom: 28px; }
 .ob-payroll-page .connect-step-label { padding: 0; background: transparent; border-radius: 0; }
 .app-main .ob-payroll-page .ob-payroll-intro .ob-title { color: #172b4d; margin-bottom: 28px; font-weight: 750; }
-.ob-payroll-page .ob-section-head { margin-bottom: 8px; }
-.ob-payroll-page .ob-section { padding-block: 22px; }
-.ob-payroll-page .ob-section.is-first { padding-top: 0; }
-.ob-payroll-page .ob-salary-overview > .ob-payday-hero { padding: 12px 2px 14px; margin-bottom: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--pd-line-light); }
-.ob-payroll-page .ob-payday-hero dd { color: #172b4d; }
-.ob-payroll-page .ob-salary-overview > :not(.ob-payday-hero) { padding: 11px 2px; }
+.ob-payroll-page > .ob-section > .ob-section-head { margin-bottom: 16px; }
+.ob-payroll-page > .ob-section { padding: 0; border-top: 0; }
+.ob-payroll-page > .ob-section + .ob-section { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--pd-line); }
+.ob-payroll-page > .ob-section.is-first { padding-top: 0; }
+.ob-payroll-page .ob-salary-overview > .ob-payday-hero { padding: 14px 16px; margin-bottom: 10px; background: var(--pd-soft-blue); border-radius: 12px; border: 0; }
+.ob-payroll-page .ob-payday-hero dd { color: var(--pd-primary); }
+.ob-payroll-page .ob-salary-overview > :not(.ob-payday-hero) { padding: 10px 2px; }
 .ob-payroll-page .ob-salary-overview > div { border-color: var(--pd-line-light); }
-.ob-payroll-page .ob-notify-panel { margin-top: 16px; }
+.ob-payroll-page .ob-notify-panel { margin-top: 24px; padding: 12px 16px 16px; border: 0; border-radius: 14px; background: var(--pd-fill); }
+.ob-payroll-page .ob-notify-panel .ob-notify { min-height: 44px; }
+.app-main .ob-payroll-page .ob-notify-description { margin-top: 4px; }
 .ob-payroll-page .ob-notify-panel:has(.ob-notify-choice) .ob-notify-choice { padding: 12px; border: 0; border-radius: 12px; background: var(--pd-fill); }
 .ob-payroll-page .ob-demo-readonly { padding: 0; background: transparent; }
 .ob-payroll-page .ob-payroll-bill { grid-template-columns: 36px minmax(0,1fr) minmax(0,40%); gap: 5px 10px; }
@@ -98,7 +101,7 @@
 .ob-payroll-page .ob-bill-add:disabled { background: #e9edf2; color: #566373; }
 .ob-payroll-page .ob-empty { background: var(--pd-fill); border-radius: 12px; padding: 20px 12px; }
 .ob-payroll-page .ob-demo-bill-note { border: 0; padding: 4px 0; }
-.ob-payroll-page .ob-payroll-action { display: grid; gap: 8px; margin-top: 8px; padding-bottom: env(safe-area-inset-bottom); }
+.ob-payroll-page .ob-payroll-action { display: grid; gap: 8px; margin-top: 32px; padding-bottom: env(safe-area-inset-bottom); }
 .ob-payroll-page .ob-payroll-action .button--primary:disabled { background: #e9edf2; color: #566373; }
 .ob-payroll-page .ob-payroll-action .connect-action-note { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff2f0; color: #a1332a; text-align: left; }
 .ob-payroll-page .connect-alert .button { min-height: 44px; }
@@ -117,3 +120,11 @@
   .ob-payroll-page .ob-payroll-bill { grid-template-columns: 32px minmax(0,1fr) minmax(0,40%); gap: 5px 7px; }
   .ob-payroll-page button.ob-payroll-bill { grid-template-columns: 32px minmax(0,1fr) minmax(0,37%) 16px; }
 }
+
+/* Keep schedule descriptions attached to their rows, not the next section. */
+.ob-payroll-page > .ob-section[aria-labelledby="ob-auto-title"] > .ob-section-head { margin-bottom: 6px; }
+.app-main .ob-payroll-page > .ob-section[aria-labelledby="ob-auto-title"] > .ob-note { margin: 0 0 12px; }
+.ob-payroll-page > .ob-section > .ob-bill-list { margin-top: 0; }
+.ob-payroll-page > .ob-section > .ob-bill-add { margin-top: 18px; }
+.ob-payroll-page > .ob-section > .ob-salary-note { margin-top: 12px; }
+.ob-payroll-page .ob-notify-panel:has(.ob-notify-choice) .ob-notify-choice { background: #fff; margin-top: 12px; }
