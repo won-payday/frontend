@@ -211,7 +211,14 @@ export function MenuPage() {
               </button>
             </span>
           ))}
-          {!visibleServices.length && <p className="empty-favorites">등록된 서비스가 없어요.</p>}
+          {!visibleServices.length && (
+            <div>
+              <p className="empty-favorites">등록된 서비스가 없어요.</p>
+              <button className="service-chip-label" type="button" onClick={() => setIsFavorite(true)}>
+                <Pin aria-hidden="true" size={15} /> 우리WON 페이데이 즐겨찾기 추가
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
