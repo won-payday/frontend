@@ -33,3 +33,22 @@
 .signup-field-message--success { color: var(--woori-blue-dark); }
 .signup-field-message--error { color: #b42318; }
 .signup-form > .login-field-error { margin: -10px 0 16px; padding-inline: 2px; overflow-wrap: anywhere; }
+
+/* Preserve the existing authentication design; keep errors next to their field. */
+.login-page .login-back { width: 44px; height: 44px; }
+.login-page .form-field { min-width: 0; }
+.login-page .form-field input { min-width: 0; }
+.login-page .form-field:has(input[aria-invalid="true"]) { border-color: #b42318; }
+.login-page .form-field:has(+ .login-field-error) { margin-bottom: 6px; }
+.login-page .login-form > .login-field-error { margin: 0 0 16px; padding-inline: 2px; word-break: keep-all; overflow-wrap: anywhere; }
+.login-page .login-password-entry { display: flex; align-items: center; min-width: 0; gap: 4px; }
+.login-page .login-password-entry input { flex: 1; width: 0; padding-right: 0; }
+.login-page .login-password-tools { position: static; flex: none; gap: 2px; font-size: 13px; white-space: nowrap; }
+.login-page .login-password-tools button { width: 44px; height: 44px; flex: none; }
+.login-page .login-help { flex-wrap: wrap; }
+.login-page .login-help button { min-height: 44px; }
+.login-page .login-alternative { min-height: 44px; }
+.signup-page .signup-id-row { grid-template-columns: minmax(0, 1fr) auto; }
+.signup-page .signup-id-check { height: auto; min-height: 48px; align-self: stretch; white-space: normal; }
+.signup-page .signup-field-message { overflow-wrap: anywhere; }
+.login-page :is(.login-signup-link, .signup-login-link) { flex-wrap: wrap; }
