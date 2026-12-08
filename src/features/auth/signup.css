@@ -70,17 +70,17 @@
 .login-page .login-password-entry {
   position: relative;
   min-height: 29px;
-  padding-right: 126px;
+  padding-right: 0;
 }
 .login-page .login-password-entry input {
-  width: 100%;
+  width: 0;
   flex: 1;
   height: 29px;
 }
 .login-page .login-password-tools {
-  position: absolute;
-  inset: 50% 0 auto auto;
-  transform: translateY(-50%);
+  position: static;
+  inset: auto;
+  transform: none;
 }
 .signup-page .signup-notice {
   margin-top: 10px;
@@ -179,3 +179,14 @@
 .login-page :is(.login-back, .login-password-tools button, .signup-password-toggle, .login-alternative):not(:disabled):active { background-color: #d8e6f3; }
 .login-page .login-back { border-radius: 12px; }
 .login-page :is(.login-back, .login-password-tools button, .signup-password-toggle, .login-alternative) { transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out); }
+
+/* On compact screens, give the password text the available width rather than reserving a fixed gutter. */
+.login-page .login-password-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 29px; }
+.login-page .login-password-entry input { width: 100%; min-width: 0; }
+.login-page .login-password-tools { height: 29px; align-self: center; }
+.login-page .login-password-entry:not(:has(.login-password-tools)) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 360px) {
+  .login-page .login-password-entry:has(.login-password-tools) { grid-template-columns: minmax(0, 1fr) auto; }
+  .login-page .login-password-tools > span { position: absolute; right: 0; top: -19px; font-size: 12px; }
+  .login-page .login-password-tools { gap: 0; }
+}
