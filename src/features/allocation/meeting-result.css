@@ -1,0 +1,14 @@
+.live-flow .meeting-result { min-width:0; border-block:1px solid var(--c-line-light); padding:4px 0; }
+.meeting-result > summary { min-height:48px; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; cursor:pointer; }
+.meeting-result > summary::after { content:'＋'; margin-left:auto; color:var(--c-primary); }
+.meeting-result[open] > summary::after { content:'−'; }
+.meeting-result > summary small { font-size:12px; color:var(--c-text-2); font-weight:400; }
+.result-transcript { display:grid; gap:16px; padding:8px 0 16px; }
+.result-speech { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:start; gap:8px; }
+.result-speech > img { width:40px; height:40px; object-fit:contain; }
+.result-speech > div { grid-column:2; min-width:0; background:var(--c-surface-sub); border-radius:4px 14px 14px 14px; padding:10px 12px; }
+.result-speech[data-role="WIBEE"] > div { background:var(--c-soft-blue); }
+.result-speaker { display:flex; align-items:baseline; gap:8px; }
+.result-speaker small { color:var(--c-text-2); font-size:12px; }
+.result-speech p { margin:5px 0 0; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.result-conversation { display:grid; gap:10px; border-left:2px solid var(--c-line); padding-left:8px; }
