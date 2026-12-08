@@ -68,7 +68,7 @@ export function PlanBar({
               style={{ flexGrow: l.amount }}
               aria-label={[l.label, formatWon(l.amount), ratio(l.amount)].filter(Boolean).join(' ')}
               aria-pressed={selected === l.id}
-              onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setFocused(l.id); }}
+              onFocus={e => setFocused(e.currentTarget.matches(':focus-visible') ? l.id : undefined)}
               onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(l.id); }}
               onClick={() => setSelected(previous => previous === l.id ? undefined : l.id)}
             />
