@@ -214,18 +214,21 @@ export function SignupPage() {
               placeholder="영문 대문자·숫자 1~10자"
             />
               </label>
-              <button className="button signup-id-check" type="button" aria-label="아이디 중복 확인" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
-                {checking ? '확인 중…' : '중복 확인'}
+              <button className={`button signup-id-check${checkedId === loginId && loginId ? ' is-checked' : ''}`} type="button" aria-label="아이디 중복 확인" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
+                {checking ? '확인 중…' : checkedId === loginId && loginId ? '확인 완료' : '중복 확인'}
               </button>
             </div>
+            <div className="signup-feedback">
             {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
             {loginIdUnavailable && (
               <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
                 사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
               </p>
             )}
+            </div>
           </div>
 
+          <div className="signup-field-group">
           <div className="form-field">
             <label htmlFor="signup-password">비밀번호</label>
             <input
@@ -244,10 +247,14 @@ export function SignupPage() {
               placeholder="8자 이상"
             />
           </div>
+          <div className="signup-feedback">
           {passwordMessage && (
             <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
           )}
+          </div>
+          </div>
 
+          <div className="signup-field-group">
           <div className="form-field">
             <label htmlFor="signup-password-confirm">비밀번호 확인</label>
             <input
@@ -265,17 +272,24 @@ export function SignupPage() {
               placeholder="비밀번호를 한 번 더 입력"
             />
           </div>
+          <div className="signup-feedback">
           {confirmMessage && (
             <p className="login-field-error" id="signup-password-confirm-error" role="alert">{confirmMessage}</p>
           )}
+          </div>
+          </div>
 
+          <div className="signup-field-group">
           <div className="form-field">
             <label htmlFor="signup-name">이름</label>
             <input id="signup-name" name="name" autoComplete="off" value={name} readOnly={pending}
               aria-invalid={Boolean(nameMessage)} aria-describedby={nameMessage ? 'signup-name-error' : undefined}
               onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="이름을 입력해 주세요" />
           </div>
-          {nameMessage && <p className="login-field-error" id="signup-name-error" role="alert">{nameMessage}</p>}
+          <div className="signup-feedback">
+            {nameMessage && <p className="login-field-error" id="signup-name-error" role="alert">{nameMessage}</p>}
+          </div>
+          </div>
 
           <div className="signup-actions">
             {failure && failure !== 'loginIdUnavailable' && (
