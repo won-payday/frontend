@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
+import { ConfirmationDialog } from '../../components/ui/ConfirmationDialog';
 import './signup.css';
 
 const SPLASH_DURATION_MS = 1500;
@@ -263,9 +264,8 @@ export function LoginPage() {
         {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
       {loginNotice && <div className="toast-message login-alternative-notice" role="status">{loginNotice}</div>}
-      <dialog
+      <ConfirmationDialog
         aria-labelledby="login-dialog-message"
-        className="login-id-dialog"
         ref={missingIdDialogRef}
         onClose={() => {
           if (forcedNotice) {
@@ -283,7 +283,7 @@ export function LoginPage() {
         <form method="dialog" onSubmit={() => { if (forcedNotice) acknowledgeExpiryNotice?.(); }}>
           <button className="button button--primary" type="submit">확인</button>
         </form>
-      </dialog>
+      </ConfirmationDialog>
     </main>
   );
 }
