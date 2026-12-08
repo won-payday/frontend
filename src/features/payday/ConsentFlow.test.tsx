@@ -34,7 +34,7 @@ function renderConsentList() {
   return renderConsentPage('/payday/consent');
 }
 
-const itemNames = [/페이데이 서비스 이용약관/, /우리은행 · 수집·이용/, /우리카드 · 제3자 제공/, /우리투자증권 · 제3자 제공/];
+const itemNames = [/페이데이 서비스 이용약관/, /우리은행 개인\(신용\)정보 수집·이용/, /우리카드 개인\(신용\)정보 제3자 제공/, /우리투자증권 개인\(신용\)정보 제3자 제공/];
 
 it('정상적인 동의서 ID로 상세 내용을 표시한다', () => {
   renderConsentPage('/payday/consent/terms');
@@ -83,10 +83,14 @@ it('일부만 동의하면 전체 동의는 미선택이며 전체 동의로 모
   expect(all).not.toBePartiallyChecked();
 });
 
-it('필수/선택 구분 배지를 표시하지 않는다', () => {
+it('네 약관 모두 필수임을 표시하고 선택 약관을 만들지 않는다', () => {
   renderConsentList();
-  expect(screen.queryByText('필수')).not.toBeInTheDocument();
+  const group = screen.getByRole('group', { name: '필수 약관' });
+  expect(screen.getByText('필수 약관 4개')).toBeInTheDocument();
+  for (const name of itemNames) expect(group).toContainElement(screen.getByRole('checkbox', { name }));
   expect(screen.queryByText('선택')).not.toBeInTheDocument();
+  expect(screen.getByText('실제 금융기관 연결이나 금융 거래는 이루어지지 않아요.')).toBeInTheDocument();
+  expect(screen.getByText('약관은 예시이며 정식 동의서가 아니에요.')).toBeInTheDocument();
 });
 
 it('동의 상세 링크 네 개를 현재 목록 경로 아래에 만든다', () => {
@@ -192,6 +196,7 @@ it('신규 약관 원문을 표시하고 서비스 먼저, 세 기관 개별 키
   liveConsentPage('/payday/consent/terms');
   const user = userEvent.setup();
   expect(await screen.findByText('서버 원문 demo-v2')).toBeInTheDocument();
+  expect(screen.getAllByText('SERVICE_TERMS 서버 약관')).toHaveLength(1);
   await user.click(screen.getByRole('link', { name: '확인' }));
   await acceptAll();
   expect(await screen.findByRole('heading', { name: '기관 연결' })).toBeInTheDocument();
