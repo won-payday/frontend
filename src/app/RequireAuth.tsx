@@ -4,10 +4,10 @@ import { useSession } from './SessionContext';
 
 /** 로그인하지 않았으면 로그인 화면으로 보내고, 로그인 후 홈으로 이동한다. */
 export function RequireAuth() {
-  const { isAuthenticated, expiredUserId } = useSession();
+  const { isAuthenticated, expiredUserId, sessionExpired } = useSession();
   const location = useLocation();
 
-  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location, ownerId: expiredUserId }} />;
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location, ownerId: expiredUserId, authEnded: sessionExpired === true }} />;
   return <Outlet />;
 }
 
