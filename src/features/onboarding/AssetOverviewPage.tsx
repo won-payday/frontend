@@ -134,9 +134,9 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const account = question?.accountRef ? assets.data?.accounts.find((item) => item.accountRef === question.accountRef) : undefined;
 
   return (
-    <div className="payday-scope connect-page ob-page">
+    <div className="payday-scope connect-page ob-page ob-assets-page">
       <OnboardingStep label="2 / 3 · 내 자산" step={2} />
-      <h1 className="ob-title">자산 구성 한 눈에 보기</h1>
+      <h1 className="ob-title">자산 구성</h1>
 
       {assets.isPending && <QuerySkeleton label="자산 정보를 불러오는 중이에요." variant="assets" />}
       {assets.isError && (
@@ -194,35 +194,10 @@ function AssetSummary({ assets }: { assets: Assets }) {
       <section className="ob-section is-first ob-asset-overview" aria-label="자산 구성">
         <AssetComposition assets={assets} groups={groups} />
 
-        <div className="ob-product-disclosures">
-        <details className="ob-disclosure">
-          <summary>상세 보유 상품 보기</summary>
-          {assets.accounts.map(account => account.maturity && (
-            <p key={account.accountRef}>{account.label} 계약 만기일 · {account.maturity.date}<br />지급 예정일 · {account.maturity.payoutDate ?? '미확인'} · 지급 예정액 · {account.maturity.amount == null ? '미확인' : formatWon(account.maturity.amount)}</p>
-          ))}
-          {rows.length === 0 ? <p>표시할 상품이 없어요.</p> : rows.map((row) => (
-            <div className="ob-holding" key={row.key}>
-              <i className="ob-swatch" style={{ background: GROUP_VIEWS[row.group].color }} />
-              <div className="ob-holding-name"><b><HoldingName accounts={assets.accounts} row={row} /></b><small>{row.grade}{row.gradeSourceLabel && ` · ${row.gradeSourceLabel}`}</small></div>
-              <strong className={row.group === 'DEBT' ? 'is-debt' : undefined}>{formatWon(row.amount)}</strong>
-            </div>
-          ))}
-        </details>
-        <details className="ob-disclosure">
-          <summary>상품 등급 기준표</summary>
-          <p>1등급에 가까울수록 위험이 높고, 6등급에 가까울수록 낮아요.</p>
-          <table>
-            <caption>상품별 위험등급 기준</caption>
-            <thead><tr><th scope="col">상품</th><th scope="col">위험등급</th></tr></thead>
-            <tbody>{GRADE_RULES.map(([product, grade]) => <tr key={product}><th scope="row">{product}</th><td>{grade}</td></tr>)}</tbody>
-          </table>
-          <p>펀드·ETF는 상품 공시를, 나머지는 페이데이 기준을 따릅니다. 실제 위험과 다를 수 있습니다. 대출은 위험등급 대상이 아니에요.</p>
-        </details>
-        </div>
       </section>
 
       <section className="ob-section ob-asset-profile" aria-labelledby="ob-profile-title">
-        <h2 className="ob-section-title" id="ob-profile-title">현재 내 투자는 안정? 공격?</h2>
+        <h2 className="ob-section-title" id="ob-profile-title">투자 구성 분석</h2>
         {position ? (
           <>
             <p className="ob-profile-text">{position.description}</p>
@@ -236,10 +211,36 @@ function AssetSummary({ assets }: { assets: Assets }) {
             </div>
           </>
         ) : (
-          <p className="ob-profile-text">구성 지표 확인 중이에요. 위험등급을 확인한 저축·투자 자산과 기준 시각이 확정되면 위치를 보여드려요.</p>
+          <p className="ob-profile-text">구성 지표 확인 중이에요.</p>
         )}
-        <p className="ob-note ob-note--basis">※ 예적금·증권 예수금·투자상품만 반영해요. 입출금 통장과 대출은 제외해요.</p>
-        {assets.unclassifiedKrw != null && assets.unclassifiedKrw > 0 && <p className="ob-note">등급 미확인 {formatWon(assets.unclassifiedKrw)}은 위치 계산에서 제외했어요.</p>}
+        <p className="ob-note ob-note--basis">예적금·증권 예수금·투자상품 기준 (입출금 통장·대출 제외)</p>
+        {assets.unclassifiedKrw != null && assets.unclassifiedKrw > 0 && <p className="ob-note">위험등급 미확인 {formatWon(assets.unclassifiedKrw)} 제외</p>}
+        <details className="ob-disclosure">
+          <summary>상품 등급 기준표</summary>
+          <p>1등급에 가까울수록 위험이 높고, 6등급에 가까울수록 낮아요.</p>
+          <table>
+            <caption>상품별 위험등급 기준</caption>
+            <thead><tr><th scope="col">상품</th><th scope="col">위험등급</th></tr></thead>
+            <tbody>{GRADE_RULES.map(([product, grade]) => <tr key={product}><th scope="row">{product}</th><td>{grade}</td></tr>)}</tbody>
+          </table>
+          <p>펀드·ETF는 상품 공시를, 나머지는 페이데이 기준을 따릅니다. 실제 위험과 다를 수 있습니다. 대출은 위험등급 대상이 아니에요.</p>
+        </details>
+      </section>
+
+      <section className="ob-section ob-product-disclosures" aria-label="상세 자산">
+        <details className="ob-disclosure">
+          <summary>상세 보유 상품 보기</summary>
+          {assets.accounts.map(account => account.maturity && (
+            <p key={account.accountRef}>{account.label} 계약 만기일 · {account.maturity.date}<br />지급 예정일 · {account.maturity.payoutDate ?? '미확인'} · 지급 예정액 · {account.maturity.amount == null ? '미확인' : formatWon(account.maturity.amount)}</p>
+          ))}
+          {rows.length === 0 ? <p>표시할 상품이 없어요.</p> : rows.map((row) => (
+            <div className="ob-holding" key={row.key}>
+              <i className="ob-swatch" style={{ background: GROUP_VIEWS[row.group].color }} />
+              <div className="ob-holding-name"><b><HoldingName accounts={assets.accounts} row={row} /></b><small>{row.grade}{row.gradeSourceLabel && ` · ${row.gradeSourceLabel}`}</small></div>
+              <strong className={row.group === 'DEBT' ? 'is-debt' : undefined}>{formatWon(row.amount)}</strong>
+            </div>
+          ))}
+        </details>
       </section>
     </>
   );
