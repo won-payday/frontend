@@ -1,9 +1,4 @@
 .live-flow .meeting-result { min-width:0; display:grid; gap:16px; margin-block:8px 24px; }
-.result-ready { display:grid; justify-items:center; text-align:center; gap:10px; padding:20px 16px; background:#F0F7FF; border-radius:20px; color:#182B45; }
-.result-friends { display:flex; justify-content:center; gap:8px; }
-.result-friends img { width:clamp(44px,15vw,64px); aspect-ratio:1; object-fit:contain; }
-.result-ready h2 { margin:0; font-size:22px; line-height:1.35; }
-.result-ready p { margin:0; font-size:14px; line-height:1.6; color:#465B73; }
 .result-disclosure { border-block:1px solid #DFE8F2; }
 .result-disclosure > summary { min-height:48px; display:flex; align-items:center; gap:8px; font-size:16px; font-weight:650; cursor:pointer; color:#182B45; }
 .result-disclosure > summary::after { content:'＋'; margin-left:auto; color:var(--c-primary); }
@@ -20,3 +15,16 @@
 .result-speech p { margin:6px 0 0; font-size:15px; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; color:#465B73; }
 .result-link-label { padding-left:50px; color:var(--c-primary); font-size:12px; }
 .result-disclosure summary:focus-visible,.result-link-label:focus-visible { outline:2px solid var(--c-primary); outline-offset:3px; }
+
+.live-flow .meeting-result { margin-block:4px 12px; gap:0; }
+.meeting-result .result-disclosure { border:1px solid #DFE8F2; border-radius:14px; padding-inline:12px; background:#F0F7FF; }
+.meeting-result .result-disclosure > summary { min-height:64px; padding-block:8px; gap:10px; }
+.result-friends { display:flex; flex:none; align-items:center; }
+.result-friends img { width:clamp(26px,8vw,34px); height:auto; aspect-ratio:1; object-fit:contain; }
+.result-friends img + img { margin-left:-4px; }
+.result-summary-copy { display:grid; gap:3px; min-width:0; font-size:13px; font-weight:500; color:#465B73; line-height:1.45; }
+.result-summary-copy strong { font-size:15px; color:#182B45; font-weight:700; }
+.result-summary-copy small { white-space:nowrap; }
+.meeting-result.is-compact .result-disclosure { background:transparent; border:0; border-bottom:1px solid #DFE8F2; border-radius:0; padding-inline:0; }
+.meeting-result.is-compact .result-disclosure > summary { min-height:44px; }
+.meeting-result .result-transcript { border-top:1px solid #DFE8F2; }

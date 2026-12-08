@@ -280,7 +280,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             )}
           </>
         )}
-        {!asking && !analyzing && !blocked && <MeetingResult run={r} />}
+        {!asking && !analyzing && !blocked && <MeetingResult run={r} compact={Boolean(selected)} />}
         {[...new Set(r.opinions.flatMap(o => o.issues.map(i => i.message)))].filter(message => !r.issues.some(issue => issue.message === message)).map(message => (
           <p key={message} className="live-notice">{message}</p>
         ))}

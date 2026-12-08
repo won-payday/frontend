@@ -20,3 +20,11 @@ it('서버 seq 순서와 명시적 반박 연결을 유지한다', () => {
   expect(screen.getByRole('link', {name:'위비의 반박에 대한 답변'})).toHaveAttribute('href','#result-challenge');
   expect(screen.getAllByText('반박 내용')).toHaveLength(1);
 });
+
+it('선택된 배분안에서는 완료 안내를 반복하지 않고 회의 접근을 유지한다', () => {
+  const run: AnalysisRun = { runId:'compact', revision:1, planVersion:1, factPackVersion:1, mode:'USER_EDIT', isCurrent:true, state:'READY', phase:'COMPLETE', expiresAt:'2026-12-11T00:00:00Z', issues:[], currentQuestion:null, impact:null, opinions:[], speeches:[{messageId:'a',role:'PUDDING',stage:'OPENING',seq:1,message:'기존 의견'}] };
+  render(<MeetingResult run={run} compact />);
+  expect(screen.queryByText('세 친구의 분석이 끝났어요')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('친구들의 회의 내용'));
+  expect(screen.getByText('기존 의견')).toBeVisible();
+});
