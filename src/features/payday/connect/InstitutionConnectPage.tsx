@@ -277,7 +277,7 @@ function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, on
         {(state === 'PARTIAL' || state === 'FAILED') && <button className="connect-button" disabled={retrying} onClick={onRetry} type="button" aria-label={`${view.name} 다시 조회`}>다시 조회</button>}
         {state === 'NOT_CONNECTED' && <button className="connect-button" onClick={onReconnect} type="button" aria-label={`${view.name} 다시 연결`}>다시 연결</button>}
         {done && (
-          <button aria-controls={open ? panelId : undefined} aria-expanded={open} aria-label="연결된 계좌 정보" className="connect-detail-toggle connect-row-toggle" onClick={onToggle} type="button">
+          <button aria-controls={open ? panelId : undefined} aria-expanded={open} aria-label="연결된 계좌 정보" aria-description={view.name} title={`${view.name} 계좌 정보 ${open ? '접기' : '보기'}`} className="connect-detail-toggle connect-row-toggle" onClick={onToggle} type="button">
             <ChevronDown className={open ? 'is-open' : undefined} size={20} aria-hidden="true" />
           </button>
         )}
