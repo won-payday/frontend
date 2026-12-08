@@ -104,6 +104,14 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(page.locator('.ob-donut [data-group]')).toHaveCount(4);
   await expect(page.locator('.ob-donut')).toHaveAttribute('aria-label', /-61,800,000원/);
   await button('급여와 정기지출 설정하기').click();
+  const billSection = page.getByRole('region', { name: '매달 나가는 돈' });
+  await expect(billSection.getByText('조회 전용')).toBeVisible();
+  await expect(billSection.getByRole('note')).toContainText('정기지출 추가·수정·제외는 지원하지 않아요.');
+  await expect(billSection.getByRole('button')).toHaveCount(0);
+  const salarySection = page.getByRole('region', { name: '급여 정보' });
+  await expect(salarySection.getByText('조회 전용')).toBeVisible();
+  await expect(salarySection.getByRole('button', { name: '수정', exact: true })).toHaveCount(0);
+  await expect(salarySection.getByRole('switch', { name: '월급 입금 알림 받기' })).toBeEnabled();
   await button('내 대시보드 보기').click();
   await expect(page).toHaveURL(/\/demo\/dashboard$/);
   await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();

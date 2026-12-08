@@ -7,10 +7,12 @@ import type { OnboardingService } from '../../api/onboarding';
 import { createMockOnboardingService, MOCK_SALARY_ACCOUNT, type OnboardingMockScenario } from './mockOnboardingService';
 import type { PayrollLookup, SavedPayroll } from './payrollDraft';
 import { PayrollSetupPage } from './PayrollSetupPage';
+import { SessionContext } from '../../app/SessionContext';
 
-function renderPage(service: OnboardingService & Partial<PayrollLookup>) {
+function renderPage(service: OnboardingService & Partial<PayrollLookup>, publicDemo = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
+    <SessionContext.Provider value={{isAuthenticated: true, publicDemo, signIn: () => undefined, signOut: () => undefined}}>
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/onboarding/setup']}>
         <Routes>
@@ -18,7 +20,8 @@ function renderPage(service: OnboardingService & Partial<PayrollLookup>) {
           <Route path="/dashboard" element={<h1>대시보드</h1>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
+    </SessionContext.Provider>,
   );
 }
 
@@ -361,4 +364,32 @@ it('알림 미확인 상태에서 선택한 뒤 다시 꺼도 이용 안내는 �
   expect(toggle).not.toBeChecked();
   expect(screen.getByText(/알림을 끄더라도 월급 배분은 이용할 수 있어요/)).toBeInTheDocument();
   expect(screen.queryByText(/기존 알림 설정을 확인할 수 없어요/)).not.toBeInTheDocument();
+});
+
+
+it('공개 체험의 급여·정기지출은 조회 전용으로 명시하고 작동하지 않는 조작 요소를 표시하지 않는다', async () => {
+  const service = mock();
+  const save = vi.spyOn(service, 'saveExpenses');
+  const user = userEvent.setup();
+  renderPage(service, true);
+
+  const salary = await screen.findByRole('region', { name: '급여 정보' });
+  const bills = await screen.findByRole('region', { name: '매달 나가는 돈' });
+  expect(within(salary).getByText('조회 전용')).toBeInTheDocument();
+  expect(within(salary).queryByRole('button', { name: '수정' })).not.toBeInTheDocument();
+  expect(within(bills).getByText('조회 전용')).toBeInTheDocument();
+  expect(within(bills).getByRole('note')).toHaveTextContent('정기지출 추가·수정·제외는 지원하지 않아요.');
+  expect(within(bills).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(bills).getByText('2건')).toBeInTheDocument();
+  expect(save).not.toHaveBeenCalled();
+
+  const toggle = within(salary).getByRole('switch', { name: '월급 입금 알림 받기' });
+  await waitFor(() => expect(toggle).toBeEnabled());
+  await user.click(toggle);
+  expect(toggle).not.toBeChecked();
+  const finish = screen.getByRole('button', { name: '내 대시보드 보기' });
+  await waitFor(() => expect(finish).toBeEnabled());
+  await user.click(finish);
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).not.toHaveBeenCalled();
 });
