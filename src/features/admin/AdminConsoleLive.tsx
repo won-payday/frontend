@@ -1,0 +1,216 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { adminApi, AdminApiError, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope } from '../../api/admin';
+import { AdminInfoTip } from './AdminInfoTip';
+import './admin-console.css';
+
+const groups = { JUDGE:'심사위원', PRESENTER:'발표자', RESERVE:'예비', MEMBER:'승인 일반 가입', STUDENT:'학생' };
+const presence = { ONLINE:'접속 중', RECENT:'최근 접속', OFFLINE:'미접속 추정', UNKNOWN:'미확인' };
+const salary = { CHECK_REQUIRED:'검산 필요', PAID_RECORDED:'지급 기록 확인', NO_APPROVED_SOURCE:'승인 원천 없음' };
+const candidates = { READY:'지급 가능', ALREADY_PAID:'기지급', BLOCKED:'차단', NOT_APPROVED:'미승인', NO_APPROVED_SOURCE:'원천 없음', UNKNOWN:'미확인' };
+const payments = { PAID:'지급 완료', ALREADY_PAID:'기지급', BLOCKED:'차단', UNKNOWN:'미확인' };
+const notifications: Record<string,string> = { NOT_APPLICABLE:'대상 아님', NOT_OPTED_IN:'미동의', NOT_CREATED:'알림 미생성', PENDING:'대기', APP_ACKNOWLEDGED:'앱 수신 확인', OS_PROVIDER_ACCEPTED:'OS 전송 접수', FAILED_OR_UNKNOWN:'실패 또는 미확인', SUPPRESSED:'제외', EXPIRED_UNCONFIRMED:'만료·미확인', UNKNOWN:'미확인' };
+const reasons: Record<string,string> = { NOT_APPROVED:'승인 대상 아님', ALREADY_PAID:'이미 지급됨', NO_APPROVED_SOURCE:'승인 원천 없음', SETUP_INCOMPLETE:'최초 설정 필요', SYNC_CONFLICT:'금융 원천 재검증 필요', PREVIEW_EXPIRED:'확인권 만료', SOURCE_CHANGED:'원천 변경', CHECK_UNAVAILABLE:'검산 불가', VERIFY_BEFORE_RETRY:'원장 확인 필요', EVENT_CONFLICT:'원장·이벤트 확인 필요' };
+const amount = (v: number | null) => v === null ? '미확인' : new Intl.NumberFormat('ko-KR').format(v)+'원';
+const time = (v: string) => new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
+const errorText = (e: unknown) => e instanceof AdminApiError ? e.message : '서버 상태를 확인하지 못했어요.';
+type Credentials = { token: string; session: AdminSession };
+type Audience = 'all' | 'student' | 'real';
+type Review = { value: AdminPreview; names: Record<string,string> };
+
+function Stat({icon,label,value,note,tip}:{icon:ReactNode;label:string;value:number|string;note:string;tip:string}) {
+  return <article className="ac-stat"><div className="ac-stat-heading"><span className="ac-title-with-tip">{label}<AdminInfoTip label={label} description={tip}/></span><span className="ac-stat-icon">{icon}</span></div><strong>{value}{typeof value==='number'&&<small>명</small>}</strong><p>{note}</p></article>;
+}
+
+export default function AdminConsoleLive() {
+  const [credentials,setCredentials] = useState<Credentials|null>(null);
+  const [error,setError] = useState('');
+  const [busy,setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const loginLock = useRef(false);
+  async function login(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loginLock.current || !input.current) return;
+    const token=input.current.value.trim();
+    input.current.value='';
+    loginLock.current=true; setBusy(true); setError('');
+    try {
+      const session=await adminApi.session(token);
+      if(session.expiresAtEpochSeconds <= Date.now()/1000) throw new AdminApiError(503);
+      setCredentials({token,session});
+    } catch(e) { setError(errorText(e)); }
+    finally { loginLock.current=false;setBusy(false); }
+  }
+  if (!credentials) return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
+    <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+    <h1>시연 운영 콘솔</h1><p>승인된 운영자만 사용할 수 있어요. 관리자 전용 자격을 입력해 주세요.</p>
+    {window.location.protocol !== 'https:' || window.self !== window.top ? <p role="alert">승인된 HTTPS 주소의 독립 창에서 접속해 주세요.</p> : <form onSubmit={login}>
+      <label htmlFor="admin-credential">관리자 자격</label><input id="admin-credential" ref={input} type="password" required pattern="[A-Za-z0-9_-]{43}" autoComplete="off" maxLength={43} disabled={busy}/>
+      <button className="ac-primary full" type="submit" disabled={busy}>{busy?'인증 확인 중':'운영자 인증'}</button>
+    </form>}
+    {error&&<p role="alert">{error}</p>}<small>고객 로그인과 별개이며 자격은 저장하지 않습니다.</small>
+  </main></div>;
+  return <AdminSessionView credentials={credentials} logout={()=>setCredentials(null)}/>;
+}
+
+function AdminSessionView({credentials,logout}:{credentials:Credentials;logout:()=>void}) {
+  const [client] = useState(()=>new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0,staleTime:0}}}));
+  return <QueryClientProvider client={client}><Console credentials={credentials} logout={logout}/></QueryClientProvider>;
+}
+
+function Console({credentials,logout}:{credentials:Credentials;logout:()=>void}) {
+  const {token,session}=credentials;
+  const [expired,setExpired]=useState(false);
+  const [paused,setPaused]=useState(false);
+  const [busy,setBusy]=useState<'preview'|'confirm'|null>(null);
+  const operation=useRef(false);
+  const [selected,setSelected]=useState<string[]>([]);
+  const [audience,setAudience]=useState<Audience>('all');
+  const [search,setSearch]=useState('');
+  const [filter,setFilter]=useState('all');
+  const [review,setReview]=useState<Review|null>(null);
+  const [history,setHistory]=useState<AdminResult[]>([]);
+  const [message,setMessage]=useState('');
+  const [uncertain,setUncertain]=useState(false);
+  const query=useQuery({
+    queryKey:['admin-users'], queryFn:({signal})=>adminApi.users(token,signal),
+    enabled:!expired&&!paused,
+    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!q.state.error?5000:false,
+    refetchIntervalInBackground:false,
+    refetchOnWindowFocus:q=>!paused&&!expired&&!busy&&!review&&!q.state.error,
+    refetchOnReconnect:false,
+  });
+  useEffect(()=>{
+    const remaining=Math.max(0,session.expiresAtEpochSeconds*1000-Date.now());
+    const timer=window.setTimeout(()=>setExpired(true),Math.min(remaining,2147483647));
+    return ()=>window.clearTimeout(timer);
+  },[session.expiresAtEpochSeconds]);
+  useEffect(()=>{
+    if(busy!=='confirm')return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[busy]);
+  const error=query.error;
+  const fatal=error instanceof AdminApiError&&[401,403,503].includes(error.status);
+  const data=query.data;
+  const rows=data?.users??[];
+  const students=rows.filter(r=>r.role==='STUDENT');
+  const check=rows.filter(r=>r.payrollStatus==='CHECK_REQUIRED');
+  const paid=rows.filter(r=>r.payrollStatus==='PAID_RECORDED');
+  const visible=rows.filter(r=>(audience==='all'||(audience==='student'?r.role==='STUDENT':r.role!=='STUDENT'))
+    && (filter==='all'||(filter==='online'&&r.presence==='ONLINE')||(filter==='check'&&r.payrollStatus==='CHECK_REQUIRED')||(filter==='paid'&&r.payrollStatus==='PAID_RECORDED')||(filter==='consent'&&r.salaryNotifications===true))
+    && [r.displayName,r.userId,r.persona,groups[r.role]].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const currentSelection=selected.filter(id=>rows.some(r=>r.userId===id));
+  const blocked=expired||paused||Boolean(error)||!data||Boolean(busy)||Boolean(review)||uncertain;
+  const scroll=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  const toggle=(id:string)=>setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
+  function selectVisible(){
+    const ids=visible.map(r=>r.userId);
+    setSelected(old=>ids.every(id=>old.includes(id))?old.filter(id=>!ids.includes(id)):[...new Set([...old,...ids])]);
+  }
+  async function refresh(){
+    if(expired||fatal||operation.current)return;
+    setPaused(false);
+    const latest=await query.refetch();
+    if(!latest.isError&&!uncertain)setMessage('');
+  }
+  async function prepare(input:PayrollScope) {
+    if(blocked||operation.current||Date.now()/1000>=session.expiresAtEpochSeconds)return;
+    operation.current=true;setBusy('preview');setMessage('');
+    try{
+      const value=await adminApi.preview(token,input);
+      setReview({value,names:Object.fromEntries(rows.map(r=>[r.userId,r.displayName]))});
+    }catch(e){setPaused(true);setMessage(errorText(e));}
+    finally{operation.current=false;setBusy(null);}
+  }
+  async function pay(){
+    if(!review||!review.value.ticket||expired||paused||error||operation.current||uncertain
+      ||review.value.expiresAtEpochSeconds<=Date.now()/1000||session.expiresAtEpochSeconds<=Date.now()/1000)return;
+    operation.current=true;setBusy('confirm');setMessage('');
+    try{
+      const value=await adminApi.confirm(token,review.value);
+      setHistory(old=>[value,...old].slice(0,20));
+      setUncertain(value.results.some(r=>r.state==='UNKNOWN'));
+      setMessage('서버 지급 결과를 확인했어요. 고객별 처리 및 알림 상태를 확인해 주세요.');
+      setSelected([]);
+    }catch(e){
+      // 요청 유실은 실패 확정이 아니다. 자동 재전송/재확인 금지.
+      setUncertain(true);setPaused(true);
+      setMessage('지급 결과를 확인하지 못했어요. 원장과 운영 내역을 확인하기 전 다시 지급하지 마세요. '+errorText(e));
+    }finally{
+      setReview(null);operation.current=false;setBusy(null);
+      void query.refetch();
+    }
+  }
+  function all(){void prepare({scope:'ALL',userIds:[]});}
+  function one(r:AdminUser){void prepare({scope:'SELECTED',userIds:[r.userId]});}
+  const selectedButton=blocked||!currentSelection.length||!currentSelection.some(id=>check.some(r=>r.userId===id));
+  const unknownDisplay=Boolean(error)||paused||expired;
+  return <div className="ac-console">
+    <aside className="ac-side" aria-label="관리자 메뉴">
+      <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+      <div className="ac-workspace-label"><span className="ac-workspace-dot"/><div><strong>시연 운영</strong><small>관리자 워크스페이스</small></div></div>
+      <div className="ac-side-section">운영 관리</div>
+      <button className="ac-nav active" onClick={()=>scroll('ac-top')}><LayoutDashboard size={18}/> 운영 현황</button>
+      <button className="ac-nav" onClick={()=>scroll('ac-users')}><Users size={18}/> 사용자 관리</button>
+      <button className="ac-nav" disabled={blocked||!check.length} onClick={all}><Wallet size={18}/> 월급 지급</button>
+      <button className="ac-nav" onClick={()=>scroll('ac-notice')}><Bell size={18}/> 실시간 공지</button>
+      <button className="ac-nav" onClick={()=>scroll('ac-history')}><Activity size={18}/> 운영 내역</button>
+      <button className="ac-nav" onClick={()=>scroll('ac-reset')}><Database size={18}/> 시연 초기화</button>
+      <div className="ac-side-foot"><ShieldCheck size={19}/><div><b>실제 서버 연동</b><small>승인된 운영자 전용</small></div></div>
+    </aside>
+    <main className="ac-main" id="ac-top">
+      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className="ac-preview">{unknownDisplay?'자동 조회 중지':busy||review?'작업 중':'5초 자동 조회'}</span><AdminInfoTip label="데이터 갱신" description="활성 탭에서 5초마다 조회합니다. 오류, 확인창, 지급 중에는 멈춥니다. 실패 시 마지막 성공 자료를 유지하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={query.isFetching||expired||fatal||!!busy||!!review} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy} onClick={logout}><LogOut size={17}/></button></div></header>
+      <div className="ac-page-heading"><div><h1>시연 운영 콘솔</h1><p>실제 모의 DB의 승인 고객과 월급 지급을 관리합니다.</p></div><div className="ac-heading-meta"><Clock3 size={14}/>{data?'마지막 성공 · '+time(data.observedAt):'조회 전'}</div></div>
+      {(expired||error||paused||uncertain)&&<div className="ac-live-warning" role="alert">{expired?'행사 인증이 만료됐어요. 다시 인증해 주세요.':error?errorText(error):paused?'자동 조회가 중지됐어요. 수동 갱신으로 확인해 주세요.':''} {data?'표시된 값은 마지막 성공 자료입니다.':''} {uncertain?'미확인 지급 건은 원장·운영 결과를 대조하기 전 재지급하지 마세요.':''}</div>}
+      {message&&<p className="ac-live-warning" role="status">{message}</p>}
+      <div className="ac-overview">
+        <Stat icon={<Users size={19}/>} label="DB 등록 사용자" value={data?.registeredUsers??'—'} note={data?'상세 승인 학생 '+students.length+'명 포함':'조회 전'} tip="전체 DB 등록 수입니다. 학생을 중복 합산하지 않습니다. 미승인 일반 고객은 상세에 나타나지 않습니다."/>
+        <Stat icon={<Activity size={19}/>} label="현재 접속" value={data?.onlineUsers??'미확인'} note={data?.presenceEnabled?'최근 접속 신호 기준':'관측 OFF 또는 미확인'} tip="전체 DB의 관측 접속 수입니다. 관측 OFF는 0명이 아닙니다."/>
+        <Stat icon={<Wallet size={19}/>} label="월급 검산 필요" value={data?check.length:'—'} note="지급 가능은 서버 미리보기에서 확정" tip="CHECK_REQUIRED는 실제 지급 가능 확정이 아닙니다. 설정, 계좌, 금액, 중복을 서버가 검산합니다."/>
+        <Stat icon={<Bell size={19}/>} label="알림 동의" value={data?rows.filter(r=>r.salaryNotifications===true).length:'—'} note="승인 상세 계정 기준" tip="승인 상세의 수신 동의만 집계합니다. 미동의와 미설정을 구분하며, 실제 알림 전달 결과와는 다릅니다."/>
+      </div>
+      <section className="ac-hero"><div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2>시연 준비 현황</h2><p>검산 필요 {data?check.length:'—'}명 · 지급 기록 {data?paid.length:'—'}명 · 원천 없음 {data?rows.length-check.length-paid.length:'—'}명</p></div><div className="ac-safe"><ShieldCheck size={16}/> 승인 대상 전체를 서버가 검산한 후 확인권을 발급합니다.</div><button className="ac-primary ac-hero-btn" disabled={blocked||!check.length} onClick={all}>전체 월급 지급 <ArrowRight size={17}/></button></section>
+      <div className="ac-workspace">
+        <section className="ac-panel ac-users" id="ac-users">
+          <div className="ac-panel-head"><div><h2 className="ac-title-with-tip">사용자 관리 <AdminInfoTip label="사용자 관리" description="서버가 승인한 활성 계정만 상세를 제공합니다. 학생도 개별 DB 고객입니다. 일반 미승인 고객의 개인정보는 조회하지 않습니다."/></h2><p>승인 계정 · 학생 · 접속 · 급여 · 알림</p></div><span className="ac-time">{data?rows.length+'개 상세 대상':'미확인'}</span></div>
+          <div className="ac-tabs" role="group" aria-label="사용자 유형">{(['all','real','student'] as const).map(v=><button key={v} className={audience===v?'active':''} aria-pressed={audience===v} onClick={()=>{setAudience(v);setSelected([]);setFilter('all');}}>{v==='all'?'전체 승인 계정':v==='real'?'심사·발표 등':'학생 가입자'} {data?(v==='all'?rows.length:v==='student'?students.length:rows.length-students.length):'—'}</button>)}</div>
+          <div className="ac-tools"><label className="ac-search"><Search size={17}/><input aria-label="사용자 검색" placeholder="계정·시나리오 검색" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ac-filter"><select aria-label="상태 필터" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">모든 상태</option><option value="online">접속 중</option><option value="check">검산 필요</option><option value="paid">지급 기록</option><option value="consent">알림 동의</option></select></label></div>
+          <div className="ac-table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="현재 목록 전체 선택" checked={visible.length>0&&visible.every(r=>currentSelection.includes(r.userId))} disabled={blocked||!visible.length} onChange={selectVisible}/></th><th>사용자 / 시나리오</th><th>접속</th><th>알림 동의</th><th>급여 상태</th><th>알림 상태</th><th>작업</th></tr></thead><tbody>
+            {visible.map(r=><tr key={r.userId} className={currentSelection.includes(r.userId)?'selected':undefined}><td><input type="checkbox" aria-label={r.displayName+' 선택'} checked={currentSelection.includes(r.userId)} disabled={blocked} onChange={()=>toggle(r.userId)}/></td><td><div className="ac-person"><span className={'ac-person-icon '+(r.role==='STUDENT'?'student':'')}>{r.role==='STUDENT'?'S':r.displayName.slice(0,1)}</span><div><strong>{r.displayName}</strong><small>{groups[r.role]} · {r.persona??'미확인'}</small><small>{r.setupEvidence==='RECORDED_COMPLETE'?'설정 완료 기록':'설정 확인 필요'}</small></div></div></td><td><span className={'ac-presence '+r.presence.toLowerCase()}><i/>{presence[r.presence]}</span></td><td><span className={'ac-consent '+(r.salaryNotifications===true?'on':'')}>{r.salaryNotifications===null?'미설정':r.salaryNotifications?'ON':'OFF'}</span>{r.devicePushRegistered&&<small className="ac-device">기기 등록</small>}</td><td><span className={'ac-status '+(r.payrollStatus==='PAID_RECORDED'?'paid':'waiting')}>{salary[r.payrollStatus]}</span>{r.amountKrw!==null&&<small className="ac-money">{amount(r.amountKrw)}</small>}</td><td>{notifications[r.notificationStatus]}</td><td><button className="ac-mini" disabled={blocked||r.payrollStatus!=='CHECK_REQUIRED'} onClick={()=>one(r)}>월급 지급</button></td></tr>)}
+          </tbody></table>{!visible.length&&<div className="ac-empty">{query.isPending?'서버 조회 중…':data?'조건에 맞는 승인 계정이 없어요.':'조회된 데이터가 없어요.'}</div>}</div>
+          <div className="ac-table-footer"><span>{visible.length}개 표시 · {currentSelection.length}개 선택</span><div className="ac-selection-actions"><button className="ac-secondary" disabled={blocked||!currentSelection.length} onClick={()=>setSelected([])}>선택 해제</button><button className="ac-primary" disabled={selectedButton} onClick={()=>void prepare({scope:'SELECTED',userIds:currentSelection})}>선택 월급 지급</button></div></div>
+        </section>
+        <aside className="ac-actions">
+          <section id="ac-notice" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon"><Bell size={19}/></div><h2>실시간 공지</h2></div><p>DB 학생 공지 API 확정 후 연결합니다. 현재 실제 공지를 전송하지 않습니다.</p><button className="ac-secondary full" disabled>공지 보내기 · 미연동</button></section>
+          <section id="ac-reset" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon danger"><Database size={19}/></div><h2>시연 초기화</h2></div><p>고객별 원장 복원 API 및 승인 검증 후 연결합니다.</p><div className="ac-safe"><ShieldCheck size={16}/> 전체 DB 삭제 기능 없음</div><button className="ac-danger full" disabled>선택 계정 초기화 · 미연동</button></section>
+        </aside>
+      </div>
+      <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2>운영 내역</h2><p>현재 관리자 세션이 받은 서버 지급 응답입니다. 전체 감사 이력은 아닙니다.</p></div><span>{history.length}건</span></div>{history.length?history.map(h=><div className="ac-live-result" key={h.operationId}><strong>{h.demoDate} · 월급 지급</strong>{h.results.map(r=><div key={r.userId}><span>{rows.find(u=>u.userId===r.userId)?.displayName??r.userId}</span><span>{payments[r.state]} · {amount(r.amountKrw)}{r.reason?' · '+(reasons[r.reason]??r.reason):''} · {notifications[r.notificationStatus]}</span></div>)}</div>):<p className="ac-empty">현재 세션의 지급 응답이 없어요.</p>}</section>
+      {uncertain&&<section className="ac-panel ac-action-card"><h2>미확인 지급 처리</h2><p>수동 갱신과 원장 확인을 마친 운영자만 지급 잠금을 해제하세요. 이 버튼은 지급 요청을 하지 않습니다.</p><button className="ac-secondary" disabled={!!error||paused||expired||query.isFetching} onClick={()=>{setUncertain(false);setMessage('운영자 확인 후 지급 잠금을 해제했어요. 다시 검산부터 진행합니다.');}}>원장 확인 완료 · 잠금 해제</button></section>}
+    </main>
+    {review&&<ReviewDialog review={review} busy={busy==='confirm'} blocked={expired||paused||!!error||uncertain} close={()=>setReview(null)} pay={()=>void pay()}/>}
+  </div>;
+}
+
+function ReviewDialog({review,busy,blocked,close,pay}:{review:Review;busy:boolean;blocked:boolean;close:()=>void;pay:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [expired,setExpired]=useState(()=>review.value.expiresAtEpochSeconds<=Date.now()/1000);
+  const {value,names}=review;
+  useEffect(()=>{
+    const el=dialog.current;
+    if(el&&!el.open)el.showModal();
+    const timer=window.setTimeout(()=>setExpired(true),Math.max(0,value.expiresAtEpochSeconds*1000-Date.now()));
+    return ()=>window.clearTimeout(timer);
+  },[value.expiresAtEpochSeconds]);
+  return <dialog ref={dialog} className="ac-modal" aria-labelledby="ac-live-pay-title" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
+    <div className="ac-modal-head"><div><span className="ac-eyebrow">서버 검산 결과 · {value.demoDate}</span><h2 id="ac-live-pay-title">월급 지급 확인</h2></div></div>
+    <p className="ac-modal-note">승인된 READY 대상만 지급합니다. 확인창의 금액과 대상은 자동 갱신으로 바뀌지 않습니다.</p>
+    <div className="ac-target-summary"><span>검산 대상 <b>{value.candidates.length}명</b></span><span>지급 가능 <b>{value.eligibleCount}명</b></span></div>
+    <div className="ac-target-list">{value.candidates.map(c=><div key={c.userId}><span>{names[c.userId]??c.userId}<small className="ac-device">{candidates[c.status]}{c.reason?' · '+(reasons[c.reason]??c.reason):''}</small></span><b>{amount(c.amountKrw)}</b></div>)}</div>
+    {expired&&<p role="alert">확인권이 만료됐어요. 닫고 다시 검산해 주세요.</p>}
+    <div className="ac-modal-footer"><button className="ac-secondary" disabled={busy} onClick={close}>닫기</button><button className="ac-primary" disabled={busy||blocked||expired||!value.ticket||!value.eligibleCount} onClick={pay}>{busy?'지급 처리 중':value.eligibleCount+'명 월급 지급'}</button></div>
+  </dialog>;
+}
