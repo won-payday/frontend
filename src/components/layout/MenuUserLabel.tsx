@@ -11,5 +11,5 @@ export function MenuUserLabel() {
     retry: false,
   });
   const loginId = !liveAuth ? 'PAYDAY' : profile.data?.loginId;
-  return <span className="menu-shell-user">{loginId ? `${loginId}님` : '회원님'}</span>;
+  return <span className="menu-shell-user">{loginId ? <><strong style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{loginId}</strong>님</> : '회원님'}</span>;
 }
