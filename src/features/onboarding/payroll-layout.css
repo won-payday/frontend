@@ -18,3 +18,35 @@
 .ob-demo-bill-note > svg { flex: 0 0 auto; margin-top: 2px; color: var(--pd-primary); }
 .ob-demo-bill-note b { color: var(--pd-text); font-size: 13px; font-weight: 600; }
 .app-main .ob-demo-bill-note p { margin: 2px 0 0; color: inherit; font-size: 12px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+
+
+/* Screen-level hierarchy; leave the approved expense picker and sheets alone. */
+.app-main .ob-payroll-page .ob-title { font-size: 25px; line-height: 1.4; margin-bottom: 16px; }
+.ob-payroll-page .ob-payroll-guide { display: flex; align-items: flex-start; gap: 10px; padding: 14px; margin-bottom: 20px; border-radius: 14px; }
+.ob-payroll-guide > svg { flex: none; margin-top: 2px; color: var(--pd-primary); }
+.app-main .ob-payroll-guide p { font-size: 13px; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
+.ob-payroll-guide p b { display: block; font-size: 14px; line-height: 1.5; margin-bottom: 4px; }
+.ob-payroll-page .ob-section-head { margin-bottom: 12px; }
+.ob-payroll-page .ob-section { padding-block: 24px; }
+.ob-payroll-page .ob-section.is-first { padding-top: 0; }
+.ob-payroll-page .ob-salary-card { padding-inline: 14px; border-radius: 14px; background: var(--ob-surface-sub); }
+.ob-payroll-page .ob-salary-card:has(+ .ob-salary-note) { border-radius: 14px 14px 0 0; }
+.ob-payroll-page .ob-salary-card > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 10px; align-items: baseline; padding-block: 13px; }
+.ob-payroll-page .ob-salary-card dd { font-weight: 600; }
+.ob-payroll-page .ob-salary-note { padding: 0 14px 14px; border-radius: 0 0 14px 14px; }
+.ob-payroll-page .ob-notify-panel { border: 0; border-radius: 14px; background: var(--ob-surface-sub); padding: 4px 14px 12px; }
+.ob-payroll-section-meta, .ob-payroll-count { flex: none; font-size: 13px; font-weight: 600; color: var(--pd-text-2); }
+.ob-payroll-count { color: var(--pd-primary); font-variant-numeric: tabular-nums; }
+.app-main .ob-payroll-page .ob-section-head + .ob-note { margin: 0 0 10px; font-size: 13px; line-height: 1.55; word-break: keep-all; }
+.ob-payroll-page .ob-bill-list { margin-top: 4px; }
+.ob-payroll-page .ob-bill { gap: 10px; padding: 14px 0; align-items: flex-start; }
+.ob-payroll-page .ob-bill-icon { width: 36px; height: 36px; margin-top: 2px; }
+.ob-payroll-page .ob-bill-name b { line-height: 1.45; }
+.ob-payroll-page .ob-bill-name small { font-size: 12px; line-height: 1.5; margin-top: 3px; }
+.ob-payroll-page .ob-bill strong { padding-top: 2px; line-height: 1.5; }
+.ob-payroll-page .ob-bill .ob-choice-chevron { align-self: center; }
+.ob-payroll-page .ob-bill-add { border-style: solid; border-color: var(--pd-line-strong); margin-top: 14px; }
+@media (max-width: 360px) {
+  .ob-payroll-page .ob-bill { gap: 8px; }
+  .ob-payroll-page .ob-bill-icon { width: 32px; height: 32px; }
+}

@@ -415,3 +415,13 @@ it('공개 체험에서 급여 정보만 조회 전용이며 정기지출 추가
   await user.click(screen.getByRole('button',{name:'내 대시보드 보기'}));
   expect(await screen.findByRole('heading',{name:'대시보드'})).toBeInTheDocument();
 });
+
+
+it('조회 전용 일정과 수정 가능한 정기지출의 화면 정보를 구분한다', async () => {
+  renderPage(mock());
+  const auto = await screen.findByRole('heading', { name: '자동 이체 혹은 상환 일정' }).then(heading => heading.closest('section') as HTMLElement);
+  expect(within(auto).getByText('조회 전용')).toBeInTheDocument();
+  const bills = section('매달 나가는 돈');
+  expect(within(bills).getByLabelText('등록된 정기지출 건수')).toHaveTextContent('2건');
+  expect(within(bills).getByRole('button', { name: '＋ 정기지출 추가' })).toBeEnabled();
+});
