@@ -20,3 +20,16 @@
 .login-signup-link { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px 0 0; color: #737a80; font-size: 14px; }
 .login-signup-link a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 6px; color: var(--woori-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .login-signup-link a[aria-disabled='true'] { color: #8a949e; cursor: default; }
+
+/* 회원가입 전용: 입력과 보조 액션을 한 행에 배치하고 필드 결과는 바로 아래에 둔다. */
+.signup-form .form-field { min-width: 0; }
+.signup-field-group { margin-bottom: 16px; }
+.signup-id-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 8px; }
+.signup-id-row .form-field { margin-bottom: 0; padding-inline: 14px; }
+.signup-id-row input::placeholder { font-size: 14px; font-weight: 400; }
+.signup-id-check { min-width: 88px; min-height: 48px; padding: 0 12px; border: 1px solid var(--woori-blue); border-radius: 12px; background: #fff; color: var(--woori-blue); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.signup-id-check:disabled { border-color: var(--line); background: #f4f7fb; color: #737a80; }
+.signup-field-message { margin: 6px 0 0; padding-inline: 2px; font-size: 13px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.signup-field-message--success { color: var(--woori-blue-dark); }
+.signup-field-message--error { color: #b42318; }
+.signup-form > .login-field-error { margin: -10px 0 16px; padding-inline: 2px; overflow-wrap: anywhere; }
