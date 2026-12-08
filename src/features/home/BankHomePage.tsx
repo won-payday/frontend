@@ -96,6 +96,8 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [activeEvent, setActiveEvent] = useState(0);
   const [eventPaused, setEventPaused] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  const [eventHovered, setEventHovered] = useState(false);
+  const [eventFocused, setEventFocused] = useState(false);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
   const { notice, show: showNoticeMessage } = useTransientNotice(2200);
   const event = homeEvents[activeEvent];
@@ -124,12 +126,12 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
   }, []);
 
   useEffect(() => {
-    if (eventPaused || !pageVisible) return undefined;
-    const timer = window.setInterval(() => {
+    if (eventPaused || eventHovered || eventFocused || !pageVisible) return undefined;
+    const timer = window.setTimeout(() => {
       setActiveEvent((current) => (current + 1) % homeEvents.length);
     }, 8000);
-    return () => window.clearInterval(timer);
-  }, [eventPaused, pageVisible, activeEvent]);
+    return () => window.clearTimeout(timer);
+  }, [eventPaused, eventHovered, eventFocused, pageVisible, activeEvent]);
 
   const moveEvent = (direction: number) => {
     setActiveEvent((current) => (current + direction + homeEvents.length) % homeEvents.length);
@@ -176,7 +178,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
           <button type="button" onClick={() => showFeatureNotice('홈 계좌 설정')}>
             <Landmark size={16} /> 홈계좌설정
           </button>
-          <button type="button" aria-pressed={!balanceVisible} disabled={!account || accounts.isError} onClick={() => setBalanceVisible((visible) => !visible)}>
+          <button type="button" disabled={!account || accounts.isError} onClick={() => setBalanceVisible((visible) => !visible)}>
             {balanceVisible ? <Eye size={16} /> : <EyeOff size={16} />}
             {balanceVisible ? '잔액숨김' : '잔액보기'}
           </button>
@@ -223,7 +225,10 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         </button>
       </section>
 
-      <section className="home-feature-carousel" data-event={activeEvent === 0 ? 'payday' : 'calendar'} aria-label="이벤트 및 추천 서비스">
+      <section className="home-feature-carousel" data-event={activeEvent === 0 ? 'payday' : 'calendar'} aria-label="이벤트 및 추천 서비스"
+        onMouseEnter={() => setEventHovered(true)} onMouseLeave={() => setEventHovered(false)}
+        onFocus={event => { if (event.target.matches(":focus-visible")) setEventFocused(true); }}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setEventFocused(false); }}>
         <div className="home-feature-copy">
           <h2>{event.title}</h2>
           <p>{event.description}</p>
