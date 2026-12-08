@@ -14,7 +14,7 @@ import { workflowApi, WorkflowConflict, WorkflowRejected, type Check, type Quote
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL, receiptsForLine } from '../dashboard/dashboardView';
-import { formatWon, toKstDate } from '../../utils/format';
+import { formatWon, toKstDate, formatKoreanDate } from '../../utils/format';
 
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
 
@@ -24,16 +24,21 @@ export function recoverPendingReceipt(executions: ExecutionReceipt[], lineId: st
   return pending.length === 1 ? pending[0] : undefined;
 }
 
+function displayQuoteTime(value: string) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '확인 필요';
+  return formatKoreanDate(toKstDate(value)) + ' ' + new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(value));
+}
+
 function QuoteDetails({ quote, label }: { quote: Quote; label?: string }) {
   return <section className="execution-quote" aria-label="상환 견적">
     <h3>상환 견적{label ? ' · ' + label : ''}</h3>
+    <div className="execution-quote-hero"><span>총 출금</span><strong>{formatWon(quote.totalDebitKrw)}</strong></div>
     <dl>
       <div><dt>상환 원금</dt><dd>{formatWon(quote.principalKrw)}</dd></div>
       <div><dt>수수료</dt><dd>{formatWon(quote.feeKrw)}</dd></div>
       <div><dt>정산 이자</dt><dd>{formatWon(quote.settlementInterestKrw)}</dd></div>
       <div><dt>기타 비용</dt><dd>{formatWon(quote.otherCostKrw)}</dd></div>
-      <div className="execution-quote-total"><dt>총 출금</dt><dd>{formatWon(quote.totalDebitKrw)}</dd></div>
-      <div><dt>유효기한</dt><dd>{quote.validUntil ?? '확인 필요'}</dd></div>
+      <div className="execution-quote-expiry"><dt>유효기한</dt><dd>{displayQuoteTime(quote.validUntil)}</dd></div>
     </dl>
   </section>;
 }
@@ -182,7 +187,12 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       <header className="execution-product-intro">
         <h1>{needsApproval ? '배분 계획 승인' : '배분 실행 현황'}</h1>
       </header>
-      <div className="execution-product-summary"><Wallet size={20} aria-hidden="true" /><span>선택한 배분 원금</span><strong>{formatWon(plan.principalKrw)}</strong><div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div></div>
+      <div className="execution-product-summary">
+        <Wallet size={24} aria-hidden="true" />
+        <span>선택한 배분 원금</span>
+        <strong>{formatWon(plan.principalKrw)}</strong>
+        <div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div>
+      </div>
       {initialLine && <Link to={'/execution?planId=' + encodeURIComponent(id)}>전체 배분 계획 보기</Link>}
       <fieldset
         disabled={
@@ -195,7 +205,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         <h2 className="execution-items-title">상품별 배분 내역</h2>
         {entries.map((l) => (
           <section key={l.lineId} className="pd-card execution-product-line" data-kind={l.timing === 'KEEP' ? 'keep' : 'direct'}>
-            <div className="execution-line-heading"><div><small>{l.timing === 'KEEP' ? '계좌 유지·기관 처리' : '직접 실행'}</small><h2>{LINE_LABEL[l.category]}</h2></div><strong aria-label={'계획 배분액 ' + formatWon(l.amountKrw)}>{formatWon(l.amountKrw)}</strong></div>
+            <div className="execution-line-heading"><div><small className="execution-kind-label">{l.timing === 'KEEP' ? '계좌 유지·기관 처리' : '직접 실행'}</small><h2>{LINE_LABEL[l.category]}</h2></div><div className="execution-line-amount"><small>계획 배분액</small><strong aria-label={'계획 배분액 ' + formatWon(l.amountKrw)}>{formatWon(l.amountKrw)}</strong></div></div>
             {l.targetLabel && <small className="live-meta">{l.targetLabel}</small>}
             {l.timing !== 'KEEP' && <div className="live-money-row"><span>계획 총출금액</span><strong>{formatWon(l.executionTotalKrw)}</strong></div>}
             {l.timing !== 'KEEP' && <p>출금 계좌 · {accounts.isSuccess && !accounts.isError
@@ -203,8 +213,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               : '확인 필요'}</p>}
             <p>
               {l.timing === 'KEEP'
-                ? (l.executionDate ? `기존 약정 처리 예정 · ${l.executionDate}` : '계좌에 유지')
-                : (l.executionDate ?? '실행일 확인 필요')}
+                ? (l.executionDate ? `기존 약정 처리 예정 · ${formatKoreanDate(l.executionDate)}` : '계좌에 유지')
+                : (l.executionDate ? formatKoreanDate(l.executionDate) : '실행일 확인 필요')}
             </p>
             {receiptsForLine(executions, l.lineId)
               .map((e) => (

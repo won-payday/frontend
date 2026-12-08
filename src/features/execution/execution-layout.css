@@ -87,3 +87,29 @@
 .live-execution .execution-product-line .execution-quote {margin:6px 0;background:var(--c-surface-sub);border:0;border-radius:12px;}
 .live-execution .execution-approval-note {font-size:13px;color:var(--c-text-2);line-height:1.6;margin:16px 0 10px;}
 .live-execution fieldset {min-width:0;}
+
+/* Transaction review: amount header, separate product surfaces and quote breakdown. */
+.live-execution .execution-product-summary {background:#eaf4fc;border:1px solid #d7e9f6;border-radius:20px;padding:22px 18px;margin:0 0 24px;gap:8px;}
+.live-execution .execution-product-summary > svg {display:block;color:#0067ac;}
+.live-execution .execution-product-summary > span {font-size:14px;font-weight:650;color:#172b4d;}
+.live-execution .execution-product-summary > strong {font-size:clamp(28px,8.5vw,36px);color:#0067ac;}
+.live-execution .execution-product-summary > .live-money-row {border-color:#cbdfee;margin-top:8px;padding-top:14px;}
+.live-execution .execution-items-title {margin:0 0 6px;font-size:19px;}
+.live-execution .execution-product-line {background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin:0 0 12px;gap:10px;box-shadow:none;}
+.live-execution .execution-product-line[data-kind="keep"] {background:#f5f7fa;}
+.live-execution .execution-line-heading {grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:end;gap:10px;}
+.live-execution .execution-kind-label {display:inline-block;width:fit-content;padding:4px 8px;border-radius:6px;background:#eaf4fc;color:#0067ac;font-size:11px;}
+.live-execution [data-kind="keep"] .execution-kind-label {background:#e9edf2;color:#566373;}
+.execution-line-amount {display:grid;gap:3px;text-align:right;min-width:0;}
+.execution-line-amount small {font-size:11px;color:#64748b;}
+.execution-line-amount strong {font-size:20px;line-height:1.3;letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.live-execution .execution-product-line > .live-money-row {padding:10px 0 0;border-top:1px solid #e2e8f0;}
+.live-execution .execution-product-line .execution-quote,.live-execution .execution-quote {background:#f5f7fa;border:1px solid #e2e8f0;border-radius:12px;padding:14px;}
+.execution-quote-hero {display:grid;gap:3px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid #dce5ee;}
+.execution-quote-hero span {font-size:12px;color:#64748b;}
+.execution-quote-hero strong {font-size:25px;color:#0067ac;letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.execution-quote .execution-quote-expiry {padding-top:10px;border-top:1px solid #e2e8f0;}
+.execution-quote-expiry dd {font-size:12px;color:#566373;}
+.live-execution .execution-conditions {background:#f5f7fa;border:0;border-radius:10px;padding:10px 12px;}
+.live-execution .execution-approval-note {background:#f5f7fa;padding:12px 14px;border-radius:10px;}
+@media(max-width:360px){.live-execution .execution-product-line {padding:12px;}.execution-line-amount strong {font-size:17px;}.live-execution .execution-line-heading {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}}
