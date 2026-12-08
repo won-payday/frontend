@@ -36,7 +36,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .bank-home-page :is(.home-event-notice button, .home-account-controls button, .home-account-settings, .home-carousel-controls button, .home-section-heading button, a.home-stack-row, .home-all-accounts):not(:disabled):not([aria-disabled="true"]):hover,
-  .menu-page :is(.menu-search-entry, .menu-link, .menu-promo-cards button, .menu-shortcuts button, .service-chip-label, .menu-recent-heading > button, .category-tab:not(.is-active), .menu-category-toggle):not(:disabled):not([aria-disabled="true"]):hover,
+  .menu-page :is(.menu-search-entry, .menu-link, .menu-promo-cards button, .menu-shortcuts button, .service-chip-label, .menu-recent-heading > button, .category-tab:not(:where(.is-active)), .menu-category-toggle):not(:disabled):not([aria-disabled="true"]):hover,
   .menu-search-page :is(.search-result, .search-clear-history, .search-form button, .search-chips > button, .search-recent-chip button:first-child):not(:disabled):not([aria-disabled="true"]):hover {
     box-shadow: inset 0 0 0 100px rgb(23 105 170 / 5%);
   }
@@ -49,6 +49,7 @@
 .bank-home-page :is(a.home-stack-row, .home-account-settings, .home-section-heading button, .home-event-notice button) { border-radius: 10px; }
 .menu-page :is(.menu-link, .menu-promo-cards button, .menu-shortcuts button, .menu-recent-heading > button, .service-chip-label), .menu-search-page :is(.search-result, .search-clear-history) { border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
+  .bank-home-page .home-account-controls > button:has(> .lucide-eye, > .lucide-eye-off):is(button)::after,
   .bank-home-page .home-account-controls > button::after,
   .menu-page .menu-category-toggle svg { transition: none; }
 }
