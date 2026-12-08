@@ -193,6 +193,9 @@ it('로그인 요청 중에는 회원가입 링크를 비활성으로 표시하�
     fireEvent.submit(password.closest('form') as HTMLFormElement);
 
     expect(password.closest('form')).toHaveAttribute('aria-busy', 'true');
+    const status = screen.getByRole('status', { name: '로그인 진행 상태' });
+    expect(status).toHaveTextContent('로그인 중…');
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
     expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
     const link = screen.getByRole('link', { name: '회원가입' });
     expect(link).toHaveAttribute('aria-disabled', 'true');
@@ -221,4 +224,38 @@ it('다른 로그인 방법 안내는 다시 누르면 만료 시간이 초기�
   fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
   act(() => { vi.advanceTimersByTime(1500); });
   expect(screen.queryByText(message)).not.toBeInTheDocument();
+});
+
+it('비밀번호 표시를 전환하고 입력 영역을 벗어나면 다시 숨긴다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: 'PAYDAY' } });
+  const password = screen.getByLabelText('비밀번호');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  const toggle = screen.getByRole('button', { name: '비밀번호 표시' });
+  fireEvent.click(toggle);
+  expect(password).toHaveAttribute('type', 'text');
+  expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.blur(toggle, { relatedTarget: userId });
+  expect(password).toHaveAttribute('type', 'password');
+  expect(password).toHaveValue('1234abcd@');
+});
+
+it('아이디 입력 후 Enter로 비밀번호 입력칸에 이동한다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: 'PAYDAY' } });
+  fireEvent.keyDown(userId, { key: 'Enter' });
+  expect(screen.getByLabelText('비밀번호')).toHaveFocus();
+});
+
+it('로그인 비밀번호를 모두 지운 뒤 다시 입력하면 숨김 상태를 유지한다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: 'PAYDAY' } });
+  const password = screen.getByLabelText('비밀번호');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 표시' }));
+  fireEvent.change(password, { target: { value: '' } });
+  expect(password).toHaveAttribute('type', 'password');
+  expect(password).toHaveAttribute('autocapitalize', 'none');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  expect(password).toHaveAttribute('type', 'password');
 });
