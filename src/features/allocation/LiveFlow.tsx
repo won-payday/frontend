@@ -20,7 +20,7 @@ import {
   type Candidate,
 } from '../../api/analysis';
 import type { PlanLine } from '../../api/dashboard';
-import { FinancialEffects, ScoreComparison } from './FinancialEffects';
+import { FinancialEffects, ScoreComparison, RevisionEffectComparison } from './FinancialEffects';
 import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import { StatusPanel } from '../../components/ui/StatusPanel';
@@ -377,27 +377,26 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               {!editing && !r.impact && <details className="plan-line-disclosure"><summary>항목별 실행 조건 및 금융정보</summary>{selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} />{l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}</div>)}</details>}
               {!editing && !r.impact && <CandidateReason candidate={selected} />}
               {!editing && r.impact && (
-                <>
+                <div className="revision-review">
                   {r.impact.executable !== true && <p className="live-notice" role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
                   <PlanChanges original={selected.lines} edited={r.impact.edited} />
-                  <details className="plan-product-effects"><summary>수정안 상세 금융정보</summary>
-                  {r.impact.edited.map((l) => (
-                    <div key={l.lineId} className="live-plan-line">
+                  {r.impact.executable === true && <section className="revision-effect-section" aria-label="예상 금융효과 비교">
+                    <h3>예상 금융효과 비교</h3>
+                    <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />
+                    <RevisionEffectComparison original={selected.lines} edited={r.impact.edited} />
+                  </section>}
+                  {(r.impact.changes.length > 0 || r.impact.tradeoffs.length > 0 || r.impact.issues.length > 0) && <section className="revision-explanation">
+                    <h3>변경 내용과 확인 사항</h3>
+                    {r.impact.changes.map((c) => <p key={c.lineId}>{changeLabel(c.deltaKrw)}{c.description}</p>)}
+                    {[...new Set([...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text)))].map((t, n) => <p key={n}>{t}</p>)}
+                  </section>}
+                  <details className="plan-product-effects revision-detail"><summary>수정안 상세 금융정보</summary>
+                    {r.impact.edited.map((l) => <div key={l.lineId} className="live-plan-line">
                       <PlanLineDetails line={l} />
                       {r.impact?.executable === true && <FinancialEffects effects={l.effects} />}
-                    </div>
-                  ))}
+                    </div>)}
                   </details>
-                  {r.impact.executable === true && <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />}
-                  {r.impact.changes.map((c) => (
-                    <p key={c.lineId}>{changeLabel(c.deltaKrw)}{c.description}</p>
-                  ))}
-                  {[
-                    ...new Set([...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text))),
-                  ].map((t, n) => (
-                    <p key={n}>{t}</p>
-                  ))}
-                </>
+                </div>
               )}
               {editing ? (
                 <EditForm
