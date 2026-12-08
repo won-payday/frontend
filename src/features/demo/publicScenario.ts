@@ -84,3 +84,15 @@ export function calendar(month: string, executed: boolean, directPending = false
 }
 export const LIVING_FIXED = scenario.day.fixedAndCardKrw;
 export const LIVING_VARIABLE = scenario.day.variableForecastKrw;
+
+// API-03/04 use institution:scope keys, whereas API-05 exposes endpoint labels.
+export function syncScopes(): import('../../api/sync').ScopeResult[] {
+  const keys: Record<string,string> = {
+    'BANK-001':'BANK:ACCOUNT','BANK-002':'BANK:SAVINGS','BANK-003':'BANK:ACCOUNT_DETAIL',
+    'BANK-004':'BANK:TRANSACTION','BANK-008':'BANK:LOAN','BANK-009':'BANK:LOAN_DETAIL',
+    'BANK-010':'BANK:LOAN_TRANSACTION','BANK-014':'BANK:AUTO_TRANSFER','CARD-004':'CARD:BILL',
+    'CARD-005':'CARD:BILL_DETAIL','WOORICARD':'CARD:TRANSACTION','SEC-001':'SECURITIES:ACCOUNT',
+    'SEC-002':'SECURITIES:ACCOUNT_DETAIL','SEC-003':'SECURITIES:TRANSACTION','SEC-004':'SECURITIES:HOLDING',
+  };
+  return assets(false).scopes.map(scope=>({...scope,scope:keys[scope.scope]}));
+}

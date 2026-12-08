@@ -35,6 +35,7 @@ import { PaydayTourPage } from '../features/payday/PaydayTourPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMockHomeAccounts } from '../features/onboarding/mockOnboardingService';
 import { createMockSyncService } from '../features/payday/connect/mockSyncService';
+import { syncScopes } from '../features/demo/publicScenario';
 import { getDocumentMode, getRouterWindow } from './serviceMode';
 import { readDemoIdentity, resetDemoStorage } from './demoSession';
 import { JudgeEntryPending } from './DemoModeNotice';
@@ -147,7 +148,7 @@ function ServiceApp({
   const [demoIdentity] = useState(() => publicDemo ? readDemoIdentity() : undefined);
   // 공개 체험은 개발용 전역 Mock 상태를 공유하지 않고 이 App에서만 사용한다.
   const mockOnboarding = publicDemo ? apiOnboardingService : undefined;
-  const mockSync = useMemo(() => publicDemo ? createMockSyncService() : undefined, [publicDemo]);
+  const mockSync = useMemo(() => publicDemo ? createMockSyncService({ successScopes: syncScopes() }) : undefined, [publicDemo]);
   const mockHomeAccounts = useMemo(() => mockOnboarding ? createMockHomeAccounts(mockOnboarding) : undefined, [mockOnboarding]);
   const directDashboard = import.meta.env.DEV && developerPreview && !publicDemo && dashboardPreview;
   const previewScenario = new URLSearchParams(window.location.search).get('mock');

@@ -96,6 +96,10 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await page.getByRole('checkbox', { name: /전체 동의/ }).check({ force: true });
   await button('연결하기').click();
   await button('전체 연결하기').click();
+  await expect(button('내 자산 보기')).toBeEnabled();
+  await page.locator('.connect-row--success').filter({hasText:'우리은행'}).getByRole('button',{name:'연결된 계좌 정보'}).click();
+  await expect(page.locator('#connect-detail-BANK')).toContainText('3,450,000원');
+  await expect(page.locator('#connect-detail-BANK')).toContainText('5,350,000원');
   await button('내 자산 보기').click();
   await expect(page.locator('.ob-donut [data-group]')).toHaveCount(4);
   await expect(page.locator('.ob-donut')).toHaveAttribute('aria-label', /-61,800,000원/);

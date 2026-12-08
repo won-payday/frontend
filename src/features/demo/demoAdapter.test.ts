@@ -154,3 +154,18 @@ it('205만~310만 사이 미지원 조합도 명시적으로 거절하고 금액
   for(const amount of [430000,2049999,2500000,3100001])await expect(request('post','/runs',{salaryId:SALARY_ID,principalKrw:amount})).rejects.toMatchObject({response:{status:422}});
   expect((await request('get','/dashboard')).availableSalaryId).toBe(SALARY_ID);
 });
+
+
+it('기관 연결 성공 응답과 자산 조회의 15개 원천 및 기준시각이 일치한다', async()=>{
+  const {syncScopes,assets,AS_OF}=await import('./publicScenario');
+  const {createMockSyncService}=await import('../payday/connect/mockSyncService');
+  const {canContinue}=await import('../payday/connect/syncStatus');
+  const scopes=syncScopes();
+  expect(scopes).toHaveLength(15);
+  expect(canContinue(scopes)).toBe(true);
+  expect(scopes.map(s=>s.itemCount)).toEqual(assets(false).scopes.map(s=>s.itemCount));
+  expect(scopes.every(s=>s.asOf===AS_OF)).toBe(true);
+  const service=createMockSyncService({successScopes:scopes,delayMs:0});
+  const started=await service.start({consentIds:['a','b','c']},'key');
+  expect(await service.get(started.syncId)).toMatchObject({state:'COMPLETED',scopes});
+});
