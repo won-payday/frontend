@@ -76,6 +76,8 @@ test('은행 홈 복귀는 JWT를 유지하고 명시적 로그아웃은 세션�
 test('은행 홈 배너와 메뉴 UI는 선택되지 않고 검색 입력은 선택할 수 있다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stubLogin(page);
+  await page.route('**/api/v1/home/accounts', route => route.fulfill({ json: { success: true, data: { accounts: [{ productName: '테스트 입출금 계좌', maskedNumber: '****1234', balanceKrw: 100000, asOf: null }] }, error: null } }));
+  await page.route('**/api/v1/auth/profile', route => route.fulfill({ json: { success: true, data: { userId: 'user_test', name: '테스트' }, error: null } }));
   await page.goto('/login');
   await page.getByRole('textbox', { name: '아이디' }).fill('payday');
   const password = page.getByLabel('비밀번호', { exact: true });
@@ -85,6 +87,11 @@ test('은행 홈 배너와 메뉴 UI는 선택되지 않고 검색 입력은 선
   const banner = page.locator('.home-feature-carousel');
   await expect(banner.locator('.home-feature-copy h2')).toHaveCSS('user-select', 'none');
   await expect(banner.locator('img').first()).toHaveAttribute('draggable', 'false');
+  expect(await banner.locator('img').first().evaluate(image =>
+    image.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true })),
+  )).toBe(false);
+  await expect(page.locator('.home-account-number')).toHaveCSS('user-select', 'auto');
+  await expect(page.locator('.home-account-balance strong')).toHaveCSS('user-select', 'auto');
   await page.getByRole('link', { name: '전체 메뉴' }).click();
   await expect(page.locator('.menu-recent-heading h2')).toHaveCSS('user-select', 'none');
   await page.locator('.menu-search-entry').click();

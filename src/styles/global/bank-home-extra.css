@@ -43,13 +43,15 @@
 
 /* App chrome and promotional art are not document content.
    Keep account details, amounts, legal text and editable controls selectable. */
-:where(.app-header, .payday-header, .app-nav, .menu-page, .menu-search-page, .home-seasonal-hero, .home-feature-carousel, .home-recommendations, .home-group-services, .home-campaign-area, .connect-step, .salary-pad) :where(:not(input, textarea, select, [contenteditable], [contenteditable] *)) {
+:where(.app-header, .payday-header, .app-nav, .menu-page, .menu-search-page, .home-seasonal-hero, .home-feature-carousel, .home-recommendations, .home-group-services, .home-campaign-area, .salary-pad) :where(:not(input, textarea, select, [contenteditable], [contenteditable] *)) {
   -webkit-user-select: none;
   user-select: none;
 }
-:where(.app-shell, .payday-shell, .login-page, .signup-page) :where(button, summary, a) {
+:where(.login-page, .signup-page) :where(button, a) {
   -webkit-user-select: none;
   user-select: none;
+}
+:where(.app-shell, .payday-shell, .login-page, .signup-page) a {
   -webkit-user-drag: none;
 }
 :where(.app-shell, .payday-shell, .login-page, .signup-page) img {
