@@ -1,3 +1,4 @@
+import { useResetPageScroll } from '../../hooks/useResetPageScroll';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [onboarding] = useState(() => service ?? getDefaultOnboardingService(location.search));
-  useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
+  useResetPageScroll();
   const assetQueryKey = assetsKey(location.state?.syncId);
   const assets = useQuery({ queryKey: assetQueryKey, queryFn: ({ signal }) => onboarding.getAssets(signal) });
 
