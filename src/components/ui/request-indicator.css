@@ -3,7 +3,7 @@ dialog.request-indicator::backdrop { background: rgb(17 24 39 / 40%); }
 .request-indicator-body { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .request-indicator-body strong { font-size: 16px; line-height: 1.45; word-break: keep-all; }
 .request-indicator-body p { margin: 0; color: #4b5563; font-size: 13px; line-height: 1.5; word-break: keep-all; }
-dialog.request-indicator .request-cancel { position: static; width: 100%; min-height: 44px; margin-top: 14px; border: 0; border-radius: 12px; background: #f2f4f6; color: #374151; font: inherit; cursor: pointer; }
-.salary-submit-feedback { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 24px; background: rgb(17 24 39 / 30%); }
+dialog.request-indicator .request-cancel { position: static; transform: none; width: 100%; min-height: 44px; margin-top: 14px; border: 0; border-radius: 12px; background: #f2f4f6; color: #374151; font: inherit; cursor: pointer; }
+.salary-submit-feedback { position: fixed; inset: calc(50px + var(--payday-header-top, 8px)) 0 0; z-index: 25; display: grid; place-items: center; padding: 24px; background: rgb(17 24 39 / 30%); }
 .salary-submit-feedback > div { display: grid; justify-items: center; gap: 10px; width: min(280px, 100%); padding: 22px 18px; border-radius: 18px; background: #fff; color: #111827; font-size: 15px; text-align: center; }
 .salary-submit-feedback .app-loading-state { min-height: 24px; }

@@ -136,7 +136,7 @@ export function SalaryJourney({
             onDashboard={() => changePaydayScreen(() => navigate('/dashboard'))}
           />
         </div>
-        {saving && <RequestIndicator blocking />}
+        {saving && <RequestIndicator blocking message={saving} execution={saving === '모의 실행 결과를 기다리고 있어요'} />}
       </>
     ) : (
       <Navigate to="/payday" replace />
@@ -233,7 +233,7 @@ export function SalaryJourney({
         )}
         <button onClick={() => alternatives.current?.close()}>닫기</button>
       </dialog>
-      {saving && <RequestIndicator blocking />}
+      {saving && <RequestIndicator blocking message={saving} execution={saving === '모의 실행 결과를 기다리고 있어요'} />}
     </>
   );
 }
