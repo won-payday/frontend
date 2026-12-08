@@ -67,7 +67,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const cancelDialog = useRef<HTMLDialogElement>(null);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const cancelDestination = useRef<string | null>(null);
+  const questionCancelOrigin = useRef<string | null>(null);
   function openCancelDialog() {
+    questionCancelOrigin.current = r?.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null;
     setConfirmingCancel(true);
     cancelDialog.current?.showModal();
   }
@@ -395,7 +397,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       {!asking && action.feedback}
       {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
-    {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} />}
+    {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} restoreCancelFocus={questionCancelOrigin.current === question.questionId} />}
     <dialog ref={cancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
       <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
       <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
@@ -423,7 +425,7 @@ function LiveAnalysisProgress({ personal }: { personal: boolean }) {
   </section>;
 }
 
-function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback, onCancel }: {
+function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback, onCancel, restoreCancelFocus }: {
   question: NonNullable<AnalysisRun['currentQuestion']>;
   busy: boolean;
   amount: string;
@@ -431,13 +433,17 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   answer: (value: QuestionAnswer) => void;
   feedback: ReactNode;
   onCancel: () => void;
+  restoreCancelFocus: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      if (restoreCancelFocus) dialog.querySelector<HTMLButtonElement>('[data-analysis-cancel]')?.focus();
+    }
     return () => { if (dialog?.open) dialog.close(); };
-  }, []);
+  }, [restoreCancelFocus]);
   const role = question.askedBy ?? 'COMMON';
   const personal = role !== 'COMMON' && Boolean(roleNames[role]);
   return <section className="analysis-stage-view live-question-host has-question">
@@ -451,7 +457,7 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
           <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => answer({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) })}>답변하기</button>
         </label>}
         {question.allowSkip && <Button variant="secondary" onClick={() => answer({ answerType: 'SKIP' })}>건너뛰기</Button>}
-        <Button variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
+        <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
       </fieldset>
       {busy && !feedback && <small role="status">답변을 확인하고 있어요.</small>}
       {feedback}
