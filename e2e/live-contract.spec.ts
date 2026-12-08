@@ -300,10 +300,10 @@ for (const execution of [
         dispatchEvent(new PopStateEvent('popstate'));
       }, resumeUrl.pathname + resumeUrl.search);
       await button('수정안 최종 적용').click();
-      await expect(page.getByText('선택한 배분 원금 100,000원', { exact: true })).toBeVisible();
-      await expect(page.getByText('미배분 급여 0원', { exact: true })).toBeVisible();
-      await expect(page.getByText(/계획 배분액 100,000원/)).toBeVisible();
-      await expect(page.getByText('계획 총출금액 100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.live-money-row').filter({ has: page.getByText('선택한 배분 원금', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.live-money-row').filter({ has: page.getByText('미배분 급여', { exact: true }) }).getByText('0원', { exact: true })).toBeVisible();
+      await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 배분액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 총출금액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await button('이 계획 승인하기').click();
       await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
       await expect(page.getByText(/수수료 10원/)).toBeVisible();

@@ -1,3 +1,4 @@
+import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -151,8 +152,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   return (
     <section className="payday-scope pd-dash live-flow">
       <h1>배분 계획 확인</h1>
-      <p>선택한 배분 원금 {formatWon(plan.principalKrw)}</p>
-      <p>미배분 급여 {formatWon(plan.unallocatedKrw)}</p>
+      <div className="live-summary"><div className="live-money-row"><span>선택한 배분 원금</span><strong>{formatWon(plan.principalKrw)}</strong></div><div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div></div>
       <fieldset
         disabled={
           action.pending || action.needsRefresh || action.awaitingOutcome ||
@@ -164,10 +164,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         {entries.map((l) => (
           <section key={l.lineId} className="pd-card">
             <h2>{LINE_LABEL[l.category]}</h2>
-            <p>
-              {l.targetLabel} · 계획 배분액 {formatWon(l.amountKrw)}
-            </p>
-            {l.timing !== 'KEEP' && <p>계획 총출금액 {formatWon(l.executionTotalKrw)}</p>}
+            {l.targetLabel && <small className="live-meta">{l.targetLabel}</small>}
+            <div className="live-money-row"><span>계획 배분액</span><strong>{formatWon(l.amountKrw)}</strong></div>
+            {l.timing !== 'KEEP' && <div className="live-money-row"><span>계획 총출금액</span><strong>{formatWon(l.executionTotalKrw)}</strong></div>}
             {l.timing !== 'KEEP' && <p>출금 계좌 · {accounts.isSuccess && !accounts.isError
               ? (() => { const account = accounts.data.accounts.find(a => a.accountRef === l.targetAccountRef); return account ? accountName(account) : '확인 필요'; })()
               : '확인 필요'}</p>}
@@ -186,7 +185,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                 </div>
               ))}
             {l.timing !== 'KEEP' && executions.some(e => e.lineId === l.lineId) && (
-              <p>현재 미실행 잔여액 {formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</p>
+              <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</strong></div>
             )}
             {l.conditions.map((c, n) => (
               <p key={n}>{c}</p>
@@ -218,7 +217,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         ))}
         {(plan.status === 'READY_FOR_CONFIRMATION' ||
           check?.requiresReapproval || reapprovalRequired) && (
-          <button
+          <button className="live-primary-action"
             disabled={hasUnsettledExecution}
             onClick={() => {
               const body = {
@@ -259,16 +258,17 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         {check && (
           <section className="pd-card">
             <h2>실행 전 확인 결과</h2>
-            <p>
-              요청 출금액 {formatWon(check.requestedKrw)} · 현재 미실행 잔여액 {formatWon(check.remainingKrw)} · 현재 실행 가능{' '}
-              {formatWon(check.currentlyExecutableKrw)}
-            </p>
+            <div className="live-summary">
+              <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(check.requestedKrw)}</strong></div>
+              <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(check.remainingKrw)}</strong></div>
+              <div className="live-money-row"><span>현재 실행 가능</span><strong>{formatWon(check.currentlyExecutableKrw)}</strong></div>
+            </div>
             {check.quote && <QuoteDetails quote={check.quote} />}
             {check.expiresAt && <p>확인 유효기한 {check.expiresAt}</p>}
             {check.issues.map((i) => (
               <p key={i.code}>{i.message}</p>
             ))}
-            {check.status === 'READY' && (check.remainingKrw == null || check.currentlyExecutableKrw == null) && <p role="status">미실행 잔여액 또는 실행 가능 금액을 확인하지 못했어요. 실행 전 확인을 다시 해 주세요.</p>}
+            {check.status === 'READY' && (check.remainingKrw == null || check.currentlyExecutableKrw == null) && <p className="live-notice" role="status">미실행 잔여액 또는 실행 가능 금액을 확인하지 못했어요. 실행 전 확인을 다시 해 주세요.</p>}
             {check.status === 'READY' &&
               check.requestedKrw > 0 &&
               check.remainingKrw != null && check.requestedKrw <= check.remainingKrw &&
@@ -278,7 +278,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               check.approvalId === plan.approvalId && check.planVersion === plan.version &&
               check.checkRef &&
               !check.existingExecutionId && (
-                <button
+                <button className="live-primary-action"
                   onClick={() => {
                     if (!check.expiresAt || !Number.isFinite(Date.parse(check.expiresAt)) || Date.parse(check.expiresAt) <= Date.now()) {
                       setCheck(null);
@@ -334,7 +334,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       {executions.length > 0 && <section className="pd-card" aria-label="실행 내역 조회">
         {executions.map(e => <button key={e.executionId} type="button" disabled={action.pending} onClick={() => setReceiptId(e.executionId)}>실행 결과 조회 · {RECEIPT_STATUS[e.status]} · {formatWon(e.requestedKrw)}</button>)}
       </section>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p className="live-notice" role="status">{notice}</p>}
       {unresolvedLine && (
         <>
           <p role="status">처리 중인 실행 번호를 확인하지 못했어요. 과거 실행 내역을 이번 결과로 판단하지 않아요. 새 실행 전에 기존 결과를 확인해 주세요.</p>
