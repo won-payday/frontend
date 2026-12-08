@@ -97,6 +97,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       const refreshed = await run.refetch({ throwOnError: true });
       if (cancelDestination.current && refreshed.data && !refreshed.data.isCurrent) {
         finishCancel(cancelDestination.current);
+      } else if (refreshed.data?.isCurrent) {
+        cancelDestination.current = null;
       }
     } catch (error) {
       if (cancelDestination.current && error instanceof WorkflowRejected && error.code === 'RUN_NOT_AVAILABLE') {
