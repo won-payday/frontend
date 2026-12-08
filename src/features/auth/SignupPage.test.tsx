@@ -184,9 +184,9 @@ describe('시연 모드', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('예약 아이디 PAYDAY는 사용할 수 없다고 안내하고 아이디를 바꾸면 문구를 지운다', async () => {
+  it.each(['PAYDAY', 'PAYDAY2', 'P01'])('예약 아이디 %s는 사용할 수 없다고 안내하고 아이디를 바꾸면 문구를 지운다', async (loginId) => {
     const { signIn } = renderSignup();
-    fillForm({ loginId: 'PAYDAY' });
+    fillForm({ loginId });
     fireEvent.click(fields.submit());
     await finishMockRequest();
 
@@ -196,7 +196,7 @@ describe('시연 모드', () => {
     expect(fields.loginId()).toHaveAttribute('aria-describedby', alert.id);
     expect(signIn).not.toHaveBeenCalled();
 
-    fireEvent.change(fields.loginId(), { target: { value: 'PAYDAY2' } });
+    fireEvent.change(fields.loginId(), { target: { value: 'NEWUSER2' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(fields.loginId()).toHaveAttribute('aria-invalid', 'false');
   });
