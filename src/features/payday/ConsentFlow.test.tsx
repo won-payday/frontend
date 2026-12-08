@@ -58,13 +58,14 @@ it('세 기관 항목을 모두 동의해야 연결하기 버튼이 활성화된
   expect(screen.getByRole('heading', { name: '기관 연결' })).toBeInTheDocument();
 });
 
-it('일부만 동의하면 전체 동의가 부분 선택으로 표시되고, 전체 동의로 모두 켜고 끈다', async () => {
+it('일부만 동의하면 전체 동의는 미선택이며 전체 동의로 모두 켜고 끈다', async () => {
   const user = userEvent.setup();
   renderConsentList();
   const all = screen.getByRole('checkbox', { name: /전체 동의/ });
 
   await user.click(screen.getByRole('checkbox', { name: itemNames[1] }));
-  expect(all).toBePartiallyChecked();
+  expect(all).not.toBeChecked();
+  expect(all).not.toBePartiallyChecked();
 
   await user.click(all);
   expect(all).toBeChecked();
