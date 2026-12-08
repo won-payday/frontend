@@ -10,6 +10,8 @@ import { useTransientNotice } from '../../hooks/useTransientNotice';
 import { ToastNotice } from '../../components/ui/ToastNotice';
 import './signup.css';
 import './login-product.css';
+import { AuthHeading } from './AuthHeading';
+import './auth-product.css';
 
 const SPLASH_DURATION_MS = 1500;
 const USER_ID_MAX_LENGTH = 10;
@@ -129,24 +131,17 @@ export function LoginPage() {
   }
 
   return (
-    <main className="login-page login-product-page">
+    <main className="login-page login-product-page auth-product auth-product--login">
       <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleLoginBack}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content" aria-labelledby="login-title">
-        <header className="login-product-heading">
-          <div className="login-product-brand">
-            <img src="/payday/won_bank.png" alt="" width="28" height="28" />
-            <span>우리WON뱅킹</span>
-          </div>
-          <h1 id="login-title">아이디 로그인</h1>
-          <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
-        </header>
-        <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+        <AuthHeading id="login-title" title="아이디 로그인" description="아이디와 비밀번호를 입력해 주세요." />       <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
           <div className="login-credential-fields" role="group" aria-label="로그인 정보">
-          <label className="form-field">
-            <span>아이디</span>
-            <input
+          <div className="auth-field">
+            <label className="auth-field-label" htmlFor="login-user-id">아이디</label>
+            <div className="form-field auth-input">
+            <input id="login-user-id"
               autoComplete="username"
               autoCapitalize="characters"
               autoCorrect="off"
@@ -174,12 +169,14 @@ export function LoginPage() {
               }}
               placeholder="최대 10자리 입력(영문+숫자)"
             />
-          </label>
+            </div>
           {invalidUserId && (
             <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.</p>
           )}
-          <div className="form-field">
-            <label htmlFor="login-password">비밀번호</label>
+          </div>
+          <div className="auth-field">
+            <label className="auth-field-label" htmlFor="login-password">비밀번호</label>
+            <div className="form-field auth-input">
             <div className="login-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
                 id="login-password"
@@ -238,6 +235,7 @@ export function LoginPage() {
               )}
             </div>
           </div>
+          </div>
           {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
           {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
           {invalidPassword && (
@@ -249,7 +247,7 @@ export function LoginPage() {
             </p>
           )}
           </div>
-          <div className="login-primary-actions">
+          <div className="login-primary-actions auth-primary-actions">
           <button className="button button--primary" disabled={!canSubmit} aria-label="로그인" aria-busy={pending} type="submit">
             {pending ? '로그인 중…' : '로그인'}
           </button>
@@ -267,9 +265,10 @@ export function LoginPage() {
             </Link>
           </p>
           </div>
-          <div className="login-secondary-actions">
+          <div className="login-secondary-actions auth-secondary-actions">
           <div className="login-help" aria-label="로그인 도움말">
             <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
+            <p>현재 아이디·비밀번호 찾기는 지원하지 않아요.</p>
           </div>
           <button
             className="button login-alternative"

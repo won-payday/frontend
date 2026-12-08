@@ -274,4 +274,5 @@ it('로그인 입력 정보를 하나의 그룹으로 제공하고 안내를 유
 it('로그인 화면에 우리WON뱅킹 브랜드를 표시한다', () => {
   renderLoginForm();
   expect(screen.getByText('우리WON뱅킹')).toBeInTheDocument();
+  expect(screen.getByText('현재 아이디·비밀번호 찾기는 지원하지 않아요.')).toBeInTheDocument();
 });

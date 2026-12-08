@@ -1,0 +1,58 @@
+/* Shared authentication layout, scoped to credential entry rather than the splash. */
+.login-page.auth-product {
+  --auth-ink: var(--payday-token-text, #111827);
+  --auth-muted: var(--payday-token-text-2, #4b5563);
+  --auth-primary: var(--payday-token-primary, #0067ac);
+  --auth-border: #d5dce4;
+  --auth-surface: #f5f7fa;
+  --auth-gap: 20px;
+  padding: calc(58px + env(safe-area-inset-top)) clamp(20px, 6vw, 28px) calc(24px + env(safe-area-inset-bottom));
+  font-family: var(--payday-token-font, inherit);
+}
+.login-page.auth-product .login-content { width:100%; max-width:390px; flex:0 0 auto; margin:0 auto; min-width:0; }
+.auth-heading { display:grid; gap:8px; }
+.auth-brand { display:flex; align-items:center; gap:7px; margin-bottom:8px; color:var(--auth-primary); font-size:15px; font-weight:750; }
+.auth-brand img { display:block; width:28px; height:28px; object-fit:contain; flex:none; }
+.login-page.auth-product .auth-heading h1 { margin:0; font-size:28px; line-height:1.3; font-weight:750; letter-spacing:-.035em; color:var(--auth-ink); text-align:left; }
+.auth-heading p { margin:0; font-size:15px; line-height:1.55; color:var(--auth-muted); word-break:keep-all; overflow-wrap:anywhere; }
+.login-page.auth-product .login-form { display:grid; flex:0 0 auto; gap:var(--auth-gap); margin-top:28px; min-width:0; }
+.login-page.auth-product :is(.login-credential-fields,.signup-credentials) { display:grid; gap:16px; min-width:0; }
+.auth-product .auth-field { display:grid; gap:7px; margin:0; min-width:0; }
+.auth-field-label { display:block; font-size:14px; font-weight:650; color:var(--auth-ink); line-height:1.4; }
+.login-page.auth-product .login-form .auth-input { display:flex; align-items:center; min-width:0; min-height:56px; margin:0; padding:0 14px; border:1px solid var(--auth-border); border-radius:12px; background:#fff; box-shadow:none; }
+.login-page.auth-product .login-form .auth-input:focus-within { border-color:var(--auth-primary); box-shadow:0 0 0 1px var(--auth-primary); }
+.login-page.auth-product .login-form .auth-input:has(input[aria-invalid="true"]) { border-color:#b42318; }
+.login-page.auth-product .login-form .auth-input:has(input[aria-invalid="true"]):focus-within { box-shadow:0 0 0 1px #b42318; }
+.login-page.auth-product .auth-input input { min-width:0; width:100%; height:54px; padding:0; font-size:16px; line-height:1.4; color:var(--auth-ink); font-weight:500; }
+.login-page.auth-product .auth-input input::placeholder { font-size:14px; font-weight:400; color:#687482; }
+.login-page.auth-product .login-password-entry { display:flex; width:100%; min-width:0; align-items:center; gap:0; }
+.login-page.auth-product .login-password-entry input { flex:1; width:0; }
+.login-page.auth-product .login-password-tools { position:static; height:44px; display:flex; align-items:center; flex:none; gap:0; }
+.login-page.auth-product .login-password-tools > span { position:static; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.login-page.auth-product .login-password-tools button { width:44px; height:44px; flex:none; border-radius:8px; }
+.login-page.auth-product .signup-password-entry { width:100%; padding-right:0; }
+.login-page.auth-product .signup-password-toggle { position:static; transform:none; flex:none; }
+.login-page.auth-product .signup-id-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; gap:8px; }
+.login-page.auth-product .signup-id-check { min-width:88px; min-height:56px; align-self:stretch; padding:0 10px; border:1px solid #b9d5ea; border-radius:12px; background:#eaf5ff; color:var(--auth-primary); font-weight:650; white-space:nowrap; }
+.login-page.auth-product .signup-id-check:disabled:not(.is-checked) { background:#f2f4f6; color:#626e7b; border-color:#d7dde4; }
+.login-page.auth-product .signup-id-check.is-checked { background:#eaf5ff; color:var(--auth-primary); border-color:var(--auth-primary); }
+.login-page.auth-product .signup-feedback { min-height:0; padding:0; margin:0; }
+.login-page.auth-product .signup-feedback:empty { display:none; }
+.login-page.auth-product .signup-id-row + .signup-feedback { min-height:0; }
+.login-page.auth-product .signup-feedback:not(:empty) { padding:0 2px; }
+.login-page.auth-product :is(.signup-hint,.login-field-error,.signup-field-message) { font-size:13px; line-height:1.5; margin:0; word-break:keep-all; overflow-wrap:anywhere; }
+.auth-product .auth-signup-guidance { margin-top:16px; padding:12px 14px; border-radius:12px; background:var(--auth-surface); }
+.auth-guidance-title { margin:0 0 6px; font-size:13px; font-weight:700; color:var(--auth-ink); }
+.login-page.auth-product .signup-notice { margin:0; padding:0 0 0 14px; background:transparent; gap:3px; font-size:13px; line-height:1.5; color:var(--auth-muted); }
+.login-page.auth-product .auth-primary-actions { display:grid; gap:8px; margin:0; padding:0; }
+.login-page.auth-product .auth-primary-actions > .button { min-height:54px; width:100%; font-size:16px; font-weight:700; border-radius:12px; }
+.login-page.auth-product :is(.login-signup-link,.signup-login-link) { margin:0; min-height:44px; gap:6px; font-size:14px; color:var(--auth-muted); }
+.login-page.auth-product :is(.login-signup-link,.signup-login-link) a { text-decoration:none; font-weight:700; }
+.login-page.auth-product .auth-secondary-actions { display:grid; gap:8px; border-top:1px solid #e5e7eb; padding:16px 0 0; margin:0; }
+.login-page.auth-product .login-help { display:grid; justify-content:start; gap:0; margin:0; padding:0; }
+.login-page.auth-product .login-help button { text-align:left; padding:0; min-height:44px; font-size:14px; text-decoration:none; }
+.login-page.auth-product .login-help p { margin:-4px 0 6px; font-size:13px; color:var(--auth-muted); line-height:1.5; }
+.login-page.auth-product .login-alternative { justify-self:stretch; width:100%; min-height:48px; height:auto; border-radius:12px; color:var(--auth-ink); font-size:14px; font-weight:650; }
+.login-page.auth-product :is(button,a):focus-visible { outline:2px solid var(--auth-primary); outline-offset:2px; }
+@media(max-height:700px){ .login-page.auth-product { --auth-gap:16px; padding-top:calc(54px + env(safe-area-inset-top)); } .login-page.auth-product .login-form {margin-top:20px;} .auth-brand {margin-bottom:4px;} .auth-product .auth-signup-guidance {margin-top:12px;} .login-page.auth-product .signup-credentials {gap:12px;} }
+@media(max-width:360px){ .login-page.auth-product {padding-inline:18px;} .login-page.auth-product .auth-heading h1 {font-size:26px;} .login-page.auth-product .login-form .auth-input {padding-inline:10px;} .login-page.auth-product .signup-id-check {min-width:80px;padding-inline:7px;font-size:13px;} }
