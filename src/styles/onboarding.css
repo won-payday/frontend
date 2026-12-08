@@ -139,13 +139,15 @@
 .ob-bill-add:hover { background: var(--pd-soft-blue); }
 
 /* 하단 시트 */
-.ob-sheet-backdrop { position: fixed; z-index: 30; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(17 24 39 / 45%); }
+.ob-sheet-backdrop { overscroll-behavior: contain; position: fixed; z-index: 30; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(17 24 39 / 45%); }
 .ob-sheet { position: relative; width: min(100%, 480px); max-height: 85dvh; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 24px 24px 0 0; background: #fff; color: var(--pd-text); box-shadow: 0 -8px 30px rgb(17 24 39 / 12%); animation: obSheetUp .26s ease-out; }
 .ob-sheet::before { display: block; width: 40px; height: 4px; margin: 0 auto 18px; border-radius: 4px; background: var(--pd-line-strong); content: ''; }
 .ob-sheet:focus { outline: none; }
 .app-main .ob-sheet h2 { margin: 0 0 6px; padding-right: 40px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; line-height: 1.4; }
 .ob-sheet-close { position: absolute; top: 14px; right: 10px; display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--pd-text-2); cursor: pointer; }
-.ob-sheet-close:hover { background: var(--pd-fill); }
+@media (hover: hover) and (pointer: fine) { .ob-sheet-close:hover { background: var(--pd-fill); color: var(--pd-text-2); } }
+.ob-sheet-close:active { background: var(--pd-line-strong); color: var(--pd-text); }
+.ob-sheet-close:focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
 .app-main .ob-sheet-lead { margin: 0 0 6px; color: var(--pd-primary); font-size: 14px; font-weight: 700; }
 .app-main .ob-sheet-error { margin: 10px 0 0; color: #a1332a; font-size: 13px; }
 .ob-record { margin: 12px 0; padding: 16px; border-radius: 14px; background: var(--ob-surface-sub); }
@@ -220,7 +222,11 @@
 .ob-notify-choice-actions button:disabled { background: var(--pd-fill); color: var(--pd-text-3); cursor: default; }
 
 /* Sheet title, controls and helper copy share a single content grid. */
-.ob-sheet { overscroll-behavior: contain; }
+.ob-sheet { overscroll-behavior: contain; scroll-padding-block: 16px; }
+.ob-sheet .ob-fields:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.ob-sheet .ob-danger:disabled, .ob-sheet .ob-skip:disabled { color: var(--pd-text-3); cursor: not-allowed; }
+.ob-sheet .ob-danger:active:not(:disabled) { background: #fdeeee; color: #a1332a; border-radius: 12px; }
+.ob-sheet .ob-skip:active:not(:disabled) { background: var(--pd-fill); color: var(--pd-text); border-radius: 12px; }
 .app-main .ob-sheet h2 { word-break: keep-all; overflow-wrap: anywhere; }
 .ob-sheet:not(:has(> .ob-sheet-close)) > h2 { padding-right: 0; }
 .ob-sheet .ob-fields { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; }
@@ -231,3 +237,5 @@
 .app-main .ob-sheet .ob-sheet-error { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff2f0; color: #a1332a; line-height: 1.5; }
 .ob-sheet .ob-form > .button { margin-top: 2px; }
 .ob-sheet .ob-form > .ob-danger { margin: 0; }
+
+.app-main .ob-question-save-status { min-height: 20px; margin: 4px 0; color: var(--pd-text-2); font-size: 13px; line-height: 1.5; }
