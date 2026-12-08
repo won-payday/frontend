@@ -22,4 +22,22 @@
   --payday-token-gutter: clamp(16px, 5.13vw, 20px);
   --payday-token-font: 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
   --payday-token-on-primary: #FFFFFF;
+  --payday-motion-press: 120ms;
+  --payday-motion-hover: 160ms;
+  --payday-motion-toggle: 200ms;
+  --payday-motion-panel: 250ms;
+  --payday-motion-progress: 360ms;
+  --payday-motion-chart: 480ms;
+  --payday-motion-ease: cubic-bezier(.2, .75, .3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --payday-motion-press: 0ms;
+    --payday-motion-hover: 0ms;
+    --payday-motion-toggle: 0ms;
+    --payday-motion-panel: 0ms;
+    --payday-motion-progress: 0ms;
+    --payday-motion-chart: 0ms;
+  }
 }
