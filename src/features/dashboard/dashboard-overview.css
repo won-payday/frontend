@@ -17,5 +17,28 @@
 .pd-product-dashboard .payday-banner .banner-amount { display:block; margin-block:12px; }
 .pd-product-dashboard .payday-banner .banner-decision { padding:0; }
 .pd-product-dashboard .payday-banner .banner-close { min-width:44px; min-height:44px; }
-.pd-product-dashboard .dday-card strong { color:var(--pd-primary); }
+/* The countdown is the first focal point; actionable salary retains the solid primary CTA. */
+.pd-product-dashboard .dday-card {
+  background: var(--pd-soft-blue, #EAF4FC);
+  border: 0;
+  padding: 18px 20px;
+  gap: 12px;
+  min-width: 0;
+}
+.pd-product-dashboard .dday-copy { gap: 5px; min-width: 0; }
+.pd-product-dashboard .dday-label small,
+.pd-product-dashboard .dday-label svg { color: var(--pd-primary); }
+.pd-product-dashboard .dday-copy b { color: var(--pd-text); font-size: 15px; }
+.pd-product-dashboard .dday-date { color: var(--pd-primary); font-size: 14px; font-weight: 650; }
+.pd-product-dashboard .dday-card strong {
+  color: var(--pd-primary);
+  font-size: clamp(30px, 9vw, 40px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .pd-product-dashboard .dday-card { padding: 16px 14px; gap: 8px; }
+  .pd-product-dashboard .dday-card strong { font-size: 29px; }
+}
 @media(max-width:360px){.pd-product-dashboard .living-card{padding:14px}.pd-product-dashboard .todo-row{grid-template-columns:minmax(0,1fr) minmax(0,38%)}}
