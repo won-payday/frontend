@@ -63,6 +63,10 @@ test('접속 실패를 표시하고 재시도한 뒤 만료된 세션을 로그�
   await expect(notice).toContainText('로그인이 만료되었거나 종료되었어요.');
   await notice.getByRole('button', { name: '확인' }).click();
   await expect(notice).not.toBeVisible();
+  // 동일한 인증 종료 상태에서 이전 보호 화면으로 되돌아가도 안내를 재발급하지 않는다.
+  await openEntryFromHome(page);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 
 for (const [next, destination] of [['SETTINGS', '/onboarding'], ['DASHBOARD', '/dashboard']] as const) {
