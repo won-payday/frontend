@@ -212,7 +212,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                 <div key={e.executionId}>
                   <div className="execution-receipt-row" data-status={e.status}>
                     <span className="execution-status-label">{RECEIPT_STATUS[e.status]}</span>
+                    <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(e.requestedKrw)}</strong></div>
                     <div className="live-money-row"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
+                    {e.reason && <small>{e.reason}</small>}
                   </div>
 
                 </div>
@@ -365,7 +367,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       </fieldset>
       {executions.length > 0 && <section className="pd-card execution-receipt-list" aria-label="실행 내역 조회">
         <h2>실행 내역 조회</h2>
-        {executions.map(e => <button key={e.executionId} type="button" disabled={action.pending} onClick={() => setReceiptId(e.executionId)}>실행 결과 조회 · {RECEIPT_STATUS[e.status]} · {formatWon(e.requestedKrw)}</button>)}
+        {executions.map(e => <button key={e.executionId} type="button" className="execution-receipt-link" aria-pressed={receiptId === e.executionId} disabled={action.pending} onClick={() => setReceiptId(e.executionId)}><span><b>{latest.find(line => line.lineId === e.lineId)?.targetLabel ?? (latest.find(line => line.lineId === e.lineId) ? LINE_LABEL[latest.find(line => line.lineId === e.lineId)!.category] : '실행 결과 조회')}</b><small>{RECEIPT_STATUS[e.status]} · 요청 {formatWon(e.requestedKrw)}</small></span><span aria-hidden="true">›</span></button>)}
       </section>}
       {notice && <p className="live-notice" role="status">{notice}</p>}
       {unresolvedLine && (
@@ -402,7 +404,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             </p>
             {receipt.data && <div className="execution-result-values">
               <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
+              <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(receipt.data.requestedKrw)}</strong></div>
               <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
+              <p>조회 기준 · {receipt.data.asOf}</p>
               {receipt.data.reason && <p>{receipt.data.reason}</p>}
             </div>}
             </div>

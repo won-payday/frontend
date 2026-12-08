@@ -78,3 +78,10 @@
 .execution-result-values .execution-actual strong { text-align:left; font-size:27px; line-height:1.35; }
 .live-execution .live-primary-action { min-height:54px; }
 @media(max-width:360px){.live-execution .execution-product-summary {padding:14px;} .live-execution .execution-check-panel {padding:12px;} }
+
+.live-execution .execution-receipt-list .execution-receipt-link {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 0;border:0;border-bottom:1px solid var(--c-line);border-radius:0;background:transparent;color:var(--c-text);}
+.execution-receipt-link > span:first-child {display:grid;gap:4px;min-width:0;}
+.execution-receipt-link small {font-size:12px;color:var(--c-text-2);}
+.execution-receipt-link[aria-pressed="true"] b {color:var(--c-primary);}
+.live-execution .execution-result-panel {padding:20px 16px;}
+.live-execution .execution-result-panel .execution-actual strong {font-size:30px;overflow-wrap:anywhere;}
