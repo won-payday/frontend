@@ -203,3 +203,18 @@
   .ob-sheet { animation: none; }
   .ob-switch span, .ob-switch span::after { transition: none; }
 }
+
+
+@media (max-height: 740px) {
+  .app-main .ob-title { margin-bottom: 12px; }
+  .ob-guide { margin-bottom: 10px; padding: 12px 14px; }
+  .ob-section { padding-block: 14px; }
+  .ob-section.is-first { padding-top: 4px; }
+  .ob-section-head, .app-main .ob-section-title { margin-bottom: 8px; }
+  .app-main .ob-section-head .ob-section-title { margin: 0; }
+  .ob-salary-card div { padding-block: 8px; }
+  .ob-salary-note { padding-bottom: 12px; }
+  .ob-notify { min-height: 48px; }
+  .ob-bills-summary { padding: 12px 14px; }
+  .ob-bill { min-height: 56px; padding-block: 8px; }
+}
