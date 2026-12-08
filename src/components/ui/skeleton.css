@@ -10,3 +10,10 @@
 .home-account-card--skeleton .home-account-balance .query-skeleton-block { display: block; }
 @keyframes query-skeleton-pulse { from { opacity: .65; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .query-skeleton-block { animation: none; } }
+
+.query-skeleton-surface { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: #f7f8fa; }
+.query-skeleton-hero { background: #f1f6fa; }
+.query-skeleton-donut { position: relative; display: grid; place-items: center; min-height: 178px; }
+.query-skeleton-donut > .query-skeleton-block { background: transparent; border: 18px solid #e7ebef; }
+.query-skeleton-donut > div { position: absolute; width: 100px; display: grid; justify-items: center; gap: 6px; }
+.query-skeleton--payroll .query-skeleton-row { min-height: 30px; }
