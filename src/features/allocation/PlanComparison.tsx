@@ -5,6 +5,7 @@ import type { PlanLine } from '../../api/dashboard';
 import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import './plan-product.css';
+import './candidate-comparison.css';
 
 const names: Record<string, string> = { PUDDING: '푸딩', WIBEE: '위비', DOOJI: '두지' };
 const identities: Record<string, string> = { PUDDING: '안전', WIBEE: '효율', DOOJI: '성장' };
@@ -34,7 +35,7 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
   if (!current) return <p>확인할 배분안이 없어요.</p>;
   const rows = categories(candidates.flatMap(candidate => candidate.lines));
   return <section className="plan-product-comparison" aria-label="배분안 비교">
-    <header><h2>세 친구의 배분안을 비교해 보세요</h2><p>항목별 금액을 비교하고 자세히 볼 배분안을 선택해 주세요.</p></header>
+    <header className="candidate-comparison-heading"><h2>어떤 배분안이 좋을까요?</h2><p>단위: 원</p></header>
     <div className="plan-comparison-matrix" role="region" aria-label="항목별 배분 금액 비교">
     <div className="plan-character-switch plan-matrix-columns" role="group" aria-label="상세 확인할 배분안">{candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>{identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}<b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small></button>)}</div>
  
@@ -43,8 +44,8 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
         <div className="plan-matrix-values">{candidates.map(candidate => { const value = amountFor(candidate.lines, category); const absent = !candidate.lines.some(line => line.category === category); return <div role="group" key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined} aria-label={LINE_LABEL[category] + ' · ' + (names[candidate.role] ?? candidate.role) + ' · ' + (absent ? '해당 항목 없음' : formatWon(value))}>{absent ? '—' : value === null ? '확인 필요' : new Intl.NumberFormat('ko-KR').format(value)}</div>; })}</div>
       </div>)}
     </div>
-    <p className="plan-comparison-caption">단위: 원 · 같은 유형의 배분 항목을 합쳐 비교해요. — 는 해당 항목 없음이에요.</p>
-    <div key={current.candidateId} className="plan-comparison-detail">{renderDetail(current)}</div>
+    <p className="plan-comparison-caption">— 해당 항목 없음</p>
+    <div key={current.candidateId} className="plan-comparison-detail candidate-selected-detail">{renderDetail(current)}</div>
   </section>;
 }
 export function PlanChanges({ original, edited }: { original: PlanLine[]; edited: PlanLine[] }) {

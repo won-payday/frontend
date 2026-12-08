@@ -1,0 +1,18 @@
+.plan-product-comparison .candidate-comparison-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.plan-product-comparison .candidate-comparison-heading h2 { margin:0; font-size:21px; }
+.plan-product-comparison .candidate-comparison-heading p { margin:0; white-space:nowrap; font-size:12px; }
+.plan-product-comparison .plan-comparison-matrix { border:0; border-radius:0; padding:0; gap:0; }
+.live-flow .plan-product-comparison .plan-character-switch button { border:1px solid transparent; border-radius:14px; padding:10px 3px; }
+.live-flow .plan-product-comparison .plan-character-switch button[aria-pressed=true] { border-color:var(--c-primary); background:var(--c-soft-blue); }
+.plan-product-comparison .plan-character-switch img { width:56px; height:56px; }
+.plan-product-comparison .plan-matrix-row { border-color:var(--c-line-light); padding:9px 0 6px; }
+.plan-product-comparison .plan-matrix-category { margin:0; font-size:12px; }
+.plan-product-comparison .plan-matrix-values > div { padding:6px 1px; font-size:15px; border-radius:0; background:transparent; }
+.plan-product-comparison .plan-matrix-values > .is-current { color:var(--c-primary); background:var(--c-soft-blue); border-radius:7px; }
+.plan-product-comparison .plan-comparison-caption { margin:0; font-size:12px; text-align:right; }
+.live-flow .candidate-selected-detail .plan-detail-flat { padding-top:20px; gap:14px; border-top:6px solid var(--c-surface-sub); }
+.candidate-selected-detail .plan-detail-flat > h2 { font-size:20px; }
+.candidate-selected-detail .plan-distribution-legend { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; }
+.candidate-selected-detail .plan-distribution-legend span { display:grid; grid-template-columns:8px minmax(0,1fr); align-items:center; gap:3px 5px; }
+.candidate-selected-detail .plan-distribution-legend b { grid-column:2; margin:0; text-align:left; font-size:14px; color:var(--c-text); }
+@media(max-width:360px){.plan-product-comparison .plan-matrix-values > div{font-size:13px}.plan-product-comparison .candidate-comparison-heading h2{font-size:19px}}
