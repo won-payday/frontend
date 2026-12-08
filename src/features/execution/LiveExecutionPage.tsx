@@ -212,16 +212,16 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               .map((e) => (
                 <div key={e.executionId}>
                   <div className="execution-receipt-row" data-status={e.status}>
-                    <span className="execution-status-label">{RECEIPT_STATUS[e.status]}</span>
+                    <span className="execution-status-label"><span aria-hidden="true" className="execution-state-dot" />{RECEIPT_STATUS[e.status]}</span>
+                    <div className="execution-inline-actual"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
                     <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(e.requestedKrw)}</strong></div>
-                    <div className="live-money-row"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
                     {e.reason && <small>{e.reason}</small>}
                   </div>
 
                 </div>
               ))}
             {l.timing !== 'KEEP' && executions.some(e => e.lineId === l.lineId) && (
-              <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</strong></div>
+              <div className="live-money-row execution-line-remaining"><span>현재 미실행 잔여액</span><strong>{formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</strong></div>
             )}
             {l.conditions.length > 0 && <div className="execution-conditions"><b>실행 조건</b>{l.conditions.map((c, n) => <p key={n}>{c}</p>)}</div>}
             {l.timing === 'KEEP' && <span className="execution-keep-status"><CheckCircle2 size={16} aria-hidden="true" /> 직접 실행 대상 아님</span>}
@@ -299,7 +299,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               <div className="live-money-row"><span>현재 실행 가능</span><strong>{formatWon(check.currentlyExecutableKrw)}</strong></div>
             </div>
             {check.quote && <QuoteDetails quote={check.quote} />}
-            {check.expiresAt && <p>확인 유효기한 {check.expiresAt}</p>}
+            {check.expiresAt && <p>확인 유효기한 {formatKoreanDateTime(check.expiresAt)}</p>}
             {check.issues.map((i) => (
               <p key={i.code}>{i.message}</p>
             ))}
@@ -391,6 +391,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           <section className="execution-result-panel" data-status={receipt.data?.status ?? 'PENDING'} aria-labelledby="execution-result-title">
             <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
             <div className="execution-result-status" role="status" aria-atomic="true">
+            <div className="execution-result-emblem" aria-hidden="true">{receipt.data?.status === 'SUCCEEDED' ? '✓' : receipt.data?.status === 'FAILED' ? '×' : receipt.data?.status === 'PARTIALLY_SUCCEEDED' ? '◐' : receipt.data?.status === 'PENDING' || !receipt.data ? '…' : '!'}</div>
             <p>
             {receipt.data
               ? {
@@ -404,10 +405,14 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               : '실행 결과 조회 중…'}{' '}
             </p>
             {receipt.data && <div className="execution-result-values">
-              <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
-              <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(receipt.data.requestedKrw)}</strong></div>
-              <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
-              <p>조회 기준 · {formatKoreanDateTime(receipt.data.asOf)}</p>
+              <div className="execution-outcome-grid">
+                <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
+                <div className="live-money-row execution-remaining"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
+              </div>
+              <div className="execution-result-meta">
+                <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(receipt.data.requestedKrw)}</strong></div>
+                <p>조회 기준 · {formatKoreanDateTime(receipt.data.asOf)}</p>
+              </div>
               {receipt.data.reason && <p>{receipt.data.reason}</p>}
             </div>}
             </div>
