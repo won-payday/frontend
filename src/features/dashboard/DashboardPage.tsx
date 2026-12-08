@@ -204,7 +204,7 @@ function LivingCard({ home }: { home: Home }) {
 
   return (
     <section className="pd-card living-card" aria-labelledby="livingTitle">
-      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2><Wallet size={20} aria-hidden="true" /></div>
+      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2><span className="living-icon" aria-hidden="true"><Wallet size={20} /></span></div>
       <div className="living-balance">
         <span className="living-label">남은 생활비</span>
         <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
@@ -216,7 +216,7 @@ function LivingCard({ home }: { home: Home }) {
       ) : (
         <p className="living-note" role="status">일부 금액을 확인하고 있어요. 확인되면 막대로 보여드려요.</p>
       )}
-      <div className="living-legend">
+      <div className="living-legend" aria-label="생활비 구성">
         {parts.map((part) => (
           <div key={part.key} className="living-row">
             <span><i className="swatch" style={{ background: part.color }} />{part.label}</span>
@@ -240,6 +240,7 @@ function PendingSection({ items, today, onOpen, preview = false }: { items: Pend
   return (
     <section className="pd-card todo-card" aria-labelledby="todoTitle">
       <div className="todo-head"><h2 id="todoTitle">미실행 항목</h2><span className="count-badge">{items.length}건</span></div>
+      <p className="todo-section-description">항목별 실행 일정과 남은 금액을 확인해 주세요.</p>
       {items.map((item) => {
         const status = PENDING_STATUS[item.status];
         const button = pendingButton(item, today);
@@ -247,7 +248,7 @@ function PendingSection({ items, today, onOpen, preview = false }: { items: Pend
           <article key={item.lineId} className="todo-row" aria-label={`${item.label} ${status.label}`}>
             <div className="todo-main">
               <span className="todo-title"><b>{item.label}</b><i className={`status-chip ${status.tone}`}>{status.label}</i></span>
-              <span className="todo-amt">{formatWon(item.amountKrw)}</span>
+              <span className="todo-amt"><small>계획 배분액</small>{formatWon(item.amountKrw)}</span>
               {item.remainingKrw !== item.amountKrw && <small className="todo-remain">남은 금액 {formatWon(item.remainingKrw)}</small>}
               <small>{item.dueDate ? `${Number(item.dueDate.slice(5, 7))}월 ${Number(item.dueDate.slice(8, 10))}일 실행 예정` : '실행일 확인 중'}</small>
             </div>
