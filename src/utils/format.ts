@@ -25,3 +25,10 @@ export function formatKoreanDate(isoDate: string): string { const [y, m, d] = is
 
 /** 표시용: 숫자 문자열에 천 단위 쉼표('100000' → '100,000'). 값 자체는 바꾸지 않는다. */
 export function formatThousands(digits: string): string { return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+/** Direction is supplied by the server; unknown amounts must never acquire a currency sign. */
+export function formatDirectedWon(amount: number | null | undefined, direction: 'IN' | 'OUT', compact = false): string {
+  if (amount == null || !Number.isFinite(amount)) return '금액 확인 중';
+  const formatted = compact && amount >= 1000 ? formatManWon(amount) : formatWon(amount);
+  return `${direction === 'IN' ? '+' : '-'}${formatted}`;
+}
