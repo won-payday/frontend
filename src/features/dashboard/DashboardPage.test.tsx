@@ -375,12 +375,12 @@ it('원금 한도가 양수여도 권장 응답이 누락되면 배분 유도하
   expect(screen.queryByRole('button', { name: '남은 돈 나누기' })).not.toBeInTheDocument();
 });
 
-it('신규 급여는 일반 상세 조회를 사용하고 권장 여부와 관계없이 입금 배너를 표시한다', async () => {
+it('신규 급여는 권장 조회를 사용하면서 입금 축하 배너를 유지한다', async () => {
   const base = mock('payday');
   const getSalary = vi.fn(base.getSalary);
   renderPage({ ...base, getSalary });
   expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
-  expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), false);
+  expect(getSalary).toHaveBeenCalledWith(expect.any(String), expect.any(AbortSignal), true);
 });
 
 
@@ -446,4 +446,47 @@ it('배분 기록 금융효과의 세전 세후 및 비교일을 서버 값대�
   expect(await within(history).findByText(/계약 기본이자.*세전/)).toBeInTheDocument();
   expect(within(history).getByText(/세후 예상액.*확인.*세후/)).toBeInTheDocument();
   expect(within(history).getByText('비교일 미확인')).toBeInTheDocument();
+});
+
+
+it.each([0, 1, 199_999])('신규·기존 급여의 추가 여유금 %i원은 배분 진입을 제한하지 않는다', async (surplus) => {
+  const base = mock('payday');
+  for (const isNew of [true, false]) {
+    const view = renderPage({
+      ...base,
+      getDashboard: async () => ({ ...(await base.getDashboard()), currentSalaryId: isNew ? 'salary' : null, availableSalaryId: 'salary' }),
+      getSalary: async id => ({ ...(await base.getSalary(id, undefined, true)), selectableMaxKrw: 250_000 + surplus,
+        requiredReserveKrw: 250_000, allocatableSurplusKrw: surplus }),
+    });
+    expect(await screen.findByRole('button', { name: isNew ? '월급 나누러 가기' : '남은 돈 나누기' })).toBeEnabled();
+    view.unmount();
+  }
+});
+
+it.each([
+  [{ selectableMaxKrw: 199_999, allocationRecommendationStatus: 'BELOW_THRESHOLD' }, '최소 20만원부터 배분할 수 있어요.'],
+  [{ selectableMaxKrw: 250_000, requiredReserveKrw: 250_001, allocationRecommendationStatus: 'INSUFFICIENT' }, '필수 생활비와 금융 배정액을 확보하기에 월급이 부족해요.'],
+  [{ allocationRecommendationStatus: 'UNCONFIRMED' }, '배분 권장 여부를 아직 확인하지 못했어요.'],
+] as const)('신규 급여 미권장 상태에서도 축하 배너를 유지하고 진입을 막는다', async (detail, message) => {
+  const base = mock('payday');
+  renderPage({ ...base, getSalary: async id => ({ ...(await base.getSalary(id, undefined, true)), allocationRecommended: false, ...detail }) });
+  expect(await screen.findByRole('heading', { name: '이번 달도 수고했어요' })).toBeInTheDocument();
+  expect(screen.getByText(message)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '월급 나누러 가기' })).toBeDisabled();
+});
+
+it('신규 급여의 미확인 결과를 다시 확인해 배분 진입을 복구한다', async () => {
+  const user = userEvent.setup();
+  const base = mock('payday');
+  let confirmed = false;
+  const getSalary = vi.fn(async (id: string): Promise<Salary> => ({
+    ...(await base.getSalary(id, undefined, true)), allocationRecommended: confirmed,
+    allocationRecommendationStatus: confirmed ? 'RECOMMENDED' : 'UNCONFIRMED',
+  }));
+  renderPage({ ...base, getSalary });
+  const retry = await screen.findByRole('button', { name: '다시 확인' });
+  confirmed = true;
+  await user.click(retry);
+  await waitFor(() => expect(screen.getByRole('button', { name: '월급 나누러 가기' })).toBeEnabled());
+  expect(getSalary).toHaveBeenCalledTimes(2);
 });

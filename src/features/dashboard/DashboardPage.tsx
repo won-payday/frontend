@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { apiDashboardService, canAllocateSalary, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
+import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
@@ -80,7 +80,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const currentSalaryId = hasAvailableSalaryField ? home.data?.currentSalaryId ?? null : null;
   const availableSalaryId = hasAvailableSalaryField ? home.data?.availableSalaryId ?? null : home.data?.currentSalaryId ?? null;
   const manualSalaryId = availableSalaryId === currentSalaryId ? null : availableSalaryId;
-  const currentSalary = useDashboardSalary(dashboard, currentSalaryId);
+  const currentSalary = useDashboardSalary(dashboard, currentSalaryId, true);
   const manualSalary = useDashboardSalary(dashboard, manualSalaryId, true);
   const referenceDay = useCurrentCalendarDate ? currentDate : toKstDate(home.data?.asOf ?? new Date());
   const needsCountdown = home.isSuccess && !currentSalaryId && !top;
@@ -114,7 +114,8 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
   const latest = history.data?.items[0] ?? null;
   const paydays = [newSalary?.creditedDate, existingSalary?.creditedDate, latest?.salaryDate, nextPaydayDate].filter((d): d is string => Boolean(d));
   const goSplit = (salary: Salary, remaining = false) => {
-    if (splitStarted.current || !canAllocateSalary(salary) || (remaining && (manualSalary.isFetching || !canRecommendSalary(salary)))) return;
+    const query = remaining ? manualSalary : currentSalary;
+    if (splitStarted.current || query.isFetching || query.isError || !canRecommendSalary(salary)) return;
     splitStarted.current = true;
     const { salaryId } = salary;
     navigate(`/payday?salaryId=${encodeURIComponent(salaryId)}${remaining ? '&mode=remaining' : ''}`, { state: { salaryId } });
@@ -134,7 +135,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
         ) : currentSalaryId && currentSalary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => currentSalary.refetch()} />
         ) : newSalary ? (
-          closedBannerSalaryId === newSalary.salaryId ? <PaydayMini salary={newSalary} onSplit={() => goSplit(newSalary)} onPlan={openPlan(newSalary)} /> : <PaydayBanner salary={newSalary} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} onPlan={openPlan(newSalary)} />
+          closedBannerSalaryId === newSalary.salaryId ? <PaydayMini salary={newSalary} checking={currentSalary.isFetching} onRetry={() => void currentSalary.refetch()} onSplit={() => goSplit(newSalary)} onPlan={openPlan(newSalary)} /> : <PaydayBanner salary={newSalary} checking={currentSalary.isFetching} onRetry={() => void currentSalary.refetch()} today={today} onSplit={() => goSplit(newSalary)} onClose={() => setClosedBannerSalaryId(newSalary.salaryId)} onPlan={openPlan(newSalary)} />
         ) : (
           nextPaydayError ? <StatusMessage text="월급 예정일을 불러오지 못했어요." onRetry={() => void retryPayday()} /> : <DdayCard today={referenceDay} nextPaydayDate={nextPaydayDate} />
         )}
