@@ -443,7 +443,17 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 693], [390, 844], [
       await capture('comparison');
       await page.getByRole('button', {name:'위비 효율',exact:true}).tap();
       const segment = page.locator('.plan-distribution').getByRole('button', { name: '저축 100,000원 100.0%', exact: true });
+      const segmentBox = await segment.boundingBox();
+      expect(segmentBox).not.toBeNull();
+      expect(segmentBox!.height).toBeGreaterThanOrEqual(44);
+      const hitTarget = await segment.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const stack = el.parentElement!.getBoundingClientRect();
+        return rect.top >= stack.top - 1 && rect.bottom <= stack.bottom + 1;
+      });
+      expect(hitTarget).toBe(true);
       await segment.tap();
+      await expect(segment).toHaveAttribute('aria-pressed', 'true');
       const tooltip = page.locator('.plan-distribution').getByRole('tooltip');
       await expect(tooltip).toBeVisible();
       await expect(tooltip).toHaveText('저축 · 100,000원 · 100.0%');
