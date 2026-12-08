@@ -195,7 +195,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         }
       >
         {entries.map((l) => (
-          <section key={l.lineId} className="pd-card execution-product-line">
+          <section key={l.lineId} className="pd-card execution-product-line" data-kind={l.timing === 'KEEP' ? 'keep' : 'direct'}>
             <div className="execution-line-heading"><div><small>{l.timing === 'KEEP' ? '계좌 유지·기관 처리' : '직접 실행'}</small><h2>{LINE_LABEL[l.category]}</h2></div><strong aria-label={'계획 배분액 ' + formatWon(l.amountKrw)}>{formatWon(l.amountKrw)}</strong></div>
             {l.targetLabel && <small className="live-meta">{l.targetLabel}</small>}
             {l.timing !== 'KEEP' && <div className="live-money-row"><span>계획 총출금액</span><strong>{formatWon(l.executionTotalKrw)}</strong></div>}
@@ -210,8 +210,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             {receiptsForLine(executions, l.lineId)
               .map((e) => (
                 <div key={e.executionId}>
-                  <div className="execution-receipt-row">
-                    <span>{RECEIPT_STATUS[e.status]}</span>
+                  <div className="execution-receipt-row" data-status={e.status}>
+                    <span className="execution-status-label">{RECEIPT_STATUS[e.status]}</span>
                     <div className="live-money-row"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
                   </div>
 
@@ -290,8 +290,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           <section className="pd-card execution-check-panel">
             <h2 ref={checkHeading} tabIndex={-1}>실행 전 확인 결과</h2>
             <p>대상 항목 · {latest.find(line => line.lineId === check.lineId)?.targetLabel ?? (latest.find(line => line.lineId === check.lineId) ? LINE_LABEL[latest.find(line => line.lineId === check.lineId)!.category] : '확인 필요')}</p>
-            <div className="live-summary">
-              <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(check.requestedKrw)}</strong></div>
+            <div className="live-summary execution-check-amounts">
+              <div className="live-money-row execution-requested"><span>요청 출금액</span><strong>{formatWon(check.requestedKrw)}</strong></div>
               <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(check.remainingKrw)}</strong></div>
               <div className="live-money-row"><span>현재 실행 가능</span><strong>{formatWon(check.currentlyExecutableKrw)}</strong></div>
             </div>
@@ -385,7 +385,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             onRetry={() => void receipt.refetch()}
           />
         ) : (
-          <section className="execution-result-panel" aria-labelledby="execution-result-title">
+          <section className="execution-result-panel" data-status={receipt.data?.status ?? 'PENDING'} aria-labelledby="execution-result-title">
             <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
             <div className="execution-result-status" role="status" aria-atomic="true">
             <p>
@@ -401,7 +401,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               : '실행 결과 조회 중…'}{' '}
             </p>
             {receipt.data && <div className="execution-result-values">
-              <div className="live-money-row"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
+              <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
               <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
               {receipt.data.reason && <p>{receipt.data.reason}</p>}
             </div>}
