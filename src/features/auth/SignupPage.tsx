@@ -182,14 +182,7 @@ export function SignupPage() {
       </button>
       <section className="login-content signup-content" aria-labelledby="signup-title">
         <AuthHeading id="signup-title" title="회원가입" description="체험에 사용할 계정을 만들어 주세요." />
-        <div className="auth-signup-guidance">
-        <p className="auth-guidance-title">가입 전 확인해 주세요</p>
-        <ul className="signup-notice" aria-label="회원가입 안내">
-          <li>가입 시 체험용 금융 데이터가 자동으로 준비돼요.</li>
-          <li>실제 계좌·이메일·전화번호는 입력하지 않아요.</li>
-          <li>아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.</li>
-        </ul>
-        </div>
+        <p className="auth-privacy-note">실제 계좌·이메일·전화번호는 입력하지 않아요.</p>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
           <div className="signup-field-group auth-field">
             <label className="auth-field-label" htmlFor="signup-login-id">아이디</label>
@@ -265,7 +258,7 @@ export function SignupPage() {
                   if (!event.target.value) setPasswordVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
-                placeholder="8자 이상"
+                placeholder="비밀번호 입력"
               />
                 <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
                   {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
@@ -329,6 +322,13 @@ export function SignupPage() {
           </div>
 
           <div className="signup-actions auth-primary-actions">
+            <div className="auth-signup-guidance">
+              <p className="auth-guidance-title">가입 전 확인해 주세요</p>
+              <ul className="signup-notice" aria-label="회원가입 안내">
+                <li>가입 시 체험용 금융 데이터가 자동으로 준비돼요.</li>
+                <li>아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.</li>
+              </ul>
+            </div>
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
             )}
