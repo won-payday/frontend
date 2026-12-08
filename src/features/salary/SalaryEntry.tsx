@@ -48,7 +48,7 @@ export function SalaryEntry({
         : reserveKnown && amount < reserve
           ? `필수 배정을 위해 최소 ${formatWon(reserve)}이 필요해요.`
           : supportedAmounts && !supportedAmounts.includes(amount)
-            ? '체험에서는 아래의 준비된 금액을 선택해 주세요.'
+            ? '아래 금액 중 하나를 선택해 주세요.'
             : null;
   const minimum = reserveKnown ? Math.max(MIN_ALLOCATION_KRW, reserve) : MIN_ALLOCATION_KRW;
   const hasRange = (reserve === undefined || reserveKnown) && minimum <= salary.available;
@@ -89,8 +89,8 @@ export function SalaryEntry({
       </header>
       <div className="salary-summary salary-reference" role="group" aria-label="급여 및 배분 기준">
         <dl>
-          <div className="salary-reference-limit"><dt>배분 가능한 금액</dt><dd>{formatWon(salary.available)}</dd></div>
           <div className="salary-deposit-total"><dt>이번 월급</dt><dd>{formatWon(salary.amount)}</dd></div>
+          <div className="salary-reference-limit"><dt>배분 가능한 금액</dt><dd>{formatWon(salary.available)}</dd></div>
           {reserve !== undefined && <div className="salary-reference-reserve"><dt>필수 배정 예상액</dt><dd>{reserveKnown ? formatWon(reserve) : '확인 필요'}</dd></div>}
         </dl>
       </div>
@@ -110,12 +110,12 @@ export function SalaryEntry({
       </div>
       <input
         id="salary-entry-amount"
-        style={{ fontSize: `clamp(24px, ${Math.min(38, 440 / Math.max(1, (editing ? digits : formatWon(amount)).length))}px, 10vw)` }}
+        style={{ fontSize: `clamp(24px, ${Math.min(34, 360 / Math.max(1, (editing ? digits : formatWon(amount)).length))}px, 10vw)` }}
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
         aria-invalid={amountError !== null}
-        aria-describedby={hasRange || supportedAmounts ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
+        aria-describedby={hasRange && !supportedAmounts ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
         inputMode="numeric"
         type="text"
         autoComplete="off"
@@ -138,14 +138,14 @@ export function SalaryEntry({
         onBlur={() => setEditing(false)}
       />
       <div className="salary-entry-feedback">
-      {supportedAmounts ? <p id="salary-input-range" className="salary-entry-minimum">시연용 선택 금액 · {supportedAmounts.map(value => formatWon(value)).join(' / ')}</p> : hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
-      <div className={`salary-hint${amountError ? ' salary-hint--error' : ' salary-hint--balance'}`} id="salary-minimum-error" aria-live="polite">
+      {!supportedAmounts && hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
+      <div className={`salary-hint${amountError ? ' salary-hint--error' : ' salary-hint--balance'}${!amountError && showRemaining ? ' salary-result' : ''}`} id="salary-minimum-error" aria-live="polite">
         {amountError ?? (showRemaining
-          ? '급여통장에 남길 월급 ' + formatWon(salary.available - amount)
+          ? <><span>급여통장에 남길 월급</span>{' '}<strong>{formatWon(salary.available - amount)}</strong></>
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.')}
       </div>
       </div>
-      <div className="salary-quick" role="group" aria-label={supportedAmounts ? '시연용 금액 선택' : '금액 빠른 조정'}>
+      <div className="salary-quick" role="group" aria-label={supportedAmounts ? '금액 선택' : '금액 빠른 조정'}>
           {supportedAmounts ? supportedAmounts.map(value => <button key={value} type="button" aria-pressed={amount === value} onClick={() => { setAmount(value); setFresh(true); }}>{formatWon(value)}</button>) : [-100000, -50000, 50000, 100000].map((step) => (
             <button
               key={step}
