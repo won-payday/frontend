@@ -179,3 +179,9 @@
 .consent-page .consent-row:last-child { border-bottom: 0; }
 .consent-page .consent-checkbox .custom-checkbox { position: relative; inset: auto; transform: none; display: inline-grid; }
 .consent-page .consent-action .button--primary { min-height: 54px; }
+
+/* Native individual controls deliberately do not use the legacy hidden-input/custom-checkbox selectors. */
+.consent-page .consent-item-choice { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; width: 100%; cursor: pointer; }
+.consent-page .consent-item-choice > input.consent-item-control { appearance: auto; -webkit-appearance: checkbox; accent-color: #0067ac; position: static; inset: auto; display: block; visibility: visible; opacity: 1; width: 24px; height: 24px; min-width: 24px; margin: 0; padding: 0; cursor: pointer; }
+.consent-page .consent-item-control:focus-visible { outline: 2px solid #0067ac; outline-offset: 3px; }
+@media (max-width: 360px) { .consent-page .consent-item-choice { gap: 8px; } }
