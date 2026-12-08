@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronLeft, CircleX } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
@@ -19,8 +19,11 @@ function normalizeUserId(value: string) {
 
 export function LoginPage() {
   const location = useLocation();
-  // 회원가입 화면에서 돌아오면 시작 화면 없이 바로 로그인 폼을 보여 준다.
-  const [showSplash, setShowSplash] = useState(() => location.state?.skipSplash !== true);
+  const navigate = useNavigate();
+  const { signIn, liveAuth, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice } = useSession();
+  const forcedNotice = sessionExpired === true && !expiryNoticeAcknowledged && location.state?.authEnded === true;
+  // 강제 로그인 이동 및 회원가입 복귀 시 시작 화면을 생략한다.
+  const [showSplash, setShowSplash] = useState(() => !forcedNotice && location.state?.skipSplash !== true);
   const [userId, setUserId] = useState('');
   const [userIdInputRevision, setUserIdInputRevision] = useState(0);
   const [password, setPassword] = useState('');
@@ -29,13 +32,20 @@ export function LoginPage() {
   const [loginNotice, setLoginNotice] = useState('');
   const requestRef = useRef<AbortController | null>(null);
   const loginNoticeTimerRef = useRef<number | null>(null);
-  const { signIn, liveAuth, sessionExpired } = useSession();
   const loginFailed = failure === 'credentials';
   const userIdRef = useRef<HTMLInputElement>(null);
   const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const missingIdDialogRef = useRef<HTMLDialogElement>(null);
   const missingIdDialogActive = useRef(false);
+
+  useEffect(() => {
+    const dialog = missingIdDialogRef.current;
+    if (forcedNotice && !showSplash && dialog && !dialog.open) {
+      missingIdDialogActive.current = true;
+      dialog.showModal();
+    }
+  }, [forcedNotice, showSplash]);
   const invalidUserId = userId !== normalizeUserId(userId);
   const invalidPassword = liveAuth
     ? password.length > 128
@@ -216,7 +226,6 @@ export function LoginPage() {
           </div>
           {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
           {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
-          {sessionExpired && !pending && <p className="login-field-error" role="status">로그인이 만료되었어요. 다시 로그인해 주세요.</p>}
           {invalidPassword && (
             <p className="login-field-error" id="login-password-error" role="alert">{liveAuth ? '비밀번호는 최대 128자까지 입력해 주세요.' : '비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.'}</p>
           )}
@@ -255,15 +264,22 @@ export function LoginPage() {
       </section>
       {loginNotice && <div className="toast-message login-alternative-notice" role="status">{loginNotice}</div>}
       <dialog
-        aria-labelledby="login-id-required"
+        aria-labelledby="login-dialog-message"
         className="login-id-dialog"
         ref={missingIdDialogRef}
         onClose={() => {
+          if (forcedNotice) {
+            acknowledgeExpiryNotice?.();
+            navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+              replace: true,
+              state: { ...location.state, authEnded: false, skipSplash: true },
+            });
+          }
           userIdRef.current?.focus();
           missingIdDialogActive.current = false;
         }}
       >
-        <p id="login-id-required">아이디를 입력해주세요.</p>
+        <p id="login-dialog-message">{forcedNotice ? '로그인이 만료되었거나 종료되었어요. 다시 로그인해 주세요.' : '아이디를 입력해주세요.'}</p>
         <form method="dialog">
           <button className="button button--primary" type="submit">확인</button>
         </form>
