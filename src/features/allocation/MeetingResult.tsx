@@ -24,7 +24,9 @@ export function MeetingResult({ run }: { run: AnalysisRun }) {
     }
   }
   if (!ordered.length) return null;
-  return <details className="meeting-result">
+  return <section className="meeting-result" aria-label="회의 결과">
+    {run.isCurrent && run.state === 'READY' && <header className="result-ready"><div className="result-friends">{Object.entries(names).map(([role, name]) => <img key={role} src={'/payday/' + role.toLowerCase() + '.svg'} alt={name} />)}</div><h2>세 친구의 분석이 끝났어요</h2><p>각자의 의견을 살펴보고 아래에서 배분안을 비교해 보세요.</p></header>}
+    <details className="result-disclosure">
     <summary>친구들의 회의 내용 <small>{ordered.length}개 발언</small></summary>
     <ol className="result-transcript">
       {ordered.map(speech => {
@@ -35,5 +37,6 @@ export function MeetingResult({ run }: { run: AnalysisRun }) {
         </li>;
       })}
     </ol>
-  </details>;
+    </details>
+  </section>;
 }
