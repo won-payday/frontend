@@ -16,7 +16,7 @@ test('페이데이 공통 틀의 반응형과 홈 이동을 검증한다', async
     history.pushState({}, '', '/dashboard');
     dispatchEvent(new PopStateEvent('popstate'));
   });
-  for (const [width, height] of [[320, 568], [360, 640], [390, 693], [430, 932], [844, 390], [768, 1024], [1280, 800]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [390, 693], [390, 844], [430, 932], [844, 390], [768, 1024], [1280, 800]]) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('.payday-shell')).toHaveCSS('width', Math.min(width, 430) + 'px');
     await expect(page.getByRole('link', { name: '은행 홈으로' })).toBeInViewport({ ratio: 1 });
