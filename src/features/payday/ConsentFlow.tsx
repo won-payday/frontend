@@ -99,6 +99,7 @@ export function ConsentListPage() {
   const { consents, grants, toggleAll, catalog, reloadCatalog, catalogNotice, detailReturnRef } = useConsent();
   const navigate = useNavigate();
   const allChecked = consentOrder.every((id) => consents[id]);
+  const checkedCount = consentOrder.filter(id => consents[id]).length;
 
   const { liveAuth } = useSession();
   const grantRequest = useRef<AbortController | null>(null);
@@ -203,15 +204,18 @@ export function ConsentListPage() {
 
   return (
     <section className="consent-page" ref={pageRef} aria-labelledby="consent-title">
-      <p className="eyebrow">우리WON 페이데이</p>
-      <h1 id="consent-title">금융정보 활용에<br />동의해 주세요</h1>
-      <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
+      <header className="consent-intro">
+        <h1 id="consent-title">금융정보 활용에 동의해 주세요</h1>
+        <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
+      </header>
       {catalogNotice && <p className="consent-catalog-notice" role="status">{catalogNotice}</p>}
       <label className="consent-all" inert={sending}>
         <input checked={allChecked} disabled={sending} onChange={(event) => toggleAll(event.target.checked)} type="checkbox" />
         <span className="custom-checkbox" aria-hidden="true" />
-        <span><strong>전체 동의하기</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
+        <span className="consent-all-copy"><strong>전체 동의하기</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
+        <span className="consent-count" aria-hidden="true">{checkedCount}/{consentOrder.length}</span>
       </label>
+      <p className="consent-selection-status visually-hidden" role="status" aria-atomic="true">{consentOrder.length}개 항목 중 {checkedCount}개 동의</p>
       <div className="consent-list" inert={sending} aria-busy={sending}>
         <section className="consent-group" aria-labelledby="consent-group-service">
           <h2 className="consent-group-title" id="consent-group-service">서비스 이용 동의</h2>
@@ -256,7 +260,7 @@ export function ConsentDetailPage() {
   const serverDoc = catalog?.enforced ? catalog.documents.find(doc => doc.documentId === documentIds[consentId]) : undefined;
 
   return (
-    <section className="consent-detail-page" aria-labelledby="consent-detail-title">
+    <section className="consent-detail-page consent-reading-product" aria-labelledby="consent-detail-title">
       <p className="eyebrow">금융정보 활용 동의</p>
       <h1 id="consent-detail-title" ref={headingRef} tabIndex={-1}>{serverDoc ? serverDoc.title : <>{item.institution}<br />{item.title}</>}</h1>
       <div className={consentId === 'terms' ? 'legal-document legal-document--terms' : 'legal-document'}>

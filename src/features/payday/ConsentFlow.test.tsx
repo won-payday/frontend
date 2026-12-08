@@ -71,6 +71,7 @@ it('일부만 동의하면 전체 동의는 미선택이며 전체 동의로 모
 
   await user.click(screen.getByRole('checkbox', { name: itemNames[1] }));
   expect(all).not.toBeChecked();
+  expect(screen.getByText('4개 항목 중 1개 동의')).toBeInTheDocument();
   expect(all).not.toBePartiallyChecked();
 
   await user.click(all);
