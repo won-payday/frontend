@@ -6,10 +6,16 @@ export function MenuUserLabel() {
   const { liveAuth, userId, isAuthenticated } = useSession();
   const profile = useQuery({
     queryKey: ['auth-profile', userId],
-    queryFn: ({ signal }) => getApiData<{ name: string }>('/auth/profile', signal),
+    queryFn: async ({ signal }) => {
+      const result = await getApiData<{ userId: string; name: string }>('/auth/profile', signal);
+      if (!userId || result.userId !== userId || typeof result.name !== 'string') {
+        return null;
+      }
+      return result.name.trim();
+    },
     enabled: Boolean(liveAuth && isAuthenticated && userId),
     retry: false,
   });
-  const name = !liveAuth ? '페이데이' : profile.data?.name?.trim();
+  const name = !liveAuth ? '페이데이' : isAuthenticated && userId ? profile.data : undefined;
   return <span className="menu-shell-user">{name ? <><strong style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{name}</strong>님</> : '회원님'}</span>;
 }
