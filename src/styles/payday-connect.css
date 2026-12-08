@@ -1,6 +1,6 @@
 /* 페이데이 기관 금융정보 연결(/payday/connect) (#42)
    색상 값은 payday-intro.css의 .payday-scope 변수를 사용한다. 공통 규격(#7, PR #41) 머지 후 PaydayShell로 옮긴다. */
-.connect-page { min-height: calc(100dvh - 58px - 66px); margin: -20px -18px -108px; padding: 14px max(var(--pd-gutter), env(safe-area-inset-right)) 132px max(var(--pd-gutter), env(safe-area-inset-left)); background: #fff; }
+.connect-page { min-height: calc(100dvh - 50px - var(--payday-header-top)); margin: -20px -18px -108px; padding: 14px max(var(--pd-gutter), env(safe-area-inset-right)) 132px max(var(--pd-gutter), env(safe-area-inset-left)); background: #fff; }
 
 .connect-step { margin-bottom: 26px; }
 .connect-step-label { display: table; margin-left: auto; padding: 5px 11px; border-radius: 999px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 13px; font-weight: 700; }
