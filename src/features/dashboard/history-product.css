@@ -37,3 +37,14 @@
 .pd-dash .history-line-detail .history-effects > summary { margin:0; padding:8px 0; }
 .pd-dash .history-effects > div { background:var(--pd-fill); }
 .pd-dash .history-section-title { font-size:16px; font-weight:700; }
+
+.pd-dash .history-item > summary {min-height:72px;}
+.pd-dash .history-overview {background:transparent;border-radius:0;padding:8px 0 16px;border-bottom:1px solid var(--pd-line);}
+.pd-dash .history-overview .history-actual {border:0;padding-bottom:4px;}
+.pd-dash .history-overview .history-actual strong {color:var(--pd-text);font-size:26px;}
+.pd-dash .history-line-detail > div:not(.history-effects) {display:grid;gap:5px;margin:8px 0;padding:10px 12px;border:0;background:var(--pd-fill);border-radius:8px;}
+.history-receipt-money {display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;}
+.history-receipt-money b {text-align:right;overflow-wrap:anywhere;font-size:13px;}
+.pd-dash .history-item[data-history-status="COMPLETED"] .history-state-label {color:#16704b;}
+.pd-dash .history-item[data-history-status="BLOCKED"] .history-state-label {color:#b42318;}
+.pd-dash .history-item[data-history-status="PARTIALLY_EXECUTED"] .history-state-label {color:#92530b;}

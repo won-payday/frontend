@@ -287,7 +287,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
     <details className="history-item" data-history-status={row.status} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
-        <span className="history-name"><small className="history-year">{year}년</small><b>{month}월 {day}일 월급</b><small className="history-state-label">{HISTORY_STATUS[row.status]}</small></span>
+        <span className="history-name"><b>{month}월 {day}일 월급</b><small className="history-year">{year}년</small><small className="history-state-label">{HISTORY_STATUS[row.status]}</small></span>
         <span className="history-principal"><small>배분 원금</small><strong>{formatWon(row.principalKrw)}</strong></span>
         <ChevronDown className="history-chevron" size={16} aria-hidden="true" />
       </summary>
@@ -341,10 +341,15 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
   return <div className="history-line-detail">
     {line.timing !== 'KEEP' && <>
       {receipts.map((receipt, index) => <div key={receipt.executionId}>
-        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}실제 실행 {formatWon(receipt.executedKrw)}</small>
+        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}{({PENDING: '처리 중', SUCCEEDED: '완료', PARTIALLY_SUCCEEDED: '일부 완료', FAILED: '실패', DEFERRED: '보류', UNKNOWN: '확인 필요'} as const)[receipt.status]}</small>
+        <span className="history-receipt-money"><small>요청 출금액</small><b>{formatWon(receipt.requestedKrw)}</b></span>
+        <span className="history-receipt-money"><small>실제 실행 {formatWon(receipt.executedKrw)}</small></span>
         {index === receipts.length - 1 && <small>미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
+        <small>조회 기준 · {receipt.asOf}</small>
+        {receipt.reason && <small>{receipt.reason}</small>}
       </div>)}
       {!receipts.length && <small>실행 기록 없음</small>}
+      <span className="history-receipt-money"><small>계획 총출금액</small><b>{formatWon(line.executionTotalKrw)}</b></span>
     </>}
     {effects.length > 0 && <details className="history-effects"><summary>금융 효과 확인</summary>{effects.map((effect, index) => <div key={index}>
       <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'} ({certaintyLabel(effect.certainty)}) · {taxBasisLabel(effect.taxBasis)}</small>
