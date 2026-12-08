@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { adminApi, AdminApiError, type AdminUser, type AdminPage, type AdminPreview } from '../../api/admin';
 import AdminConsoleLive from './AdminConsoleLive';
+import { focusManager } from '@tanstack/react-query';
 
 const token='T'.repeat(43);
 const user:AdminUser={userId:'user_1',displayName:'STUONE',role:'STUDENT',persona:'P01',accountActive:true,presence:'UNKNOWN',lastSeenAt:null,setupEvidence:'RECORDED_COMPLETE',salaryNotifications:null,devicePushRegistered:false,payrollStatus:'CHECK_REQUIRED',amountKrw:3200000,notificationStatus:'NOT_APPLICABLE'};
@@ -63,4 +64,26 @@ it('blocks another payment after response loss until operator checks the ledger'
   await screen.findByText(/지급 결과를 확인하지 못했어요/);
   expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
   expect(adminApi.confirm).toHaveBeenCalledTimes(1);
+});
+
+it('automatically refreshes the active administrator tab without another click',async()=>{
+  focusManager.setFocused(true);
+  try {
+    await login();
+    const latest={...page,registeredUsers:14,observedAt:'2026-12-09T07:00:05+09:00'};
+    vi.mocked(adminApi.users).mockResolvedValue(latest);
+    await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(2),{timeout:9000});
+    await waitFor(()=>expect(screen.getByText('14',{selector:'strong'})).toBeInTheDocument());
+    expect(adminApi.preview).not.toHaveBeenCalled();
+    expect(adminApi.confirm).not.toHaveBeenCalled();
+  } finally { focusManager.setFocused(undefined); }
+},15000);
+it('hides previously displayed private account details after administrator authorization is rejected',async()=>{
+  await login();
+  vi.mocked(adminApi.users).mockRejectedValue(new AdminApiError(401));
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByRole('heading',{name:'관리자 인증을 다시 확인해 주세요'});
+  expect(screen.queryByText('STUONE')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'전체 월급 지급'})).not.toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
 });

@@ -15,6 +15,7 @@ const reasons: Record<string,string> = { NOT_APPROVED:'승인 대상 아님', AL
 const amount = (v: number | null) => v === null ? '미확인' : new Intl.NumberFormat('ko-KR').format(v)+'원';
 const time = (v: string) => new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
 const errorText = (e: unknown) => e instanceof AdminApiError ? e.message : '서버 상태를 확인하지 못했어요.';
+const authorizationLost = (e: unknown) => e instanceof AdminApiError && [401,403,503].includes(e.status);
 type Credentials = { token: string; session: AdminSession };
 type Audience = 'all' | 'student' | 'real';
 type Review = { value: AdminPreview; names: Record<string,string> };
@@ -93,7 +94,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     return ()=>window.removeEventListener('beforeunload',warn);
   },[busy]);
   const error=query.error;
-  const fatal=error instanceof AdminApiError&&[401,403,503].includes(error.status);
+  const fatal=authorizationLost(error);
   const data=expired||fatal?undefined:query.data;
   const rows=data?.users??[];
   const students=rows.filter(r=>r.role==='STUDENT');
@@ -122,7 +123,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     try{
       const value=await adminApi.preview(token,input);
       setReview({value,names:Object.fromEntries(rows.map(r=>[r.userId,r.displayName]))});
-    }catch(e){setPaused(true);setMessage(errorText(e));}
+    }catch(e){setPaused(true);if(authorizationLost(e))setExpired(true);setMessage(errorText(e));}
     finally{operation.current=false;setBusy(null);}
   }
   async function pay(){
@@ -137,7 +138,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       setSelected([]);
     }catch(e){
       // 요청 유실은 실패 확정이 아니다. 자동 재전송/재확인 금지.
-      setUncertain(true);setPaused(true);
+      setUncertain(true);setPaused(true);if(authorizationLost(e))setExpired(true);
       setMessage('지급 결과를 확인하지 못했어요. 원장과 운영 내역을 확인하기 전 다시 지급하지 마세요. '+errorText(e));
     }finally{
       setReview(null);operation.current=false;setBusy(null);
@@ -148,6 +149,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   function one(r:AdminUser){void prepare({scope:'SELECTED',userIds:[r.userId]});}
   const selectedButton=blocked||!currentSelection.length||!currentSelection.some(id=>check.some(r=>r.userId===id));
   const unknownDisplay=Boolean(error)||paused||expired;
+  if(expired||fatal)return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
+    <h1>관리자 인증을 다시 확인해 주세요</h1>
+    <p role="alert">{fatal?errorText(error):'운영 인증 또는 행사 시간이 만료됐어요.'}</p>
+    {(uncertain||busy==='confirm'||history.length>0)&&<p>이전 지급 응답과 실제 원장을 대조하기 전 다시 지급하지 마세요.</p>}
+    <button className="ac-primary full" disabled={!!busy} onClick={logout}>운영자 재인증</button>
+  </main></div>;
   return <div className="ac-console">
     <aside className="ac-side" aria-label="관리자 메뉴">
       <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
