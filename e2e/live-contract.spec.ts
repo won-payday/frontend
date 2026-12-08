@@ -85,6 +85,38 @@ for (const global of [true, false]) {
   }
 }
 
+test('전체 분석 취소는 팝업에서 한 번만 확인하고 요청한다', async ({ page }) => {
+  let cancellations = 0;
+  await page.route('**' + run, route => {
+    if (route.request().method() === 'DELETE') {
+      cancellations++;
+      return route.fulfill({ json: { success: true, data: null, error: null } });
+    }
+    return route.fulfill({ json: question });
+  });
+  await enterAllocation(page);
+  const open = page.getByRole('button', { name: '전체 분석 취소', exact: true });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: '분석을 취소할까요?' });
+  await expect(dialog).toBeVisible();
+  expect(cancellations).toBe(0);
+  await dialog.getByRole('button', { name: '계속 분석하기' }).click();
+  await expect(dialog).not.toBeVisible();
+  expect(cancellations).toBe(0);
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  expect(cancellations).toBe(0);
+  await open.click();
+  await dialog.getByRole('button', { name: '분석 취소', exact: true }).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(page).toHaveURL('/dashboard');
+  expect(cancellations).toBe(1);
+});
+
 for (const execution of [
   'accepted',
   'conflict-with-id',
