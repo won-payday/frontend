@@ -62,10 +62,7 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
   await user.click(within(sheet).getByRole('button', { name: '생활비 · 기타' }));
   await user.type(within(sheet).getByRole('textbox', { name: '기타 항목 이름' }), '학원비');
   await user.type(within(sheet).getByRole('textbox', { name: '매월 나가는 금액' }), '150000');
-  await user.click(within(sheet).getByRole('button', { name: '출금일 선택' }));
-  const datePicker=screen.getByRole('dialog',{name:'출금일 선택'});
-  await user.click(within(datePicker).getByRole('button', { name: '10일' }));
-  await user.click(within(datePicker).getByRole('button',{name:'매월 10일로 설정'}));
+  await user.type(within(sheet).getByRole('textbox',{name:'출금일'}),'10');
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
 
   expect(save).toHaveBeenCalledWith([
@@ -387,12 +384,13 @@ it('공개 체험에서 급여 정보만 조회 전용이며 정기지출 추가
   await user.click(within(sheet).getByRole('button',{name:'관리비'}));
   expect(within(sheet).getByRole('button',{name:'관리비'})).toHaveAttribute('aria-pressed','true');
   await user.type(within(sheet).getByRole('textbox',{name:'매월 나가는 금액'}),'155000');
-  await user.click(within(sheet).getByRole('button',{name:'출금일 선택'}));
-  const datePicker=screen.getByRole('dialog',{name:'출금일 선택'});
-  const day=within(datePicker).getByRole('group',{name:'출금일 선택 목록'});
-  expect(within(day).queryByRole('button',{name:'10일'})).not.toBeInTheDocument();
-  await user.click(within(day).getByRole('button',{name:'15일'}));
-  await user.click(within(datePicker).getByRole('button',{name:'매월 15일로 설정'}));
+  const day=within(sheet).getByRole('textbox',{name:'출금일'});
+  await user.type(day,'10');
+  expect(day).toHaveAttribute('aria-invalid','true');
+  expect(within(sheet).getByText('체험 가능 날짜: 1~7일, 11~31일')).toBeInTheDocument();
+  await user.clear(day);
+  await user.type(day,'15');
+  expect(day).toHaveAttribute('aria-invalid','false');
   expect(within(sheet).getByRole('button',{name:'저장하기'})).toBeDisabled();
   const amount=within(sheet).getByRole('textbox',{name:'매월 나가는 금액'});
   await user.clear(amount);await user.type(amount,'150000');

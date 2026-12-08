@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 
-export type ExpensePickerKind = 'date' | 'account';
+export type ExpensePickerKind = 'account';
 export type ExpenseOption = { value: string; label: string; description?: string; icon?: ReactNode };
 /** 항상 표시되는 카드. 선택 상태만 갱신하며 별도 화면/확인 버튼은 사용하지 않는다. */
 export function ExpenseCategoryCards({ options, value, disabled = false, onChange }: {
@@ -47,7 +47,7 @@ export function ExpensePicker({ label, placeholder, options, value, layout, disa
         <span className="ob-expense-value" id={id + '-value'}>
           {selected?.icon && <span className="ob-expense-trigger-icon" aria-hidden="true">{selected.icon}</span>}
           <span className={!selected ? 'ob-expense-placeholder' : undefined}>
-            {selected && layout === 'date' ? '매월 ' + selected.label : selected?.label ?? placeholder}
+            {selected?.label ?? placeholder}
             {selected?.description && <small>{selected.description}</small>}
           </span>
         </span>
@@ -67,7 +67,7 @@ type SelectionProps = {
   onConfirm: (value: string) => void;
 };
 
-/** 출금일·계좌만 같은 BottomSheet에서 선택한다. 확인 시에만 반영한다. */
+/** 계좌만 같은 BottomSheet에서 선택한다. 확인 시에만 반영한다. */
 export function ExpenseSelection({ label, layout, options, value, description, disabled = false, onCancel, onConfirm }: SelectionProps) {
   const [pending, setPending] = useState(value);
   const selected = options.some(option => option.value === pending);
@@ -77,17 +77,17 @@ export function ExpenseSelection({ label, layout, options, value, description, d
         <p className="ob-expense-selection-description">{description}</p>
         <div aria-label={label + ' 선택 목록'} className={'ob-expense-options ob-expense-options--' + layout} role="group">
           {options.map(option => (
-            <button aria-label={layout === 'date' ? option.label : undefined} aria-pressed={option.value === pending} className="ob-expense-option" disabled={disabled} key={option.value} onClick={() => setPending(option.value)} type="button">
+            <button aria-pressed={option.value === pending} className="ob-expense-option" disabled={disabled} key={option.value} onClick={() => setPending(option.value)} type="button">
               {option.icon && <span className="ob-expense-option-icon" aria-hidden="true">{option.icon}</span>}
-              <span className="ob-expense-option-copy">{layout === 'date' ? option.value : option.label}{option.description && <small>{option.description}</small>}</span>
-              {layout === 'account' && option.value === pending && <Check aria-hidden="true" className="ob-expense-option-check" size={17}/>}
+              <span className="ob-expense-option-copy">{option.label}{option.description && <small>{option.description}</small>}</span>
+              {option.value === pending && <Check aria-hidden="true" className="ob-expense-option-check" size={17}/>}
             </button>
           ))}
         </div>
       </div>
-      <div className={'ob-expense-selection-actions' + (layout === 'date' ? ' ob-expense-selection-actions--date' : '')}>
-        {layout !== 'date' && <button className="ob-expense-cancel" onClick={onCancel} type="button">취소</button>}
-        <button className="button button--primary pd-primary" disabled={!selected || disabled} onClick={() => { if (selected && !disabled) onConfirm(pending); }} type="button">{layout === 'date' ? (selected ? `매월 ${pending}일로 설정` : '출금일 선택') : '선택 완료'}</button>
+      <div className="ob-expense-selection-actions">
+        <button className="ob-expense-cancel" onClick={onCancel} type="button">취소</button>
+        <button className="button button--primary pd-primary" disabled={!selected || disabled} onClick={() => { if (selected && !disabled) onConfirm(pending); }} type="button">선택 완료</button>
       </div>
     </div>
   );

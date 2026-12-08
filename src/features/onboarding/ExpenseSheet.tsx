@@ -4,7 +4,6 @@ import { AmountInput } from '../../components/ui/AmountInput';
 import { validPayrollAccount } from './payrollDraft';
 import { BottomSheet } from './BottomSheet';
 import { LIVING_ITEMS, LIVING_OTHER, LIVING_CODES } from './onboardingView';
-import { DAYS } from './SetupSheetFields';
 import { Building2, Droplets, Ellipsis, Flame, House, Landmark, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
 import { ExpenseCategoryCards, ExpensePicker, ExpenseSelection, type ExpensePickerKind } from './ExpensePicker';
 import './expense-picker.css';
@@ -131,12 +130,8 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
     const Icon = ITEM_ICONS[value as keyof typeof ITEM_ICONS] ?? Ellipsis;
     return {value, label: otherPurpose ? '기타 정기지출' : value, icon: <Icon size={20}/>};
   });
-  const dates = DAYS.filter(day => !publicDemo || day <= 7 || day >= 11).map(day => ({value: String(day), label: day + '일'}));
   const accountOptions = accounts.map(account => ({value: account.accountRef, label: account.label, description: account.maskedNumber ?? undefined, icon: <Landmark size={18}/>}));
-  const selection = openPicker === 'date' ? {
-    title: '출금일 선택', label: '출금일', options: dates, value: dueDay,
-    description: publicDemo ? '체험 가능 날짜: 1~7일, 11~31일' : '해당 날짜가 없는 달은 말일로 적용돼요.', apply: setDueDay,
-  } : openPicker === 'account' ? {
+  const selection = openPicker === 'account' ? {
     title: '출금 계좌 선택', label: '출금 계좌', options: accountOptions, value: accountRef,
     description: '정기지출에 사용할 계좌를 선택해 주세요.', apply: setAccountRef,
   } : null;
@@ -156,7 +151,12 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
           {publicDemo && <p className="ob-expense-hint">1만 원 단위 · 합계 160만 원 이하</p>}
         </div>
         <div className="ob-expense-payment">
-          <ExpensePicker label="출금일" placeholder="선택" layout="date" options={dates} value={dueDay} disabled={saving} onOpen={trigger => openSelection('date', trigger)} />
+          <label className="ob-expense-day">
+            <span className="ob-expense-label">출금일</span>
+            <span className="ob-expense-day-value"><span aria-hidden="true">매월</span><input aria-label="출금일" aria-invalid={dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid)} aria-describedby={dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) ? 'expense-day-error' : undefined} type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} placeholder="00" value={dueDay} disabled={saving} onChange={event => { if (/^\d{0,2}$/.test(event.target.value)) setDueDay(event.target.value); }} /><span aria-hidden="true">일</span></span>
+          </label>
+          {dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) && <p className="ob-expense-day-error" id="expense-day-error" role="status">{!validDay(Number(dueDay)) ? '1~31일을 입력해 주세요.' : '체험 가능 날짜: 1~7일, 11~31일'}</p>}
+          {!publicDemo && validDay(Number(dueDay)) && Number(dueDay) >= 29 && <p className="ob-expense-day-note">해당 날짜가 없는 달은 말일로 적용돼요.</p>}
           <ExpensePicker label="출금 계좌" placeholder="선택" layout="account" options={accountOptions} value={accountRef} disabled={saving} onOpen={trigger => openSelection('account', trigger)} />
           <label className="ob-expense-recipient"><span>받는 곳</span><input disabled={saving} maxLength={100} placeholder="선택 입력" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         </div>
