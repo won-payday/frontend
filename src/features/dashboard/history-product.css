@@ -46,5 +46,13 @@
 .pd-dash .history-receipt .history-receipt-actual { font-size: 17px; font-weight: 700; color: var(--pd-text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .pd-dash .history-receipt .history-receipt-remaining { font-weight: 650; color: #172b4d; font-size: 14px; }
 .pd-dash .history-receipt .history-receipt-time { font-size: 11px; color: #64748b; overflow-wrap: anywhere; }
-.pd-dash .history-line-detail .history-effects > div { background: var(--pd-fill); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
+.pd-dash .history-line-detail .history-effects > .history-effect-item { display: grid; gap: 8px; background: var(--c-surface,#fff); padding: 14px 0; border-top: 1px solid var(--pd-line-light); min-width: 0; }
+.history-effect-value { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); gap: 10px; align-items: baseline; color: var(--pd-text); }
+.history-effect-value > span { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.history-effect-value > strong { font-size: 18px; font-weight: 700; color: var(--pd-text); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.history-effect-basis { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--pd-text-2); }
+.history-effect-evidence { display: grid; gap: 4px; margin-top: 4px; color: var(--pd-text-2); }
+.history-effect-evidence > small { font-weight: 600; }
+.history-effect-evidence > p { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .history-effect-value { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
 @media (max-width: 360px) { .pd-dash .history-item > summary { padding: 14px 0; } .pd-dash .history-overview { padding: 14px; } .pd-dash .history-item > summary .history-principal strong { font-size: 16px; } }

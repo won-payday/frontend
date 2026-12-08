@@ -354,10 +354,16 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
       {!receipts.length && <small>실행 기록 없음</small>}
       <span className="history-receipt-money"><small>계획 총출금액</small><b>{formatWon(line.executionTotalKrw)}</b></span>
     </>}
-    {effects.length > 0 && <details className="history-effects"><summary>금융 효과 확인</summary>{effects.map((effect, index) => <div key={index}>
-      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'} ({certaintyLabel(effect.certainty)}) · {taxBasisLabel(effect.taxBasis)}</small>
-      <small>{typeof effect.comparisonEndDate === 'string' ? '비교 기준일 ' + effect.comparisonEndDate : '비교일 미확인'}</small>
-      {typeof effect.evidenceSummary === 'string' && <small>{effect.evidenceSummary}</small>}
+    {effects.length > 0 && <details className="history-effects"><summary>금융 효과 확인</summary>{effects.map((effect, index) => <div className="history-effect-item" key={index}>
+      <div className="history-effect-value">
+        <span>{String(effect.label)}</span>
+        <strong>{typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'}</strong>
+      </div>
+      <div className="history-effect-basis">
+        <small>{certaintyLabel(effect.certainty)} · {taxBasisLabel(effect.taxBasis)}</small>
+        <small>{typeof effect.comparisonEndDate === 'string' ? '비교 기준일 ' + effect.comparisonEndDate : '비교일 미확인'}</small>
+      </div>
+      {typeof effect.evidenceSummary === 'string' && <div className="history-effect-evidence"><small>산정 근거 및 조건</small><p>{effect.evidenceSummary}</p></div>}
     </div>)}</details>}
   </div>;
 }
