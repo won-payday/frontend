@@ -10,12 +10,15 @@ const salaryOnly = teamPreview && new URLSearchParams(window.location.search).ge
 const PREVIEW_WIDTH = 390;
 const PREVIEW_HEIGHT = 844;
 
+function fitPreview() {
+  return Math.min(1, Math.max(1, window.innerWidth - 32) / PREVIEW_WIDTH, Math.max(1, window.innerHeight - 32) / PREVIEW_HEIGHT);
+}
+
 function PhonePreview() {
-  const fit = () => Math.min(1, Math.max(1, window.innerWidth - 32) / PREVIEW_WIDTH, Math.max(1, window.innerHeight - 32) / PREVIEW_HEIGHT);
-  const [scale, setScale] = useState(fit);
+  const [scale, setScale] = useState(fitPreview);
   const [source] = useState(() => window.location.href);
   useEffect(() => {
-    const resize = () => setScale(fit());
+    const resize = () => setScale(fitPreview());
     window.addEventListener('resize', resize);
     resize();
     return () => window.removeEventListener('resize', resize);
@@ -28,6 +31,7 @@ function PhonePreview() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {window.self === window.top &&
+    !window.matchMedia('(display-mode: standalone)').matches &&
     window.matchMedia('(min-width: 431px) and (pointer: fine)').matches ? (
       <PhonePreview />
     ) : (
