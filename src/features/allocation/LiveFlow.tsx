@@ -476,6 +476,7 @@ function AnalysisProgressView({ personal, phase, state, asking }: { personal: bo
   const title = asking ? '한 가지 확인이 필요해요' : state === 'NEEDS_CALCULATION' ? '배분 금액을 다시 계산하고 있어요' : personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요';
   const description = asking ? '답변을 선택하면 분석을 이어갈게요.' : state === 'NEEDS_CALCULATION' ? '확인된 조건을 바탕으로 배분 금액을 검토해요.' : phase === 'MEETING' ? '세 친구의 발표를 준비하고 있어요.' : phase === 'COMPARE' ? '배분 조건을 비교하고 있어요.' : '금융정보와 배분 조건을 확인하고 있어요.';
   return <section className="analysis-stage-view live-analysis-progress analysis-product-progress">
+    <div className="analysis-product-hero">
     <div className="analysis-product-art">
       {personal ? <div className="analysis-friends">
         {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
@@ -487,6 +488,7 @@ function AnalysisProgressView({ personal, phase, state, asking }: { personal: bo
       <p>{description}</p>
     </div>
     {!asking && <div className="analysis-product-track" aria-hidden="true"><i /></div>}
+    </div>
     <div className="analysis-product-wait" role="status">
       {longWait && !asking && <><Clock3 size={16} aria-hidden="true" /><span>분석에 시간이 조금 더 걸리고 있어요. 현재 상태를 계속 확인하고 있어요.</span></>}
     </div>
@@ -522,9 +524,11 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   };
   return <section className="analysis-stage-view live-question-host has-question">
     <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby="live-question-scope" onCancel={event => event.preventDefault()}>
-      {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
+      <header className="live-question-heading">
+      {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b className="question-common-author">금융정보 확인</b>}
       <h2 id="live-question-title">{question.text}</h2>
       <p id="live-question-scope" className="analysis-question-scope">{question.requiresGlobalConfirmation ? '선택한 조건은 전체 배분안에 반영돼요.' : personal ? '이 답변은 해당 친구의 배분안에만 반영돼요.' : '답변을 바탕으로 분석을 이어갈게요.'}</p>
+      </header>
       <fieldset disabled={busy} aria-busy={busy}>
         <div className="analysis-question-options" role="group" aria-label="답변 선택">
           {question.choices.map(choice => <button type="button" key={choice.optionId} data-submitting={busy && chosen === choice.optionId} onClick={() => choose({ answerType: 'OPTION', optionId: choice.optionId }, choice.optionId)}><span>{choice.label}</span>{busy && chosen === choice.optionId ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}</button>)}
