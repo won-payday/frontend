@@ -206,7 +206,6 @@ export function ConsentListPage() {
     <section className="consent-page" ref={pageRef} aria-labelledby="consent-title">
       <header className="consent-intro">
         <h1 id="consent-title">금융정보 활용에 동의해 주세요</h1>
-        <p className="body-copy">페이데이 이용에 필요한 약관을 확인해 주세요.</p>
       </header>
       {catalogNotice && <p className="consent-catalog-notice" role="status">{catalogNotice}</p>}
       <label className="consent-all" inert={sending}>
@@ -221,7 +220,6 @@ export function ConsentListPage() {
         {consentOrder.map(id => <ConsentRow id={id} key={id} />)}
       </div>
       <div className="consent-disclosures">
-        <p className="consent-notice">모든 약관에 동의해야 금융정보를 연결할 수 있어요.</p>
         <p className="consent-legal-disclosure">실제 금융기관 연결이나 금융 거래는 이루어지지 않아요.</p>
         {!catalog?.enforced && <p className="consent-legal-disclosure">약관은 예시이며 정식 동의서가 아니에요.</p>}
       </div>

@@ -44,16 +44,33 @@
   white-space: nowrap;
 }
 .consent-page .consent-all:has(input:checked) .consent-count { color: var(--woori-blue); }
-.consent-page .consent-all .custom-checkbox,
-.consent-page .consent-checkbox .custom-checkbox {
+.consent-page :is(.consent-all, .consent-checkbox) .custom-checkbox {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
   width: 22px;
   height: 22px;
-  border-color: #737f8c;
+  flex: none;
+  border: 1.5px solid #737f8c;
   border-radius: 7px;
+  background: #fff;
 }
-.consent-page :is(.consent-all,.consent-checkbox) input:checked + .custom-checkbox {
-  border-color: var(--woori-blue);
+.consent-page :is(.consent-all, .consent-checkbox) input:not(:checked) + .custom-checkbox::after {
+  content: none;
+}
+.consent-page :is(.consent-all, .consent-checkbox) input:checked + .custom-checkbox {
+  border: 1.5px solid var(--woori-blue);
+  border-radius: 7px;
   background: var(--woori-blue);
+}
+.consent-page :is(.consent-all, .consent-checkbox) input:checked + .custom-checkbox::after {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  transform: translateY(-1px) rotate(45deg);
 }
 .consent-page .consent-list {
   border-top: 0;
