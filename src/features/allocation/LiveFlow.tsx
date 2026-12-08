@@ -614,13 +614,26 @@ export function EditForm({
   const fixedAmount = (line: PlanLine) => (line.timing === 'KEEP' && line.executionDate !== null) || line.purpose === 'REQUIRED_PAYMENT';
   const fixedDate = (line: PlanLine) => line.timing === 'KEEP' || fixedAmount(line);
   const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(originalLines[index]) && !item.executionDate);
+  const locked = items.map((item, index) => ({ item, index })).filter(({ index }) => fixedAmount(originalLines[index]) && fixedDate(originalLines[index]));
+  const editable = items.map((item, index) => ({ item, index })).filter(({ index }) => !fixedAmount(originalLines[index]) || !fixedDate(originalLines[index]));
   return (
     <div className="live-edit-form plan-product-editor">
       <div className="plan-edit-balance" role="status">
         <div className="plan-edit-reference"><div><small>배분 원금</small><b>{validPrincipal ? formatWon(principal) : '확인 필요'}</b></div><div><small>입력 합계</small><b>{validAmounts ? formatWon(total) : '확인 필요'}</b></div></div>
         <strong>{!validPrincipal || !validAmounts ? '금액 확인 필요' : totalMatches ? '배분 금액이 맞아요' : total < principal! ? formatWon(principal! - total) + ' 더 배분' : formatWon(total - principal!) + ' 줄이기'}</strong>
       </div>
-      {items.map((item, index) => {
+      {locked.length > 0 && <details className="editor-locked-group">
+        <summary>변경할 수 없는 항목 <span>{locked.length}개</span></summary>
+        {locked.map(({ item, index }) => {
+          const line = originalLines[index];
+          return <div className="editor-locked-row" key={item.lineId}>
+            <div><b>{LINE_LABEL[line.category]}</b>{line.targetLabel && <small>{line.targetLabel}</small>}</div>
+            <div><strong>{formatWon(item.amountKrw)}</strong><small>실행일 {item.executionDate ?? '—'}</small></div>
+          </div>;
+        })}
+      </details>}
+      {editable.length > 0 && <h3 className="editor-group-heading">수정할 항목</h3>}
+      {editable.map(({ item, index }) => {
         const line = originalLines[index];
         const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
         const belowMinimum = validAmount(item.amountKrw) && item.amountKrw < minimum;
@@ -635,6 +648,7 @@ export function EditForm({
             aria-describedby={!validAmount(item.amountKrw) || (!validAmounts && !Number.isSafeInteger(total) && items.every(i => validAmount(i.amountKrw))) ? amountErrorId : belowMinimum ? livingMinimumId : undefined}
             readOnly={fixedAmount(line)}
             type="number"
+            inputMode="numeric"
             min={minimum}
             value={Number.isNaN(item.amountKrw) ? '' : item.amountKrw}
             onChange={(e) =>

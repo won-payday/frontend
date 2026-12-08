@@ -10,3 +10,12 @@
 .plan-product-editor .live-edit-field input:not(:read-only) { background:var(--c-surface); }
 .plan-product-editor .live-edit-field input:focus-visible { outline:2px solid var(--c-primary); outline-offset:1px; }
 @media(max-width:360px){.plan-edit-reference > div > b{font-size:15px}}
+
+.editor-locked-group { border-bottom:1px solid var(--c-line-light); padding:4px 0 10px; }
+.editor-locked-group > summary { display:flex; justify-content:space-between; align-items:center; min-height:44px; font-size:14px; font-weight:650; cursor:pointer; }
+.editor-locked-group > summary > span { color:var(--c-text-2); font-size:12px; font-weight:400; }
+.editor-locked-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding:12px 0; border-top:1px solid var(--c-line-light); }
+.editor-locked-row > div { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.editor-locked-row > div:last-child { text-align:right; }
+.editor-locked-row small { font-size:12px; color:var(--c-text-2); }
+.editor-group-heading { font-size:15px; margin:12px 0 0; }
