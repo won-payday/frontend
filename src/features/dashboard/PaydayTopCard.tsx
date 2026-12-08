@@ -18,10 +18,10 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
     <section className="dday-card">
       <div className="dday-copy">
         <span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span>
-        <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
-        <span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span>
         <b>{message}</b>
+        <span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span>
       </div>
+      <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
     </section>
   );
 }
