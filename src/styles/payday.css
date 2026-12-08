@@ -1,26 +1,29 @@
 :root {
-  --payday-header-inset: max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right));
+  --payday-header-inset: max(var(--payday-token-gutter), env(safe-area-inset-right));
+  --payday-header-left: max(8px, env(safe-area-inset-left));
+  --payday-header-height: calc(50px + var(--payday-header-top));
+  --payday-header-touch: 44px;
   /* 헤더 위쪽 여백: 폰 상태바 여백을 살리고, 그게 0일 때만 최소 8px. */
   --payday-header-top: max(8px, env(safe-area-inset-top));
 }
 /* 공통 헤더(.app-header--payday)와 PaydayShell 헤더(.payday-header)는 높이·여백·버튼 크기를 똑같이 맞춘다. */
 .app-header--payday {
-  min-height: calc(50px + var(--payday-header-top));
+  min-height: var(--payday-header-height);
   padding-top: var(--payday-header-top);
   padding-right: var(--payday-header-inset);
-  padding-left: max(8px, env(safe-area-inset-left));
+  padding-left: var(--payday-header-left);
   border-bottom: 0;
 }
 .app-header--payday .header-leading { gap: 4px; }
-.app-header--payday .header-icon { width: 44px; height: 44px; }
+.app-header--payday .header-icon { width: var(--payday-header-touch); height: var(--payday-header-touch); }
 .app-header--payday .app-brand { color: #333D4B; font-size: 15px; font-weight: 600; }
 /* 집 아이콘: 누르는 영역 44×44px는 그대로, 그림만 20px(두 헤더 공통). */
 .payday-home-link svg { width: 20px; height: 20px; }
 .app-header--payday .payday-home-link {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--payday-header-touch);
+  height: var(--payday-header-touch);
   padding: 0;
   border: 0;
   background: transparent;
@@ -135,8 +138,8 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  min-height: calc(50px + var(--payday-header-top));
-  padding: var(--payday-header-top) var(--payday-header-inset) 0 max(8px, env(safe-area-inset-left));
+  min-height: var(--payday-header-height);
+  padding: var(--payday-header-top) var(--payday-header-inset) 0 var(--payday-header-left);
   background: var(--c-surface);
 }
 .payday-header :is(a, button) {
@@ -146,8 +149,8 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  width: var(--h-touch);
-  height: var(--h-touch);
+  width: var(--payday-header-touch);
+  height: var(--payday-header-touch);
   color: var(--c-text-2);
 }
 .payday-header strong { color: #333D4B; font-size: 15px; font-weight: 600; }
@@ -162,7 +165,10 @@
 .payday-content .card { padding: var(--card-pad); background: var(--c-surface-sub); border-radius: var(--r-card); }
 /* 크기를 따로 정하지 않은 보조 문구(small)는 브라우저 기본 '한 단계 작게'(12.5px) 대신 보조 13px. :where로 우선순위를 0으로 둬 개별 지정이 항상 이긴다. */
 :where(.payday-content) small { font-size: var(--fs-caption); }
-.payday-content .payday-with-action { padding-bottom: calc(var(--h-btn) + 2 * var(--action-pad) + var(--gap)); }
+.payday-content .payday-with-action { padding-bottom: calc(var(--h-btn) + 2 * var(--action-pad) + var(--gap) + env(safe-area-inset-bottom)); }
+/* Measured footer includes safe area, notice and wrapped actions. Keep larger feature-specific reservations. */
+.payday-content .payday-with-action[data-action-measured] { min-width: 0; }
+.payday-content .payday-with-action[data-action-measured]::after { content: ''; display: block; height: max(0px, calc(var(--payday-action-height, 0px) - var(--h-btn) - 2 * var(--action-pad) - env(safe-area-inset-bottom))); flex-shrink: 0; }
 .payday-shell .payday-action {
   z-index: 8;
   left: 50%;
