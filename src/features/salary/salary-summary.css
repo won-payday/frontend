@@ -40,11 +40,11 @@
 .salary-entry-action { margin-top:auto; padding-bottom:env(safe-area-inset-bottom); }
 .salary-entry-action > .button { width:100%; min-height:54px; }
 @media(max-height:700px) {
- .payday-content .salary-entry { gap:8px; }
- .salary-entry .salary-reference { padding:8px 12px; }
+ .payday-content .salary-entry { gap:6px; }
+ .salary-entry .salary-reference { padding:6px 12px; }
  .salary-entry .salary-reference dl { gap:2px; }
  .salary-entry input.salary-amount { min-height:48px; }
- .salary-entry .salary-quick { margin-top:8px; }
+ .salary-entry .salary-quick { margin-top:6px; }
  .salary-entry .salary-pad { flex:0 0 auto; }
  .salary-entry .salary-keys { gap:0 4px; }
 }
