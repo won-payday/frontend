@@ -1,0 +1,55 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, expect, it, vi } from 'vitest';
+import { MenuSearchPage } from './MenuSearchPage';
+
+const historyKey = 'payday-menu-search:preview';
+function mount() {
+  return render(<MemoryRouter><MenuSearchPage /></MemoryRouter>);
+}
+afterEach(() => {
+  sessionStorage.removeItem(historyKey);
+  vi.restoreAllMocks();
+});
+
+it('검색 결과가 없으면 검색어를 초기화하고 다시 입력할 수 있다', () => {
+  mount();
+  const input = screen.getByRole('textbox', { name: '메뉴 검색어' });
+  fireEvent.change(input, { target: { value: '존재하지않는서비스' } });
+  expect(screen.getByText('검색 결과가 없어요.', { exact: false })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '검색어 다시 입력' }));
+  expect(input).toHaveValue('');
+  expect(input).toHaveFocus();
+});
+
+it('한글 조합 중에는 검색 제출로 포커스를 잃지 않는다', () => {
+  mount();
+  const input = screen.getByRole('textbox', { name: '메뉴 검색어' });
+  input.focus();
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: '월급' } });
+  fireEvent.submit(screen.getByRole('search'));
+  expect(input).toHaveFocus();
+  expect(sessionStorage.getItem(historyKey)).toBeNull();
+  fireEvent.compositionEnd(input);
+  fireEvent.submit(screen.getByRole('search'));
+  expect(sessionStorage.getItem(historyKey)).toBe(JSON.stringify(['월급']));
+});
+
+it('최근 검색어 삭제 후 제목으로 포커스를 복원한다', () => {
+  sessionStorage.setItem(historyKey, JSON.stringify(['월급', '페이데이']));
+  mount();
+  const region = screen.getByRole('region', { name: '최근 검색어' });
+  fireEvent.click(within(region).getByRole('button', { name: '월급 검색 기록 삭제' }));
+  expect(within(region).queryByRole('button', { name: '월급', exact: true })).not.toBeInTheDocument();
+  expect(within(region).getByRole('heading', { name: '최근 검색어' })).toHaveFocus();
+  expect(sessionStorage.getItem(historyKey)).toBe(JSON.stringify(['페이데이']));
+});
+
+it('지원하지 않는 임의 검색어를 저장하지 않는다', () => {
+  mount();
+  const input = screen.getByRole('textbox', { name: '메뉴 검색어' });
+  fireEvent.change(input, { target: { value: '월급 임의문자열' } });
+  fireEvent.submit(screen.getByRole('search'));
+  expect(sessionStorage.getItem(historyKey)).toBeNull();
+});
