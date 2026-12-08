@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../../components/ui/Skeleton';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -158,7 +159,15 @@ export function BankHomePage() {
         {liveAuth !== true || !userId ? (
           <article className="home-account-card"><p>계좌 정보를 확인할 수 없어요.</p></article>
         ) : accounts.isPending ? (
-          <article className="home-account-card" aria-live="polite"><p>계좌 정보를 불러오는 중이에요.</p></article>
+          <article className="home-account-card home-account-card--skeleton" role="status" aria-label="계좌 정보를 불러오는 중이에요.">
+            <span className="visually-hidden">계좌 정보를 불러오는 중이에요.</span>
+            <div className="home-account-card-heading" aria-hidden="true">
+              <span className="home-account-icon"><SkeletonBlock width={36} height={36} round /></span>
+              <div className="home-account-identity"><SkeletonBlock width="72%" height={22} /><SkeletonBlock width="60%" height={19} /></div>
+              <SkeletonBlock width={18} height={24} />
+            </div>
+            <div className="home-account-balance" aria-hidden="true"><SkeletonBlock width="68%" height={29} /></div>
+          </article>
         ) : accounts.isError ? (
           <article className="home-account-card" role="alert">
             <p>계좌 정보를 불러오지 못했어요.</p>
