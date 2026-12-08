@@ -35,6 +35,8 @@ it('닉네임은 앞뒤 공백을 뺀 뒤 1~100자만 허용한다', () => {
   expect(isValidNickname('')).toBe(false);
   expect(isValidNickname('가')).toBe(true);
   expect(isValidNickname(' 가 ')).toBe(true);
+  expect(isValidNickname('홍 길동')).toBe(false);
+  expect(isValidNickname('Alex Kim')).toBe(false);
   expect(isValidNickname('가'.repeat(100))).toBe(true);
   expect(isValidNickname('가'.repeat(101))).toBe(false);
 });
