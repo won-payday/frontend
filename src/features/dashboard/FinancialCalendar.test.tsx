@@ -87,3 +87,16 @@ it('조회 실패는 빈 거래 목록으로 대체하지 않고 재시도한다
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   await waitFor(() => expect(screen.getByText('거래 내역이 없어요.')).toBeInTheDocument());
 });
+
+
+it('다른 날짜나 월을 선택한 후 오늘로 돌아갈 수 있다', async () => {
+  const user = userEvent.setup();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const load = vi.fn(async (month: string): Promise<Calendar> => ({ month, entries: [], days: [] }));
+  mount(client, service(load));
+  await user.click(await screen.findByRole('button', { name: '다음 달' }));
+  await waitFor(() => expect(load).toHaveBeenCalledWith('2027-01', expect.any(AbortSignal)));
+  await user.click(screen.getByRole('button', { name: '오늘' }));
+  expect(await screen.findByRole('button', { name: /12월 7일 월요일.*오늘/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: '오늘', exact: true })).not.toBeInTheDocument();
+});
