@@ -194,9 +194,7 @@ it.each([false, true])('실제 급여 API 필수액 경계 %s에서 원금 제�
   expect(create).not.toHaveBeenCalled();
   fireEvent.change(input, { target: { value: '1500000' } });
   expect(submit).toBeEnabled();
-  const remaining = screen.getByText('급여통장에 남길 월급').closest('#salary-minimum-error');
-  expect(remaining).toHaveTextContent(/^급여통장에 남길 월급 800,000원$/);
-  expect(screen.getByText('800,000원', { selector: 'strong' })).toBeVisible();
+  expect(screen.getByText('급여통장에 남길 월급 800,000원')).toBeInTheDocument();
   fireEvent.click(submit);
   await waitFor(() => expect(create).toHaveBeenCalledWith('salary', 1500000, expect.any(String), expect.any(AbortSignal)));
 });

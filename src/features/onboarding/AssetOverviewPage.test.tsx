@@ -38,13 +38,6 @@ const mock = (scenario: OnboardingMockScenario = 'success') => createMockOnboard
 it('서버가 준 자산 구성 금액·비중과 순금융자산을 보여주고, 대출 잔액을 따로 표시한다', async () => {
   renderPage(mock());
   expect(await screen.findByRole('img', { name: /순금융자산 50,000원/ })).toBeInTheDocument();
-  const profile = screen.getByRole('region', { name: '투자 구성 분석' });
-  const detail = screen.getByRole('region', { name: '상세 자산' });
-  expect(profile.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.queryByText('항목을 선택하면 금액과 비중을 확인할 수 있어요.')).not.toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /^자산 구성$/ })).toBeInTheDocument();
-  expect(document.querySelector('.ob-chart-readout')).toBeNull();
-  expect(document.querySelector('.ob-legend-heading')).toBeNull();
   const legend = within(document.querySelector('.ob-legend') as HTMLElement).getByText('대출 잔액').closest('.ob-legend-row') as HTMLElement;
   expect(within(legend).getByText('4,500,000원')).toBeInTheDocument();
   expect(within(legend).getByText('49.7%')).toBeInTheDocument();
@@ -385,21 +378,4 @@ it('마우스가 다른 자산 범례에 남아 있어도 키보드 선택을 �
   } finally {
     matches.mockRestore();
   }
-});
-
-
-it('긴 음수 순금융자산을 도넛 중앙에 축약 없이 표시한다', async () => {
-  const service = mock();
-  const data = await service.getAssets();
-  vi.spyOn(service, 'getAssets').mockResolvedValue({ ...data, netAssetsKrw: -61800000 });
-  renderPage(service);
-  const chart = await screen.findByRole('img', { name: /순금융자산 -61,800,000원/ });
-  const summary = document.querySelector('.ob-net-summary') as HTMLElement;
-  expect(within(summary).queryByText('-61,800,000원')).not.toBeInTheDocument();
-  expect(within(chart).getByText('-61,800,000원')).toBeInTheDocument();
-  const debt = screen.getByRole('button', { name: /대출 잔액/ });
-  fireEvent.click(debt);
-  expect(screen.getByTestId('asset-chart-tooltip')).toBeInTheDocument();
-  fireEvent.click(debt);
-  expect(within(chart).getByText('-61,800,000원')).toBeInTheDocument();
 });

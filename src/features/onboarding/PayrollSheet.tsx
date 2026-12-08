@@ -30,17 +30,20 @@ export function PayrollSheet({ draft, accounts, onSave, onClose }: { draft: Payr
   }
 
   return (
-    <BottomSheet className="ob-payroll-edit-sheet" onClose={onClose} title="급여 정보 수정">
+    <BottomSheet onClose={onClose} title="급여 정보 수정">
       <form className="ob-form" onSubmit={submit}>
         <label className="ob-field">회사 이름<input maxLength={100} onChange={(event) => setEmployer(event.target.value)} value={employer} /></label>
-        <label className="ob-field">매월 급여일
+        <div className="ob-fields">
+          <label className="ob-field">매월 급여일
             <select onChange={(event) => setPayday(event.target.value)} value={payday}>
               <option value="">선택</option>
               {DAYS.map((day) => <option key={day} value={day}>{day}일</option>)}
             </select>
-        </label>
+          </label>
+
+        </div>
         <p className="ob-form-note">{PAYDAY_RULE_NOTICE}</p>
-        {draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY' && <label className="ob-payroll-rule-confirm"><input type="checkbox" checked={confirmedRule} onChange={event => setConfirmedRule(event.target.checked)} /><span>직전 영업일 보정 규칙을 확인했어요.</span></label>}
+        {draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY' && <label className="ob-field"><span><input type="checkbox" checked={confirmedRule} onChange={event => setConfirmedRule(event.target.checked)} /> 직전 영업일 보정 규칙을 확인했어요.</span></label>}
         <AccountSelect accounts={accounts} label="급여가 들어오는 계좌" onChange={setSalaryAccountRef} value={salaryAccountRef} />
         <AccountSelect accounts={accounts} label="생활비를 쓰는 계좌" onChange={setLivingAccountRef} value={livingAccountRef} />
         <button className="button button--primary pd-primary" disabled={!valid} type="submit">저장하기</button>

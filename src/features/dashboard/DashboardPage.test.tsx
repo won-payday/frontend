@@ -220,12 +220,8 @@ it.each(unavailableSalaries)('%s인 신규 급여는 입금 배너와 상태를 
 
 it('현재 급여에 이미 배분안이 있으면 배너 대신 D-day 카드를 보여준다', async () => {
   renderPage(mock('done'));
-  // 예정일 조회 후 확정된 D-day 카드에서 검사한다(로딩 카드가 교체될 수 있다).
-  await waitFor(() => {
-    const card = screen.getByText('다음 월급날까지').closest('.dday-card') as HTMLElement;
-    expect(within(card).getByText(/월 \d+일 예정$/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
-  });
+  expect(await screen.findByText('다음 월급날까지')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
 });
 
 it('캘린더는 추정 금액을 예정과 구분해 추정으로 보여준다', async () => {
@@ -244,12 +240,7 @@ it('캘린더는 추정 금액을 예정과 구분해 추정으로 보여준다'
 it('배분 후: 생활비는 서버 금액 그대로, 미실행 항목은 카드별로 보여준다', async () => {
   renderPage(mock('planned'));
   const living = await screen.findByRole('heading', { name: '이번 달 생활비' }).then((h) => h.closest('section') as HTMLElement);
-  expect(within(living).getByText('1,068,000원')).toBeInTheDocument();
-  const legendRows = Array.from(living.querySelectorAll('.living-legend .living-row'));
-  expect(legendRows).toHaveLength(3);
-  expect(legendRows[0]).toHaveTextContent('남은 생활비');
-  expect(legendRows[0]).toHaveTextContent('1,068,000원');
-  expect(legendRows.every(row => Boolean(row.querySelector('b')?.textContent))).toBe(true);
+  expect(within(living).getAllByText('1,068,000원')).toHaveLength(2);
   expect(within(living).queryByText('이번 달 생활비 1,700,000원 중')).not.toBeInTheDocument();
   expect(within(living).getByText('632,000원')).toBeInTheDocument();
   const todo = section('미실행 항목');
@@ -304,16 +295,13 @@ it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유�
   renderPage(mock('partial'));
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then((h) => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
-  expect(await within(history).findByText('일부 성공', { selector: '.status-chip' })).toBeInTheDocument();
+  expect(await within(history).findByText('일부 성공')).toBeInTheDocument();
   const row = (label: string) => within(history).getByText(label, { selector: 'b' }).closest('.history-row') as HTMLElement;
   expect(within(row('생활비')).getByText('통장에 유지')).toBeInTheDocument();
-  expect(within(row('저축')).getByText('완료', { selector: '.status-chip' })).toBeInTheDocument();
-  expect(within(row('저축')).getByText('완료', { selector: 'small' })).toBeInTheDocument();
-  expect(within(row('투자')).getByText('일부 성공', { selector: 'small' })).toBeInTheDocument();
-  expect(within(row('투자')).getByText('조회 기준 · 2026년 11월 25일 10:30:00')).toBeInTheDocument();
+  expect(within(row('저축')).getByText('완료')).toBeInTheDocument();
   expect(within(row('대출 추가 상환')).getByText('미실행')).toBeInTheDocument();
   expect(row('추가 여유금').closest('.history-extra')).not.toBeNull();
-  expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원');
+  expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
   expect(within(history).getByText('실제 실행 250,000원')).toBeInTheDocument();
   expect(within(history).getByText('미실행 잔여 150,000원')).toBeInTheDocument();
 });
@@ -421,12 +409,12 @@ it('배분 기록 재조회 중 펼친 상세를 유지한다', async () => {
   const { client } = renderPage(base);
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
-  await waitFor(() => expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원'));
+  await within(history).findByText('실제 실행 금액 550,000원');
   const opened = within(history).getByText('11월 25일 월급').closest('details');
   expect(opened).toHaveAttribute('open');
   await act(async () => { await client.invalidateQueries({ queryKey: DASHBOARD_KEY }); });
   expect(opened).toHaveAttribute('open');
-  expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원');
+  expect(within(history).getByText('실제 실행 금액 550,000원')).toBeInTheDocument();
 });
 
 
@@ -455,15 +443,9 @@ it('배분 기록 금융효과의 세전 세후 및 비교일을 서버 값대�
   } });
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
-  await user.click(await within(history).findByText('금융 효과 확인'));
-  const first = (await within(history).findByText('계약 기본이자')).closest('.history-effect-item') as HTMLElement;
-  expect(within(first).getByText('12,345원')).toBeInTheDocument();
-  expect(within(first).getByText('추정 · 세전')).toBeInTheDocument();
-  expect(within(first).getByText('비교 기준일 2027-01-01')).toBeInTheDocument();
-  const second = within(history).getByText('세후 예상액').closest('.history-effect-item') as HTMLElement;
-  expect(within(second).getByText('10,000원')).toBeInTheDocument();
-  expect(within(second).getByText('확인 · 세후')).toBeInTheDocument();
-  expect(within(second).getByText('비교일 미확인')).toBeInTheDocument();
+  expect(await within(history).findByText(/계약 기본이자.*세전/)).toBeInTheDocument();
+  expect(within(history).getByText(/세후 예상액.*확인.*세후/)).toBeInTheDocument();
+  expect(within(history).getByText('비교일 미확인')).toBeInTheDocument();
 });
 
 

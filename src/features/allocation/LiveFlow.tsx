@@ -1,14 +1,10 @@
 import './plan-visuals.css';
-import { MeetingResult } from './MeetingResult';
-import { PlanComparison, PlanDistribution, PlanChanges } from './PlanComparison';
 import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronRight, Clock3 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import '../analysis/analysis.css';
-import './analysis-product.css';
-import './question-product.css';
 import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -22,7 +18,7 @@ import {
   type Candidate,
 } from '../../api/analysis';
 import type { PlanLine } from '../../api/dashboard';
-import { FinancialEffects, ScoreComparison, RevisionEffectComparison } from './FinancialEffects';
+import { FinancialEffects, ScoreComparison } from './FinancialEffects';
 import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import { StatusPanel } from '../../components/ui/StatusPanel';
@@ -243,7 +239,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
           </p>
         )}
-        {(asking || analyzing) && <LiveAnalysisProgress phase={r.phase} state={r.state} asking={asking} personal={asking ? question?.askedBy !== undefined && question.askedBy !== 'COMMON' : ['PREPARE', 'COMPARE', 'MEETING'].includes(r.phase)} />}
+        {(asking || analyzing) && <LiveAnalysisProgress personal={asking ? question?.askedBy !== undefined && question.askedBy !== 'COMMON' : r.phase === 'PREPARE'} />}
         {blocked && (
           <section className="live-shortfall">
             <h1>배분 금액을 다시 확인해 주세요</h1>
@@ -281,10 +277,16 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             )}
           </>
         )}
-        {!asking && !analyzing && !blocked && <MeetingResult run={r} compact={Boolean(selected)} />}
-        {[...new Set(r.opinions.flatMap(o => o.issues.map(i => i.message)))].filter(message => !r.issues.some(issue => issue.message === message)).map(message => (
-          <p key={message} className="live-notice">{message}</p>
+        {!asking && !analyzing && !blocked && r.speeches.map((s) => (
+          <p key={s.messageId}>
+            <b>{roleNames[s.role] ?? s.role}</b> {s.stage && <small>{speechStage[s.stage]}</small>} {s.message}
+          </p>
         ))}
+        {r.opinions
+          .flatMap((o) => o.issues)
+          .map((i, n) => (
+            <p key={n}>{i.message}</p>
+          ))}
         {r.isCurrent &&
           (r.state === 'READY' || r.mode === 'USER_EDIT') &&
           !selected &&
@@ -295,23 +297,16 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               onRetry={() => void candidates.refetch()}
             />
           ) : (
-            (candidates.data ? <PlanComparison candidates={candidates.data.candidates} renderDetail={(c, commonPrincipal) => (
-              <section className="pd-card plan-product-detail plan-detail-flat" key={c.candidateId}>
-                <header className="candidate-detail-heading"><img src={'/payday/' + c.role.toLowerCase() + '.svg'} alt="" /><h2>{roleNames[c.role]}의 배분안</h2></header>
-                <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} compact={commonPrincipal} />
-                
-                {c.lines.some(l => l.effects.length > 0) && <section className="candidate-effect-section"><h3>예상 금융효과</h3>{c.lines.filter(l => l.effects.length > 0).map(l => <article key={l.lineId}><h4>{l.targetLabel || LINE_LABEL[l.category]}</h4><FinancialEffects effects={l.effects} /></article>)}</section>}
-                <div className="plan-reason-block"><h3>배분 이유와 주의점</h3><CandidateReason candidate={c} /></div>
-                <section className="candidate-product-section"><h3>상품별 배분 및 실행 조건</h3>
+            (candidates.data?.candidates.map((c) => (
+              <section className="pd-card" key={c.candidateId}>
+                <h2>{roleNames[c.role]}의 배분안</h2>
                 {c.lines.map((l) => (
-                  <article key={l.lineId} className="live-plan-line candidate-product-card">
+                  <div key={l.lineId} className="live-plan-line">
                     <PlanLineDetails line={l} />
-                    
-                  </article>
+                    <FinancialEffects effects={l.effects} />
+                  </div>
                 ))}
-                </section>
-                
-                <div className="plan-opinion-block" role="group" aria-label="다른 캐릭터 의견"><h3>다른 친구의 의견</h3><div className="plan-opinion-actions">
+                <CandidateReason candidate={c} />
                 {Object.keys(roleNames)
                   .filter((role) => role !== c.role)
                   .map((role) => {
@@ -334,8 +329,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                       {roleNames[role]} {button.label}
                     </button>;
                   })}
-                </div></div>
-                <button className="live-primary-action candidate-select-action"
+                <button className="live-primary-action"
                   disabled={!c.selectable}
                   onClick={() => {
                     const body = { ...version, candidateId: c.candidateId };
@@ -365,37 +359,34 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   이 배분안 선택
                 </button>
               </section>
-            )} /> : <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
+            )) ?? <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
           ))}
         {r.isCurrent &&
           selected &&
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
-            <section className="pd-card plan-product-detail plan-detail-flat">
-              <h2>{editing ? '금액과 실행일 수정' : r.impact ? '원안과 수정안 비교' : roleNames[selected.role] + '의 선택한 배분안'}</h2>
-              {!editing && !r.impact && <PlanDistribution lines={selected.lines} principal={selected.totalNewAllocationKrw} />}
-              {!editing && !r.impact && <details className="plan-line-disclosure"><summary>항목별 실행 조건 및 금융정보</summary>{selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} />{l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}</div>)}</details>}
-              {!editing && !r.impact && <CandidateReason candidate={selected} />}
-              {!editing && r.impact && (
-                <div className="revision-review">
+            <section className="pd-card">
+              <h2>{roleNames[selected.role]}의 선택한 배분안</h2>
+              {!r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} /><FinancialEffects effects={l.effects} /></div>)}
+              {!r.impact && <CandidateReason candidate={selected} />}
+              {r.impact && (
+                <>
                   {r.impact.executable !== true && <p className="live-notice" role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
-                  <PlanChanges original={selected.lines} edited={r.impact.edited} />
-                  {r.impact.executable === true && <section className="revision-effect-section" aria-label="예상 금융효과 비교">
-                    <h3>예상 금융효과 비교</h3>
-                    <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />
-                    <RevisionEffectComparison original={selected.lines} edited={r.impact.edited} />
-                  </section>}
-                  {(r.impact.changes.length > 0 || r.impact.tradeoffs.length > 0 || r.impact.issues.length > 0) && <section className="revision-explanation">
-                    <h3>변경 내용과 확인 사항</h3>
-                    {r.impact.changes.map((c) => <p key={c.lineId}>{changeLabel(c.deltaKrw)}{c.description}</p>)}
-                    {[...new Set([...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text)))].map((t, n) => <p key={n}>{t}</p>)}
-                  </section>}
-                  <details className="plan-product-effects revision-detail"><summary>수정안 상세 금융정보</summary>
-                    {r.impact.edited.map((l) => <div key={l.lineId} className="live-plan-line">
+                  {r.impact.edited.map((l) => (
+                    <div key={l.lineId} className="live-plan-line">
                       <PlanLineDetails line={l} />
                       {r.impact?.executable === true && <FinancialEffects effects={l.effects} />}
-                    </div>)}
-                  </details>
-                </div>
+                    </div>
+                  ))}
+                  {r.impact.executable === true && <ScoreComparison original={r.impact.originalPostDepositScore} edited={r.impact.editedPostDepositScore} />}
+                  {r.impact.changes.map((c) => (
+                    <p key={c.lineId}>{changeLabel(c.deltaKrw)}{c.description}</p>
+                  ))}
+                  {[
+                    ...new Set([...r.impact.tradeoffs, ...r.impact.issues.map((i) => i.message)].filter(text => !r.impact?.changes.some(change => change.description === text))),
+                  ].map((t, n) => (
+                    <p key={n}>{t}</p>
+                  ))}
+                </>
               )}
               {editing ? (
                 <EditForm
@@ -423,16 +414,15 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              {editing && <Button className="plan-quiet-action" variant="secondary" onClick={() => setEditing(false)}>수정 취소</Button>}
-              {!editing && <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>}
-              {!editing && r.state === 'READY' &&
+              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>
+              {r.state === 'READY' &&
                 r.impact?.executable &&
                 r.impact.previewId && (
                   <button className="live-primary-action" onClick={() => apply(true)}>수정안 최종 적용</button>
                 )}
             </section>
           )}
-        {!asking && !blocked && r.isCurrent && <Button className={!analyzing && (selected || candidates.data) ? 'plan-quiet-action' : undefined} variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
+        {!asking && !blocked && r.isCurrent && <Button variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
       </fieldset>
       {!asking && action.feedback}
     </section>
@@ -459,34 +449,14 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   );
 }
 
-export function LiveAnalysisProgress({ personal, phase, state, asking }: { personal: boolean; phase: string; state: string; asking: boolean }) {
-  const waitKey = JSON.stringify([phase, state, asking]);
-  return <AnalysisProgressView key={waitKey} personal={personal} phase={phase} state={state} asking={asking} />;
-}
-
-function AnalysisProgressView({ personal, phase, state, asking }: { personal: boolean; phase: string; state: string; asking: boolean }) {
-  const [longWait, setLongWait] = useState(false);
-  useEffect(() => {
-    if (asking) return;
-    const timer = window.setTimeout(() => setLongWait(true), 12000);
-    return () => window.clearTimeout(timer);
-  }, [asking]);
-  const title = asking ? '한 가지 확인이 필요해요' : state === 'NEEDS_CALCULATION' ? '배분 금액을 다시 계산하고 있어요' : personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요';
-  const description = asking ? '답변을 선택하면 분석을 이어갈게요.' : state === 'NEEDS_CALCULATION' ? '확인된 조건을 바탕으로 배분 금액을 검토해요.' : phase === 'MEETING' ? '세 친구의 발표를 준비하고 있어요.' : phase === 'COMPARE' ? '배분 조건을 비교하고 있어요.' : '금융정보와 배분 조건을 확인하고 있어요.';
-  return <section className="analysis-stage-view live-analysis-progress analysis-product-progress">
-    <div className="analysis-product-art">
-      {personal ? <div className="analysis-friends">
-        {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
-      </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="" />}
-    </div>
-    <div className="analysis-product-copy" role="status" aria-atomic="true">
-      <h1>{title}</h1>
-      <p>{description}</p>
-    </div>
-    {!asking && <div className="analysis-dots wave-dots analysis-product-dots" aria-hidden="true"><i className="current" /><i className="current" /><i className="current" /></div>}
-    <div className="analysis-product-wait" role="status">
-      {longWait && !asking && <><Clock3 size={16} aria-hidden="true" /><span>분석에 시간이 조금 더 걸리고 있어요. 현재 상태를 계속 확인하고 있어요.</span></>}
-    </div>
+function LiveAnalysisProgress({ personal }: { personal: boolean }) {
+  return <section className="analysis-stage-view live-analysis-progress">
+    {personal ? <div className="analysis-friends">
+      {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
+    </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="돼지저금통을 든 위비" />}
+    <h1>{personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요'}</h1>
+    <p role="status">금융정보와 배분 조건을 확인하고 있어요.</p>
+    <div className="analysis-dots wave-dots" aria-hidden="true"><i className="current" /><i className="current" /><i className="current" /></div>
   </section>;
 }
 
@@ -511,31 +481,18 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   }, [restoreCancelFocus]);
   const role = question.askedBy ?? 'COMMON';
   const personal = role !== 'COMMON' && Boolean(roleNames[role]);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const choose = (value: QuestionAnswer, key: string) => {
-    if (busy) return;
-    setChosen(key);
-    answer(value);
-  };
   return <section className="analysis-stage-view live-question-host has-question">
-    <dialog ref={ref} className={'analysis-question live-question-sheet question-product-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby={!question.requiresGlobalConfirmation && personal ? "live-question-scope" : undefined} onCancel={event => event.preventDefault()}>
-      <header className="live-question-heading">
-      {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b className="question-common-author">금융정보 확인</b>}
+    <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" onCancel={event => event.preventDefault()}>
+      {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
       <h2 id="live-question-title">{question.text}</h2>
-      {!question.requiresGlobalConfirmation && personal && <p id="live-question-scope" className="analysis-question-scope">{roleNames[role]}의 배분안에만 반영돼요.</p>}
-      </header>
-      <fieldset disabled={busy} aria-busy={busy}>
-        <div className="analysis-question-options" role="group" aria-label="답변 선택">
-          {question.choices.map(choice => <button type="button" key={choice.optionId} data-submitting={busy && chosen === choice.optionId} onClick={() => choose({ answerType: 'OPTION', optionId: choice.optionId }, choice.optionId)}><span>{choice.label}</span>{busy && chosen === choice.optionId ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}</button>)}
-        </div>
+      <fieldset disabled={busy}>
+        {question.choices.map(choice => <button type="button" key={choice.optionId} onClick={() => answer({ answerType: 'OPTION', optionId: choice.optionId })}><span>{choice.label}</span><ChevronRight size={16} aria-hidden="true" /></button>)}
         {question.allowDirectAmount && <div className="live-question-direct"><label>직접 입력할 금액
-          <input type="number" min="0" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} /><span className="question-amount-unit" aria-hidden="true">원</span></label>
-          <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => choose({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) }, 'direct')}>답변하기</button>
+          <input type="number" min="0" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} /></label>
+          <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => answer({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) })}>답변하기</button>
         </div>}
-        <div className="analysis-question-secondary">
-          {question.allowSkip && <Button variant="secondary" onClick={() => choose({ answerType: 'SKIP' }, 'skip')}>건너뛰기</Button>}
-          <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
-        </div>
+        {question.allowSkip && <Button variant="secondary" onClick={() => answer({ answerType: 'SKIP' })}>건너뛰기</Button>}
+        <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
       </fieldset>
       {busy && !feedback && <small role="status">답변을 확인하고 있어요.</small>}
       {feedback}
@@ -543,7 +500,7 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   </section>;
 }
 
-
+const speechStage = { OPENING: '발표', CHALLENGE: '반박', REPLY: '재반박' };
 
 export function opinionButton(opinion?: AnalysisRun['opinions'][number]) {
   if (!opinion) return { label: '의견 듣기', disabled: false };
@@ -610,11 +567,7 @@ export function EditForm({
   const fixedDate = (line: PlanLine) => line.timing === 'KEEP' || fixedAmount(line);
   const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(originalLines[index]) && !item.executionDate);
   return (
-    <div className="live-edit-form plan-product-editor">
-      <div className="plan-edit-balance" role="status">
-        <div className="plan-edit-reference"><small>배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'}</small><small>입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</small></div>
-        <strong>{!validPrincipal || !validAmounts ? '금액 확인 필요' : totalMatches ? '배분 금액이 맞아요' : total < principal! ? formatWon(principal! - total) + ' 더 배분' : formatWon(total - principal!) + ' 줄이기'}</strong>
-      </div>
+    <div className="live-edit-form">
       {items.map((item, index) => {
         const line = originalLines[index];
         const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
@@ -622,7 +575,6 @@ export function EditForm({
         return (
         <div className="live-edit-item" key={item.lineId}>
           <b>{LINE_LABEL[line.category]}</b>
-          {line.targetLabel && <small className="plan-edit-target">{line.targetLabel}</small>}
           <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
@@ -662,7 +614,10 @@ export function EditForm({
         </div>
         );
       })}
- 
+      <div className="live-summary live-edit-total">
+        <div className="live-money-row"><span>배분 원금</span><strong>{validPrincipal ? formatWon(principal) : '확인 필요'}</strong></div>
+        <div className="live-money-row"><span>입력 합계</span><strong>{validAmounts ? formatWon(total) : '확인 필요'}</strong></div>
+      </div>
       {!validAmounts && <p id={amountErrorId} className="live-notice is-error" role="alert">배분 금액을 0원 이상의 정수로 입력해 주세요.</p>}
       {belowLivingMinimum && <p id={livingMinimumId} className="live-notice is-error" role="alert">생활비는 최초 배분안의 금액 이상으로 입력해 주세요.</p>}
       {!validPrincipal && <p className="live-notice is-error" role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
