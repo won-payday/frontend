@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
@@ -16,7 +16,7 @@ const sections: Record<string, { label: string; back: string }> = {
   '/execution': { label: '계획 실행', back: '/dashboard' },
 };
 
-export function PaydayShell() {
+export function PaydayShell({ pushSettingsRef }: { pushSettingsRef?: Ref<HTMLDivElement> } = {}) {
   const [, setLabel] = useState<string | null>(null);
   const { pathname, search, state } = useLocation();
   const path = pathname.replace(/\/$/, '').toLowerCase();
@@ -36,7 +36,7 @@ export function PaydayShell() {
         <strong>우리WON 페이데이</strong>
         <PaydayHomeLink />
       </header>
-      <main className="payday-content"><Outlet context={setLabel} />{path === '/dashboard' && <div id="payday-device-settings" />}</main>
+      <main className="payday-content"><Outlet context={setLabel} />{path === '/dashboard' && <div id="payday-device-settings" ref={pushSettingsRef} />}</main>
     </div>
   );
 }
