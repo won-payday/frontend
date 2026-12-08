@@ -19,7 +19,7 @@
 .menu-page .service-chip { max-width: 100%; }
 .menu-page .service-chip :is(.service-chip-pin, .service-chip-remove) { display: inline-grid; flex: 0 0 44px; width: 44px; min-height: 44px; height: 44px; padding: 0; place-items: center; border-radius: 8px; }
 .menu-page .service-chip .service-chip-label { min-width: 0; overflow-wrap: anywhere; }
-.menu-search-page .search-recent-chip button:last-child { width: 44px; min-height: 44px; }
+.menu-search-page .search-recent-chip button:last-child { width: 44px; min-width: 44px; min-height: 44px; }
 @media (hover: hover) and (pointer: fine) {
   .menu-page .service-chip :is(.service-chip-pin, .service-chip-remove):hover, .menu-search-page .search-recent-chip button:last-child:hover { background: #e7edf3; color: #00568f; }
 }
