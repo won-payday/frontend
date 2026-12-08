@@ -32,8 +32,8 @@ export function hasNameControlCharacter(value: string): boolean {
   });
 }
 
-/** 서버로 전송하는 이름은 앞뒤 공백을 뺀 뒤 1~100자여야 한다. */
+/** 서버 허용 범위 내에서 서비스 정책상 이름 중간 공백을 제한한다. */
 export function isValidNickname(value: string): boolean {
   const name = value.trim();
-  return name.length >= 1 && name.length <= NAME_MAX_LENGTH && !hasNameControlCharacter(value);
+  return name.length >= 1 && name.length <= NAME_MAX_LENGTH && !hasNameControlCharacter(value) && !/\s/u.test(name);
 }
