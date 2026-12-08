@@ -1,3 +1,4 @@
+import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -148,7 +149,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   }
   if (!r)
     return (
-      <StatusPanel state="loading" message="분석 상태를 확인하고 있어요." />
+      <QuerySkeleton label="분석 상태를 확인하고 있어요." variant="page" />
     );
   const version = {
     revision: r.revision,

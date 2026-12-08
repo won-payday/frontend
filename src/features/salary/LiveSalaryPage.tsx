@@ -1,3 +1,4 @@
+import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -185,10 +186,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
 
   if (salary.isPending)
     return (
-      <StatusPanel
-        state="loading"
-        message="월급 입금 내역을 불러오는 중이에요."
-      />
+      <QuerySkeleton label="월급 입금 내역을 불러오는 중이에요." variant="page" />
     );
   if (salary.isError && !salary.data)
     return (
@@ -235,7 +233,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
     );
   }
   if (!starting && !uncertain && storedRunId && active.isPending)
-    return <StatusPanel state="loading" message="이전 분석을 확인하고 있어요." />;
+    return <QuerySkeleton label="이전 분석을 확인하고 있어요." variant="card" />;
   if (!starting && !uncertain && storedRunId && active.isError && !expired && !active.data)
     return <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />;
   if (!starting && !uncertain && completed && !restartChoice && active.data) {

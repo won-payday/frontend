@@ -1,3 +1,4 @@
+import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Coins } from 'lucide-react';
@@ -103,7 +104,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     enabled: Boolean(home.data?.hasPlan),
   });
 
-  if (home.isPending) return <StatusMessage text="대시보드를 불러오는 중이에요…" />;
+  if (home.isPending) return <QuerySkeleton label="대시보드를 불러오는 중이에요…" variant="page" />;
   if (home.isError || !home.data) return <StatusMessage text="대시보드를 불러오지 못했어요." onRetry={() => home.refetch()} />;
 
   const today = toKstDate(home.data.asOf ?? new Date());
@@ -131,7 +132,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
     <div className="payday-scope pd-dash">
       <div className="pd-top">
         {top || <>{currentSalaryId && currentSalary.isPending ? (
-          <StatusMessage text="월급 정보를 확인하는 중이에요…" />
+          <QuerySkeleton label="월급 정보를 확인하는 중이에요…" variant="card" />
         ) : currentSalaryId && currentSalary.isError ? (
           <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => currentSalary.refetch()} />
         ) : newSalary ? (
@@ -139,7 +140,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
         ) : (
           nextPaydayError ? <StatusMessage text="월급 예정일을 불러오지 못했어요." onRetry={() => void retryPayday()} /> : <DdayCard today={referenceDay} nextPaydayDate={nextPaydayDate} />
         )}
-          {manualSalaryId && manualSalary.isPending && <StatusMessage text="기존 월급 정보를 확인하는 중이에요…" />}
+          {manualSalaryId && manualSalary.isPending && <QuerySkeleton label="기존 월급 정보를 확인하는 중이에요…" variant="card" />}
           {manualSalary.isSuccess && existingSalary && <ExistingSalaryCard salary={existingSalary} onSplit={() => goSplit(existingSalary, true)} onPlan={openPlan(existingSalary)} onRetry={() => void manualSalary.refetch()} checking={manualSalary.isFetching} collapsed={collapsedExistingSalaryId === existingSalary.salaryId} onToggle={() => setCollapsedExistingSalaryId((id) => id === existingSalary.salaryId ? null : existingSalary.salaryId)} />}
           {manualSalaryId && manualSalary.isError && <StatusMessage text="월급 정보를 불러오지 못했어요." onRetry={() => manualSalary.refetch()} />}
         </>}
@@ -260,7 +261,7 @@ function HistorySection({ rows, isPending, refreshing, isError, onRetry, service
     <section className="pd-card history-card" aria-labelledby="historyTitle">
       <h2 id="historyTitle">월급 배분 기록</h2>
       {refreshing && rows.length > 0 && <small role="status">기록을 업데이트하고 있어요.</small>}
-      {isPending ? <StatusMessage text="기록을 불러오는 중이에요…" /> : isError ? <StatusMessage text="기록을 불러오지 못했어요." onRetry={onRetry} /> : rows.length ? (
+      {isPending ? <QuerySkeleton label="기록을 불러오는 중이에요…" variant="list" /> : isError ? <StatusMessage text="기록을 불러오지 못했어요." onRetry={onRetry} /> : rows.length ? (
         rows.map((row) => <HistoryItem key={row.planId + (previewPlanRequest?.planId === row.planId ? `-open-${previewPlanRequest.sequence}` : '')} row={row} service={service} initiallyOpen={previewPlanRequest?.planId === row.planId} />)
       ) : (
         <p className="cal-empty">첫 월급을 나누면 여기에 기록돼요.</p>
@@ -287,7 +288,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
       </summary>
       <div className="history-detail">
         {detail.isFetching && detail.data && <small role="status">실행 내역을 업데이트하고 있어요.</small>}
-        {detail.isPending ? <StatusMessage text="실행 내역을 불러오는 중이에요…" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
+        {detail.isPending ? <QuerySkeleton label="실행 내역을 불러오는 중이에요…" variant="list" /> : detail.isError ? <StatusMessage text="실행 내역을 불러오지 못했어요." onRetry={() => detail.refetch()} /> : (
           <>
             {mainLines.map((line) => {
               const status = lineStatus(line, detail.data.executions);
