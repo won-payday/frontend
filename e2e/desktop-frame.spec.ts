@@ -4,7 +4,10 @@ import { stubLogin } from './auth-fixtures';
 for (const path of ['/login', '/preview/salary']) {
   test(`PC에서 ${path}의 휴대폰 틀과 로그인·스크롤을 확인한다`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    if (path === '/login') await stubLogin(page);
+    if (path === '/login') {
+      await stubLogin(page);
+      await page.route('**/api/v1/entry', route => route.fulfill({ json: { success: true, data: { next: 'CONNECT', completed: false }, error: null } }));
+    }
     await page.goto(path);
     const frame = page.frameLocator('iframe[data-payday-phone-frame]');
     const bounds = await page.locator('iframe').boundingBox();

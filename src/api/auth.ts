@@ -138,7 +138,8 @@ export type ServiceEntry = Omit<Entry, 'next'> & { next: Exclude<Entry['next'], 
 
 export async function getServiceEntry(signal: AbortSignal) {
   const { data } = await apiClient.get<ApiResponse<ServiceEntry>>('/entry', { signal });
-  if (data?.success !== true || typeof data.data?.completed !== 'boolean') {
+  if (data?.success !== true || typeof data.data?.completed !== 'boolean' ||
+    (data.data.next !== 'CONNECT' && data.data.next !== 'SETTINGS' && data.data.next !== 'DASHBOARD')) {
     throw new Error('Invalid entry response');
   }
   return data.data;
