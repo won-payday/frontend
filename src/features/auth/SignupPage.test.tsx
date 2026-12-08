@@ -228,6 +228,26 @@ describe('실서버 모드', () => {
     apiClient.defaults.baseURL = originalBaseURL;
   });
 
+  it('중복 확인 503을 아이디 필드 오류로 표시하고 재확인 전에는 가입을 막는다', async () => {
+    server.use(http.post(base + '/auth/signup/availability', () =>
+      HttpResponse.json({ success: false, data: null, error: { code: 'COMMON_503' } }, { status: 503 }),
+    ));
+    renderSignup({ liveAuth: true });
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('지금은 아이디 중복 확인을 이용할 수 없어요.');
+    expect(fields.loginId()).toHaveAttribute('aria-describedby', alert.id);
+    expect(fields.submit()).toBeDisabled();
+    server.use(http.post(base + '/auth/signup/availability', () =>
+      HttpResponse.json({ success: true, data: { available: true }, error: null }),
+    ));
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
+    expect(screen.getByRole('status')).toHaveTextContent('사용할 수 있는 아이디예요.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('가입에 성공하면 LoginData로 signIn을 호출하고 확인 값 없이 세 필드만 보낸다', async () => {
     let body: unknown;
     server.use(
