@@ -523,11 +523,11 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
     answer(value);
   };
   return <section className="analysis-stage-view live-question-host has-question">
-    <dialog ref={ref} className={'analysis-question live-question-sheet question-product-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby="live-question-scope" onCancel={event => event.preventDefault()}>
+    <dialog ref={ref} className={'analysis-question live-question-sheet question-product-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby={!question.requiresGlobalConfirmation && personal ? "live-question-scope" : undefined} onCancel={event => event.preventDefault()}>
       <header className="live-question-heading">
       {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b className="question-common-author">금융정보 확인</b>}
       <h2 id="live-question-title">{question.text}</h2>
-      <p id="live-question-scope" className="analysis-question-scope">{question.requiresGlobalConfirmation ? '전체 배분안에 반영돼요.' : personal ? `${roleNames[role]}의 배분안에만 반영돼요.` : '답변을 바탕으로 분석을 이어갈게요.'}</p>
+      {!question.requiresGlobalConfirmation && personal && <p id="live-question-scope" className="analysis-question-scope">{roleNames[role]}의 배분안에만 반영돼요.</p>}
       </header>
       <fieldset disabled={busy} aria-busy={busy}>
         <div className="analysis-question-options" role="group" aria-label="답변 선택">
