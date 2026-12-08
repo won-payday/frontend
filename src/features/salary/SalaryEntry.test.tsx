@@ -1,0 +1,64 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import { SalaryEntry } from './SalaryEntry';
+
+function setup(requiredReserve: number | null | undefined, remainingMode = false) {
+  const onStart = vi.fn();
+  render(<MemoryRouter><SalaryEntry salary={{ employer: '우리기획', creditedDate: '2026-12-08',
+    amount: 3_200_000, available: 2_300_000, requiredReserve }} remainingMode={remainingMode} onStart={onStart} /></MemoryRouter>);
+  const field = screen.getByRole('textbox', { name: '나눌 금액' });
+  const submit = screen.getByRole('button', { name: remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기' });
+  const enter = (amount: string) => {
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: amount } });
+    fireEvent.blur(field);
+  };
+  return { onStart, field, submit, enter };
+}
+
+it.each([false, true])('신규·기존 급여 입력(%s)의 실제 입금액, 상한, 필수 예상액 및 남길 월급을 구분한다', remainingMode => {
+  const { enter, submit, onStart } = setup(1_500_000, remainingMode);
+  expect(screen.getByText('3,200,000원')).toBeInTheDocument();
+  expect(screen.getByText('2,300,000원', { selector: 'b' })).toBeInTheDocument();
+  expect(screen.getByText('1,500,000원', { selector: 'b' })).toBeInTheDocument();
+  enter('2000000');
+  expect(screen.getByText('급여통장에 남길 월급 300,000원')).toBeInTheDocument();
+  fireEvent.click(submit);
+  expect(onStart).toHaveBeenCalledWith(2_000_000);
+});
+
+it('필수 배정 예상액 바로 아래와 상한 초과는 막고 정확한 경계값은 허용한다', () => {
+  const { field, enter, submit, onStart } = setup(1_500_000);
+  enter('1499999');
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('필수 배정 예상액 이상을 입력해 주세요.')).toHaveClass('salary-hint--error');
+  expect(submit).toBeDisabled();
+  enter('1500000');
+  expect(submit).toBeEnabled();
+  enter('1500001');
+  expect(submit).toBeEnabled();
+  enter('2300001');
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('배분 가능한 금액을 초과했어요.')).toBeInTheDocument();
+  expect(submit).toBeDisabled();
+  expect(onStart).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '전액 입력' }));
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  expect(onStart).toHaveBeenCalledWith(2_300_000);
+});
+
+it('필수 예상액 0원은 확인된 값이며 null은 제출을 차단한다', () => {
+  const { submit } = setup(null);
+  expect(screen.getByText('확인 필요')).toBeInTheDocument();
+  expect(submit).toBeDisabled();
+});
+
+it('필수 예상액이 0원이어도 원금 20만원 하한은 유지한다', () => {
+  const { enter, submit } = setup(0);
+  enter('199999');
+  expect(submit).toBeDisabled();
+  enter('200000');
+  expect(submit).toBeEnabled();
+});

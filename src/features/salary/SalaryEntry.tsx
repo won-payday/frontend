@@ -11,6 +11,8 @@ export interface SalaryNotice {
   creditedDate: string;
   amount: number;
   available: number;
+  /** 서버의 분석 전 필수 배정 예상액. null은 미확인, undefined는 기존 목업 호출. */
+  requiredReserve?: number | null;
 }
 
 export function SalaryEntry({
@@ -29,7 +31,18 @@ export function SalaryEntry({
   const [fresh, setFresh] = useState(true);
   const [editing, setEditing] = useState(false);
   const [digits, setDigits] = useState('');
-  const validAmount = isValidAllocationAmount(amount, salary.available);
+  const reserve = salary.requiredReserve;
+  const reserveKnown = typeof reserve === 'number' && Number.isSafeInteger(reserve) && reserve >= 0;
+  const amountError = amount < MIN_ALLOCATION_KRW
+    ? '최소 20만원부터 배분할 수 있어요.'
+    : amount > salary.available
+      ? '배분 가능한 금액을 초과했어요.'
+      : reserve !== undefined && !reserveKnown
+        ? '필수 배정 예상액을 확인하지 못했어요.'
+        : reserveKnown && amount < reserve
+          ? '필수 배정 예상액 이상을 입력해 주세요.'
+          : null;
+  const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
   const amountField = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     if (editing) amountField.current?.select();
@@ -40,7 +53,6 @@ export function SalaryEntry({
         ? String(amount).slice(0, -1)
         : (fresh ? '' : String(amount)) + key;
     if (digits.length > 10) return;
-    if (key !== 'back' && Number(digits) > salary.available) return; // 가능액을 넘는 입력은 무시
     setAmount(Number(digits));
     setFresh(false);
   }
@@ -63,14 +75,16 @@ export function SalaryEntry({
     >
       <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
       <p>
-        {remainingMode ? <>배분 가능한 금액 <b>{formatWon(salary.available)}</b></> : <>{salary.employer} · {salary.creditedDate} 입금 ·{' '}<b>{formatWon(salary.amount)}</b></>}
+        {salary.employer} · {salary.creditedDate} 입금 · <b>{formatWon(salary.amount)}</b>
       </p>
+      <p>배분 가능한 금액 <b>{formatWon(salary.available)}</b></p>
+      {reserve !== undefined && <p>필수 배정 예상액 <b>{reserveKnown ? formatWon(reserve) : '확인 필요'}</b></p>}
       <input
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
-        aria-invalid={amount < MIN_ALLOCATION_KRW}
-        aria-describedby={amount < MIN_ALLOCATION_KRW ? "salary-minimum-error" : undefined}
+        aria-invalid={amountError !== null}
+        aria-describedby="salary-minimum-error"
         inputMode="numeric"
         type="text"
         autoComplete="off"
@@ -83,7 +97,6 @@ export function SalaryEntry({
         onChange={(event) => {
           const next = event.currentTarget.value;
           if (!/^[0-9]{0,10}$/.test(next)) return;
-          if (Number(next) > salary.available) return; // 가능액을 넘으면 입력 무시
           setDigits(next);
           setAmount(Number(next));
           setFresh(false);
@@ -93,10 +106,10 @@ export function SalaryEntry({
         }}
         onBlur={() => setEditing(false)}
       />
-      <div className={`salary-hint${amount < MIN_ALLOCATION_KRW ? " salary-hint--error" : ""}`} id="salary-minimum-error" aria-live="polite">
-        {amount < MIN_ALLOCATION_KRW ? '최소 20만원부터 배분할 수 있어요.' : !remainingMode && showRemaining && amount <= salary.available
-          ? '급여통장에 남길 월급 ' + formatWon(salary.amount - amount)
-          : '배분 가능액은 ' + formatWon(salary.available) + '이에요.'}
+      <div className={`salary-hint${amountError ? ' salary-hint--error' : ''}`} id="salary-minimum-error" aria-live="polite">
+        {amountError ?? (showRemaining
+          ? '급여통장에 남길 월급 ' + formatWon(salary.available - amount)
+          : '배분 가능액은 ' + formatWon(salary.available) + '이에요.')}
       </div>
       <button
         className="salary-full"
@@ -113,10 +126,10 @@ export function SalaryEntry({
           {[-100000, -50000, 50000, 100000].map((step) => (
             <button
               key={step}
-              disabled={amount + step > salary.available || amount + step < 0}
+              disabled={amount + step < 0 || (step > 0 && amount + step > salary.available)}
               onClick={() => {
                 setAmount(
-                  Math.max(0, Math.min(salary.available, amount + step)),
+                  Math.max(0, amount + step),
                 );
                 setFresh(false);
               }}
