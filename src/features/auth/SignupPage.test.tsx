@@ -74,9 +74,9 @@ it('4개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', 
   expect(fields.confirm()).toHaveAttribute('autocomplete', 'new-password');
   expect(screen.queryByRole('textbox', { name: '닉네임' })).not.toBeInTheDocument();
   expect(fields.name()).toHaveAttribute('placeholder', '이름을 입력해 주세요');
-  expect(screen.getByText('가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.')).toBeInTheDocument();
-  expect(screen.getByText('실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.')).toBeInTheDocument();
-  expect(screen.getByText('아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.')).toBeInTheDocument();
+  expect(screen.getByText('가입 시 체험용 금융 데이터가 자동으로 준비돼요.')).toBeInTheDocument();
+  expect(screen.getByText('실제 계좌·이메일·전화번호는 입력하지 않아요.')).toBeInTheDocument();
+  expect(screen.getByText('아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   expect(fields.submit()).toBeDisabled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();

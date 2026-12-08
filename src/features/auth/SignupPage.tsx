@@ -181,9 +181,9 @@ export function SignupPage() {
       <section className="login-content signup-content" aria-labelledby="signup-title">
         <h1 id="signup-title">회원가입</h1>
         <ul className="signup-notice" aria-label="회원가입 안내">
-          <li>가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.</li>
-          <li>실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.</li>
-          <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
+          <li>가입 시 체험용 금융 데이터가 자동으로 준비돼요.</li>
+          <li>실제 계좌·이메일·전화번호는 입력하지 않아요.</li>
+          <li>아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.</li>
         </ul>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
           <div className="signup-field-group">
@@ -270,7 +270,7 @@ export function SignupPage() {
             <div className="signup-feedback">
             {passwordMessage ? (
               <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
-            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · 영문 기준 최대 72자 (한글 등은 더 짧을 수 있어요)</p>}
+            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · 최대 영문 72자(한글 등은 더 짧음)</p>}
             </div>
           </div>
 
