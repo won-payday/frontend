@@ -373,7 +373,6 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           실행 결과 다시 조회
         </button>
       )}
-      <Link to="/dashboard">대시보드로</Link>
     </section>
   );
 }
