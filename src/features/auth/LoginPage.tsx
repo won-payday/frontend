@@ -205,7 +205,6 @@ export function LoginPage() {
               />
               {password.length > 0 && (
                 <div className="login-password-tools">
-                  <span aria-label="비밀번호 글자 수">{password.length}자</span>
                   <button aria-label="비밀번호 표시" aria-pressed={passwordVisible && Boolean(password)} aria-controls="login-password" disabled={pending} type="button" onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.closest('.login-password-entry')?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
                     {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                   </button>

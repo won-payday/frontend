@@ -89,13 +89,13 @@ it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번�
   expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
 });
 
-it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
+it('비밀번호 글자 수를 노출하지 않고 전체 삭제할 수 있다', () => {
   const userId = renderLoginForm();
   fireEvent.change(userId, { target: { value: 'PAYDAY' } });
   const password = screen.getByLabelText('비밀번호');
   fireEvent.change(password, { target: { value: 'Abcd!' } });
 
-  expect(screen.getByText('5자')).toBeInTheDocument();
+  expect(screen.queryByText('5자')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: '비밀번호 전체 삭제' }));
 
