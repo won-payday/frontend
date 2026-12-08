@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { PlanLine } from '../../api/dashboard';
 import { PlanLineDetails, changeLabel, opinionButton, LiveRunPage, EditForm, LiveAnalysisProgress } from './LiveFlow';
@@ -88,4 +88,29 @@ it('실제 분석 상태에 따라 질문 대기와 계산 상태를 구분한�
   rerender(<LiveAnalysisProgress personal={false} phase="ANALYZE" state="NEEDS_CALCULATION" asking={false} />);
   expect(screen.getByRole('heading', { name: '배분 금액을 다시 계산하고 있어요' })).toBeInTheDocument();
   expect(document.querySelector('.analysis-product-track')).toBeInTheDocument();
+});
+
+it('분석 단계가 바뀌면 장시간 대기 안내를 초기화하고 질문 중에는 표시하지 않는다', () => {
+  vi.useFakeTimers();
+  try {
+    const { rerender } = render(<LiveAnalysisProgress personal={false} phase="ANALYZE" state="RUNNING" asking={false} />);
+    const notice = /분석에 시간이 조금 더 걸리고 있어요/;
+    act(() => { vi.advanceTimersByTime(11999); });
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    rerender(<LiveAnalysisProgress personal phase="MEETING" state="RUNNING" asking={false} />);
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(12000); });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    rerender(<LiveAnalysisProgress personal phase="MEETING" state="NEEDS_INPUT" asking />);
+    act(() => { vi.advanceTimersByTime(12000); });
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    rerender(<LiveAnalysisProgress personal phase="MEETING" state="RUNNING" asking={false} />);
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(12000); });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -451,13 +451,17 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
 }
 
 export function LiveAnalysisProgress({ personal, phase, state, asking }: { personal: boolean; phase: string; state: string; asking: boolean }) {
+  const waitKey = JSON.stringify([phase, state, asking]);
+  return <AnalysisProgressView key={waitKey} personal={personal} phase={phase} state={state} asking={asking} />;
+}
+
+function AnalysisProgressView({ personal, phase, state, asking }: { personal: boolean; phase: string; state: string; asking: boolean }) {
   const [longWait, setLongWait] = useState(false);
   useEffect(() => {
-    setLongWait(false);
     if (asking) return;
     const timer = window.setTimeout(() => setLongWait(true), 12000);
     return () => window.clearTimeout(timer);
-  }, [phase, state, asking]);
+  }, [asking]);
   const title = asking ? '한 가지 확인이 필요해요' : state === 'NEEDS_CALCULATION' ? '배분 금액을 다시 계산하고 있어요' : personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요';
   const description = asking ? '답변을 선택하면 분석을 이어갈게요.' : state === 'NEEDS_CALCULATION' ? '확인된 조건을 바탕으로 배분 금액을 검토해요.' : phase === 'MEETING' ? '세 친구의 발표를 준비하고 있어요.' : phase === 'COMPARE' ? '배분 조건을 비교하고 있어요.' : '금융정보와 배분 조건을 확인하고 있어요.';
   return <section className="analysis-stage-view live-analysis-progress analysis-product-progress">
