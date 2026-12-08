@@ -168,7 +168,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <p><b><RefreshCw aria-hidden="true" size={17} /> Payday가 먼저 찾은 급여와 정기지출이에요!</b>잘못된 정보가 있다면 수정하고,<br />빠진 지출은 추가해 주세요.</p>
       </div>
 
-      {loading && <QuerySkeleton label="급여와 정기지출을 불러오는 중이에요." variant="page" />}
+      {loading && !draft && <QuerySkeleton label="급여와 정기지출을 불러오는 중이에요." variant="payroll" />}\n      {expenses.isPending && draft && <QuerySkeleton label="정기지출을 불러오는 중이에요." variant="list" />}
       {failed && (
         <div className="connect-alert" role="alert">
           <p>{(assets.error ?? expenses.error ?? lookup.error)?.message ?? (lookupState.status === 'unavailable' ? '기존 급여 설정 조회를 아직 사용할 수 없어요.' : '정보를 불러오지 못했어요.')}</p>
