@@ -1,9 +1,14 @@
 import './live-flow.css';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import '../analysis/analysis.css';
+import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   apiAnalysisService,
+  WorkflowRejected,
+  type AnalysisSession,
   workflowApi,
   type AnalysisRun,
   type QuestionAnswer,
@@ -59,14 +64,48 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const selected = candidates.data?.candidates.find(
     (c) => c.candidateId === params.get('candidateId'),
   );
-  const [cancel, setCancel] = useState(false);
+  const cancelDialog = useRef<HTMLDialogElement>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const attachCancelDialog = useCallback((dialog: HTMLDialogElement | null) => {
+    cancelDialog.current = dialog;
+    if (!dialog) setConfirmingCancel(false);
+  }, [setConfirmingCancel]);
+  const cancelDestination = useRef<string | null>(null);
+  const [questionCancelOrigin, setQuestionCancelOrigin] = useState<string | null>(null);
+  function openCancelDialog() {
+    if (!cancelDialog.current || cancelDialog.current.open) return;
+    setQuestionCancelOrigin(r?.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
+    setConfirmingCancel(true);
+    cancelDialog.current.showModal();
+  }
+  function finishCancel(destination: string) {
+    removeRunReference(userId, salaryId, id);
+    const activeKey = ['payday', 'active-run', salaryId];
+    if (client.getQueryData<AnalysisSession>(activeKey)?.runId === id) {
+      client.removeQueries({ queryKey: activeKey, exact: true });
+    }
+    cancelDestination.current = null;
+    navigate(destination, { replace: true });
+  }
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
     await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
-    await run.refetch({ throwOnError: true });
+    try {
+      const refreshed = await run.refetch({ throwOnError: true });
+      if (refreshed.data) {
+        // A stale run does not prove cancellation; preserve reanalysis guidance.
+        cancelDestination.current = null;
+      }
+    } catch (error) {
+      if (cancelDestination.current && error instanceof WorkflowRejected && error.code === 'RUN_NOT_AVAILABLE') {
+        finishCancel(cancelDestination.current);
+        return;
+      }
+      throw error;
+    }
   });
   // API-30 응답 유실로 run이 삭제되었더라도 원래 적용 요청을 재전송할 수 있어야 한다.
   if (run.isError)
@@ -106,6 +145,27 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     void run.refetch();
   };
   const question = r.currentQuestion;
+  const blocked = r.mode !== 'USER_EDIT' && r.state === 'BLOCKED' && r.issues.find(issue => issue.code === 'INSUFFICIENT_FUNDS');
+  const asking = !blocked && r.isCurrent && r.state === 'NEEDS_INPUT' && Boolean(question);
+  const analyzing = r.isCurrent && r.mode !== 'USER_EDIT' && ['RUNNING', 'NEEDS_CALCULATION'].includes(r.state);
+  const busy = action.pending || action.needsRefresh || action.awaitingOutcome || (run.isFetching && !r.isCurrent);
+  function cancelRun(returnToAmount = false) {
+    if (!r?.isCurrent || busy) return;
+    const destination = returnToAmount && salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard';
+    void action.submit('cancel', async (opts) => {
+      cancelDestination.current = destination;
+      try {
+        await workflowApi.cancel(id, opts);
+        finishCancel(destination);
+      } catch (error) {
+        if (error instanceof WorkflowRejected) {
+          if (error.code === 'RUN_NOT_AVAILABLE') { finishCancel(destination); return; }
+          cancelDestination.current = null;
+        }
+        throw error;
+      }
+    }, false);
+  }
   function answer(answerBody: QuestionAnswer) {
     if (!question) return;
     const body = {
@@ -149,24 +209,31 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     });
   }
   return (
+    <>
     <section className="payday-scope pd-dash live-flow">
-      <h1>월급 배분 분석</h1>
-      {r.dataAsOf && <small>금융정보 기준 {r.dataAsOf.slice(0, 10)}</small>}
-      <fieldset disabled={action.pending || action.needsRefresh || action.awaitingOutcome || run.isFetching && !r.isCurrent}>
+      {!(asking || analyzing || blocked) && <h1>월급 배분 분석</h1>}
+      {!(asking || analyzing || blocked) && r.dataAsOf && <small>금융정보 기준 {r.dataAsOf.slice(0, 10)}</small>}
+      <fieldset disabled={busy}>
         {!r.isCurrent && (
           <p>
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
           </p>
         )}
-        {['RUNNING', 'NEEDS_CALCULATION'].includes(r.state) && (
-          <p role="status">분석하고 있어요…</p>
+        {(asking || analyzing) && <LiveAnalysisProgress personal={asking ? question?.askedBy !== undefined && question.askedBy !== 'COMMON' : r.phase === 'PREPARE'} />}
+        {blocked && (
+          <section className="live-shortfall">
+            <h1>배분 금액을 다시 확인해 주세요</h1>
+            <p role="alert">{blocked.message}</p>
+            {typeof blocked.shortfallKrw === 'number' && Number.isSafeInteger(blocked.shortfallKrw) && blocked.shortfallKrw > 0 && <p>부족한 금액 <strong>{formatWon(blocked.shortfallKrw)}</strong></p>}
+            {r.isCurrent && <Button onClick={() => cancelRun(true)}>금액 다시 입력하기</Button>}
+          </section>
         )}
-        {r.issues.map((i) => (
+        {!blocked && r.issues.map((i) => (
           <p key={i.code} role="status">
             {i.message}
           </p>
         ))}
-        {['BLOCKED', 'FAILED', 'NEEDS_REANALYSIS'].includes(r.state) && (
+        {!blocked && ['BLOCKED', 'FAILED', 'NEEDS_REANALYSIS'].includes(r.state) && (
           <>
             <p>분석을 완료하지 못했어요.</p>
             {r.isCurrent && r.issues.some((i) => i.retryable) && (
@@ -190,53 +257,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             )}
           </>
         )}
-        {r.isCurrent && r.state === 'NEEDS_INPUT' && question && (
-          <section className="pd-card">
-            <h2>{question.text}</h2>
-            {question.choices.map((c) => (
-              <button
-                key={c.optionId}
-                onClick={() =>
-                  answer({ answerType: 'OPTION', optionId: c.optionId })
-                }
-              >
-                {c.label}
-              </button>
-            ))}
-            {question.allowDirectAmount && (
-              <label>
-                직접 입력할 금액
-                <input
-                  type="number"
-                  min="0"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-                <button
-                  disabled={
-                    !amount ||
-                    !Number.isSafeInteger(Number(amount)) ||
-                    Number(amount) < 0
-                  }
-                  onClick={() =>
-                    answer({
-                      answerType: 'DIRECT_AMOUNT',
-                      amountKrw: Number(amount),
-                    })
-                  }
-                >
-                  답변하기
-                </button>
-              </label>
-            )}
-            {question.allowSkip && (
-              <button onClick={() => answer({ answerType: 'SKIP' })}>
-                건너뛰기
-              </button>
-            )}
-          </section>
-        )}
-        {r.speeches.map((s) => (
+        {!asking && !analyzing && !blocked && r.speeches.map((s) => (
           <p key={s.messageId}>
             <b>{roleNames[s.role] ?? s.role}</b> {s.stage && <small>{speechStage[s.stage]}</small>} {s.message}
           </p>
@@ -377,34 +398,77 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 )}
             </section>
           )}
-        {cancel ? (
-          <>
-            <p>이 분석을 취소할까요?</p>
-            <button
-              onClick={() =>
-                void action.submit('cancel', async (opts) => {
-                  await workflowApi.cancel(id, opts);
-                  removeRunReference(userId, salaryId, id);
-                  client.removeQueries({
-                    queryKey: ['payday', 'active-run', salaryId],
-                    exact: true,
-                  });
-                  navigate('/dashboard', { replace: true });
-                }, false)
-              }
-            >
-              전체 분석 취소 확인
-            </button>
-            <button onClick={() => setCancel(false)}>돌아가기</button>
-          </>
-        ) : (
-          <button onClick={() => setCancel(true)}>전체 분석 취소</button>
-        )}
+        {!asking && !blocked && r.isCurrent && <Button variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
       </fieldset>
-      {action.feedback}
-      <Link to="/dashboard">대시보드로</Link>
+      {!asking && action.feedback}
+      {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
+    {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} restoreCancelFocus={questionCancelOrigin === question.questionId} />}
+    <dialog ref={attachCancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
+      <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
+      <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
+      <form method="dialog">
+        <Button variant="secondary" type="submit">계속 분석하기</Button>
+      </form>
+      <Button onClick={() => {
+        if (!cancelDialog.current?.open) return;
+        cancelDialog.current.close();
+        cancelRun();
+      }}>분석 취소</Button>
+    </dialog>
+    </>
   );
+}
+
+function LiveAnalysisProgress({ personal }: { personal: boolean }) {
+  return <section className="analysis-stage-view live-analysis-progress">
+    {personal ? <div className="analysis-friends">
+      {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
+    </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="돼지저금통을 든 위비" />}
+    <h1>{personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요'}</h1>
+    <p role="status">금융정보와 배분 조건을 확인하고 있어요.</p>
+    <div className="analysis-dots wave-dots" aria-hidden="true"><i className="current" /><i className="current" /><i className="current" /></div>
+  </section>;
+}
+
+function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback, onCancel, restoreCancelFocus }: {
+  question: NonNullable<AnalysisRun['currentQuestion']>;
+  busy: boolean;
+  amount: string;
+  setAmount: (value: string) => void;
+  answer: (value: QuestionAnswer) => void;
+  feedback: ReactNode;
+  onCancel: () => void;
+  restoreCancelFocus: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      if (restoreCancelFocus) dialog.querySelector<HTMLButtonElement>('[data-analysis-cancel]')?.focus();
+    }
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [restoreCancelFocus]);
+  const role = question.askedBy ?? 'COMMON';
+  const personal = role !== 'COMMON' && Boolean(roleNames[role]);
+  return <section className="analysis-stage-view live-question-host has-question">
+    <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" onCancel={event => event.preventDefault()}>
+      {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
+      <h2 id="live-question-title">{question.text}</h2>
+      <fieldset disabled={busy}>
+        {question.choices.map(choice => <button type="button" key={choice.optionId} onClick={() => answer({ answerType: 'OPTION', optionId: choice.optionId })}>{choice.label}<ChevronRight size={16} aria-hidden="true" /></button>)}
+        {question.allowDirectAmount && <label>직접 입력할 금액
+          <input type="number" min="0" value={amount} onChange={event => setAmount(event.target.value)} />
+          <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => answer({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) })}>답변하기</button>
+        </label>}
+        {question.allowSkip && <Button variant="secondary" onClick={() => answer({ answerType: 'SKIP' })}>건너뛰기</Button>}
+        <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
+      </fieldset>
+      {busy && !feedback && <small role="status">답변을 확인하고 있어요.</small>}
+      {feedback}
+    </dialog>
+  </section>;
 }
 
 const speechStage = { OPENING: '발표', CHALLENGE: '반박', REPLY: '재반박' };
