@@ -7,6 +7,9 @@ import { signup, signupFailure, type SignupFailure, type SignupInput } from '../
 import { useSession } from '../../app/SessionContext';
 import { isReservedSignupLoginId, mockSignup, readSignupScenario } from './mockSignup';
 import {
+  NAME_MAX_LENGTH,
+  hasNameControlCharacter,
+  isValidNickname,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
   isValidLoginId,
@@ -67,12 +70,16 @@ export function SignupPage() {
   const passwordMessage = passwordError(password);
   const confirmMessage = passwordConfirm && passwordConfirm !== password ? '비밀번호가 일치하지 않아요.' : null;
   const loginIdUnavailable = failure === 'loginIdUnavailable';
-  const normalizedName = name.trim().normalize('NFC');
-  const nameMessage = name && !/^[\p{L}]+(?:[ '-][\p{L}]+)*$/u.test(normalizedName) ? '이름은 문자와 이름 사이 공백, 하이픈, 작은따옴표만 입력해 주세요.' : name && (normalizedName.length < 2 || normalizedName.length > 30) ? '이름은 2~30자로 입력해 주세요.' : null;
+  const normalizedName = name.trim();
+  const nameMessage = !name ? null
+    : !normalizedName ? '이름을 입력해 주세요.'
+    : normalizedName.length > NAME_MAX_LENGTH ? '이름은 100자까지 입력할 수 있어요.'
+    : hasNameControlCharacter(name) ? '이름에 입력할 수 없는 문자가 있어요.'
+    : null;
   const canSubmit =
     isValidLoginId(loginId) &&
     (!liveAuth || checkedId === loginId) &&
-    !checking && normalizedName.length >= 2 && !nameMessage &&
+    !checking && isValidNickname(name) &&
     isValidSignupPassword(password) &&
     passwordConfirm === password &&
     !pending;
@@ -265,7 +272,7 @@ export function SignupPage() {
             <label htmlFor="signup-name">이름</label>
             <input id="signup-name" name="name" autoComplete="off" value={name} readOnly={pending}
               aria-invalid={Boolean(nameMessage)} aria-describedby={nameMessage ? 'signup-name-error' : undefined}
-              onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="체험용 이름 2~30자" />
+              onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="이름을 입력해 주세요" />
           </div>
           {nameMessage && <p className="login-field-error" id="signup-name-error" role="alert">{nameMessage}</p>}
 
