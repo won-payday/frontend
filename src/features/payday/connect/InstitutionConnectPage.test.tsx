@@ -30,6 +30,8 @@ describe('세 기관 금융정보 연결 화면', () => {
   it('연결 전에는 내 자산 보기를 누를 수 없다', () => {
     renderPage(mock('success'));
     expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '내 자산 보기' }).closest('.connect-action--inline')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '내 자산 보기' }).closest('.consent-action')).toBeNull();
     expect(screen.getAllByRole('button', { name: /연결하기$/ })).toHaveLength(4);
   });
 
@@ -119,7 +121,7 @@ describe('세 기관 금융정보 연결 화면', () => {
     expect(await within(row('우리은행')).findByText('일부 정보를 불러오지 못했어요')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeDisabled();
     expect(screen.getByText('모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.')).toBeInTheDocument();
-    expect(screen.getByText('2 / 3개 기관 연결 완료')).toBeInTheDocument();
+    expect(screen.getByText('2 / 3개 기관 완료')).toBeInTheDocument();
     // 실패를 0원으로 보여주지 않는다.
     expect(screen.queryByText('0원')).not.toBeInTheDocument();
 

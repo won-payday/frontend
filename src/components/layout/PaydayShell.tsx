@@ -31,7 +31,7 @@ export function PaydayShell({ pushSettingsRef }: { pushSettingsRef?: Ref<HTMLDiv
           const request = new Event('payday-analysis-back', { cancelable: true });
           if (!window.dispatchEvent(request)) event.preventDefault();
         }}><ChevronLeft size={22} /></Link>
-        <img className="won-icon" src="/payday/won_bank.png" alt="" aria-hidden="true" />
+        <img className="won-icon" src="/favicon.svg" alt="" aria-hidden="true" />
         <strong>우리WON 페이데이</strong>
         <PaydayHomeLink />
       </header>
