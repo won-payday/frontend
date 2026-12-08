@@ -3,8 +3,9 @@ import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { Check, ChevronRight, Clock3 } from 'lucide-react';
 import '../analysis/analysis.css';
+import './analysis-product.css';
 import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -239,7 +240,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
           </p>
         )}
-        {(asking || analyzing) && <LiveAnalysisProgress personal={asking ? question?.askedBy !== undefined && question.askedBy !== 'COMMON' : r.phase === 'PREPARE'} />}
+        {(asking || analyzing) && <LiveAnalysisProgress phase={r.phase} state={r.state} asking={asking} personal={asking ? question?.askedBy !== undefined && question.askedBy !== 'COMMON' : ['PREPARE', 'COMPARE', 'MEETING'].includes(r.phase)} />}
         {blocked && (
           <section className="live-shortfall">
             <h1>배분 금액을 다시 확인해 주세요</h1>
@@ -449,14 +450,35 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   );
 }
 
-function LiveAnalysisProgress({ personal }: { personal: boolean }) {
-  return <section className="analysis-stage-view live-analysis-progress">
-    {personal ? <div className="analysis-friends">
-      {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
-    </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="돼지저금통을 든 위비" />}
-    <h1>{personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요'}</h1>
-    <p role="status">금융정보와 배분 조건을 확인하고 있어요.</p>
-    <div className="analysis-dots wave-dots" aria-hidden="true"><i className="current" /><i className="current" /><i className="current" /></div>
+export function LiveAnalysisProgress({ personal, phase, state, asking }: { personal: boolean; phase: string; state: string; asking: boolean }) {
+  const waitKey = JSON.stringify([phase, state, asking]);
+  return <AnalysisProgressView key={waitKey} personal={personal} phase={phase} state={state} asking={asking} />;
+}
+
+function AnalysisProgressView({ personal, phase, state, asking }: { personal: boolean; phase: string; state: string; asking: boolean }) {
+  const [longWait, setLongWait] = useState(false);
+  useEffect(() => {
+    if (asking) return;
+    const timer = window.setTimeout(() => setLongWait(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
+  const title = asking ? '한 가지 확인이 필요해요' : state === 'NEEDS_CALCULATION' ? '배분 금액을 다시 계산하고 있어요' : personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요';
+  const description = asking ? '답변을 선택하면 분석을 이어갈게요.' : state === 'NEEDS_CALCULATION' ? '확인된 조건을 바탕으로 배분 금액을 검토해요.' : phase === 'MEETING' ? '세 친구의 발표를 준비하고 있어요.' : phase === 'COMPARE' ? '배분 조건을 비교하고 있어요.' : '금융정보와 배분 조건을 확인하고 있어요.';
+  return <section className="analysis-stage-view live-analysis-progress analysis-product-progress">
+    <div className="analysis-product-art">
+      {personal ? <div className="analysis-friends">
+        {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
+      </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="" />}
+    </div>
+    <div className="analysis-product-copy" role="status" aria-atomic="true">
+      <span className="analysis-product-state">{asking ? '답변 대기' : '분석 진행 중'}</span>
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </div>
+    {!asking && <div className="analysis-product-track" aria-hidden="true"><i /></div>}
+    <div className="analysis-product-wait" role="status">
+      {longWait && !asking && <><Clock3 size={16} aria-hidden="true" /><span>분석에 시간이 조금 더 걸리고 있어요. 현재 상태를 계속 확인하고 있어요.</span></>}
+    </div>
   </section>;
 }
 
@@ -481,18 +503,29 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   }, [restoreCancelFocus]);
   const role = question.askedBy ?? 'COMMON';
   const personal = role !== 'COMMON' && Boolean(roleNames[role]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const choose = (value: QuestionAnswer, key: string) => {
+    if (busy) return;
+    setChosen(key);
+    answer(value);
+  };
   return <section className="analysis-stage-view live-question-host has-question">
-    <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" onCancel={event => event.preventDefault()}>
+    <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" aria-describedby="live-question-scope" onCancel={event => event.preventDefault()}>
       {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
       <h2 id="live-question-title">{question.text}</h2>
-      <fieldset disabled={busy}>
-        {question.choices.map(choice => <button type="button" key={choice.optionId} onClick={() => answer({ answerType: 'OPTION', optionId: choice.optionId })}><span>{choice.label}</span><ChevronRight size={16} aria-hidden="true" /></button>)}
+      <p id="live-question-scope" className="analysis-question-scope">{question.requiresGlobalConfirmation ? '선택한 조건은 전체 배분안에 반영돼요.' : personal ? '이 답변은 해당 친구의 배분안에만 반영돼요.' : '답변을 바탕으로 분석을 이어갈게요.'}</p>
+      <fieldset disabled={busy} aria-busy={busy}>
+        <div className="analysis-question-options" role="group" aria-label="답변 선택">
+          {question.choices.map(choice => <button type="button" key={choice.optionId} data-submitting={busy && chosen === choice.optionId} onClick={() => choose({ answerType: 'OPTION', optionId: choice.optionId }, choice.optionId)}><span>{choice.label}</span>{busy && chosen === choice.optionId ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}</button>)}
+        </div>
         {question.allowDirectAmount && <div className="live-question-direct"><label>직접 입력할 금액
           <input type="number" min="0" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} /></label>
-          <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => answer({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) })}>답변하기</button>
+          <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => choose({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) }, 'direct')}>답변하기</button>
         </div>}
-        {question.allowSkip && <Button variant="secondary" onClick={() => answer({ answerType: 'SKIP' })}>건너뛰기</Button>}
-        <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
+        <div className="analysis-question-secondary">
+          {question.allowSkip && <Button variant="secondary" onClick={() => choose({ answerType: 'SKIP' }, 'skip')}>건너뛰기</Button>}
+          <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
+        </div>
       </fieldset>
       {busy && !feedback && <small role="status">답변을 확인하고 있어요.</small>}
       {feedback}
