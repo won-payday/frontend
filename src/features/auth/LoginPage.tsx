@@ -176,17 +176,17 @@ export function LoginPage() {
           )}
           <div className="form-field">
             <label htmlFor="login-password">비밀번호</label>
-            <div className="login-password-entry">
+            <div className="login-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
                 id="login-password"
                 autoComplete="current-password"
                 ref={passwordRef}
                 name="password"
-                type={passwordVisible ? 'text' : 'password'}
+                type={passwordVisible && password ? 'text' : 'password'}
+                autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="go"
-                onBlur={event => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) setPasswordVisible(false); }}
                 value={password}
                 readOnly={!userId || pending}
                 onKeyDown={(event) => {
@@ -206,14 +206,15 @@ export function LoginPage() {
                 onChange={(event) => {
                   if (!userId) return;
                   setPassword(event.target.value);
+                  if (!event.target.value) setPasswordVisible(false);
                   setFailure(null);
                 }}
                 placeholder="비밀번호 입력"
               />
               {password.length > 0 && (
-                <div className="login-password-tools" onBlur={event => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) setPasswordVisible(false); }}>
+                <div className="login-password-tools">
                   <span aria-label="비밀번호 글자 수">{password.length}자</span>
-                  <button aria-label="비밀번호 표시" aria-pressed={passwordVisible} aria-controls="login-password" disabled={pending} type="button" onClick={() => setPasswordVisible(value => !value)}>
+                  <button aria-label="비밀번호 표시" aria-pressed={passwordVisible && Boolean(password)} aria-controls="login-password" disabled={pending} type="button" onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }} onClick={() => setPasswordVisible(value => !value)}>
                     {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                   </button>
                   <button
