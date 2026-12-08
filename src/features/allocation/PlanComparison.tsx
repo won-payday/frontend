@@ -31,7 +31,6 @@ export function PlanDistribution({ lines, principal }: { lines: PlanLine[]; prin
 }
 export function PlanComparison({ candidates, renderDetail }: { candidates: Candidate[]; renderDetail: (candidate: Candidate) => ReactNode }) {
   const [active, setActive] = useState<string | null>(null);
-  const [showCommon, setShowCommon] = useState(false);
   const current = candidates.find(candidate => candidate.candidateId === active) ?? candidates[0];
   if (!current) return <p>확인할 배분안이 없어요.</p>;
   const rows = categories(candidates.flatMap(candidate => candidate.lines));
@@ -39,9 +38,8 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
     const values = candidates.map(candidate => amountFor(candidate.lines, category));
     return values[0] !== null && values.every(value => value === values[0]);
   });
-  const distinct = rows.filter(category => !common.includes(category));
   const renderRow = (category: PlanLine['category']) => (
-    <div className="plan-matrix-row" role="group" aria-label={LINE_LABEL[category]} key={category}>
+    <div className={"plan-matrix-row" + (common.includes(category) ? " is-common" : " is-distinct")} role="group" aria-label={LINE_LABEL[category]} key={category}>
       <div className="plan-matrix-category"><span><i aria-hidden="true" style={{ background: colors[category] }} />{LINE_LABEL[category]}</span></div>
       <div className="plan-matrix-values">{candidates.map(candidate => {
         const value = amountFor(candidate.lines, category);
@@ -57,17 +55,16 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
         {candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>
           {identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}
           <b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small>
-          {!candidate.selectable && <small className="candidate-unavailable">선택 불가</small>}
+          {!candidate.selectable && <small className="candidate-unavailable">상세만 조회 가능</small>}
         </button>)}
       </div>
-      {distinct.length > 0 && <><h3 className="candidate-group-title">금액이 다른 항목</h3>{distinct.map(renderRow)}</>}
-      {common.length > 0 && <div className="candidate-common">
-        <button type="button" className="candidate-common-toggle" aria-expanded={showCommon || distinct.length === 0} onClick={() => setShowCommon(value => !value)} disabled={distinct.length === 0}>금액이 같은 항목 <span>{common.length}개 {distinct.length > 0 && (showCommon ? '−' : '+')}</span></button>
-        {(showCommon || distinct.length === 0) && common.map(renderRow)}
-      </div>}
+      {rows.map(renderRow)}
     </div>
     <p className="plan-comparison-caption">— 해당 항목 없음</p>
-    <div key={current.candidateId} className="plan-comparison-detail candidate-selected-detail">{renderDetail(current)}</div>
+    <div key={current.candidateId} className="plan-comparison-detail candidate-selected-detail">
+      {!current.selectable && <p className="candidate-selection-notice" role="status">이 배분안은 상세 내용을 확인할 수 있지만 최종 선택할 수 없어요.</p>}
+      {renderDetail(current)}
+    </div>
   </section>;
 }
 export function PlanChanges({ original, edited }: { original: PlanLine[]; edited: PlanLine[] }) {

@@ -17,9 +17,8 @@
 .candidate-selected-detail .plan-distribution-legend b { grid-column:2; margin:0; text-align:left; font-size:14px; color:var(--c-text); }
 @media(max-width:360px){.plan-product-comparison .plan-matrix-values > div{font-size:13px}.plan-product-comparison .candidate-comparison-heading h2{font-size:19px}}
 
-.plan-product-comparison .candidate-group-title { margin:16px 0 4px; color:var(--c-text-2); font-size:13px; font-weight:650; }
-.live-flow .candidate-common-toggle { width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:transparent; color:var(--c-text); padding:8px 0; border:0; border-top:1px solid var(--c-line-light); border-radius:0; font-size:14px; text-align:left; }
-.candidate-common-toggle > span { color:var(--c-primary); font-size:12px; white-space:nowrap; }
-.live-flow .candidate-common-toggle:disabled { opacity:1; background:transparent; color:var(--c-text); }
-.candidate-common { margin-top:8px; }
-.candidate-unavailable { color:var(--c-text-2); font-size:11px; }
+.plan-product-comparison .plan-matrix-row.is-common .plan-matrix-values > div { font-weight:500; }
+.plan-product-comparison .plan-matrix-row.is-distinct .plan-matrix-values > div { font-weight:700; }
+.plan-product-comparison .plan-matrix-row.is-distinct .plan-matrix-category span { font-weight:700; color:var(--c-text); }
+.plan-product-comparison .candidate-unavailable { font-size:11px; line-height:1.4; color:var(--c-text-2); word-break:keep-all; }
+.candidate-selection-notice { margin:0 0 8px; padding:10px 12px; background:var(--c-surface-sub); border-radius:8px; color:var(--c-text-2); font-size:13px; line-height:1.5; }
