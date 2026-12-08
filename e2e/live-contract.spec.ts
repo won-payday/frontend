@@ -330,3 +330,26 @@ for (const execution of [
     },
   );
 }
+
+test('분석 중 상단 뒤로가기는 취소 확인 후 원금 입력으로 이동한다', async ({ page }) => {
+  let cancelled = 0;
+  await page.route('**' + run, route => {
+    if (route.request().method() === 'DELETE') {
+      cancelled++;
+      return route.fulfill({ json: { success: true, data: { runId: flow.run.data.runId, cancelled: true }, error: null } });
+    }
+    return route.fulfill({ json: { ...question, data: { ...question.data, state: 'RUNNING', currentQuestion: null } } });
+  });
+  await page.route('**/api/v1/salaries/*', route => route.fulfill({ json: flow.salary }));
+  await enterAllocation(page);
+  await expect(page.getByRole('heading', { name: '내 금융정보를 살펴보고 있어요' })).toBeVisible();
+  await page.getByRole('link', { name: '뒤로가기' }).click();
+  const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: '계속 분석하기' }).click();
+  expect(cancelled).toBe(0);
+  await page.getByRole('link', { name: '뒤로가기' }).click();
+  await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
+  await expect(page).toHaveURL(/\/payday\?salaryId=/);
+  expect(cancelled).toBe(1);
+});

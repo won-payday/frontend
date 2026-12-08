@@ -21,7 +21,7 @@ import { LINE_LABEL } from '../dashboard/dashboardView';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from './useLiveAction';
 import { useSession } from '../../app/SessionContext';
-import { removeRunReference } from './runReference';
+import { removeRunReference, saveSelectionReference } from './runReference';
 export { LiveExecutionPage } from '../execution/LiveExecutionPage';
 
 const roleNames: Record<string, string> = {
@@ -68,7 +68,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const cancelDestination = useRef<string | null>(null);
   const [questionCancelOrigin, setQuestionCancelOrigin] = useState<string | null>(null);
+  const backCancel = useRef(false);
   function openCancelDialog() {
+    backCancel.current = false;
     setQuestionCancelOrigin(r?.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
     setConfirmingCancel(true);
     cancelDialog.current?.showModal();
@@ -101,6 +103,19 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       throw error;
     }
   });
+  useEffect(() => {
+    function back(event: Event) {
+      if (!r?.isCurrent || r.state === 'NEEDS_REANALYSIS' || r.phase === 'COMPLETE' || r.mode === 'USER_EDIT') return;
+      event.preventDefault();
+      if (action.pending || action.needsRefresh || action.awaitingOutcome || !cancelDialog.current || cancelDialog.current.open) return;
+      backCancel.current = true;
+      setQuestionCancelOrigin(r.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
+      setConfirmingCancel(true);
+      cancelDialog.current.showModal();
+    }
+    window.addEventListener('payday-analysis-back', back);
+    return () => window.removeEventListener('payday-analysis-back', back);
+  }, [r, action.pending, action.needsRefresh, action.awaitingOutcome]);
   // API-30 응답 유실로 run이 삭제되었더라도 원래 적용 요청을 재전송할 수 있어야 한다.
   if (run.isError)
     return (
@@ -320,6 +335,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                           revision: session.revision,
                           planVersion: session.planVersion,
                         });
+                        saveSelectionReference(userId, salaryId, id, c.candidateId);
                         const next = new URLSearchParams(params);
                         next.set('candidateId', c.candidateId);
                         setParams(next, { replace: true });
@@ -407,7 +423,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       <Button onClick={() => {
         if (!cancelDialog.current?.open) return;
         cancelDialog.current.close();
-        cancelRun();
+        cancelRun(backCancel.current);
       }}>분석 취소</Button>
     </dialog>
     </>
