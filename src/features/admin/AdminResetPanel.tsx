@@ -5,6 +5,7 @@ import { adminApi, AdminApiError, type PayrollScope, type ResetPreview, type Res
 import { AdminInfoTip } from './AdminInfoTip';
 
 const labels:Record<ResetRow['status'],string>={READY:'초기화 가능',NO_ACCOUNT:'계정 없음',NO_BASELINE:'최초 원본 미등록',IDENTITY_CHANGED:'계정 식별 불일치',INACTIVE_ACCOUNT:'비활성 계정',BASELINE_DATE_MISMATCH:'기준일 불일치',SCHEMA_CHANGED:'스키마 변경',WORK_UNRESOLVED:'진행 중·미확정 작업'};
+const isExpired=(deadline:number)=>Date.now()/1000>=deadline;
 const errorText=(error:unknown)=>error instanceof AdminApiError&&error.status===503
   ?'초기화 유지보수 모드 또는 백업 승인을 확인해 주세요. 현재 초기화할 수 없어요.'
   :error instanceof AdminApiError?error.message:'서버 상태를 확인하지 못했어요.';
@@ -34,12 +35,13 @@ function ResetWorkspace({token,expiresAt,locked,onClose,onBusy,onSuccess,onUnkno
   const blocked=locked||busy||!!review||query.isFetching||!!query.error||!query.data;
   const hasNext=query.data?.nextCursor;
   const readyVisible=visible.filter(r=>r.status==='READY');
+  const selectAllWouldExceed=new Set([...selected,...readyVisible.map(r=>r.userId)]).size>50;
   function selectVisible(){
     const ids=readyVisible.map(r=>r.userId);
-    setSelected(old=>ids.every(id=>old.includes(id))?old.filter(id=>!ids.includes(id)):[...new Set([...old,...ids])].slice(0,50));
+    setSelected(old=>ids.every(id=>old.includes(id))?old.filter(id=>!ids.includes(id)):new Set([...old,...ids]).size>50?old:[...new Set([...old,...ids])]);
   }
   async function prepare(input:PayrollScope){
-    if(blocked||op.current||Date.now()/1000>=expiresAt)return;
+    if(blocked||op.current||isExpired(expiresAt))return;
     op.current=true;setBusy(true);onBusy(true);setMessage('');
     try{
       const value=await adminApi.resetPreview(token,input);
@@ -51,7 +53,7 @@ function ResetWorkspace({token,expiresAt,locked,onClose,onBusy,onSuccess,onUnkno
   }
   async function confirm(confirmation:string){
     if(!review||!review.ticket||confirmation!=='초기화'||locked||op.current
-      ||Date.now()/1000>=expiresAt||Date.now()/1000>=review.expiresAtEpochSeconds)return;
+      ||isExpired(expiresAt)||isExpired(review.expiresAtEpochSeconds))return;
     op.current=true;setBusy(true);onBusy(true);setMessage('');
     try{
       const value=await adminApi.resetConfirm(token,review,confirmation);
@@ -77,28 +79,28 @@ function ResetWorkspace({token,expiresAt,locked,onClose,onBusy,onSuccess,onUnkno
     </div>
     {!authLost&&query.data&&<>
       <div className="ac-tools"><label className="ac-search"><input aria-label="초기화 대상 검색" placeholder="현재 페이지 계정 검색" value={search} onChange={e=>setSearch(e.target.value)}/></label><button className="ac-secondary" disabled={busy||!!review} onClick={()=>void query.refetch()}>대상 갱신</button></div>
-      <div className="ac-table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="초기화 가능 대상 선택" checked={readyVisible.length>0&&readyVisible.every(r=>selected.includes(r.userId))} disabled={blocked||!readyVisible.length} onChange={selectVisible}/></th><th>등록 계정</th><th>최초 원본 기준일</th><th>초기화 상태</th><th>작업</th></tr></thead><tbody>
+      <div className="ac-table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="초기화 가능 대상 선택" checked={readyVisible.length>0&&readyVisible.every(r=>selected.includes(r.userId))} disabled={blocked||!readyVisible.length||selectAllWouldExceed} onChange={selectVisible}/></th><th>등록 계정</th><th>최초 원본 기준일</th><th>초기화 상태</th><th>작업</th></tr></thead><tbody>
         {visible.map(r=><tr key={r.userId}><td><input type="checkbox" aria-label={r.displayName+' 초기화 선택'} disabled={blocked||r.status!=='READY'||(selected.length>=50&&!selected.includes(r.userId))} checked={selected.includes(r.userId)} onChange={()=>setSelected(old=>old.includes(r.userId)?old.filter(x=>x!==r.userId):[...old,r.userId])}/></td><td><strong>{r.displayName}</strong><small className="ac-device">{r.userId}</small></td><td>{r.baselineDate??'미등록'}</td><td><span className={'ac-status '+(r.status==='READY'?'ready':'waiting')}>{labels[r.status]}</span></td><td><button className="ac-danger" disabled={blocked||r.status!=='READY'} onClick={()=>void prepare({scope:'SELECTED',userIds:[r.userId]})}>개인 초기화</button></td></tr>)}
       </tbody></table>{!visible.length&&<p className="ac-empty">표시할 계정이 없어요.</p>}</div>
       <div className="ac-table-footer"><div className="ac-selection-summary"><span>{selected.length}명 선택</span><button className="ac-clear" disabled={blocked||!selected.length} onClick={()=>setSelected([])}>선택 해제</button><button className="ac-secondary" disabled={blocked||cursor===null} onClick={()=>{setCursor(null);setSearch('');}}>첫 페이지</button><button className="ac-secondary" disabled={blocked||!hasNext} onClick={()=>{setCursor(hasNext??null);setSearch('');}}>다음 페이지</button></div><div className="ac-selection-actions"><button className="ac-danger" disabled={blocked||!selected.length} onClick={()=>void prepare({scope:'SELECTED',userIds:selected})}>선택 초기화</button><button className="ac-danger" disabled={blocked||query.data.registeredUsers===0||query.data.registeredUsers>100} onClick={()=>void prepare({scope:'ALL',userIds:[]})}>전체 초기화</button></div></div>
     </>}
     <div className="ac-reset-note"><button className="ac-secondary" disabled={busy||!!review} onClick={onClose}>초기화 관리 닫기</button>{query.error&&!authLost&&<button className="ac-secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>다시 조회</button>}</div>
     {result&&<div className="ac-live-result"><strong>최근 초기화 결과 · {result.operationId}</strong>{result.results.map(r=><div key={r.userId}><span>{r.userId}</span><span>초기화 완료 · 세대 {r.generation}</span></div>)}</div>}
-    {review&&<ResetDialog review={review} busy={busy} locked={locked} expiresAt={expiresAt} close={()=>setReview(null)} confirm={value=>void confirm(value)}/>}
+    {review&&<ResetDialog review={review} busy={busy} locked={locked} expiresAt={expiresAt} onClose={()=>setReview(null)} onConfirm={value=>void confirm(value)}/>}
   </div>;
 }
-function ResetDialog({review,busy,locked,expiresAt,close,confirm}:{review:ResetPreview;busy:boolean;locked:boolean;expiresAt:number;close:()=>void;confirm:(value:string)=>void}){
+function ResetDialog({review,busy,locked,expiresAt,onClose,onConfirm}:{review:ResetPreview;busy:boolean;locked:boolean;expiresAt:number;onClose:()=>void;onConfirm:(value:string)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [text,setText]=useState('');
   const expiry=Math.min(expiresAt,review.expiresAtEpochSeconds);
-  const [expired,setExpired]=useState(()=>Date.now()/1000>=expiry);
+  const [expired,setExpired]=useState(()=>isExpired(expiry));
   useEffect(()=>{
     const el=dialog.current;
     if(el&&!el.open)el.showModal();
     const timer=window.setTimeout(()=>setExpired(true),Math.max(0,expiry*1000-Date.now()));
     return ()=>window.clearTimeout(timer);
   },[expiry]);
-  return <dialog ref={dialog} className="ac-modal" aria-labelledby="ac-reset-title" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
+  return <dialog ref={dialog} className="ac-modal" aria-labelledby="ac-reset-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}}>
     <div className="ac-modal-head"><div><span className="ac-eyebrow">서버 초기화 검산 · {review.businessDate}</span><h2 id="ac-reset-title">시연 데이터 초기화 확인</h2></div></div>
     <p className="ac-modal-note">선택 고객의 최초 금융·설정·분석·실행 상태를 복원합니다. 로그인 계정과 공통 상품은 유지하며 이전 인증은 만료됩니다. 하나라도 차단이면 전체 배치를 실행하지 않습니다.</p>
     <div className="ac-target-summary"><span>대상 <b>{review.candidates.length}명</b></span><span>가능 <b>{review.eligibleCount}명</b></span></div>
@@ -106,6 +108,6 @@ function ResetDialog({review,busy,locked,expiresAt,close,confirm}:{review:ResetP
     {!review.ticket&&<p role="alert">초기화할 수 없는 계정이 있어 전체 실행이 차단됐어요.</p>}
     {expired&&<p role="alert">확인권이 만료됐어요. 다시 검산해 주세요.</p>}
     <label className="ac-confirm">확인하려면 '초기화'를 입력하세요.<input aria-label="초기화 확인 문구" value={text} disabled={busy} onChange={e=>setText(e.target.value)}/></label>
-    <div className="ac-modal-footer"><button className="ac-secondary" disabled={busy} onClick={close}>취소</button><button className="ac-danger" disabled={busy||locked||expired||!review.ticket||text!=='초기화'} onClick={()=>confirm(text)}>{busy?'초기화 처리 중':review.candidates.length+'명 초기화 확정'}</button></div>
+    <div className="ac-modal-footer"><button className="ac-secondary" disabled={busy} onClick={onClose}>취소</button><button className="ac-danger" disabled={busy||locked||expired||!review.ticket||text!=='초기화'} onClick={()=>onConfirm(text)}>{busy?'초기화 처리 중':review.candidates.length+'명 초기화 확정'}</button></div>
   </dialog>;
 }

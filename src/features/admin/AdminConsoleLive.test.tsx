@@ -1,7 +1,7 @@
 // @vitest-environment-options {"url":"https://admin.example.invalid/admin"}
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { adminApi, AdminApiError, type AdminUser, type AdminPage, type AdminPreview } from '../../api/admin';
+import { adminApi, AdminApiError, type AdminUser, type AdminPage, type AdminPreview, type ResetRow, type ResetPreview } from '../../api/admin';
 import AdminConsoleLive from './AdminConsoleLive';
 import { focusManager } from '@tanstack/react-query';
 
@@ -86,4 +86,53 @@ it('hides previously displayed private account details after administrator autho
   expect(screen.queryByText('STUONE')).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'전체 월급 지급'})).not.toBeInTheDocument();
   expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+const resetRow:ResetRow={userId:'user_2',displayName:'NORMAL01',status:'READY',baselineDate:'2026-12-09',generation:0};
+const unavailableRow:ResetRow={userId:'user_3',displayName:'NORMAL02',status:'NO_BASELINE',baselineDate:null,generation:null};
+const resetOffer=(rows:ResetRow[],ticket:string|null):ResetPreview=>({operationId,businessDate:'2026-12-09',expiresAtEpochSeconds:Math.floor(Date.now()/1000)+120,candidates:rows,eligibleCount:rows.filter(r=>r.status==='READY').length,ticket});
+function mockReset(){
+  vi.spyOn(adminApi,'resetUsers').mockResolvedValue({registeredUsers:2,businessDate:'2026-12-09',nextCursor:null,users:[resetRow,unavailableRow]});
+  vi.spyOn(adminApi,'resetPreview').mockResolvedValue(resetOffer([resetRow],'synthetic-reset-ticket'));
+  vi.spyOn(adminApi,'resetConfirm').mockResolvedValue({operationId,businessDate:'2026-12-09',results:[{userId:'user_2',generation:1,state:'RESET'}]});
+}
+it('allows an ordinary registered customer reset only after explicit confirmation',async()=>{
+  mockReset();await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  const row=await screen.findByRole('row',{name:/NORMAL01/});
+  fireEvent.click(within(row).getByRole('button',{name:'개인 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_2']});
+  const button=within(dialog).getByRole('button',{name:'1명 초기화 확정'});
+  expect(button).toBeDisabled();
+  expect(adminApi.resetConfirm).not.toHaveBeenCalled();
+  fireEvent.change(within(dialog).getByLabelText('초기화 확인 문구'),{target:{value:'초기화'}});
+  fireEvent.click(button);
+  await screen.findByText(/1명 초기화 완료. 해당 고객은 다시 로그인해야 해요/);
+  expect(adminApi.resetConfirm).toHaveBeenCalledWith(token,expect.objectContaining({ticket:'synthetic-reset-ticket'}),'초기화');
+});
+it('does not silently omit unregistered baseline accounts from an all reset',async()=>{
+  mockReset();vi.mocked(adminApi.resetPreview).mockResolvedValue(resetOffer([resetRow,unavailableRow],null));await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  await screen.findByText('NORMAL02');
+  fireEvent.click(screen.getByRole('button',{name:'전체 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'ALL',userIds:[]});
+  expect(within(dialog).getByText('최초 원본 미등록')).toBeInTheDocument();
+  fireEvent.change(within(dialog).getByLabelText('초기화 확인 문구'),{target:{value:'초기화'}});
+  expect(within(dialog).getByRole('button',{name:'2명 초기화 확정'})).toBeDisabled();
+  expect(adminApi.resetConfirm).not.toHaveBeenCalled();
+});
+it('passes selected reset customers explicitly and locks after response loss',async()=>{
+  mockReset();vi.mocked(adminApi.resetConfirm).mockRejectedValue(new AdminApiError(0));await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  await screen.findByText('NORMAL01');
+  fireEvent.click(screen.getByLabelText('NORMAL01 초기화 선택'));
+  fireEvent.click(screen.getByRole('button',{name:'선택 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_2']});
+  fireEvent.change(within(dialog).getByLabelText('초기화 확인 문구'),{target:{value:'초기화'}});
+  fireEvent.click(within(dialog).getByRole('button',{name:'1명 초기화 확정'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'전체 초기화'})).toBeDisabled());
+  expect(adminApi.resetConfirm).toHaveBeenCalledTimes(1);
 });
