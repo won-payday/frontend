@@ -67,6 +67,7 @@ export function PlanChanges({ original, edited }: { original: PlanLine[]; edited
         <span className={'revision-date' + (dateChanged ? ' revision-changed-date' : '')}><small>실행일</small><span>{value ? value.executionDate ?? '—' : '항목 없음'}</span></span>
       </div>)}
     </div>
+    {amountChanged && before && after && Number.isSafeInteger(before.amountKrw) && Number.isSafeInteger(after.amountKrw) && before.amountKrw >= 0 && after.amountKrw >= 0 && Number.isSafeInteger(after.amountKrw - before.amountKrw) && <p className="revision-difference"><span>배분 금액 변화</span><b>{after.amountKrw > before.amountKrw ? '+' : '−'}{formatWon(Math.abs(after.amountKrw - before.amountKrw))}</b></p>}
   </section>;
   const header = <div className="revision-column-head" aria-hidden="true"><span>원안</span><span>수정안</span></div>;
   return <section className="plan-product-changes" aria-label="원안과 수정안의 변경 금액">
