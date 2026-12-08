@@ -1,0 +1,10 @@
+/* Consent detail is a reading screen; preserve the server document verbatim. */
+.consent-detail-page > h1 { overflow-wrap: anywhere; word-break: keep-all; }
+.consent-detail-page .legal-document { min-width: 0; }
+.consent-detail-page .legal-document-title { overflow-wrap: anywhere; }
+.consent-detail-page .legal-document-body { margin: 0; color: #4e5968; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.consent-detail-page .document-section h2 { overflow-wrap: anywhere; }
+.consent-detail-page .document-section p { overflow-wrap: anywhere; }
+.consent-page .consent-label { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.consent-page .consent-action > p { margin: 0 0 8px; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
+.consent-detail-page .consent-action--detail { background: #fff; }
