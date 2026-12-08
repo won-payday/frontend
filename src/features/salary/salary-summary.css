@@ -16,7 +16,7 @@
 }
 .payday-content .salary-entry-intro h1 { margin:0 0 5px; font-size:23px; line-height:1.35; word-break:keep-all; }
 .salary-entry .salary-entry-intro .salary-deposit-caption { margin:0; font-size:13px; line-height:1.4; }
-.salary-entry .salary-reference { padding:12px 14px; background:var(--c-surface-sub); border-radius:14px; }
+.salary-entry .salary-reference { padding:14px 16px; background:var(--c-soft-blue); border-radius:16px; }
 .salary-entry .salary-reference dl { gap:5px; }
 .salary-entry .salary-reference dl > div { grid-template-columns:minmax(0,1fr) minmax(0,auto); gap:8px; align-items:baseline; }
 .salary-entry .salary-reference :is(dt,dd) { font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
@@ -54,5 +54,6 @@
 }
 
 /* The remaining salary is a result of the current input, not a choice hint. */
-.salary-entry .salary-result { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; column-gap:8px; }
+.salary-entry .salary-result { display:flex; background:var(--c-surface-sub); border-radius:10px; padding:0 12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; column-gap:8px; }
 .salary-entry .salary-result strong { color:var(--c-text); font-weight:700; font-variant-numeric:tabular-nums; }
+@media(min-height:701px) { .salary-entry .salary-result { padding-block:8px; } }
