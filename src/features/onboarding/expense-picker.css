@@ -13,41 +13,20 @@
 .ob-expense-trigger-icon, .ob-expense-option-icon { display: grid; flex-shrink: 0; place-items: center; color: var(--pd-primary); }
 .ob-expense-options { display: grid; gap: 8px; min-width: 0; padding: 3px; }
 .ob-expense-options--category { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; gap: 6px; }
-.ob-expense-options--account { grid-template-columns: minmax(0, 1fr); }
 .ob-expense-option { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 7px 3px; border: 1px solid transparent; border-radius: 10px; background: var(--pd-fill); color: var(--pd-text); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; overflow-wrap: anywhere; word-break: keep-all; transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease), border-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease); }
 .ob-expense-options--category .ob-expense-option { flex-direction: column; gap: 5px; min-height: 58px; padding: 8px 3px; background: #fff; border-color: var(--pd-line-strong); border-radius: 12px; }
 .ob-expense-options--category .ob-expense-option[aria-pressed="true"] { background: var(--pd-soft-blue, #e8f4fc); border-color: var(--pd-primary); color: var(--pd-primary); }
 .ob-expense-options--category .ob-expense-option-copy { font-size: 12px; line-height: 1.25; }
 .ob-expense-option:disabled { cursor: not-allowed; opacity: .65; }
-.ob-expense-options--account .ob-expense-option { justify-content: flex-start; padding: 12px; text-align: left; min-height: 54px; }
-.ob-expense-options--account .ob-expense-option-copy { flex: 1; min-width: 0; }
 .ob-expense-option[aria-pressed="true"] { background: #e8f4fc; border-color: var(--pd-primary); color: var(--pd-primary); }
-.ob-expense-option:focus-visible, .ob-expense-trigger:focus-visible, .ob-expense-guide summary:focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .ob-expense-option:not([aria-pressed="true"]):hover { background: #e7edf3; } }
 .ob-expense-option:active { background: #d8ecfc; }
-.ob-expense-guide { padding: 10px 12px; border-radius: 10px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 12px; line-height: 1.6; }
-.ob-expense-guide summary { cursor: pointer; font-weight: 650; min-height: 24px; }
-.app-main .ob-expense-guide p { margin: 6px 0 0; font-size: 12px; overflow-wrap: anywhere; word-break: keep-all; }
 .app-main .ob-expense-hint { margin: -8px 0 0; color: var(--pd-text-3); font-size: 12px; line-height: 1.5; }
 
 /* 선택 전용 화면: 기존 시트 하나만 사용하고, 선택 목록만 스크롤된다. */
-.ob-sheet.ob-expense-sheet--choosing { display: flex; flex-direction: column; overflow: hidden; }
-.ob-expense-sheet--choosing::before, .ob-expense-sheet--choosing > h2 { flex-shrink: 0; }
-.ob-expense-selection-pane, .ob-expense-selection { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
-.ob-expense-selection-pane:focus { outline: none; }
-.ob-expense-selection-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 8px; }
-.app-main .ob-expense-selection-description { color: var(--pd-text-2); font-size: 14px; line-height: 1.5; margin: 4px 0 14px; word-break: keep-all; }
 .ob-expense-options--category .ob-expense-option-icon { color: var(--pd-text-2); }
 .ob-expense-options--category .ob-expense-option[aria-pressed="true"] .ob-expense-option-icon { color: var(--pd-primary); }
 .ob-expense-options--category .ob-expense-option-check { position: absolute; top: 5px; right: 5px; color: var(--pd-primary); }
-.ob-expense-options--account .ob-expense-option-check { flex-shrink: 0; color: var(--pd-primary); }
-.ob-expense-selection-actions { display: grid; flex-shrink: 0; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 14px; margin-top: 6px; border-top: 1px solid var(--pd-line-strong); }
-.ob-expense-selection-actions > button { min-height: 52px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; }
-.ob-expense-cancel { border: 0; background: var(--pd-fill); color: var(--pd-text); cursor: pointer; }
-.ob-expense-cancel:focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
-.ob-expense-cancel:active { background: var(--pd-line-strong); }
-.ob-expense-selection-actions > .pd-primary { margin: 0; background: var(--pd-primary); color: #fff; }
-.ob-expense-selection-actions > .pd-primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 @media (prefers-reduced-motion: reduce) { .ob-expense-option { transition: none; } }
 
 /* A안의 카드와 슬림한 결제 정보 행. 공통 UI에 영향 없음. */
@@ -78,3 +57,17 @@
 .app-main .ob-expense-day-error, .app-main .ob-expense-day-note { margin:4px 0; text-align:right; font-size:12px; color:var(--pd-text-3); }
 .app-main .ob-expense-day-error { color:#b42318; }
 @media(max-width:340px) { .ob-expense-options--category .ob-expense-option { min-height:56px; } }
+
+/* 계좌 선택은 시트 내부 오버레이로 표시하며 폼의 높이나 스크롤 위치를 바꾸지 않는다. */
+.ob-expense-account { position:relative; min-width:0; }
+.ob-expense-payment .ob-expense-account-static { grid-template-columns:auto minmax(0,1fr); }
+.ob-expense-account-static .ob-expense-value { font-weight:600; }
+.ob-expense-account-popover { position:absolute; z-index:5; top:calc(100% + 4px); right:0; width:min(100%, 320px); overflow-y:auto; overscroll-behavior:contain; padding:5px; border:1px solid var(--pd-line-strong); border-radius:12px; background:#fff; box-shadow:0 6px 24px rgb(20 40 60 / 14%); }
+.ob-expense-account-popover.is-above { top:auto; bottom:calc(100% + 4px); }
+.ob-expense-account-option { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; border:0; border-radius:8px; background:transparent; text-align:left; padding:9px; font:inherit; font-size:14px; color:var(--pd-text); cursor:pointer; }
+.ob-expense-account-option .ob-expense-option-copy { flex:1; min-width:0; overflow-wrap:anywhere; }
+.ob-expense-account-option[aria-pressed=true] { background:var(--pd-soft-blue,#e8f4fc); color:var(--pd-primary); }
+.ob-expense-account-option:focus-visible, .ob-expense-trigger:focus-visible, .ob-expense-option:focus-visible { outline:2px solid var(--pd-primary); outline-offset:-2px; }
+@media (hover:hover) and (pointer:fine) { .ob-expense-account-option[aria-pressed=false]:hover { background:var(--pd-fill); } }
+.ob-expense-account-option:active { background:var(--pd-soft-blue,#e8f4fc); }
+.ob-expense-account .ob-expense-trigger:disabled { cursor:not-allowed; opacity:.65; }

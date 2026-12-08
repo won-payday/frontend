@@ -116,6 +116,7 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(expenseSheet).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(expenseSheet.getByRole('button',{name:'선택 완료'})).toHaveCount(0);
+  await expect(expenseSheet.getByRole('button',{name:/출금 계좌/})).toHaveCount(0);
   await categoryCards.getByRole('button',{name:'관리비',exact:true}).click();
   await expect(categoryCards.getByRole('button',{name:'관리비',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(categoryCards.getByRole('button',{name:'도시가스',exact:true})).toHaveAttribute('aria-pressed','false');

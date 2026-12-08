@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { Account, Expense, ExpenseEdit } from '../../api/onboarding';
 import { AmountInput } from '../../components/ui/AmountInput';
 import { validPayrollAccount } from './payrollDraft';
 import { BottomSheet } from './BottomSheet';
 import { LIVING_ITEMS, LIVING_OTHER, LIVING_CODES } from './onboardingView';
 import { Building2, Droplets, Ellipsis, Flame, House, Landmark, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
-import { ExpenseCategoryCards, ExpensePicker, ExpenseSelection, type ExpensePickerKind } from './ExpensePicker';
+import { ExpenseCategoryCards, ExpenseAccountPicker } from './ExpensePicker';
 import './expense-picker.css';
 
 const ITEM_ICONS = {
@@ -37,14 +37,13 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
     ? (expense.itemType === 'OTHER' ? LIVING_OTHER : '')
     : (known ?? (expense.itemType === 'LIVING_OTHER' ? LIVING_OTHER : ''))) : '';
   const [item, setItem] = useState(initialItem);
-  const [openPicker, setOpenPicker] = useState<ExpensePickerKind | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const selectionRef = useRef<HTMLDivElement>(null);
-  const returnTo = useRef<{ kind: ExpensePickerKind; scrollTop: number } | null>(null);
   const [otherName, setOtherName] = useState(expense && !known ? expense.itemName : '');
   const [amount, setAmount] = useState(expense?.amountKrw != null ? String(expense.amountKrw) : '');
   const [dueDay, setDueDay] = useState(expense ? String(expense.dueDay) : '');
   const [accountRef, setAccountRef] = useState(expense ? expense.paymentAccountRef ?? '' : defaultAccountRef);
+  const eligibleAccounts = accounts.filter(account => validPayrollAccount(account.accountRef, accounts));
+  // 신규 등록에서만 유일한 유효 계좌를 기본값으로 사용한다. 기존 일정의 계좌는 자동 교체하지 않는다.
+  const selectedAccountRef = !expense && accountRef === '' && eligibleAccounts.length === 1 ? eligibleAccounts[0].accountRef : accountRef;
   const [recipient, setRecipient] = useState(expense?.counterpartyLabel ?? '');
   const isOther = item === LIVING_OTHER;
   const label = isOther ? otherName.trim() : expense && known === item ? expense.itemName : item;
@@ -54,32 +53,7 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
   const demoAmountValid = !publicDemo || (Number(amount) >= 10000 && Number(amount) <= 1600000 && Number(amount) % 10000 === 0);
   const demoDayValid = !publicDemo || (Number(dueDay) >= 11 || (Number(dueDay) >= 1 && Number(dueDay) <= 7));
   const valid = editable && paymentMethod !== null && item !== '' && label.length > 0 && demoAmountValid && demoDayValid
-    && amount.trim() !== '' && validAmount(Number(amount)) && validDay(Number(dueDay)) && validPayrollAccount(accountRef, accounts);
-
-  function openSelection(kind: ExpensePickerKind, trigger: HTMLButtonElement) {
-    returnTo.current = { kind, scrollTop: trigger.closest<HTMLElement>('.ob-sheet')?.scrollTop ?? 0 };
-    setOpenPicker(kind);
-  }
-
-  function closeSelection() {
-    setOpenPicker(null);
-  }
-
-  useLayoutEffect(() => {
-    if (openPicker) {
-      const pane = selectionRef.current;
-      const sheet = pane?.closest<HTMLElement>('.ob-sheet');
-      if (sheet) sheet.scrollTop = 0;
-      pane?.focus({ preventScroll: true });
-    } else if (returnTo.current) {
-      const { kind, scrollTop } = returnTo.current;
-      returnTo.current = null;
-      const trigger = formRef.current?.querySelector<HTMLButtonElement>(`[data-expense-picker="${kind}"]`);
-      trigger?.focus({ preventScroll: true });
-      const sheet = formRef.current?.closest<HTMLElement>('.ob-sheet');
-      if (sheet) sheet.scrollTop = scrollTop;
-    }
-  }, [openPicker]);
+    && amount.trim() !== '' && validAmount(Number(amount)) && validDay(Number(dueDay)) && validPayrollAccount(selectedAccountRef, accounts);
 
   function remove() {
     // 비활성화는 현재 입력 중인 값이 아니라 서버 원본 전체를 그대로 보낸다.
@@ -109,7 +83,7 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
       amountKrw: Number(amount),
       dueDay: Number(dueDay),
       paymentMethod,
-      paymentAccountRef: accountRef,
+      paymentAccountRef: selectedAccountRef,
       purpose,
       active: true,
     });
@@ -130,20 +104,10 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
     const Icon = ITEM_ICONS[value as keyof typeof ITEM_ICONS] ?? Ellipsis;
     return {value, label: otherPurpose ? '기타 정기지출' : value, icon: <Icon size={20}/>};
   });
-  const accountOptions = accounts.map(account => ({value: account.accountRef, label: account.label, description: account.maskedNumber ?? undefined, icon: <Landmark size={18}/>}));
-  const selection = openPicker === 'account' ? {
-    title: '출금 계좌 선택', label: '출금 계좌', options: accountOptions, value: accountRef,
-    description: '정기지출에 사용할 계좌를 선택해 주세요.', apply: setAccountRef,
-  } : null;
-
+  const accountOptions = eligibleAccounts.map(account => ({value: account.accountRef, label: account.label, description: account.maskedNumber ?? undefined, icon: <Landmark size={18}/>}));
   return (
-    <BottomSheet className={selection ? 'ob-expense-sheet ob-expense-sheet--choosing' : 'ob-expense-sheet'} onClose={selection ? closeSelection : onClose} title={selection?.title ?? (expense ? '정기지출 수정' : '정기지출 추가')}>
-      {selection && openPicker ? (
-        <div className="ob-expense-selection-pane" ref={selectionRef} tabIndex={-1}>
-          <ExpenseSelection key={openPicker} label={selection.label} layout={openPicker} options={selection.options} value={selection.value} description={selection.description} disabled={saving} onCancel={closeSelection} onConfirm={value => { selection.apply(value); closeSelection(); }} />
-        </div>
-      ) : (
-      <form className="ob-form ob-expense-form" onSubmit={submit} ref={formRef}>
+    <BottomSheet className="ob-expense-sheet" onClose={onClose} title={expense ? '정기지출 수정' : '정기지출 추가'}>
+      <form className="ob-form ob-expense-form" onSubmit={submit}>
         <ExpenseCategoryCards options={categories} value={item} disabled={saving} onChange={setItem} />
         {isOther && <label className="ob-field">기타 항목 이름<input disabled={saving} maxLength={100} onChange={(event) => setOtherName(event.target.value)} placeholder="예: 학원비" value={otherName} /></label>}
         <div className="ob-expense-amount">
@@ -157,7 +121,7 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
           </label>
           {dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) && <p className="ob-expense-day-error" id="expense-day-error" role="status">{!validDay(Number(dueDay)) ? '1~31일을 입력해 주세요.' : '체험 가능 날짜: 1~7일, 11~31일'}</p>}
           {!publicDemo && validDay(Number(dueDay)) && Number(dueDay) >= 29 && <p className="ob-expense-day-note">해당 날짜가 없는 달은 말일로 적용돼요.</p>}
-          <ExpensePicker label="출금 계좌" placeholder="선택" layout="account" options={accountOptions} value={accountRef} disabled={saving} onOpen={trigger => openSelection('account', trigger)} />
+          <ExpenseAccountPicker options={accountOptions} value={selectedAccountRef} disabled={saving} onChange={setAccountRef} />
           <label className="ob-expense-recipient"><span>받는 곳</span><input disabled={saving} maxLength={100} placeholder="선택 입력" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         </div>
         <p className="ob-expense-disclosure">{publicDemo ? '가상 정보로 체험해 주세요.' : '실제 자동이체는 변경되지 않아요.'}</p>
@@ -167,7 +131,6 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
         {expense && <button className="ob-danger" disabled={saving || !canRemove} onClick={remove} type="button">목록에서 빼기</button>}
         {expense && !canRemove && <p className="ob-form-note">{expense.amountKrw == null ? '금액을 확인 중인 항목이라 지금은 뺄 수 없어요. 금액을 입력해 저장한 뒤 빼 주세요.' : !expense.paymentAccountRef && paymentMethod ? '출금 계좌를 선택해 저장한 뒤 목록에서 빼 주세요.' : '기존 결제수단이 확인되지 않아 제외할 수 없어요. 금융정보 연결 상태를 확인해 주세요.'}</p>}
       </form>
-      )}
     </BottomSheet>
   );
 }

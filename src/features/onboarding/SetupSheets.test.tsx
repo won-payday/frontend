@@ -136,14 +136,44 @@ it('항목 카드가 처음부터 표시되고 한 번의 선택으로 반영되
   expect(day).toHaveAttribute('aria-invalid','false');
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
   expect(onClose).not.toHaveBeenCalled();
-  fireEvent.click(within(form()).getByRole('button',{name:'출금 계좌 급여통장'}));
-  const picker=screen.getByRole('dialog',{name:'출금 계좌 선택'});
+  const trigger=within(form()).getByRole('button',{name:'출금 계좌 급여통장'});
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded','true');
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(within(form()).getByRole('textbox',{name:'매월 나가는 금액'})).toBe(amount);
+  fireEvent.keyDown(trigger,{key:'Escape'});
+  expect(trigger).toHaveAttribute('aria-expanded','false');
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  const picker=within(form()).getByRole('group',{name:'출금 계좌 선택 목록'});
   fireEvent.click(within(picker).getByRole('button',{name:/생활비통장.*1234/}));
-  fireEvent.click(within(picker).getByRole('button',{name:'선택 완료'}));
+  expect(within(form()).queryByRole('group',{name:'출금 계좌 선택 목록'})).not.toBeInTheDocument();
   expect(within(form()).getByRole('button',{name:/출금 계좌 생활비통장.*1234/})).toHaveFocus();
   expect(within(form()).getByRole('button',{name:'관리비'})).toHaveAttribute('aria-pressed','true');
   expect(within(form()).getByRole('textbox',{name:'매월 나가는 금액'})).toHaveValue('150,000');
   expect(within(form()).getByRole('textbox',{name:'받는 곳'})).toHaveValue('가상 거래처');
   fireEvent.click(within(form()).getByRole('button',{name:'저장하기'}));
   expect(onSave).toHaveBeenCalledWith({itemType:'MAINTENANCE_FEE',itemName:'관리비',counterpartyLabel:'가상 거래처',amountKrw:150000,dueDay:31,paymentMethod:'BANK',paymentAccountRef:'ACC-2',purpose:'LIVING',active:true});
+});
+
+it('신규 일정의 유일한 출금 계좌는 선택창 없이 표시하고 저장한다', () => {
+  const onSave=vi.fn();
+  render(<ExpenseSheet accounts={[account]} defaultAccountRef="" error={null} expense={null} onClose={vi.fn()} onSave={onSave} saving={false}/>);
+  expect(screen.getByText('급여통장')).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/출금 계좌/})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'관리비'}));
+  fireEvent.change(screen.getByRole('textbox',{name:'매월 나가는 금액'}),{target:{value:'150000'}});
+  fireEvent.change(screen.getByRole('textbox',{name:'출금일'}),{target:{value:'15'}});
+  fireEvent.click(screen.getByRole('button',{name:'저장하기'}));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({paymentAccountRef:'ACC-1',dueDay:15}));
+});
+
+it('기존 일정의 계좌가 미확인이라면 유일한 계좌라도 명시적으로 선택하기 전 저장하지 않는다', () => {
+  const onSave=vi.fn();
+  render(<ExpenseSheet accounts={[account]} defaultAccountRef="ACC-1" error={null} expense={{...unknownAmount,amountKrw:100000,paymentAccountRef:null}} onClose={vi.fn()} onSave={onSave} saving={false}/>);
+  expect(screen.getByRole('button',{name:'저장하기'})).toBeDisabled();
+  fireEvent.click(screen.getByRole('button',{name:'출금 계좌 선택'}));
+  fireEvent.click(within(screen.getByRole('group',{name:'출금 계좌 선택 목록'})).getByRole('button',{name:'급여통장'}));
+  fireEvent.click(screen.getByRole('button',{name:'저장하기'}));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({paymentAccountRef:'ACC-1'}));
 });
