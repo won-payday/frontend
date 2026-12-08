@@ -65,3 +65,19 @@ it('선택 불가 배분안도 상세 조회가 가능하다', () => {
   expect(screen.getByRole('status')).toHaveTextContent('최종 선택할 수 없어요');
   expect(screen.getByRole('button',{name:'이 배분안 선택'})).toBeDisabled();
 });
+
+it('공통 원금은 한 번만 강조하고 그래프와 정확한 금액 접근을 유지한다', () => {
+  const lines = [{category:'LIVING',amountKrw:200000} as PlanLine];
+  render(<PlanComparison candidates={['PUDDING','WIBEE','DOOJI'].map(role => ({...candidate(role),totalNewAllocationKrw:200000,lines}))} renderDetail={(c, commonPrincipal) => <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} compact={commonPrincipal} />} />);
+  expect(screen.getByText('이번 배분 금액')).toBeVisible();
+  expect(screen.queryByText('배분 원금')).not.toBeInTheDocument();
+  const segment = screen.getByRole('button',{name:/생활비.*200,000원.*100.0%/});
+  fireEvent.click(segment);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('200,000원');
+});
+it('배분안마다 원금이 다르면 선택한 원금을 별도로 표시한다', () => {
+  render(<PlanComparison candidates={[{...candidate('PUDDING'),totalNewAllocationKrw:100},{...candidate('WIBEE'),totalNewAllocationKrw:200}]} renderDetail={(c, commonPrincipal) => <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} compact={commonPrincipal} />} />);
+  expect(screen.queryByText('이번 배분 금액')).not.toBeInTheDocument();
+  expect(screen.getByText('배분 원금')).toBeVisible();
+  expect(screen.getByText('100원')).toBeVisible();
+});

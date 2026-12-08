@@ -20,16 +20,16 @@ function amountFor(lines: PlanLine[], category: PlanLine['category']) {
   const total = group.reduce((sum, line) => sum + line.amountKrw, 0);
   return group.every(line => Number.isSafeInteger(line.amountKrw) && line.amountKrw >= 0) && Number.isSafeInteger(total) ? total : null;
 }
-export function PlanDistribution({ lines, principal }: { lines: PlanLine[]; principal?: number }) {
+export function PlanDistribution({ lines, principal, compact = false }: { lines: PlanLine[]; principal?: number; compact?: boolean }) {
   const groups = categories(lines).map(category => ({ category, amount: amountFor(lines, category) }));
   const valid = groups.every(group => group.amount !== null);
   return <div className="plan-distribution">
-    <div className="plan-principal"><small>배분 원금</small><strong>{formatWon(principal ?? null)}</strong></div>
+    {compact ? <div className="candidate-distribution-title">배분 구성</div> : <div className="plan-principal"><small>배분 원금</small><strong>{formatWon(principal ?? null)}</strong></div>}
     {valid && groups.some(group => group.amount! > 0) && <PlanBar lines={groups.map(group => ({ id: group.category, label: LINE_LABEL[group.category], amount: group.amount!, color: colors[group.category] }))} />}
-    <div className="plan-distribution-legend" aria-label="항목별 배분 구성">{groups.map(group => <span key={group.category}><i style={{ background: colors[group.category] }} aria-hidden="true" />{LINE_LABEL[group.category]} <b>{formatWon(group.amount)}</b></span>)}</div>
+    <div className={"plan-distribution-legend" + (compact ? " is-compact" : "")} aria-label="항목별 배분 구성">{groups.map(group => <span key={group.category}><i style={{ background: colors[group.category] }} aria-hidden="true" />{LINE_LABEL[group.category]} {(!compact || !valid) && <b>{formatWon(group.amount)}</b>}</span>)}</div>
   </div>;
 }
-export function PlanComparison({ candidates, renderDetail }: { candidates: Candidate[]; renderDetail: (candidate: Candidate) => ReactNode }) {
+export function PlanComparison({ candidates, renderDetail }: { candidates: Candidate[]; renderDetail: (candidate: Candidate, commonPrincipal: boolean) => ReactNode }) {
   const [active, setActive] = useState<string | null>(null);
   const current = candidates.find(candidate => candidate.candidateId === active) ?? candidates[0];
   if (!current) return <p>확인할 배분안이 없어요.</p>;
@@ -74,7 +74,7 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
     </section>
     <div key={current.candidateId} className="plan-comparison-detail candidate-selected-detail">
       {!current.selectable && <p className="candidate-selection-notice" role="status">이 배분안은 상세 내용을 확인할 수 있지만 최종 선택할 수 없어요.</p>}
-      {renderDetail(current)}
+      {renderDetail(current, samePrincipal)}
     </div>
   </section>;
 }

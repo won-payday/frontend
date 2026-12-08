@@ -299,12 +299,13 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               onRetry={() => void candidates.refetch()}
             />
           ) : (
-            (candidates.data ? <PlanComparison candidates={candidates.data.candidates} renderDetail={(c) => (
+            (candidates.data ? <PlanComparison candidates={candidates.data.candidates} renderDetail={(c, commonPrincipal) => (
               <section className="pd-card plan-product-detail plan-detail-flat" key={c.candidateId}>
                 <header className="candidate-detail-heading"><img src={'/payday/' + c.role.toLowerCase() + '.svg'} alt="" /><h2>{roleNames[c.role]}의 배분안</h2></header>
-                <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} />
-                <div className="plan-reason-block"><h3>배분 이유와 주의점</h3><CandidateReason candidate={c} /></div>
+                <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} compact={commonPrincipal} />
+                
                 {c.lines.some(l => l.effects.length > 0) && <section className="candidate-effect-section"><h3>예상 금융효과</h3>{c.lines.filter(l => l.effects.length > 0).map(l => <article key={l.lineId}><h4>{l.targetLabel || LINE_LABEL[l.category]}</h4><FinancialEffects effects={l.effects} /></article>)}</section>}
+                <div className="plan-reason-block"><h3>배분 이유와 주의점</h3><CandidateReason candidate={c} /></div>
                 <section className="candidate-product-section"><h3>상품별 배분 및 실행 조건</h3>
                 {c.lines.map((l) => (
                   <article key={l.lineId} className="live-plan-line candidate-product-card">
@@ -338,7 +339,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     </button>;
                   })}
                 </div></div>
-                <button className="live-primary-action"
+                <button className="live-primary-action candidate-select-action"
                   disabled={!c.selectable}
                   onClick={() => {
                     const body = { ...version, candidateId: c.candidateId };
