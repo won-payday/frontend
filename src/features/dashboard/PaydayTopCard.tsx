@@ -8,7 +8,7 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
   if (!nextPaydayDate) {
     return (
       <section className="dday-card">
-        <div className="dday-copy"><CalendarDays size={20} aria-hidden="true" /><small>다음 월급날까지</small><b>월급날 정보를 확인하고 있어요</b></div>
+        <div className="dday-copy"><span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span><b>월급날 정보를 확인하고 있어요</b></div>
       </section>
     );
   }
@@ -16,7 +16,7 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
   const message = n <= 0 ? '오늘은 월급날이에요!' : n === 1 ? '내일은 월급날이에요!' : `월급날까지 ${n}일 남았어요`;
   return (
     <section className="dday-card">
-      <div className="dday-copy"><small>다음 월급날까지</small><b>{message}</b><span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span></div>
+      <div className="dday-copy"><span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span><b>{message}</b><span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span></div>
       <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
     </section>
   );
@@ -49,7 +49,7 @@ type ArrivalActions = { salary: Salary; onSplit: () => void; onPlan?: () => void
 export function PaydayBanner({ salary, today, onSplit, onClose, onPlan, checking = false, onRetry }: ArrivalActions & { today: string; onClose: () => void }) {
   const allocationMessage = checking && !onPlan ? '배분 가능 여부를 확인하는 중이에요…' : salaryAllocationMessage(salary);
   return (
-    <section className="payday-banner" aria-labelledby="paydayTitle">
+    <section className={'payday-banner' + (!onPlan && allocationMessage === null ? ' is-allocation-ready' : '')} aria-labelledby="paydayTitle">
       {sparkles.map((n) => <span key={n} className={`sparkle s${n}`} aria-hidden="true" />)}
       <button className="banner-close" onClick={onClose} aria-label="배너 닫기" type="button"><X aria-hidden="true" size={14} strokeWidth={2.6} /></button>
       <span className="banner-eyebrow">{salary.creditedDate === today ? '오늘은 페이데이!' : '월급이 들어왔어요'}</span>
@@ -92,7 +92,7 @@ export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggl
   );
   const title = planned ? '이미 월급 계획을 세웠어요' : '다음 월급일까지 남은 돈을 나눠볼까요?';
   return (
-    <section className="pd-card existing-salary-card" aria-labelledby="existingSalaryTitle">
+    <section className={'pd-card existing-salary-card' + (!planned && eligible ? ' is-allocation-ready' : '')} aria-labelledby="existingSalaryTitle">
       <div className="existing-salary-head">
         <h2 id="existingSalaryTitle">{collapsed && eligible ? '남은 돈 나누기' : title}</h2>
         <button type="button" className="existing-salary-toggle" aria-label={collapsed ? '기존 급여 안내 펼치기' : '기존 급여 안내 접기'} aria-expanded={!collapsed} aria-controls="existingSalaryBody" onClick={onToggle}>
