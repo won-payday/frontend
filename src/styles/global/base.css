@@ -1,0 +1,66 @@
+:root {
+  font-family: Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1d2938;
+  background: #eef2f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --woori-blue: #1769aa;
+  --woori-blue-dark: #0d4f87;
+  --ink: #1d2938;
+  --muted: #788491;
+  --line: #e7ebef;
+  --page: #f7f9fb;
+}
+* { box-sizing: border-box; }
+/* Hide the page scrollbar, not independent scrollable controls or sheets. */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+html { min-width: 320px; background: #eef2f6; }
+body { min-width: 320px; min-height: 100vh; min-height: 100dvh; margin: 0; }
+button, input { font: inherit; }
+button { color: inherit; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #5aa9e6; outline-offset: 3px; }
+.app-shell { position: relative; display: flex; flex-direction: column; width: min(100%, 480px); min-height: 100dvh; margin: 0 auto; padding-bottom: 0; background: var(--page); box-shadow: 0 0 40px #182d4210; }
+.app-header { position: sticky; z-index: 10; top: 0; display: flex; min-height: 58px; align-items: center; justify-content: space-between; padding: 0 15px; background: #fff; border-bottom: 1px solid #eef1f4; }
+.header-leading, .header-actions, .app-brand { display: flex; align-items: center; }
+.header-leading { min-width: 0; gap: 8px; }
+.header-actions { gap: 5px; }
+.bank-home-header { display: flex; width: 100%; align-items: center; justify-content: space-between; }
+.app-header--home { min-height: 48px; border-bottom: 0; }
+.home-mode-toggle { display: inline-flex; height: 28px; align-items: center; padding: 2px; border: 1px solid #e5e9ec; border-radius: 16px; background: #f7f8f9; color: #6d7984; font-size: 10px; }
+.home-mode-toggle > span, .home-mode-toggle > button { display: inline-flex; height: 22px; align-items: center; padding: 0 9px; border: 0; border-radius: 12px; background: transparent; color: inherit; font-size: inherit; }
+.home-mode-toggle > span { background: #fff; color: #293849; font-weight: 700; box-shadow: 0 1px 3px #152b410f; }
+.home-mode-toggle > button:disabled { color: #89949e; cursor: not-allowed; }
+.menu-shell-header { display: flex; width: 100%; align-items: center; justify-content: space-between; }
+.menu-shell-header .header-leading { gap: 11px; min-width: 0; flex: 1; }
+.menu-shell-header .header-leading > .header-icon, .menu-shell-header .header-actions, .menu-shell-logout { flex-shrink: 0; }
+.menu-shell-user { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #273546; font-size: 14px; font-weight: 750; }
+.menu-shell-logout { display: inline-flex; height: 30px; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid #dfe3e6; border-radius: 18px; background: #fff; color: #687480; font-size: 11px; white-space: nowrap; }
+.app-brand { gap: 8px; color: #1e3348; font-size: 15px; font-weight: 800; letter-spacing: -.4px; white-space: nowrap; }
+.woori-symbol { display: inline-grid; width: 29px; height: 29px; flex: none; place-items: center; border-radius: 10px; background: var(--woori-blue); color: #fff; font-size: 15px; font-weight: 800; font-style: italic; }
+.header-icon { display: inline-grid; width: 38px; height: 38px; flex: none; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #435264; font-size: 21px; text-decoration: none; cursor: pointer; }
+.header-icon:hover { background: #f3f6f8; }
+.header-icon:disabled, .header-icon:disabled:hover { background: transparent; color: #aeb8c1; cursor: not-allowed; }
+.header-icon span { line-height: 1; }
+.app-main { flex: 1; padding: 19px 18px 28px; }
+.app-main--home { padding: 0 0 25px; }
+.app-main--menu { padding: 0 18px 28px; background: #fff; }
+.app-main--bank { padding-top: 19px; }
+.app-main--flow { padding-top: 20px; padding-bottom: 108px; }
+.app-nav { position: fixed; z-index: 9; bottom: 0; left: 50%; display: flex; width: min(100%, 480px); height: calc(66px + env(safe-area-inset-bottom)); align-items: flex-start; justify-content: space-around; padding: 8px 8px env(safe-area-inset-bottom); transform: translateX(-50%); border-top: 1px solid #e9edf1; background: #fff; }
+.app-nav a, .app-nav button { display: flex; min-width: 52px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #758190; font-size: 10px; }
+.app-nav button { padding: 0; border: 0; background: transparent; }
+.app-nav button:disabled { color: #b6bec7; cursor: not-allowed; }
+.app-nav svg { display: block; }
+.app-nav a.active { color: var(--woori-blue); font-weight: 750; }
+.app-main h1 { margin: 0; color: var(--ink); font-size: 24px; line-height: 1.38; letter-spacing: -.8px; }
+.app-main p { line-height: 1.55; }
+.eyebrow { margin: 0 0 6px; color: var(--woori-blue); font-size: 12px; font-weight: 750; letter-spacing: .01em; }
+.body-copy { margin: 8px 0 0; color: #6d7987; font-size: 14px; line-height: 1.65 !important; }
+.button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 0 18px; border: 0; border-radius: 13px; cursor: pointer; font-size: 15px; font-weight: 750; }
+.button--primary { background: var(--woori-blue); color: #fff; }
+.button--primary:hover:not(:disabled) { background: var(--woori-blue-dark); }
+.button:disabled { background: #cbd2da; color: #fff; cursor: not-allowed; }
+.full-width { width: 100%; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
