@@ -48,6 +48,7 @@ export function LiveExecutionPage() {
   );
 }
 function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
+  const { publicDemo } = useSession();
   const client = useQueryClient();
   const detail = useQuery({
     queryKey: ['dashboard', 'plan', id],
@@ -119,7 +120,6 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       receipt.data.status === 'PENDING' ||
       receipt.data.status === 'UNKNOWN' ||
       receipt.isError);
-  const { publicDemo } = useSession();
   const today = publicDemo ? DEMO_DATE : toKstDate(new Date());
   function verify(line: PlanLine) {
     if (line.executionDate !== today) return;
