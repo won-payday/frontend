@@ -53,3 +53,39 @@
 .plan-distribution .plan-stack { min-width:0; height:44px; }
 .plan-distribution .plan-stack button { min-width:0; }
 .plan-distribution .plan-tip { max-width:100%; white-space:normal; overflow-wrap:anywhere; pointer-events:none; }
+
+/* One comparison surface: character selection is also the matrix column heading. */
+.plan-product-comparison .plan-comparison-matrix { padding:10px 8px 12px; }
+.plan-product-comparison .plan-character-switch { gap:4px; margin-bottom:3px; }
+.live-flow .plan-product-comparison .plan-character-switch button { border-radius:10px; padding:8px 2px; gap:2px; background:transparent; }
+.live-flow .plan-product-comparison .plan-character-switch button[aria-pressed=true] { background:var(--c-soft-blue); border-color:var(--c-primary); }
+.plan-product-comparison .plan-character-switch img { width:44px; height:44px; }
+.live-flow .pd-card.plan-detail-flat { padding:16px 0 0; border:0; border-top:1px solid var(--c-line); border-radius:0; background:transparent; gap:16px; box-shadow:none; }
+.plan-detail-flat .plan-distribution { padding:0; background:transparent; border-radius:0; gap:8px; }
+.plan-principal { display:grid; gap:4px; min-width:0; }
+.plan-principal small { color:var(--c-text-2); font-size:13px; }
+.plan-principal strong { font-size:28px; font-weight:750; color:var(--c-primary); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.plan-distribution .plan-graph { display:grid; gap:6px; position:relative; min-width:0; }
+.plan-distribution .plan-graph .plan-tip { position:static; inset:auto; transform:none; justify-self:stretch; width:auto; min-width:0; max-width:100%; margin:0; padding:8px; background:var(--c-surface-sub); color:var(--c-text); border-radius:8px; text-align:center; box-shadow:none; font-size:13px; line-height:1.5; }
+.plan-distribution .plan-graph .plan-tip::after,.plan-distribution .plan-graph .plan-tip::before { display:none; }
+.plan-distribution .plan-distribution-legend { padding:4px 0; gap:5px; }
+.plan-distribution-legend span { min-width:0; }
+.plan-distribution-legend b { overflow-wrap:anywhere; text-align:right; }
+.plan-line-disclosure { border-block:1px solid var(--c-line-light); min-width:0; }
+.plan-line-disclosure > summary { min-height:44px; padding:12px 0; font-size:14px; font-weight:650; color:var(--c-primary); cursor:pointer; }
+.plan-line-disclosure[open] > .live-plan-line { padding:12px 0; }
+.plan-reason-block,.plan-opinion-block { display:grid; gap:8px; min-width:0; }
+.plan-reason-block h3,.plan-opinion-block h3 { margin:0; font-size:15px; line-height:1.5; }
+.plan-opinion-block { border-top:1px solid var(--c-line-light); padding-top:12px; }
+.plan-opinion-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.live-flow .plan-opinion-actions button { padding:8px 5px; min-height:44px; background:transparent; border:1px solid var(--c-line-strong); border-radius:9px; font-size:13px; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
+.live-flow button.plan-quiet-action { min-height:44px; padding:8px; background:transparent; border:0; color:var(--c-text-2); font-size:13px; font-weight:500; text-decoration:underline; text-underline-offset:3px; }
+.live-flow .plan-detail-flat .live-primary-action { min-height:54px; }
+.plan-product-editor .plan-edit-balance { background:var(--c-surface); border-color:var(--c-line-strong); padding:12px; }
+.plan-edit-reference { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:12px; }
+.plan-product-editor .live-edit-item { padding:14px 0; gap:8px; }
+.plan-product-editor .live-edit-item > b { font-size:16px; font-weight:650; }
+.plan-product-editor .live-edit-field input { min-height:44px; border-radius:9px; font-size:15px; }
+.plan-product-editor .live-edit-field input:read-only { background:var(--c-surface-sub); border-color:var(--c-line-light); }
+.plan-product-editor .live-edit-field input[aria-invalid=true] { border-color:var(--c-danger); }
+@media(max-width:360px){.plan-principal strong {font-size:25px;} .plan-opinion-actions button {font-size:12px;} .plan-edit-reference {display:grid;gap:3px;} }

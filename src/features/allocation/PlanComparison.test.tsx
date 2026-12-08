@@ -18,6 +18,7 @@ it('배분 그래프는 기존 공통 막대의 금액과 비율을 제공한다
   const segment = screen.getByRole('button', {name:/생활비.*200,000원.*100.0%/});
   fireEvent.click(segment);
   expect(screen.getByRole('tooltip')).toHaveTextContent('생활비 · 200,000원 · 100.0%');
+  expect(screen.getByText('배분 원금').closest('.plan-principal')).not.toContainElement(screen.getByRole('tooltip'));
   fireEvent.keyDown(segment,{key:'Escape'});
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });

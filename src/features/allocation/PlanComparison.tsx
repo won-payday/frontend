@@ -23,9 +23,9 @@ export function PlanDistribution({ lines, principal }: { lines: PlanLine[]; prin
   const groups = categories(lines).map(category => ({ category, amount: amountFor(lines, category) }));
   const valid = groups.every(group => group.amount !== null);
   return <div className="plan-distribution">
-    <small>배분 원금</small><strong>{formatWon(principal ?? null)}</strong>
+    <div className="plan-principal"><small>배분 원금</small><strong>{formatWon(principal ?? null)}</strong></div>
     {valid && groups.some(group => group.amount! > 0) && <PlanBar lines={groups.map(group => ({ id: group.category, label: LINE_LABEL[group.category], amount: group.amount!, color: colors[group.category] }))} />}
-    <div className="plan-distribution-legend">{groups.map(group => <span key={group.category}><i style={{ background: colors[group.category] }} aria-hidden="true" />{LINE_LABEL[group.category]} <b>{formatWon(group.amount)}</b></span>)}</div>
+    <div className="plan-distribution-legend" aria-label="항목별 배분 구성">{groups.map(group => <span key={group.category}><i style={{ background: colors[group.category] }} aria-hidden="true" />{LINE_LABEL[group.category]} <b>{formatWon(group.amount)}</b></span>)}</div>
   </div>;
 }
 export function PlanComparison({ candidates, renderDetail }: { candidates: Candidate[]; renderDetail: (candidate: Candidate) => ReactNode }) {
@@ -35,9 +35,9 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
   const rows = categories(candidates.flatMap(candidate => candidate.lines));
   return <section className="plan-product-comparison" aria-label="배분안 비교">
     <header><h2>세 친구의 배분안을 비교해 보세요</h2><p>항목별 금액을 비교하고 자세히 볼 배분안을 선택해 주세요.</p></header>
-    <div className="plan-character-switch" role="group" aria-label="상세 확인할 배분안">{candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>{identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}<b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small></button>)}</div>
     <div className="plan-comparison-matrix" role="region" aria-label="항목별 배분 금액 비교">
-      <div className="plan-matrix-columns" aria-hidden="true">{candidates.map(candidate => <span key={candidate.candidateId}>{names[candidate.role] ?? candidate.role}</span>)}</div>
+    <div className="plan-character-switch plan-matrix-columns" role="group" aria-label="상세 확인할 배분안">{candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>{identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}<b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small></button>)}</div>
+ 
       {rows.map(category => <div className="plan-matrix-row" role="group" aria-label={LINE_LABEL[category]} key={category}>
         <div className="plan-matrix-category"><span><i aria-hidden="true" style={{ background: colors[category] }} />{LINE_LABEL[category]}</span></div>
         <div className="plan-matrix-values">{candidates.map(candidate => { const value = amountFor(candidate.lines, category); const absent = !candidate.lines.some(line => line.category === category); return <div role="group" key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined} aria-label={LINE_LABEL[category] + ' · ' + (names[candidate.role] ?? candidate.role) + ' · ' + (absent ? '해당 항목 없음' : formatWon(value))}>{absent ? '—' : value === null ? '확인 필요' : new Intl.NumberFormat('ko-KR').format(value)}</div>; })}</div>
