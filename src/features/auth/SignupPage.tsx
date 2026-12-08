@@ -34,7 +34,7 @@ function passwordError(value: string) {
   if (!value) return null;
   if (value.trim().length === 0) return '공백만으로는 비밀번호를 만들 수 없어요.';
   if (value.length < PASSWORD_MIN_LENGTH) return '비밀번호는 8자 이상 입력해 주세요.';
-  if (passwordByteLength(value) > PASSWORD_MAX_BYTES) return '비밀번호가 너무 길어요. 영문 기준 72자까지 입력할 수 있어요.';
+  if (passwordByteLength(value) > PASSWORD_MAX_BYTES) return '비밀번호가 너무 길어요. 영문 기준 최대 72자이며, 한글 등은 더 짧게 입력해 주세요.';
   return null;
 }
 
@@ -244,7 +244,8 @@ export function SignupPage() {
               <input
                 id="signup-password"
                 name="new-password"
-                type={passwordVisible ? 'text' : 'password'}
+                type={passwordVisible && password ? 'text' : 'password'}
+                autoCapitalize="none"
                 enterKeyHint="next"
                 autoCorrect="off"
                 spellCheck={false}
@@ -255,11 +256,12 @@ export function SignupPage() {
                 aria-describedby={passwordMessage ? 'signup-password-error' : 'signup-password-hint'}
                 onChange={(event) => {
                   setPassword(event.target.value);
+                  if (!event.target.value) setPasswordVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
                 placeholder="8자 이상"
               />
-                <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onClick={() => setPasswordVisible(value => !value)}>
+                <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }} onClick={() => setPasswordVisible(value => !value)}>
                   {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                 </button>
               </div>
@@ -267,7 +269,7 @@ export function SignupPage() {
             <div className="signup-feedback">
             {passwordMessage ? (
               <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
-            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · UTF-8 72바이트 이하 (영문 72자)</p>}
+            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · 영문 기준 최대 72자 (한글 등은 더 짧을 수 있어요)</p>}
             </div>
           </div>
 
@@ -277,7 +279,8 @@ export function SignupPage() {
               <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setConfirmVisible(false); }}>
               <input
                 id="signup-password-confirm"
-                type={confirmVisible ? 'text' : 'password'}
+                type={confirmVisible && passwordConfirm ? 'text' : 'password'}
+                autoCapitalize="none"
                 enterKeyHint="next"
                 autoCorrect="off"
                 spellCheck={false}
@@ -288,11 +291,12 @@ export function SignupPage() {
                 aria-describedby={confirmMessage ? 'signup-password-confirm-error' : undefined}
                 onChange={(event) => {
                   setPasswordConfirm(event.target.value);
+                  if (!event.target.value) setConfirmVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
                 placeholder="비밀번호를 한 번 더 입력"
               />
-                <button className="signup-password-toggle" type="button" aria-label="비밀번호 확인 표시" aria-controls="signup-password-confirm" aria-pressed={confirmVisible} disabled={pending || !passwordConfirm} onClick={() => setConfirmVisible(value => !value)}>
+                <button className="signup-password-toggle" type="button" aria-label="비밀번호 확인 표시" aria-controls="signup-password-confirm" aria-pressed={confirmVisible} disabled={pending || !passwordConfirm} onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }} onClick={() => setConfirmVisible(value => !value)}>
                   {confirmVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                 </button>
               </div>
