@@ -108,7 +108,7 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(billSection.getByRole('note')).toContainText('1만 원 단위');
   await billSection.getByRole('button',{name:'＋ 정기지출 추가'}).click();
   const expenseSheet=page.getByRole('dialog',{name:'정기지출 추가'});
-  await expenseSheet.getByRole('textbox',{name:'금액'}).fill('150000');
+  await expenseSheet.getByRole('textbox',{name:'매월 나가는 금액'}).fill('150000');
   const categoryCards=expenseSheet.getByRole('group',{name:'정기지출 항목'});
   await expect(categoryCards.getByRole('button')).toHaveCount(9);
   await categoryCards.getByRole('button',{name:'도시가스',exact:true}).click();
@@ -119,13 +119,13 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await categoryCards.getByRole('button',{name:'관리비',exact:true}).click();
   await expect(categoryCards.getByRole('button',{name:'관리비',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(categoryCards.getByRole('button',{name:'도시가스',exact:true})).toHaveAttribute('aria-pressed','false');
-  await expect(expenseSheet.getByRole('textbox',{name:'금액'})).toHaveValue('150,000');
-  await expenseSheet.getByRole('button',{name:'매월 출금일 출금일 선택'}).click();
+  await expect(expenseSheet.getByRole('textbox',{name:'매월 나가는 금액'})).toHaveValue('150,000');
+  await expenseSheet.getByRole('button',{name:'출금일 선택'}).click();
   const datePicker=page.getByRole('dialog',{name:'출금일 선택'});
   await expect(datePicker.getByRole('button',{name:'10일',exact:true})).toHaveCount(0);
   await datePicker.getByRole('button',{name:'15일',exact:true}).click();
-  await datePicker.getByRole('button',{name:'선택 완료'}).click();
-  await expect(expenseSheet.getByRole('button',{name:'매월 출금일 15일'})).toBeFocused();
+  await datePicker.getByRole('button',{name:'매월 15일로 설정'}).click();
+  await expect(expenseSheet.getByRole('button',{name:'출금일 매월 15일'})).toBeFocused();
   await expenseSheet.getByRole('button',{name:'저장하기'}).click();
   await expect(expenseSheet).not.toBeVisible();
   await expect(billSection.getByText('3건')).toBeVisible();

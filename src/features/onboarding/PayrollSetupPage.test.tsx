@@ -61,11 +61,11 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
   const sheet = screen.getByRole('dialog', { name: '정기지출 추가' });
   await user.click(within(sheet).getByRole('button', { name: '생활비 · 기타' }));
   await user.type(within(sheet).getByRole('textbox', { name: '기타 항목 이름' }), '학원비');
-  await user.type(within(sheet).getByRole('textbox', { name: '금액' }), '150000');
-  await user.click(within(sheet).getByRole('button', { name: '매월 출금일 출금일 선택' }));
+  await user.type(within(sheet).getByRole('textbox', { name: '매월 나가는 금액' }), '150000');
+  await user.click(within(sheet).getByRole('button', { name: '출금일 선택' }));
   const datePicker=screen.getByRole('dialog',{name:'출금일 선택'});
   await user.click(within(datePicker).getByRole('button', { name: '10일' }));
-  await user.click(within(datePicker).getByRole('button',{name:'선택 완료'}));
+  await user.click(within(datePicker).getByRole('button',{name:'매월 10일로 설정'}));
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
 
   expect(save).toHaveBeenCalledWith([
@@ -386,22 +386,22 @@ it('공개 체험에서 급여 정보만 조회 전용이며 정기지출 추가
   let sheet=screen.getByRole('dialog',{name:'정기지출 추가'});
   await user.click(within(sheet).getByRole('button',{name:'관리비'}));
   expect(within(sheet).getByRole('button',{name:'관리비'})).toHaveAttribute('aria-pressed','true');
-  await user.type(within(sheet).getByRole('textbox',{name:'금액'}),'155000');
-  await user.click(within(sheet).getByRole('button',{name:'매월 출금일 출금일 선택'}));
+  await user.type(within(sheet).getByRole('textbox',{name:'매월 나가는 금액'}),'155000');
+  await user.click(within(sheet).getByRole('button',{name:'출금일 선택'}));
   const datePicker=screen.getByRole('dialog',{name:'출금일 선택'});
-  const day=within(datePicker).getByRole('group',{name:'매월 출금일 선택 목록'});
+  const day=within(datePicker).getByRole('group',{name:'출금일 선택 목록'});
   expect(within(day).queryByRole('button',{name:'10일'})).not.toBeInTheDocument();
   await user.click(within(day).getByRole('button',{name:'15일'}));
-  await user.click(within(datePicker).getByRole('button',{name:'선택 완료'}));
+  await user.click(within(datePicker).getByRole('button',{name:'매월 15일로 설정'}));
   expect(within(sheet).getByRole('button',{name:'저장하기'})).toBeDisabled();
-  const amount=within(sheet).getByRole('textbox',{name:'금액'});
+  const amount=within(sheet).getByRole('textbox',{name:'매월 나가는 금액'});
   await user.clear(amount);await user.type(amount,'150000');
   await user.click(within(sheet).getByRole('button',{name:'저장하기'}));
   await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(within(bills).getByText('3건')).toBeInTheDocument();
   await user.click(within(bills).getByRole('button',{name:/관리비/}));
   sheet=screen.getByRole('dialog',{name:'정기지출 수정'});
-  const edit=within(sheet).getByRole('textbox',{name:'금액'});
+  const edit=within(sheet).getByRole('textbox',{name:'매월 나가는 금액'});
   await user.clear(edit);await user.type(edit,'200000');
   await user.click(within(sheet).getByRole('button',{name:'저장하기'}));
   await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

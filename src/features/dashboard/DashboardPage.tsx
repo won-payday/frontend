@@ -2,7 +2,7 @@ import { StatusPanel } from '../../components/ui/StatusPanel';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Coins } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
@@ -148,7 +148,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
           <PendingSection items={home.data.pending} today={today} preview={preview} onOpen={(item) => preview ? openPreviewPlan(item.planId) : navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <HistorySection previewPlanRequest={previewPlanRequest} rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
-          {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
+          {history.hasNextPage && <button className="button button--secondary history-more" type="button" disabled={history.isFetchingNextPage} aria-busy={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>{history.isFetchingNextPage ? '기록을 불러오는 중…' : '이전 배분 기록 더 보기'}</button>}
         </>
       ) : (
         <>
@@ -281,6 +281,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
         <span className="history-name"><b>{month}월 {day}일 월급</b><small>{HISTORY_STATUS[row.status]}</small><small>{open ? '접기' : '자세히 보기'}</small></span>
         <strong>{formatWon(row.principalKrw)}</strong>
+        <ChevronDown className="history-chevron" size={16} aria-hidden="true" />
       </summary>
       <div className="history-detail">
         {detail.isFetching && detail.data && <small role="status">실행 내역을 업데이트하고 있어요.</small>}

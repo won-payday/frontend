@@ -21,11 +21,15 @@
   color: var(--pd-text);
 }
 .pd-primary { width: 100%; min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 16px; font-weight: 700; }
-.button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+@media (hover: hover) and (pointer: fine) {
+  .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+}
 .pd-soft { min-height: 40px; margin-top: 10px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 14px; }
 /* 소개·투어 하단 주요 버튼: 전역 .button보다 뒤에 불러와져도 팀 규격(54px·12px·15px/750·#0067AC)이 적용되도록 범위를 좁힌다. */
 .payday-cta .pd-primary { min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 15px; font-weight: 750; }
-.payday-cta .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+@media (hover: hover) and (pointer: fine) {
+  .payday-cta .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+}
 .payday-cta .pd-primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 .pd-status { padding: 24px 0; color: var(--pd-text-2, #4b5563); font-size: 14px; text-align: center; }
 .pd-status p { margin: 0; }

@@ -37,7 +37,7 @@ it('기타 목적 및 카드 결제 일정의 금액만 수정하면 기존 분�
   const expense: Expense = { ...unknownAmount, itemType: 'OTHER', itemName: '기타 정기지출', purpose: 'OTHER', paymentMethod: 'CARD', amountKrw: 100000 };
   const onSave = vi.fn();
   render(<ExpenseSheet accounts={[account]} defaultAccountRef="ACC-1" error={null} expense={expense} onClose={vi.fn()} onSave={onSave} saving={false} />);
-  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '150000' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '매월 나가는 금액' }), { target: { value: '150000' } });
   fireEvent.click(screen.getByRole('button', { name: '저장하기' }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
     itemType: 'OTHER', purpose: 'OTHER', itemName: expense.itemName,
@@ -49,7 +49,7 @@ it('목록에서 빼기는 아직 저장하지 않은 입력값 대신 원본의
   const expense: Expense = { ...unknownAmount, itemType: null, itemName: '기존 기타 일정', purpose: 'OTHER', paymentMethod: 'CARD', amountKrw: 100000, counterpartyLabel: '거래처' };
   const onSave = vi.fn();
   render(<ExpenseSheet accounts={[account]} defaultAccountRef="OTHER-ACCOUNT" error={null} expense={expense} onClose={vi.fn()} onSave={onSave} saving={false} />);
-  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '150000' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '매월 나가는 금액' }), { target: { value: '150000' } });
   fireEvent.click(screen.getByRole('button', { name: '목록에서 빼기' }));
   expect(onSave).toHaveBeenCalledWith({
     scheduleId: expense.scheduleId, itemType: null, itemName: expense.itemName,
@@ -73,7 +73,7 @@ it('미리보기에서 월세를 저장한 뒤 다시 열어 수정할 수 있�
   const onSave = vi.fn();
   const accounts = (await service.getAssets()).accounts;
   const view = render(<ExpenseSheet accounts={accounts} defaultAccountRef="" error={null} expense={original} onClose={vi.fn()} onSave={onSave} saving={false} />);
-  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '560000' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '매월 나가는 금액' }), { target: { value: '560000' } });
   fireEvent.click(screen.getByRole('button', { name: '저장하기' }));
   const saved = await service.saveExpenses([onSave.mock.calls[0][0]], 'rent-first');
   const updated = saved.schedules.find(item => item.scheduleId === original.scheduleId)!;
@@ -81,7 +81,7 @@ it('미리보기에서 월세를 저장한 뒤 다시 열어 수정할 수 있�
   expect(updated.sourceAmountKrw).toBe(original.sourceAmountKrw);
   view.unmount();
   render(<ExpenseSheet accounts={accounts} defaultAccountRef="" error={null} expense={updated} onClose={vi.fn()} onSave={onSave} saving={false} />);
-  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '570000' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '매월 나가는 금액' }), { target: { value: '570000' } });
   fireEvent.click(screen.getByRole('button', { name: '저장하기' }));
   expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ scheduleId: original.scheduleId, amountKrw: 570000, active: true }));
 });
@@ -90,7 +90,7 @@ it('서버 허용 범위를 넘은 정기지출 금액을 제출하지 않는다
   const expense: Expense = { ...unknownAmount, amountKrw: 100000 };
   const onSave = vi.fn();
   render(<ExpenseSheet accounts={[account]} defaultAccountRef="ACC-1" error={null} expense={expense} onClose={vi.fn()} onSave={onSave} saving={false} />);
-  fireEvent.change(screen.getByRole('textbox', { name: '금액' }), { target: { value: '9007199254740992' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '매월 나가는 금액' }), { target: { value: '9007199254740992' } });
   expect(screen.getByRole('button', { name: '저장하기' })).toBeDisabled();
   expect(onSave).not.toHaveBeenCalled();
 });
@@ -109,8 +109,8 @@ it('항목 카드가 처음부터 표시되고 한 번의 선택으로 반영되
   const form = () => screen.getByRole('dialog',{name:'정기지출 추가'});
   const categories = within(form()).getByRole('group',{name:'정기지출 항목'});
   expect(within(categories).getAllByRole('button')).toHaveLength(9);
-  const amount = within(form()).getByRole('textbox',{name:'금액'});
-  const recipient = within(form()).getByRole('textbox',{name:'받는 분·거래처 (선택)'});
+  const amount = within(form()).getByRole('textbox',{name:'매월 나가는 금액'});
+  const recipient = within(form()).getByRole('textbox',{name:'받는 곳'});
   fireEvent.change(amount,{target:{value:'150000'}});
   fireEvent.change(recipient,{target:{value:'가상 거래처'}});
   const management = within(categories).getByRole('button',{name:'관리비'});
@@ -120,7 +120,7 @@ it('항목 카드가 처음부터 표시되고 한 번의 선택으로 반영되
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
   expect(form()).toBeInTheDocument();
   expect(within(form()).queryByRole('button',{name:'선택 완료'})).not.toBeInTheDocument();
-  expect(within(form()).getByRole('textbox',{name:'금액'})).toBe(amount);
+  expect(within(form()).getByRole('textbox',{name:'매월 나가는 금액'})).toBe(amount);
   fireEvent.click(gas);
   expect(gas).toHaveAttribute('aria-pressed','true');
   expect(management).toHaveAttribute('aria-pressed','false');
@@ -128,25 +128,25 @@ it('항목 카드가 처음부터 표시되고 한 번의 선택으로 반영되
   expect(amount).toHaveValue('150,000');
   expect(recipient).toHaveValue('가상 거래처');
   expect(onSave).not.toHaveBeenCalled();
-  fireEvent.click(within(form()).getByRole('button',{name:'매월 출금일 출금일 선택'}));
+  fireEvent.click(within(form()).getByRole('button',{name:'출금일 선택'}));
   let picker=screen.getByRole('dialog',{name:'출금일 선택'});
   fireEvent.click(within(picker).getByRole('button',{name:'10일'}));
-  fireEvent.click(within(picker).getByRole('button',{name:'취소'}));
-  expect(within(form()).getByRole('button',{name:'매월 출금일 출금일 선택'})).toHaveFocus();
+  fireEvent.keyDown(picker,{key:'Escape'});
+  expect(within(form()).getByRole('button',{name:'출금일 선택'})).toHaveFocus();
   expect(onClose).not.toHaveBeenCalled();
-  fireEvent.click(within(form()).getByRole('button',{name:'매월 출금일 출금일 선택'}));
+  fireEvent.click(within(form()).getByRole('button',{name:'출금일 선택'}));
   picker=screen.getByRole('dialog',{name:'출금일 선택'});
   fireEvent.click(within(picker).getByRole('button',{name:'31일'}));
-  fireEvent.click(within(picker).getByRole('button',{name:'선택 완료'}));
-  expect(within(form()).getByRole('button',{name:'매월 출금일 31일'})).toHaveFocus();
+  fireEvent.click(within(picker).getByRole('button',{name:'매월 31일로 설정'}));
+  expect(within(form()).getByRole('button',{name:'출금일 매월 31일'})).toHaveFocus();
   fireEvent.click(within(form()).getByRole('button',{name:'출금 계좌 급여통장'}));
   picker=screen.getByRole('dialog',{name:'출금 계좌 선택'});
   fireEvent.click(within(picker).getByRole('button',{name:/생활비통장.*1234/}));
   fireEvent.click(within(picker).getByRole('button',{name:'선택 완료'}));
   expect(within(form()).getByRole('button',{name:/출금 계좌 생활비통장.*1234/})).toHaveFocus();
   expect(within(form()).getByRole('button',{name:'관리비'})).toHaveAttribute('aria-pressed','true');
-  expect(within(form()).getByRole('textbox',{name:'금액'})).toHaveValue('150,000');
-  expect(within(form()).getByRole('textbox',{name:'받는 분·거래처 (선택)'})).toHaveValue('가상 거래처');
+  expect(within(form()).getByRole('textbox',{name:'매월 나가는 금액'})).toHaveValue('150,000');
+  expect(within(form()).getByRole('textbox',{name:'받는 곳'})).toHaveValue('가상 거래처');
   fireEvent.click(within(form()).getByRole('button',{name:'저장하기'}));
   expect(onSave).toHaveBeenCalledWith({itemType:'MAINTENANCE_FEE',itemName:'관리비',counterpartyLabel:'가상 거래처',amountKrw:150000,dueDay:31,paymentMethod:'BANK',paymentAccountRef:'ACC-2',purpose:'LIVING',active:true});
 });

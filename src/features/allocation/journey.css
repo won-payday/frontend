@@ -621,3 +621,14 @@
 /* 실행 예정 항목 안내 문구: 1px 작게, 시계 아이콘은 글자와 세로 중앙 정렬 */
 .exec-group > small { font-size: 12px; line-height: 1.4; }
 .exec-group > small > svg { display: block; flex-shrink: 0; }
+
+/* Keep each segment proportional; emphasize without shifting its neighbors. */
+.plan-graph .plan-stack button {
+  transition: filter var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out), box-shadow var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out);
+}
+.plan-graph .plan-stack button[data-active="true"] { filter: brightness(.88); box-shadow: inset 0 0 0 2px rgb(17 24 39 / 30%); }
+.plan-graph .plan-stack button:focus-visible { outline: 2px solid var(--c-text); outline-offset: -2px; }
+.plan-graph .plan-tip { white-space: normal; overflow-wrap: anywhere; width: max-content; }
+@media (prefers-reduced-motion: reduce) {
+  .plan-graph .plan-stack button { transition: none; }
+}

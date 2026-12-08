@@ -42,7 +42,6 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
   const formRef = useRef<HTMLFormElement>(null);
   const selectionRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<{ kind: ExpensePickerKind; scrollTop: number } | null>(null);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [otherName, setOtherName] = useState(expense && !known ? expense.itemName : '');
   const [amount, setAmount] = useState(expense?.amountKrw != null ? String(expense.amountKrw) : '');
   const [dueDay, setDueDay] = useState(expense ? String(expense.dueDay) : '');
@@ -135,8 +134,8 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
   const dates = DAYS.filter(day => !publicDemo || day <= 7 || day >= 11).map(day => ({value: String(day), label: day + '일'}));
   const accountOptions = accounts.map(account => ({value: account.accountRef, label: account.label, description: account.maskedNumber ?? undefined, icon: <Landmark size={18}/>}));
   const selection = openPicker === 'date' ? {
-    title: '출금일 선택', label: '매월 출금일', options: dates, value: dueDay,
-    description: publicDemo ? '매월 11~31일 또는 1~7일 중 선택해 주세요.' : '매월 돈이 나가는 날짜를 선택해 주세요.', apply: setDueDay,
+    title: '출금일 선택', label: '출금일', options: dates, value: dueDay,
+    description: publicDemo ? '체험 가능 날짜: 1~7일, 11~31일' : '해당 날짜가 없는 달은 말일로 적용돼요.', apply: setDueDay,
   } : openPicker === 'account' ? {
     title: '출금 계좌 선택', label: '출금 계좌', options: accountOptions, value: accountRef,
     description: '정기지출에 사용할 계좌를 선택해 주세요.', apply: setAccountRef,
@@ -153,17 +152,15 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
         <ExpenseCategoryCards options={categories} value={item} disabled={saving} onChange={setItem} />
         {isOther && <label className="ob-field">기타 항목 이름<input disabled={saving} maxLength={100} onChange={(event) => setOtherName(event.target.value)} placeholder="예: 학원비" value={otherName} /></label>}
         <div className="ob-expense-amount">
-          <AmountInput label="금액" onChange={setAmount} placeholder="0" thousands value={amount} disabled={saving} />
-          {publicDemo && <p className="ob-expense-hint">1만 원 단위 · 정기지출 합계 160만 원까지</p>}
+          <AmountInput label="매월 나가는 금액" onChange={setAmount} placeholder="0" thousands value={amount} disabled={saving} />
+          {publicDemo && <p className="ob-expense-hint">1만 원 단위 · 합계 160만 원 이하</p>}
         </div>
         <div className="ob-expense-payment">
-          <ExpensePicker label="매월 출금일" placeholder="출금일 선택" layout="date" options={dates} value={dueDay} disabled={saving} onOpen={trigger => openSelection('date', trigger)} />
-          <ExpensePicker label="출금 계좌" placeholder="계좌 선택" layout="account" options={accountOptions} value={accountRef} disabled={saving} onOpen={trigger => openSelection('account', trigger)} />
+          <ExpensePicker label="출금일" placeholder="선택" layout="date" options={dates} value={dueDay} disabled={saving} onOpen={trigger => openSelection('date', trigger)} />
+          <ExpensePicker label="출금 계좌" placeholder="선택" layout="account" options={accountOptions} value={accountRef} disabled={saving} onOpen={trigger => openSelection('account', trigger)} />
+          <label className="ob-expense-recipient"><span>받는 곳</span><input disabled={saving} maxLength={100} placeholder="선택 입력" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         </div>
-        {publicDemo && <p className="ob-expense-hint">출금일 11~31일 또는 1~7일 · 준비된 급여통장</p>}
-        <label className="ob-field">받는 분·거래처 (선택)<input disabled={saving} maxLength={100} placeholder="예: 아파트 관리사무소" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
-        {publicDemo && <details className="ob-expense-guide" open={guideOpen} onToggle={event => setGuideOpen(event.currentTarget.open)}><summary>학생용 체험 안내</summary><p>가상 정보만 입력해 주세요. 등록한 정기지출은 체험 배분안과 캘린더에 반영돼요. 실제 거래는 발생하지 않아요.</p></details>}
-        <p className="ob-form-note">실제 자동이체는 바뀌지 않아요. 날짜가 없는 달은 말일로 계산해요.</p>
+        <p className="ob-expense-disclosure">{publicDemo ? '가상 정보로 체험해 주세요.' : '실제 자동이체는 변경되지 않아요.'}</p>
         {publicDemo && amount !== '' && !demoAmountValid && <p className="ob-sheet-error" role="status">1만 원 이상 160만 원 이하의 1만 원 단위 금액을 입력해 주세요.</p>}
         {error && <p className="ob-sheet-error" role="alert">{error}</p>}
         <button className="button button--primary pd-primary" disabled={!valid || saving} type="submit">{saving ? '저장하는 중…' : '저장하기'}</button>
