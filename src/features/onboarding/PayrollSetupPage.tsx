@@ -172,7 +172,6 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       <OnboardingStep label="3 / 3 · 급여와 정기지출" step={3} />
       <header className="ob-payroll-intro">
         <h1 className="ob-title">매달 들어오고 나가는 돈을 확인해 주세요</h1>
-        <p>{publicDemo ? '준비된 급여 정보를 확인하고 생활비 정기지출을 추가하거나 수정해 보세요.' : '조회한 급여와 정기지출을 확인해 주세요. 잘못된 정보는 수정하고 빠진 지출은 추가할 수 있어요.'}</p>
       </header>
 
       {loading && !draft && <QuerySkeleton label="급여와 정기지출을 불러오는 중이에요." variant="payroll" />}
@@ -201,7 +200,6 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
             <div className="ob-account-row"><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
           <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
-          {publicDemo && <p className="ob-demo-inline-note">체험에서는 준비된 급여 정보로 진행해요. 알림 여부는 선택할 수 있어요.</p>}
           {(invalidAccount || draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY') && (
             <div className="ob-payroll-warning" role="status">
               <Info aria-hidden="true" size={16} />
@@ -219,7 +217,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                 <span aria-hidden="true" />
               </span>
             </label>
-            <p id="ob-notify-description" className="ob-notify-description">{publicDemo ? '알림 설정도 체험할 수 있어요. 실제 알림은 발송되지 않아요.' : '월급이 입금되면 알려드려요. 알림을 끄더라도 월급 배분은 이용할 수 있어요.'}</p>
+            <p id="ob-notify-description" className="ob-notify-description">{publicDemo ? '실제 알림은 발송되지 않아요.' : '알림을 끄더라도 월급 배분은 이용할 수 있어요.'}</p>
             {draft.notifications === null && (
               <div className="ob-notify-choice">
                 <p>기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요.</p>
@@ -240,7 +238,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
               <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
               <span className="ob-payroll-section-meta">조회 전용</span>
             </div>
-            <p className="ob-note">금융기관에서 조회한 일정이에요. 수정할 수 없으며 아래 생활비 정기지출에는 포함하지 않아요.</p>
+            <p className="ob-note">금융기관 일정은 생활비 정기지출과 별도로 관리돼요.</p>
             {institution.length === 0 ? <p className="ob-empty">조회된 자동 이체·상환 일정이 없어요.</p> : (
               <ul className="ob-bill-list">
                 {institution.map((expense) => (
@@ -265,7 +263,6 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
               <h2 className="ob-section-title" id="ob-bills-title">매달 나가는 돈</h2>
               <span className="ob-payroll-count" aria-live="polite" aria-label="등록된 정기지출 건수">{living.length}건</span>
             </div>
-            <p className="ob-note">생활비 정기지출을 확인하고 필요한 항목을 추가하거나 수정할 수 있어요.</p>
             {living.length === 0 ? <p className="ob-empty">등록된 정기지출이 없어요.</p> : (
               <ul className="ob-bill-list">
                 {living.map((expense) => {
@@ -296,8 +293,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
               <div className="ob-demo-bill-note" role="note">
                 <Info aria-hidden="true" size={17} />
                 <div>
-                  <b>정기지출 체험 안내</b>
-                  <p>생활비를 추가하거나 수정·제외하면 배분 예상액과 캘린더에도 반영돼요. 1만 원 단위, 생활비 정기지출 합계 160만 원까지 체험할 수 있어요. 가상 정보만 입력해 주세요.</p>
+                  <p>1만 원 단위 · 생활비 정기지출 합계 160만 원 이하. 가상 정보만 입력해 주세요.</p>
                 </div>
               </div>
             )}
@@ -305,7 +301,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         </>
       )}
 
-      <div className="consent-action connect-action">
+      <div className="connect-action ob-payroll-action">
         {finishError && <p className="connect-action-note" role="alert">{finishError}</p>}
         <button className="button button--primary full-width" disabled={!draft || !expenses.data || loading || failed || finishing || savingExpense || payrollOpen || !!editing || lookupState.status !== 'ready'} onClick={() => void finish()} type="button">
           {finishing ? '저장하는 중…' : '내 대시보드 보기'}
@@ -316,9 +312,9 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <PayrollSheet accounts={bankAccounts} draft={draft} onClose={() => setPayrollOpen(false)} onSave={(next) => { if (requestRef.current || lookupState.status !== 'ready') return; setEdited(previous => ({ ...previous, ...next })); setPayrollOpen(false); setFinishError(null); }} />
       )}
       {editing && uncertainExpense && (
-        <BottomSheet title="정기지출 저장 확인" onClose={() => {}} closable={false}>
-          <p className="ob-form-note">저장 결과를 아직 확인하지 못했어요. 중복 등록을 막기 위해 같은 내용으로 다시 확인해 주세요.</p>
-          <p>{uncertainExpense.itemName} · {formatWon(uncertainExpense.amountKrw)} · 매월 {uncertainExpense.dueDay}일</p>
+        <BottomSheet title="정기지출 저장 확인" className="ob-payroll-recovery-sheet" onClose={() => {}} closable={false}>
+          <p className="ob-form-note">저장 여부를 확인하지 못했어요. 중복 등록을 막기 위해 다시 확인해 주세요.</p>
+          <dl className="ob-recovery-summary"><div><dt>항목</dt><dd>{uncertainExpense.itemName}</dd></div><div><dt>금액</dt><dd>{formatWon(uncertainExpense.amountKrw)}</dd></div><div><dt>출금일</dt><dd>매월 {uncertainExpense.dueDay}일</dd></div></dl>
           {expenseError && <p className="ob-sheet-error" role="alert">{expenseError}</p>}
           <button type="button" className="button button--primary pd-primary" disabled={savingExpense} onClick={() => void saveExpense(uncertainExpense)}>{savingExpense ? '확인하는 중…' : '같은 저장 요청 다시 확인'}</button>
         </BottomSheet>

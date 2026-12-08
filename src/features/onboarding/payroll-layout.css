@@ -75,3 +75,45 @@
 .ob-payroll-page .ob-payroll-bill .ob-bill-name b { font-weight:650; }
 .ob-payroll-page .ob-demo-bill-note { background:transparent; border-left:2px solid var(--pd-line-strong); border-radius:0; padding:3px 0 3px 10px; }
 @media(max-width:360px){.ob-payroll-page .ob-payroll-bill {grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:5px 7px;} .ob-payroll-page button.ob-payroll-bill {grid-template-columns:32px minmax(0,1fr) minmax(0,1fr) 16px;} .ob-payroll-page .ob-payroll-bill > strong {font-size:15px;} }
+
+/* Payroll setup only: readable salary facts and actionable expense rows. */
+.ob-payroll-page.connect-page { padding-bottom: 28px; }
+.ob-payroll-page .connect-step-label { padding: 0; background: transparent; border-radius: 0; }
+.app-main .ob-payroll-page .ob-payroll-intro .ob-title { color: #172b4d; margin-bottom: 28px; font-weight: 750; }
+.ob-payroll-page .ob-section-head { margin-bottom: 8px; }
+.ob-payroll-page .ob-section { padding-block: 22px; }
+.ob-payroll-page .ob-section.is-first { padding-top: 0; }
+.ob-payroll-page .ob-salary-overview > .ob-payday-hero { padding: 12px 2px 14px; margin-bottom: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--pd-line-light); }
+.ob-payroll-page .ob-payday-hero dd { color: #172b4d; }
+.ob-payroll-page .ob-salary-overview > :not(.ob-payday-hero) { padding: 11px 2px; }
+.ob-payroll-page .ob-salary-overview > div { border-color: var(--pd-line-light); }
+.ob-payroll-page .ob-notify-panel { margin-top: 16px; }
+.ob-payroll-page .ob-notify-panel:has(.ob-notify-choice) .ob-notify-choice { padding: 12px; border: 0; border-radius: 12px; background: var(--pd-fill); }
+.ob-payroll-page .ob-demo-readonly { padding: 0; background: transparent; }
+.ob-payroll-page .ob-payroll-bill { grid-template-columns: 36px minmax(0,1fr) minmax(0,40%); gap: 5px 10px; }
+.ob-payroll-page button.ob-payroll-bill { grid-template-columns: 36px minmax(0,1fr) minmax(0,37%) 18px; }
+.ob-payroll-page .ob-payroll-bill > strong { overflow-wrap: anywhere; }
+.ob-payroll-page .ob-bill-meta { gap: 2px; }
+.ob-payroll-page .ob-bill-add { background: var(--pd-soft-blue); color: var(--pd-primary); border: 0; font-weight: 700; min-height: 48px; }
+.ob-payroll-page .ob-bill-add:disabled { background: #e9edf2; color: #566373; }
+.ob-payroll-page .ob-empty { background: var(--pd-fill); border-radius: 12px; padding: 20px 12px; }
+.ob-payroll-page .ob-demo-bill-note { border: 0; padding: 4px 0; }
+.ob-payroll-page .ob-payroll-action { display: grid; gap: 8px; margin-top: 8px; padding-bottom: env(safe-area-inset-bottom); }
+.ob-payroll-page .ob-payroll-action .button--primary:disabled { background: #e9edf2; color: #566373; }
+.ob-payroll-page .ob-payroll-action .connect-action-note { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff2f0; color: #a1332a; text-align: left; }
+.ob-payroll-page .connect-alert .button { min-height: 44px; }
+.ob-payroll-edit-sheet .ob-form { gap: 20px; }
+.ob-payroll-edit-sheet .ob-field { font-size: 14px; }
+.ob-payroll-edit-sheet .ob-field :is(input:not([type="checkbox"]),select) { min-height: 54px; font-size: 16px; }
+.ob-payroll-edit-sheet .ob-payroll-rule-confirm { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--pd-text-2); font-size: 14px; line-height: 1.5; }
+.ob-payroll-rule-confirm input { flex: none; width: 20px; height: 20px; accent-color: var(--pd-primary); }
+.ob-payroll-edit-sheet .pd-primary:disabled, .ob-payroll-recovery-sheet .pd-primary:disabled { background: #e9edf2; color: #566373; }
+.ob-payroll-recovery-sheet .ob-recovery-summary { display: grid; gap: 12px; margin: 16px 0; padding: 14px; border-radius: 12px; background: var(--pd-fill); }
+.ob-payroll-recovery-sheet .ob-recovery-summary > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 8px; align-items: baseline; }
+.ob-payroll-recovery-sheet .ob-recovery-summary dt { color: var(--pd-text-2); font-size: 13px; }
+.ob-payroll-recovery-sheet .ob-recovery-summary dd { margin: 0; text-align: right; font-weight: 650; overflow-wrap: anywhere; }
+.ob-payroll-recovery-sheet > .pd-primary { width: 100%; min-height: 54px; margin-top: 12px; }
+@media(max-width:360px) {
+  .ob-payroll-page .ob-payroll-bill { grid-template-columns: 32px minmax(0,1fr) minmax(0,40%); gap: 5px 7px; }
+  .ob-payroll-page button.ob-payroll-bill { grid-template-columns: 32px minmax(0,1fr) minmax(0,37%) 16px; }
+}
