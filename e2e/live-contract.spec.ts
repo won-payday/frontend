@@ -64,7 +64,7 @@ for (const global of [true, false]) {
         return route.fulfill({ json: flow.meeting });
       });
       await enterAllocation(page);
-      await expect(page.getByRole('heading', { name: initial.data.currentQuestion.text })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: initial.data.currentQuestion.text })).toBeVisible();
       await expect(page.getByRole('checkbox', { name: '모든 배분안에 적용' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: '추가 현금 200,000원 확보' })).toBeEnabled();
       if (type === 'DIRECT_AMOUNT')
@@ -90,12 +90,12 @@ test('전체 분석 취소는 팝업에서 한 번만 확인하고 요청한다'
   await page.route('**' + run, route => {
     if (route.request().method() === 'DELETE') {
       cancellations++;
-      return route.fulfill({ json: { success: true, data: null, error: null } });
+      return route.fulfill({ json: { success: true, data: { runId: flow.run.data.runId, cancelled: true }, error: null } });
     }
     return route.fulfill({ json: question });
   });
   await enterAllocation(page);
-  const open = page.getByRole('button', { name: '전체 분석 취소', exact: true });
+  const open = page.getByRole('dialog', { name: question.data.currentQuestion.text }).getByRole('button', { name: '전체 분석 취소', exact: true });
   await open.click();
   const dialog = page.getByRole('dialog', { name: '분석을 취소할까요?' });
   await expect(dialog).toBeVisible();
@@ -115,6 +115,24 @@ test('전체 분석 취소는 팝업에서 한 번만 확인하고 요청한다'
   });
   await expect(page).toHaveURL('/dashboard');
   expect(cancellations).toBe(1);
+});
+
+test('필수 배정 부족 시 질문 대신 금액 재입력을 제공한다', async ({ page }) => {
+  let cancelled = 0;
+  await page.route('**' + run, route => {
+    if (route.request().method() === 'DELETE') {
+      cancelled++;
+      return route.fulfill({ json: { success: true, data: { runId: flow.run.data.runId, cancelled: true }, error: null } });
+    }
+    return route.fulfill({ json: { ...question, data: { ...question.data, state: 'BLOCKED', currentQuestion: null, issues: [{ code: 'INSUFFICIENT_FUNDS', message: '필수 배정액이 선택한 월급 원금보다 큽니다.', retryable: false, shortfallKrw: 1850000 }] } } });
+  });
+  await page.route('**/api/v1/salaries/*', route => route.fulfill({ json: flow.salary }));
+  await enterAllocation(page);
+  await expect(page.getByText('1,850,000원')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: '금액 다시 입력하기' }).click();
+  await expect(page).toHaveURL(/\/payday\?salaryId=/);
+  expect(cancelled).toBe(1);
 });
 
 for (const execution of [
