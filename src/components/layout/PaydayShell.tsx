@@ -36,7 +36,7 @@ export function PaydayShell() {
         <strong>우리WON 페이데이</strong>
         <PaydayHomeLink />
       </header>
-      <main className="payday-content"><Outlet context={setLabel} /></main>
+      <main className="payday-content"><Outlet context={setLabel} />{path === '/dashboard' && <div id="payday-device-settings" />}</main>
     </div>
   );
 }
