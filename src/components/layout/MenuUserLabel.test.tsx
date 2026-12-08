@@ -14,5 +14,8 @@ it('인증된 계정의 로그인 아이디에 님만 붙인다', async () => {
       <MenuUserLabel />
     </SessionContext.Provider>
   </QueryClientProvider>);
-  expect(await screen.findByText('NEWUSER1님')).toBeInTheDocument();
+  const id = await screen.findByText('NEWUSER1', { exact: true });
+  expect(id.tagName).toBe('STRONG');
+  expect(id).toHaveStyle({ textDecoration: 'underline', fontWeight: '700' });
+  expect(id.parentElement).toHaveTextContent('NEWUSER1님');
 });
