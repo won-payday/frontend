@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import type { Account, Expense, ExpenseEdit } from '../../api/onboarding';
 import { AmountInput } from '../../components/ui/AmountInput';
 import { validPayrollAccount } from './payrollDraft';
@@ -39,6 +39,7 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
   const [item, setItem] = useState(initialItem);
   const [otherName, setOtherName] = useState(expense && !known ? expense.itemName : '');
   const [amount, setAmount] = useState(expense?.amountKrw != null ? String(expense.amountKrw) : '');
+  const dayErrorId = useId();
   const [dueDay, setDueDay] = useState(expense ? String(expense.dueDay) : '');
   const [accountRef, setAccountRef] = useState(expense ? expense.paymentAccountRef ?? '' : defaultAccountRef);
   const eligibleAccounts = accounts.filter(account => validPayrollAccount(account.accountRef, accounts));
@@ -117,10 +118,10 @@ export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAcc
         <div className="ob-expense-payment">
           <label className="ob-expense-day">
             <span className="ob-expense-label">출금일</span>
-            <span className="ob-expense-day-value"><span aria-hidden="true">매월</span><input aria-label="출금일" aria-invalid={dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid)} aria-describedby={dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) ? 'expense-day-error' : undefined} type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} placeholder="00" value={dueDay} disabled={saving} onChange={event => { if (/^\d{0,2}$/.test(event.target.value)) setDueDay(event.target.value); }} /><span aria-hidden="true">일</span></span>
+            <span className="ob-expense-day-value"><span aria-hidden="true">매월</span><input aria-label="출금일" aria-invalid={dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid)} aria-describedby={dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) ? dayErrorId : undefined} type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} placeholder="00" value={dueDay} disabled={saving} onChange={event => { if (/^\d{0,2}$/.test(event.target.value)) setDueDay(event.target.value); }} /><span aria-hidden="true">일</span></span>
           </label>
-          {dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) && <p className="ob-expense-day-error" id="expense-day-error" role="status">{!validDay(Number(dueDay)) ? '1~31일을 입력해 주세요.' : '체험 가능 날짜: 1~7일, 11~31일'}</p>}
-          {!publicDemo && validDay(Number(dueDay)) && Number(dueDay) >= 29 && <p className="ob-expense-day-note">해당 날짜가 없는 달은 말일로 적용돼요.</p>}
+          {dueDay !== '' && (!validDay(Number(dueDay)) || !demoDayValid) && <p className="ob-expense-day-error" id={dayErrorId} role="status">{!validDay(Number(dueDay)) ? '1~31일을 입력해 주세요.' : '체험 가능 날짜: 1~7일, 11~31일'}</p>}
+          {validDay(Number(dueDay)) && Number(dueDay) >= 29 && <p className="ob-expense-day-note">해당 날짜가 없는 달은 말일로 적용돼요.</p>}
           <ExpenseAccountPicker options={accountOptions} value={selectedAccountRef} disabled={saving} onChange={setAccountRef} />
           <label className="ob-expense-recipient"><span>받는 곳</span><input disabled={saving} maxLength={100} placeholder="선택 입력" value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
         </div>

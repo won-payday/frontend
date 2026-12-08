@@ -38,7 +38,7 @@ export function ExpenseAccountPicker({ options, value, disabled = false, onChang
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState({ above: false, maxHeight: 220 });
+  const [position, setPosition] = useState({ above: false, maxHeight: 220, inline: false });
   const selected = options.find(option => option.value === value);
   const selectable = options.length > 1 || (options.length === 1 && !selected);
   const expanded = open && selectable && !disabled;
@@ -59,22 +59,29 @@ export function ExpenseAccountPicker({ options, value, disabled = false, onChang
     const sheet = row?.closest<HTMLElement>('.ob-sheet');
     if (!row || !sheet) return;
     const place = () => {
-      const bounds = row.getBoundingClientRect();
+      const bounds = trigger.current?.getBoundingClientRect() ?? row.getBoundingClientRect();
       const viewport = sheet.getBoundingClientRect();
-      const below = Math.max(0, Math.min(viewport.bottom, window.innerHeight) - bounds.bottom - 8);
-      const above = Math.max(0, bounds.top - Math.max(viewport.top, 0) - 8);
+      const visual = window.visualViewport;
+      const visibleTop = Math.max(viewport.top, visual?.offsetTop ?? 0);
+      const visibleBottom = Math.min(viewport.bottom, visual ? visual.offsetTop + visual.height : window.innerHeight);
+      const below = Math.max(0, visibleBottom - bounds.bottom - 8);
+      const above = Math.max(0, bounds.top - visibleTop - 8);
       const desired = Math.min(240, menu.current?.scrollHeight ?? 240);
       const useAbove = below < desired && above > below;
-      setPosition({ above: useAbove, maxHeight: Math.max(0, Math.min(240, useAbove ? above : below)) });
+      const available = useAbove ? above : below;
+      // 극단적으로 좁은 화면에서는 잘리는 오버레이 대신 스크롤 가능한 목록으로 전환한다.
+      setPosition({ above: useAbove, maxHeight: available < Math.min(120, desired) ? 240 : Math.min(240, available), inline: available < Math.min(120, desired) });
     };
     place();
     sheet.addEventListener('scroll', place, { passive: true });
     window.addEventListener('resize', place);
     window.visualViewport?.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('scroll', place);
     return () => {
       sheet.removeEventListener('scroll', place);
       window.removeEventListener('resize', place);
       window.visualViewport?.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('scroll', place);
     };
   }, [expanded]);
 
@@ -104,7 +111,7 @@ export function ExpenseAccountPicker({ options, value, disabled = false, onChang
         </div>
       )}
       {expanded && (
-        <div id={id + '-options'} ref={menu} role="group" aria-label="출금 계좌 선택 목록" className={'ob-expense-account-popover' + (position.above ? ' is-above' : '')} style={{ maxHeight: position.maxHeight }}>
+        <div id={id + '-options'} ref={menu} role="group" aria-label="출금 계좌 선택 목록" className={'ob-expense-account-popover' + (position.inline ? ' is-inline' : position.above ? ' is-above' : '')} style={{ maxHeight: position.maxHeight }}>
           {options.map(option => (
             <button key={option.value} type="button" className="ob-expense-account-option" aria-pressed={option.value === value} onClick={() => { onChange(option.value); close(true); }}>
               {option.icon && <span className="ob-expense-option-icon" aria-hidden="true">{option.icon}</span>}

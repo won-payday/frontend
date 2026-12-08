@@ -146,6 +146,9 @@ it('항목 카드가 처음부터 표시되고 한 번의 선택으로 반영되
   expect(onClose).not.toHaveBeenCalled();
   fireEvent.click(trigger);
   const picker=within(form()).getByRole('group',{name:'출금 계좌 선택 목록'});
+  // JSDOM의 레이아웃 공간은 0이므로 공간 부족 fallback을 검증한다.
+  expect(picker).toHaveClass('is-inline');
+  expect(picker).toHaveStyle({maxHeight:'240px'});
   fireEvent.click(within(picker).getByRole('button',{name:/생활비통장.*1234/}));
   expect(within(form()).queryByRole('group',{name:'출금 계좌 선택 목록'})).not.toBeInTheDocument();
   expect(within(form()).getByRole('button',{name:/출금 계좌 생활비통장.*1234/})).toHaveFocus();
@@ -176,4 +179,15 @@ it('기존 일정의 계좌가 미확인이라면 유일한 계좌라도 명시�
   fireEvent.click(within(screen.getByRole('group',{name:'출금 계좌 선택 목록'})).getByRole('button',{name:'급여통장'}));
   fireEvent.click(screen.getByRole('button',{name:'저장하기'}));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({paymentAccountRef:'ACC-1'}));
+});
+
+it('학생 체험에서도 29~31일에는 말일 안내를 표시하고 오류 설명 ID를 연결한다', () => {
+  render(<ExpenseSheet publicDemo accounts={[account]} defaultAccountRef="ACC-1" error={null} expense={null} onClose={vi.fn()} onSave={vi.fn()} saving={false}/>);
+  const day=screen.getByRole('textbox',{name:'출금일'});
+  fireEvent.change(day,{target:{value:'10'}});
+  const error=screen.getByText('체험 가능 날짜: 1~7일, 11~31일');
+  expect(day).toHaveAttribute('aria-describedby',error.id);
+  fireEvent.change(day,{target:{value:'31'}});
+  expect(screen.getByText('해당 날짜가 없는 달은 말일로 적용돼요.')).toBeInTheDocument();
+  expect(day).not.toHaveAttribute('aria-describedby');
 });
