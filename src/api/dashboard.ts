@@ -57,7 +57,7 @@ export function isValidAllocationAmount(amount: number, max: number) {
 
 export function canAllocateSalary(salary: Salary): salary is Salary & { selectableMaxKrw: number } {
   const max = salary.selectableMaxKrw;
-  return salary.eligibility === 'ELIGIBLE' && !salary.existingPlanId && typeof max === 'number' && Number.isSafeInteger(max) && max >= MIN_ALLOCATION_KRW;
+  return salary.eligibility === 'ELIGIBLE' && !salary.existingPlanId && typeof max === 'number' && Number.isSafeInteger(max) && max > 0;
 }
 
 export function canRecommendSalary(salary: Salary): boolean {
