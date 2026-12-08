@@ -87,14 +87,14 @@ export function SalaryEntry({
         <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
         <p className="salary-deposit-caption">{salary.employer} · {salary.creditedDate} 입금</p>
       </header>
-      <div className="salary-summary">
+      <div className="salary-summary salary-reference" role="group" aria-label="급여 및 배분 기준">
         <dl>
+          <div className="salary-reference-limit"><dt>배분 가능한 금액</dt><dd>{formatWon(salary.available)}</dd></div>
           <div className="salary-deposit-total"><dt>이번 월급</dt><dd>{formatWon(salary.amount)}</dd></div>
-          <div><dt>배분 가능한 금액</dt><dd>{formatWon(salary.available)}</dd></div>
-          {reserve !== undefined && <div><dt>필수 배정 예상액</dt><dd>{reserveKnown ? formatWon(reserve) : '확인 필요'}</dd></div>}
+          {reserve !== undefined && <div className="salary-reference-reserve"><dt>필수 배정 예상액</dt><dd>{reserveKnown ? formatWon(reserve) : '확인 필요'}</dd></div>}
         </dl>
       </div>
-      <div className="salary-entry-editor">
+      <div className="salary-entry-editor" role="group" aria-label="배분 원금 입력">
       <div className="salary-entry-heading">
         <label htmlFor="salary-entry-amount">나눌 금액</label>
       <button
@@ -139,7 +139,7 @@ export function SalaryEntry({
       />
       <div className="salary-entry-feedback">
       {supportedAmounts ? <p id="salary-input-range" className="salary-entry-minimum">시연용 선택 금액 · {supportedAmounts.map(value => formatWon(value)).join(' / ')}</p> : hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
-      <div className={`salary-hint${amountError ? ' salary-hint--error' : ''}`} id="salary-minimum-error" aria-live="polite">
+      <div className={`salary-hint${amountError ? ' salary-hint--error' : ' salary-hint--balance'}`} id="salary-minimum-error" aria-live="polite">
         {amountError ?? (showRemaining
           ? '급여통장에 남길 월급 ' + formatWon(salary.available - amount)
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.')}
