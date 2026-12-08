@@ -33,7 +33,7 @@ test('은행 홈 복귀는 JWT를 유지하고 명시적 로그아웃은 세션�
     if (path.startsWith('/api/v1/auth/') && path !== '/api/v1/auth/profile') authRequests.push(path);
   });
   await stubLogin(page);
-  await page.route('**/api/v1/auth/profile', route => route.fulfill({ json: { success: true, data: { name: '테스트' }, error: null } }));
+  await page.route('**/api/v1/auth/profile', route => route.fulfill({ json: { success: true, data: { userId: 'user_test', name: '테스트' }, error: null } }));
   await page.route('**/api/v1/entry', (route) => route.fulfill({
     json: { success: true, data: { next: 'CONNECT', completed: false }, error: null },
   }));
