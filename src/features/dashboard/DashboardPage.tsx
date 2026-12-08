@@ -5,9 +5,9 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { CheckCircle2, ChevronDown, Coins, ListChecks, Wallet } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
-import { formatWon, toKstDate } from '../../utils/format';
+import { formatWon, toKstDate, formatKoreanDateTime } from '../../utils/format';
 import { certaintyLabel, taxBasisLabel } from '../../utils/financialLabels';
-import { HISTORY_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
+import { HISTORY_STATUS, RECEIPT_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
 import { nextPaydayInMonth, followingMonth } from './calendarQueries';
 import { getDefaultDashboardService } from './mockDashboardService';
@@ -284,8 +284,8 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
     <details className="history-item" data-history-status={row.status} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
-        <span className="history-name"><small className="history-year">{year}년</small><b>{month}월 {day}일 월급</b><small className="history-state-label">{HISTORY_STATUS[row.status]}</small></span>
-        <span className="history-principal"><small>배분 원금</small><strong>{formatWon(row.principalKrw)}</strong></span>
+        <span className="history-name"><b>{month}월 {day}일 월급</b><small className="history-year">{year}년</small><small className="history-state-label">{HISTORY_STATUS[row.status]}</small></span>
+        <span className="history-principal"><small>실제 실행액</small><strong>{formatWon(row.actualExecutedKrw)}</strong></span>
         <ChevronDown className="history-chevron" size={16} aria-hidden="true" />
       </summary>
       <div className="history-detail">
@@ -294,6 +294,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
           <>
             <div className="history-overview">
               <div className="history-actual"><span>실제 실행 금액</span><strong>{formatWon(row.actualExecutedKrw)}</strong></div>
+              <div><span>배분 원금</span><strong>{formatWon(row.principalKrw)}</strong></div>
               <div><span>미배분 급여</span><strong>{formatWon(detail.data.plan.unallocatedKrw)}</strong></div>
             </div>
             <h3 className="history-section-title">항목별 배분 내역</h3>
@@ -337,16 +338,29 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
   if (line.timing === 'KEEP' && !effects.length) return null;
   return <div className="history-line-detail">
     {line.timing !== 'KEEP' && <>
-      {receipts.map((receipt, index) => <div key={receipt.executionId}>
-        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}실제 실행 {formatWon(receipt.executedKrw)}</small>
-        {index === receipts.length - 1 && <small>미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
+      {receipts.map((receipt, index) => <div key={receipt.executionId} className="history-receipt" data-receipt-status={receipt.status}>
+        <small className="history-receipt-status">{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}{RECEIPT_STATUS[receipt.status].label}</small>
+        <div className="history-receipt-outcome">
+          <small className="history-receipt-actual">실제 실행 {formatWon(receipt.executedKrw)}</small>
+          {index === receipts.length - 1 && <small className="history-receipt-remaining">미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
+        </div>
+        <span className="history-receipt-money"><small>요청 출금액</small><b>{formatWon(receipt.requestedKrw)}</b></span>
+        <small className="history-receipt-time">조회 기준 · {formatKoreanDateTime(receipt.asOf)}</small>
+        {receipt.reason && <small>{receipt.reason}</small>}
       </div>)}
       {!receipts.length && <small>실행 기록 없음</small>}
+      <span className="history-receipt-money"><small>계획 총출금액</small><b>{formatWon(line.executionTotalKrw)}</b></span>
     </>}
-    {effects.length > 0 && <details className="history-effects"><summary>금융 효과 확인</summary>{effects.map((effect, index) => <div key={index}>
-      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'} ({certaintyLabel(effect.certainty)}) · {taxBasisLabel(effect.taxBasis)}</small>
-      <small>{typeof effect.comparisonEndDate === 'string' ? '비교 기준일 ' + effect.comparisonEndDate : '비교일 미확인'}</small>
-      {typeof effect.evidenceSummary === 'string' && <small>{effect.evidenceSummary}</small>}
+    {effects.length > 0 && <details className="history-effects"><summary>금융 효과 확인</summary>{effects.map((effect, index) => <div className="history-effect-item" key={index}>
+      <div className="history-effect-value">
+        <span>{String(effect.label)}</span>
+        <strong>{typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'}</strong>
+      </div>
+      <div className="history-effect-basis">
+        <small>{certaintyLabel(effect.certainty)} · {taxBasisLabel(effect.taxBasis)}</small>
+        <small>{typeof effect.comparisonEndDate === 'string' ? '비교 기준일 ' + effect.comparisonEndDate : '비교일 미확인'}</small>
+      </div>
+      {typeof effect.evidenceSummary === 'string' && <div className="history-effect-evidence"><small>산정 근거 및 조건</small><p>{effect.evidenceSummary}</p></div>}
     </div>)}</details>}
   </div>;
 }

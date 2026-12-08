@@ -16,6 +16,8 @@ import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL, receiptsForLine } from '../dashboard/dashboardView';
 import { formatWon, toKstDate, formatKoreanDateTime } from '../../utils/format';
 
+import { ExecutionResultPanel } from './ExecutionResultPanel';
+
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
 
 // API-27의 과거 완료 영수증은 ID가 누락된 진행 중 실행의 증거가 아니다.
@@ -178,7 +180,14 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     );
   }
   return (
-    <section className="payday-scope pd-dash live-flow live-execution">
+    <section className="payday-scope pd-dash live-flow live-execution" data-has-result={Boolean(receipt.data && !receipt.isError)}>
+      {receiptId && <ExecutionResultPanel
+        receipt={receipt.data}
+        error={receipt.isError ? receipt.error.message : undefined}
+        lines={latest}
+        headingRef={attachReceiptHeading}
+        onRetry={() => void receipt.refetch()}
+      />}
       <header className="execution-product-intro">
         <h1>{needsApproval ? '배분 계획 승인' : '배분 실행 현황'}</h1>
         {needsApproval && <p>상품별 출금액과 거래 조건을 확인해 주세요.</p>}
@@ -215,14 +224,16 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               .map((e) => (
                 <div key={e.executionId}>
                   <div className="execution-receipt-row" data-status={e.status}>
-                    <span className="execution-status-label">{RECEIPT_STATUS[e.status]}</span>
-                    <div className="live-money-row"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
+                    <span className="execution-status-label"><span aria-hidden="true" className="execution-state-dot" />{RECEIPT_STATUS[e.status]}</span>
+                    <div className="live-money-row execution-inline-actual"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
+                    <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(e.requestedKrw)}</strong></div>
+                    {e.reason && <small>{e.reason}</small>}
                   </div>
 
                 </div>
               ))}
             {l.timing !== 'KEEP' && executions.some(e => e.lineId === l.lineId) && (
-              <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</strong></div>
+              <div className="live-money-row execution-line-remaining"><span>현재 미실행 잔여액</span><strong>{formatWon(receiptsForLine(executions, l.lineId).at(-1)?.remainingKrw)}</strong></div>
             )}
             {approvalQuotes.filter(item => item.lineId === l.lineId).map(({ quote }) => <QuoteDetails key={l.lineId} quote={quote} />)}
             {l.conditions.length > 0 && <div className="execution-conditions"><b>실행 조건</b>{l.conditions.map((c, n) => <p key={n}>{c}</p>)}</div>}
@@ -302,7 +313,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               <div className="live-money-row"><span>현재 실행 가능</span><strong>{formatWon(check.currentlyExecutableKrw)}</strong></div>
             </div>
             {check.quote && <QuoteDetails quote={check.quote} />}
-            {check.expiresAt && <p>확인 유효기한 {check.expiresAt}</p>}
+            {check.expiresAt && <p>확인 유효기한 {formatKoreanDateTime(check.expiresAt)}</p>}
             {check.issues.map((i) => (
               <p key={i.code}>{i.message}</p>
             ))}
@@ -371,7 +382,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       </fieldset>
       {executions.length > 0 && <section className="pd-card execution-receipt-list" aria-label="실행 내역 조회">
         <h2>실행 내역 조회</h2>
-        {executions.map(e => <button key={e.executionId} type="button" disabled={action.pending} onClick={() => setReceiptId(e.executionId)}>실행 결과 조회 · {RECEIPT_STATUS[e.status]} · {formatWon(e.requestedKrw)}</button>)}
+        {executions.map(e => <button key={e.executionId} type="button" className="execution-receipt-link" data-status={e.status} aria-pressed={receiptId === e.executionId} disabled={action.pending} onClick={() => setReceiptId(e.executionId)}><span><b>{latest.find(line => line.lineId === e.lineId)?.targetLabel ?? (latest.find(line => line.lineId === e.lineId) ? LINE_LABEL[latest.find(line => line.lineId === e.lineId)!.category] : '실행 결과 조회')}</b><small>{RECEIPT_STATUS[e.status]} · 요청 {formatWon(e.requestedKrw)}</small></span><span aria-hidden="true">›</span></button>)}
       </section>}
       {notice && <p className="live-notice" role="status">{notice}</p>}
       {unresolvedLine && (
@@ -383,42 +394,6 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         </>
       )}
       {action.feedback}
-      {receiptId &&
-        (receipt.isError ? (
-          <StatusPanel
-            state="error"
-            message={receipt.error.message}
-            onRetry={() => void receipt.refetch()}
-          />
-        ) : (
-          <section className="execution-result-panel" data-status={receipt.data?.status ?? 'PENDING'} aria-labelledby="execution-result-title">
-            <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
-            <div className="execution-result-status" role="status" aria-atomic="true">
-            <p>
-            {receipt.data
-              ? {
-                  PENDING: '접수되어 결과를 확인하고 있어요.',
-                  SUCCEEDED: '실행 완료',
-                  PARTIALLY_SUCCEEDED: '일부 실행 완료',
-                  FAILED: '실행 실패',
-                  DEFERRED: '실행 보류',
-                  UNKNOWN: '결과 확인 필요',
-                }[receipt.data.status]
-              : '실행 결과 조회 중…'}{' '}
-            </p>
-            {receipt.data && <div className="execution-result-values">
-              <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
-              <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
-              {receipt.data.reason && <p>{receipt.data.reason}</p>}
-            </div>}
-            </div>
-          </section>
-        ))}
-      {receipt.data?.status === 'UNKNOWN' && (
-        <button onClick={() => void receipt.refetch()}>
-          실행 결과 다시 조회
-        </button>
-      )}
     </section>
   );
 }
