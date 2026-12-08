@@ -136,7 +136,8 @@ export function LoginPage() {
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content" aria-labelledby="login-title">
-        <AuthHeading id="login-title" title="아이디 로그인" description="아이디와 비밀번호를 입력해 주세요." />       <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+        <AuthHeading id="login-title" title="아이디 로그인" />
+        <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
           <div className="login-credential-fields" role="group" aria-label="로그인 정보">
           <div className="auth-field">
             <label className="auth-field-label" htmlFor="login-user-id">아이디</label>
@@ -167,7 +168,7 @@ export function LoginPage() {
                 setUserIdInputRevision((revision) => revision + 1);
                 setFailure(null);
               }}
-              placeholder="최대 10자리 입력(영문+숫자)"
+              placeholder="영문·숫자 최대 10자"
             />
             </div>
           {invalidUserId && (
@@ -266,10 +267,6 @@ export function LoginPage() {
           </p>
           </div>
           <div className="login-secondary-actions auth-secondary-actions">
-          <div className="login-help" aria-label="로그인 도움말">
-            <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
-            <p>현재 아이디·비밀번호 찾기는 지원하지 않아요.</p>
-          </div>
           <button
             className="button login-alternative"
             type="button"
@@ -278,6 +275,7 @@ export function LoginPage() {
           >
             다른 방법으로 로그인
           </button>
+          <p className="auth-recovery-note">현재 아이디·비밀번호 찾기는 지원하지 않아요.</p>
           </div>
         </form>
         <p className="visually-hidden" role="status" aria-label="로그인 진행 상태">{pending ? '로그인 중…' : ''}</p>
