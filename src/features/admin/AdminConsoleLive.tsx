@@ -94,7 +94,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   },[busy]);
   const error=query.error;
   const fatal=error instanceof AdminApiError&&[401,403,503].includes(error.status);
-  const data=query.data;
+  const data=expired||fatal?undefined:query.data;
   const rows=data?.users??[];
   const students=rows.filter(r=>r.role==='STUDENT');
   const check=rows.filter(r=>r.payrollStatus==='CHECK_REQUIRED');
@@ -103,7 +103,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     && (filter==='all'||(filter==='online'&&r.presence==='ONLINE')||(filter==='check'&&r.payrollStatus==='CHECK_REQUIRED')||(filter==='paid'&&r.payrollStatus==='PAID_RECORDED')||(filter==='consent'&&r.salaryNotifications===true))
     && [r.displayName,r.userId,r.persona,groups[r.role]].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   const currentSelection=selected.filter(id=>rows.some(r=>r.userId===id));
-  const blocked=expired||paused||Boolean(error)||!data||Boolean(busy)||Boolean(review)||uncertain;
+  const blocked=expired||paused||Boolean(error)||!data||query.isFetching||Boolean(busy)||Boolean(review)||uncertain;
   const scroll=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
   const toggle=(id:string)=>setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
   function selectVisible(){
@@ -141,7 +141,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       setMessage('지급 결과를 확인하지 못했어요. 원장과 운영 내역을 확인하기 전 다시 지급하지 마세요. '+errorText(e));
     }finally{
       setReview(null);operation.current=false;setBusy(null);
-      void query.refetch();
+      if(Date.now()/1000<session.expiresAtEpochSeconds) void query.refetch();
     }
   }
   function all(){void prepare({scope:'ALL',userIds:[]});}
@@ -191,7 +191,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2>운영 내역</h2><p>현재 관리자 세션이 받은 서버 지급 응답입니다. 전체 감사 이력은 아닙니다.</p></div><span>{history.length}건</span></div>{history.length?history.map(h=><div className="ac-live-result" key={h.operationId}><strong>{h.demoDate} · 월급 지급</strong>{h.results.map(r=><div key={r.userId}><span>{rows.find(u=>u.userId===r.userId)?.displayName??r.userId}</span><span>{payments[r.state]} · {amount(r.amountKrw)}{r.reason?' · '+(reasons[r.reason]??r.reason):''} · {notifications[r.notificationStatus]}</span></div>)}</div>):<p className="ac-empty">현재 세션의 지급 응답이 없어요.</p>}</section>
       {uncertain&&<section className="ac-panel ac-action-card"><h2>미확인 지급 처리</h2><p>수동 갱신과 원장 확인을 마친 운영자만 지급 잠금을 해제하세요. 이 버튼은 지급 요청을 하지 않습니다.</p><button className="ac-secondary" disabled={!!error||paused||expired||query.isFetching} onClick={()=>{setUncertain(false);setMessage('운영자 확인 후 지급 잠금을 해제했어요. 다시 검산부터 진행합니다.');}}>원장 확인 완료 · 잠금 해제</button></section>}
     </main>
-    {review&&<ReviewDialog review={review} busy={busy==='confirm'} blocked={expired||paused||!!error||uncertain} close={()=>setReview(null)} pay={()=>void pay()}/>}
+    {review&&!expired&&!fatal&&<ReviewDialog review={review} busy={busy==='confirm'} blocked={expired||paused||!!error||uncertain} close={()=>setReview(null)} pay={()=>void pay()}/>}
   </div>;
 }
 

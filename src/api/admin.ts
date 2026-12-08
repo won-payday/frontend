@@ -50,23 +50,30 @@ async function request<T>(token: string, path: string, schema: z.ZodType<T>, sig
   assertRealApiAllowed();
   if (window.location.protocol !== 'https:' || window.top !== window.self || !/^[A-Za-z0-9_-]{43}$/.test(token))
     throw new AdminApiError(403);
-  const timeout = AbortSignal.timeout(20000);
-  let response: Response;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort',cancel,{once:true});
+  const timeout = window.setTimeout(cancel,20000);
   try {
-    response = await fetch(new URL('/api/v1/internal/admin' + path, window.location.origin), {
+    const response = await fetch(new URL('/api/v1/internal/admin' + path, window.location.origin), {
       method: body ? 'POST' : 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error',
-      referrerPolicy: 'no-referrer', signal: signal ? AbortSignal.any([signal,timeout]) : timeout,
+      referrerPolicy: 'no-referrer', signal: controller.signal,
       headers: { Accept: 'application/json', Authorization: 'Bearer ' + token, 'X-Payday-Admin': '1',
         ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-  } catch { throw new AdminApiError(0); }
-  if (!response.ok) throw new AdminApiError(response.status);
-  try {
+    if (!response.ok) throw new AdminApiError(response.status);
     const raw = await response.json();
     if (raw?.success !== true) throw new Error();
     return schema.parse(raw.data);
-  } catch { throw new AdminApiError(0); }
+  } catch(e) {
+    if(e instanceof AdminApiError)throw e;
+    throw new AdminApiError(0);
+  } finally {
+    window.clearTimeout(timeout);
+    signal?.removeEventListener('abort',cancel);
+  }
 }
 
 export const adminApi = {
