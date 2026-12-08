@@ -10,16 +10,17 @@ import { LiveSalaryPage } from './LiveSalaryPage';
 
 afterEach(() => { vi.restoreAllMocks(); clearRunReferences(); });
 
-function renderSalary(detail: Partial<Salary>, userId?: string) {
+function renderSalary(detail: Partial<Salary>, userId?: string, remainingMode = false) {
   vi.spyOn(apiDashboardService, 'getSalary').mockResolvedValue({
     salaryId: 'salary', employerLabel: '우리기획', creditedAt: null, creditedDate: '2026-12-07',
     amountKrw: 1000000, selectableMaxKrw: 1000000, currency: 'KRW', existingPlanId: null,
-    eligibility: 'ELIGIBLE', ...detail,
+    eligibility: 'ELIGIBLE', requiredReserveKrw: 0, allocatableSurplusKrw: 1000000,
+    allocationRecommended: true, allocationRecommendationStatus: 'RECOMMENDED', ...detail,
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SessionContext.Provider value={{ isAuthenticated: true, userId, signIn: vi.fn(), signOut: vi.fn() }}>
-        <MemoryRouter initialEntries={['/payday?salaryId=salary']}><LiveSalaryPage /></MemoryRouter>
+        <MemoryRouter initialEntries={['/payday?salaryId=salary' + (remainingMode ? '&mode=remaining' : '')]}><LiveSalaryPage /></MemoryRouter>
       </SessionContext.Provider>
     </QueryClientProvider>,
   );
@@ -174,4 +175,54 @@ it('완료 분석의 새 원금 요청이 거절되면 기존 분석 참조를 �
   await screen.findByText('배분 금액을 확인해 주세요.');
   expect(cancel).not.toHaveBeenCalled();
   expect(readRunReference('user_1', 'salary')).toBe('previous');
+});
+
+
+it.each([false, true])('실제 급여 API 필수액 경계 %s에서 원금 제출을 검증한다', async remainingMode => {
+  const create = vi.spyOn(apiAnalysisService, 'create').mockRejectedValue(new Error('통신 오류'));
+  renderSalary({ amountKrw: 3200000, selectableMaxKrw: 2300000, requiredReserveKrw: 1500000,
+    allocatableSurplusKrw: 800000 }, undefined, remainingMode);
+  const input = await screen.findByRole('textbox', { name: '나눌 금액' });
+  const submit = screen.getByRole('button', { name: remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기' });
+  expect(apiDashboardService.getSalary).toHaveBeenCalledWith('salary', expect.any(AbortSignal), true);
+  expect(screen.getByText('1,500,000원', { selector: 'b' })).toBeInTheDocument();
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '1499999' } });
+  expect(submit).toBeDisabled();
+  fireEvent.change(input, { target: { value: '2300001' } });
+  expect(submit).toBeDisabled();
+  expect(create).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: '1500000' } });
+  expect(submit).toBeEnabled();
+  expect(screen.getByText('급여통장에 남길 월급 800,000원')).toBeInTheDocument();
+  fireEvent.click(submit);
+  await waitFor(() => expect(create).toHaveBeenCalledWith('salary', 1500000, expect.any(String), expect.any(AbortSignal)));
+});
+
+it('권장 응답 누락은 0원으로 간주하지 않고 재확인을 제공한다', async () => {
+  const create = vi.spyOn(apiAnalysisService, 'create');
+  renderSalary({ requiredReserveKrw: undefined, allocationRecommended: undefined, allocationRecommendationStatus: undefined });
+  expect(await screen.findByText('필수 배정 예상액을 확인하지 못했어요.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '내 월급 나눠 보기' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '월급 정보 다시 확인' })).toBeEnabled();
+  expect(create).not.toHaveBeenCalled();
+});
+
+it('서버가 원금 한도 초과를 거절하면 추천 정보를 다시 조회한다', async () => {
+  const create = vi.spyOn(apiAnalysisService, 'create').mockRejectedValue(new WorkflowRejected('월급 한도를 다시 확인해 주세요.', 422, 'INSUFFICIENT_FUNDS'));
+  renderSalary({});
+  const getSalary = vi.mocked(apiDashboardService.getSalary);
+  getSalary.mockResolvedValueOnce({
+    salaryId: 'salary', employerLabel: '우리기획', creditedAt: null, creditedDate: '2026-12-07',
+    amountKrw: 1000000, selectableMaxKrw: 800000, currency: 'KRW', existingPlanId: null,
+    eligibility: 'ELIGIBLE', requiredReserveKrw: 500000, allocationRecommended: true,
+    allocationRecommendationStatus: 'RECOMMENDED', allocatableSurplusKrw: 300000,
+  });
+  // 최초 조회의 기본 응답을 읽고 나서 변경된 상한을 다음 재조회에 반환한다.
+  const submit = await screen.findByRole('button', { name: '내 월급 나눠 보기' });
+  fireEvent.click(submit);
+  await waitFor(() => expect(getSalary).toHaveBeenCalledTimes(2));
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText('배분 가능한 금액을 초과했어요.')).toBeInTheDocument();
+  expect(submit).toBeDisabled();
 });

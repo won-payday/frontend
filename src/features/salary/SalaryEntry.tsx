@@ -20,11 +20,13 @@ export function SalaryEntry({
   onStart,
   showRemaining = true,
   remainingMode = false,
+  disabled = false,
 }: {
   salary: SalaryNotice;
   onStart: (value: number) => void;
   showRemaining?: boolean;
   remainingMode?: boolean;
+  disabled?: boolean;
 }) {
   usePaydayLabel(remainingMode ? '남은 돈 나누기' : '월급 입금');
   const [amount, setAmount] = useState(salary.available);
@@ -153,8 +155,8 @@ export function SalaryEntry({
           )}
         </div>
         <Button
-          disabled={!validAmount}
-          onClick={() => { if (validAmount) onStart(amount); }}
+          disabled={disabled || !validAmount}
+          onClick={() => { if (!disabled && validAmount) onStart(amount); }}
         >
           {remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기'}
         </Button>

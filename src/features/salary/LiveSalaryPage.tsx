@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiAnalysisService, workflowApi, WorkflowConflict, WorkflowRejected, type AnalysisSession } from '../../api/analysis';
-import { apiDashboardService, canAllocateSalary, isValidAllocationAmount } from '../../api/dashboard';
+import { apiDashboardService, canAllocateSalary, canRecommendSalary, isValidAllocationAmount, type Salary } from '../../api/dashboard';
 import { newIdempotencyKey } from '../../api/onboarding';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { Card } from '../../components/ui/Card';
@@ -36,11 +36,23 @@ export function LiveSalaryPage({ eventSalaryId }: { eventSalaryId?: string }) {
   );
 }
 
+// 누락/미확인 응답은 0원으로 간주하지 않는다. INSUFFICIENT는 검증된 예상액을 그대로 표시한다.
+function confirmedReserve(salary: Salary): number | null {
+  const value = salary.requiredReserveKrw;
+  const status = salary.allocationRecommendationStatus;
+  return (status === 'RECOMMENDED' || status === 'INSUFFICIENT') &&
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 function useSalaryDetails(id: string) {
   return useQuery({
-    queryKey: ['payday', 'salary', id],
-    queryFn: ({ signal }) => apiDashboardService.getSalary(id, signal),
+    queryKey: ['payday', 'salary-recommendation', id],
+    queryFn: ({ signal }) => apiDashboardService.getSalary(id, signal, true),
     staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: false,
   });
 }
 
@@ -78,7 +90,14 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
     if (request.current || (uncertain && attempt.current?.principal !== principal)) return;
     // 결과가 불명확한 기존 요청은 같은 키로 복구하고 신규 요청만 현재 한도를 검증한다.
     if (!uncertain && (storedRunId && (active.isFetching || active.isPending || (active.isError && !expired)) || completed && !restartChoice)) return;
-    if (!uncertain && (!salary.data || salary.data.salaryId !== id || !canAllocateSalary(salary.data) || !isValidAllocationAmount(principal, salary.data.selectableMaxKrw))) return;
+    if (!uncertain) {
+      const detail = salary.data;
+      if (salary.isFetching || salary.isError || !detail || detail.salaryId !== id ||
+          !canAllocateSalary(detail) || !canRecommendSalary(detail) ||
+          !isValidAllocationAmount(principal, detail.selectableMaxKrw)) return;
+      const reserve = confirmedReserve(detail);
+      if (reserve === null || principal < reserve) return;
+    }
     if (attempt.current?.principal !== principal) {
       attempt.current = {
         principal,
@@ -145,6 +164,12 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         if (!uncertain && rejected) {
           if (current.session) setStoredRunId(current.session.runId);
           attempt.current = null;
+          // API-14/15의 명시적 금융 조건 거절은 최신 사전 진단을 다시 조회한다.
+          if (['INSUFFICIENT_FUNDS', 'SALARY_LIMIT_UNCONFIRMED', 'SALARY_ALREADY_PLANNED',
+            'BELOW_MIN_PRINCIPAL', 'EXCEEDS_AVAILABLE', 'STALE_VERSION'].includes(failure.code ?? '')) {
+            void salary.refetch();
+            void client.invalidateQueries({ queryKey: ['dashboard'] });
+          }
         } else setUncertainPrincipal(current.principal);
         setError(
           failure instanceof Error
@@ -165,7 +190,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
         message="월급 입금 내역을 불러오는 중이에요."
       />
     );
-  if (salary.isError)
+  if (salary.isError && !salary.data)
     return (
       <StatusPanel
         state="error"
@@ -198,6 +223,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           {employerLabel} · {creditedDate} · {formatWon(amountKrw)}
         </p>
         <StatusPanel state="empty" message={message} />
+        {!planned && selectableMaxKrw === null && <Button variant="secondary" onClick={() => void salary.refetch()} disabled={salary.isFetching}>다시 확인</Button>}
         {planned && existingPlanId && salary.data.salaryId === id ? (
           <Link to={`/execution?${new URLSearchParams({ planId: existingPlanId })}`}>
             기존 배분 계획 확인하기
@@ -225,21 +251,26 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       </section>
     );
   }
+  const reserve = confirmedReserve(salary.data);
+  const retryRecommendation = reserve === null && salary.data.allocationRecommendationStatus !== 'BELOW_THRESHOLD';
+  const recommendationBlocked = !canRecommendSalary(salary.data);
   return (
     <>
-      <div inert={starting || uncertain || salary.isFetching || Boolean(storedRunId && (active.isFetching || (active.isError && !expired)))}>
+      <div inert={starting || uncertain || salary.isFetching || salary.isError || Boolean(storedRunId && (active.isFetching || (active.isError && !expired)))}>
         <SalaryEntry
           salary={{
             employer: employerLabel,
             creditedDate,
             amount: amountKrw,
             available: salary.data.selectableMaxKrw,
+            requiredReserve: reserve,
           }}
           onStart={(principal) => void start(principal)}
-          showRemaining={false}
+          disabled={recommendationBlocked || salary.isFetching || salary.isError}
           remainingMode={remainingMode}
         />
       </div>
+      {!starting && !uncertain && (retryRecommendation || salary.isError) && <Button variant="secondary" onClick={() => void salary.refetch()} disabled={salary.isFetching}>월급 정보 다시 확인</Button>}
       {!starting && storedRunId && active.isError && !expired && <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />}
       {starting && (
         <StatusPanel state="loading" message="분석을 접수하고 있어요." />
