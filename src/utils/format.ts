@@ -1,4 +1,4 @@
-export function formatWon(amount: number | null | undefined): string { return amount == null ? '확인 필요' : `${new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 }).format(amount)}원`; }
+export function formatWon(amount: number | null | undefined): string { return amount == null || !Number.isFinite(amount) ? '확인 필요' : `${new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 }).format(amount)}원`; }
 
 /** 캘린더 칸처럼 좁은 곳에 쓰는 만 원 단위 표시. 320000 → "32만", 7000 → "0.7만" */
 export function formatManWon(amount: number): string { return `${new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(amount / 10000)}만`; }
