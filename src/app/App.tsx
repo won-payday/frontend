@@ -159,6 +159,8 @@ export function App({
   const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [expiryNoticeAcknowledged, setExpiryNoticeAcknowledged] = useState(false);
+  const acknowledgeExpiryNotice = useCallback(() => setExpiryNoticeAcknowledged(true), []);
   const sessionOwner = useRef<string | undefined>(undefined);
   const [expiredUserId, setExpiredUserId] = useState<string>();
   const [restoring, setRestoring] = useState(!teamPreview);
@@ -186,6 +188,7 @@ export function App({
     setExpiredUserId(undefined);
     setSession(null);
     setSessionExpired(false);
+    setExpiryNoticeAcknowledged(false);
     setEvent(null);
     setPlan(null);
     setSettings(null);
@@ -205,6 +208,7 @@ export function App({
     sessionOwner.current = next?.user.id;
     setSession(next ?? true);
     setSessionExpired(false);
+    setExpiryNoticeAcknowledged(false);
     setExpiredUserId(undefined);
   }, [expireSession]);
 
@@ -279,16 +283,18 @@ export function App({
       // Bearer 인증은 탭별 독립 세션이다.
       if (session && session !== true && session.tokenType === 'Bearer') return;
       const wasAuthenticated = Boolean(sessionOwner.current) || sessionExpired;
+      const wasAcknowledged = !sessionOwner.current && expiryNoticeAcknowledged;
       clearRunReferences();
       clearSession();
       setSessionExpired(wasAuthenticated);
+      setExpiryNoticeAcknowledged(wasAcknowledged);
       setRestoreError(false);
       setRestoring(true);
       setRestoreAttempt(value => value + 1);
     }
     window.addEventListener('storage', sessionChanged);
     return () => window.removeEventListener('storage', sessionChanged);
-  }, [teamPreview, session, sessionExpired, clearSession]);
+  }, [teamPreview, session, sessionExpired, expiryNoticeAcknowledged, clearSession]);
 
   useEffect(() => () => setApiSession(null), []);
 
@@ -317,7 +323,7 @@ export function App({
   );
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
