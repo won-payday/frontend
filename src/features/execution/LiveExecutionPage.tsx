@@ -1,4 +1,5 @@
 import './execution-layout.css';
+import './execution-receipts.css';
 import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,7 +15,7 @@ import { workflowApi, WorkflowConflict, WorkflowRejected, type Check, type Quote
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL, receiptsForLine } from '../dashboard/dashboardView';
-import { formatWon, toKstDate } from '../../utils/format';
+import { formatWon, toKstDate, formatKoreanDateTime } from '../../utils/format';
 
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
 
@@ -406,7 +407,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
               <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
               <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(receipt.data.requestedKrw)}</strong></div>
               <div className="live-money-row"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
-              <p>조회 기준 · {receipt.data.asOf}</p>
+              <p>조회 기준 · {formatKoreanDateTime(receipt.data.asOf)}</p>
               {receipt.data.reason && <p>{receipt.data.reason}</p>}
             </div>}
             </div>
