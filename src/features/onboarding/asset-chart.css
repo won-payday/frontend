@@ -194,7 +194,7 @@
 @media(max-width:360px) { .ob-assets-page .ob-donut { width: min(228px, 100%); } }
 
 /* Scope the asset palette to this screen; cash is liquidity, not an expense category. */
-.ob-assets-page { --ob-saving: #3c9c97; --ob-invest: #d59b55; --ob-debt: #8879c2; }
+.ob-page.ob-assets-page { --ob-saving: #3c9c97; --ob-invest: #d59b55; --ob-debt: #8879c2; }
 .ob-assets-page .ob-donut-center > .ob-net-center-amount { color: #182b45; }
 .ob-assets-page .ob-section.ob-asset-profile { margin-top: 28px; background: #f5f8fc; border-color: #dfe8f2; }
 .ob-assets-page .ob-asset-composition .ob-legend-row.is-debt b, .ob-assets-page .ob-holding strong.is-debt { color: #182b45; }
