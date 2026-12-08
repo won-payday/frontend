@@ -84,10 +84,10 @@ it('증액 후 다시 수정할 때 원안 하한을 유지하고 0원으로 제
 it('실제 분석 상태에 따라 질문 대기와 계산 상태를 구분한다', () => {
   const { rerender } = render(<LiveAnalysisProgress personal={false} phase="ANALYZE" state="NEEDS_INPUT" asking />);
   expect(screen.getByRole('heading', { name: '한 가지 확인이 필요해요' })).toBeInTheDocument();
-  expect(document.querySelector('.analysis-product-track')).toBeNull();
+  expect(document.querySelector('.analysis-product-dots')).toBeNull();
   rerender(<LiveAnalysisProgress personal={false} phase="ANALYZE" state="NEEDS_CALCULATION" asking={false} />);
   expect(screen.getByRole('heading', { name: '배분 금액을 다시 계산하고 있어요' })).toBeInTheDocument();
-  expect(document.querySelector('.analysis-product-track')).toBeInTheDocument();
+  expect(document.querySelector('.analysis-product-dots')).toBeInTheDocument();
 });
 
 it('분석 단계가 바뀌면 장시간 대기 안내를 초기화하고 질문 중에는 표시하지 않는다', () => {
