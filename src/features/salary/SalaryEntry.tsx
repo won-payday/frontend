@@ -110,7 +110,7 @@ export function SalaryEntry({
       </div>
       <input
         id="salary-entry-amount"
-        style={{ fontSize: `clamp(24px, ${Math.min(38, 440 / Math.max(1, (editing ? digits : formatWon(amount)).length))}px, 10vw)` }}
+        style={{ fontSize: `clamp(24px, ${Math.min(34, 360 / Math.max(1, (editing ? digits : formatWon(amount)).length))}px, 10vw)` }}
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
