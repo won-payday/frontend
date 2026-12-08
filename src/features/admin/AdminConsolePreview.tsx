@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Activity, ArrowRight, Bell, Check, ChevronDown, CircleHelp, Clock3, Database, LayoutDashboard, Radio, RefreshCw, Search, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { type Activity as Log, type Audience, type Entry, GROUPS, PRESENCE, SALARY, formatKrw, initialEntries, isReady, isStudent, matchesAudience, payPreview, resetPreview } from './adminPreviewModel';
+import { AdminInfoTip } from './AdminInfoTip';
 import './admin-console.css';
 
 type Action = { type: 'pay' | 'reset'; ids: string[] } | { type: 'notice' };
@@ -100,13 +101,13 @@ export default function AdminConsolePreview() {
         <div className="ac-heading-meta"><Clock3 size={14}/><span>{updated}</span></div>
       </div>
       <div className="ac-overview" aria-label="예시 운영 현황">
-        <Stat icon={<Users size={19}/>} label="DB 등록 사용자" value={entries.length - student.length} note={'학생 체험 ' + student.length + '개 별도'} />
-        <Stat icon={<Radio size={19}/>} label="현재 접속" value={online.length} note={'DB ' + online.filter(e => !isStudent(e)).length + ' · 학생 ' + online.filter(isStudent).length} />
-        <Stat icon={<Wallet size={19}/>} label="지급·체험 가능" value={ready.length} note={'DB ' + ready.filter(e => !isStudent(e)).length + ' · 학생 ' + ready.filter(isStudent).length} />
-        <Stat icon={<Bell size={19}/>} label="알림 동의" value={entries.filter(e => e.consent).length} note="수신 설정 ON · 가상 상태" />
+        <Stat icon={<Users size={19}/>} label="DB 등록 사용자" tip="DB에 등록된 전체 예시 고객 수입니다. 승인되지 않은 일반 가입자도 집계에는 포함하지만 상세 목록에는 표시하지 않습니다. 학생 익명 체험은 DB 가입자가 아니므로 별도 집계합니다." value={entries.length - student.length} note={'학생 체험 ' + student.length + '개 별도'} />
+        <Stat icon={<Radio size={19}/>} label="현재 접속" tip="등록 고객과 익명 학생의 접속 상태를 합산한 예시 수치입니다. 실제 연동 시 최근 heartbeat(주기적 접속 신호)를 기준으로 추정하며, 관측이 꺼져 있거나 확인되지 않으면 0명으로 단정하지 않습니다. 사람 수와 기기·세션 수는 다를 수 있습니다." value={online.length} note={'DB ' + online.filter(e => !isStudent(e)).length + ' · 학생 ' + online.filter(isStudent).length} />
+        <Stat icon={<Wallet size={19}/>} label="지급·체험 가능" tip="필수 설정을 완료하고 아직 모의 지급 또는 체험 시작을 하지 않은 예시 대상입니다. 실제 모의 급여는 승인된 계정과 서버 검산을 통과해야 하며, 학생에게는 금융 거래 없이 별도 체험 신호를 전달합니다." value={ready.length} note={'DB ' + ready.filter(e => !isStudent(e)).length + ' · 학생 ' + ready.filter(isStudent).length} />
+        <Stat icon={<Bell size={19}/>} label="알림 동의" tip="현재 시안의 수신 설정 ON 수입니다. 실제 급여 입금과 알림 동의는 별개로, 동의하지 않아도 승인된 모의 입금은 가능합니다. 앱 내부 알림과 OS 푸시는 별도 서버 설정과 권한을 따르며 이 숫자는 실제 전송 성공 수가 아닙니다." value={entries.filter(e => e.consent).length} note="수신 설정 ON · 가상 상태" />
       </div>
       <section className="ac-hero" aria-label="시연 제어">
-        <div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2>시연 준비 현황</h2><p>모의 급여 지급과 학생 체험 상태를 확인합니다.</p></div>
+        <div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2 className="ac-title-with-tip">시연 준비 현황 <AdminInfoTip label="시연 준비 현황" description="가능은 설정 완료 후 실행 대기, 완료는 예시 지급 또는 학생 체험 시작 완료, 대기는 그 외 상태입니다. 전체 모의 실행은 시안에서만 두 그룹의 상태를 함께 바꾸며, 실제 운영에서는 승인 고객 지급과 학생 체험 시작의 대상과 결과를 따로 검증합니다."/></h2><p>모의 급여 지급과 학생 체험 상태를 확인합니다.</p></div>
         <div className="ac-progress">
           <div className="ac-progress-heading"><span>전체 예시 대상</span><strong>{entries.length}개</strong></div>
           <div className="ac-progress-track" role="img" aria-label={'지급 가능 ' + ready.length + '개, 지급 완료 ' + paidCount + '개, 설정 대기 ' + waitingCount + '개'}>
@@ -118,7 +119,7 @@ export default function AdminConsolePreview() {
       </section>
       <div className="ac-workspace">
         <section id="ac-users" className="ac-panel ac-users" aria-labelledby="ac-users-title">
-          <div className="ac-panel-head"><div><h2 id="ac-users-title">사용자 관리</h2><p>승인 시연 계정과 익명 학생을 표시합니다. 일반 가입자는 집계만 제공합니다.</p></div><span className="ac-time"><Users size={15}/> {entries.filter(e => e.group !== 'member').length}개 상세 대상</span></div>
+          <div className="ac-panel-head"><div><h2 id="ac-users-title" className="ac-title-with-tip">사용자 관리 <AdminInfoTip label="사용자 관리" description="심사위원·발표자·예비 등 승인된 예시 계정과 학생 익명 세션만 상세 표시합니다. P01~P05는 합성 금융 시나리오를 뜻합니다. 학생은 금융 계정이 아니며 금액을 표시하지 않습니다. 최근 접속은 관측 기준이 지난 상태로 실제 로그아웃을 뜻하지 않습니다."/></h2><p>승인 시연 계정과 익명 학생을 표시합니다. 일반 가입자는 집계만 제공합니다.</p></div><span className="ac-time"><Users size={15}/> {entries.filter(e => e.group !== 'member').length}개 상세 대상</span></div>
           <div className="ac-tabs" role="group" aria-label="사용자 유형">
             {(['real', 'student', 'all'] as const).map(mode => <button key={mode} className={audience === mode ? 'active' : ''} aria-pressed={audience === mode} onClick={() => switchAudience(mode)}>{audienceNames[mode]} <span>{entries.filter(e => e.group !== 'member' && matchesAudience(e, mode)).length}</span></button>)}
           </div>
@@ -129,12 +130,12 @@ export default function AdminConsolePreview() {
           <div className="ac-table-footer"><div className="ac-selection-summary"><span>{visible.length}개 표시 <span aria-hidden="true">·</span> <b>{selected.length}개 선택</b></span>{selected.length > 0 && <button className="ac-clear" onClick={() => setSelected([])}>선택 해제</button>}</div><div className="ac-selection-actions"><button className="ac-secondary" disabled={!selectedRows.some(e => e.resetAllowed)} onClick={() => openReset(selectedRows)}>선택 초기화</button><button className="ac-primary" disabled={!selectedRows.some(isReady)} onClick={() => openPay(selectedRows)}>선택 모의 실행</button></div></div>
         </section>
         <aside className="ac-actions">
-          <section className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon blue"><Radio size={19}/></div><h2>실시간 공지</h2></div><p>공지와 학생 체험 시작을 미리 확인합니다. 실제 연동 범위는 서버 승인 계약을 따릅니다.</p><div className="ac-action-meta"><span>학생 접속</span><strong>{student.filter(e => e.presence === 'online').length}개 세션</strong></div><button className="ac-secondary full" onClick={() => open({ type: 'notice' })}><Bell size={16}/> 공지 보내기</button><button className="ac-secondary full" disabled={!ready.some(isStudent)} onClick={() => openPay(ready.filter(isStudent))}>학생 체험 시작</button></section>
-          <section id="ac-reset" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon danger"><Database size={19}/></div><h2>시연 초기화</h2></div><p>승인된 가상 계정 또는 학생 체험을 처음 설정하기 전 상태로 되돌립니다.</p><div className="ac-safe"><ShieldCheck size={16}/> 전체 DB 삭제 기능 없음</div><button className="ac-danger full" disabled={!selectedRows.some(e => e.resetAllowed)} onClick={() => openReset(selectedRows)}>선택 계정 초기화</button><button className="ac-secondary full" onClick={() => openReset(student)}>학생 체험 전체 초기화</button><small>실제 서버 초기화는 백업·권한·진행 중 거래 확인 후 연동합니다.</small></section>
+          <section className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon blue"><Radio size={19}/></div><h2 className="ac-title-with-tip">실시간 공지 <AdminInfoTip label="실시간 공지" description="학생에게 체험 안내 메시지를 전달하는 운영 기능입니다. 실제 서버 계약은 학생 개별·선택·전체 공지를 지원하며 수신 정책을 별도로 확인해야 합니다. 현재 화면은 예시 전송 기록만 만들고 실제 고객·학생에게 알림을 보내지 않습니다."/></h2></div><p>공지와 학생 체험 시작을 미리 확인합니다. 실제 연동 범위는 서버 승인 계약을 따릅니다.</p><div className="ac-action-meta"><span>학생 접속</span><strong>{student.filter(e => e.presence === 'online').length}개 세션</strong></div><button className="ac-secondary full" onClick={() => open({ type: 'notice' })}><Bell size={16}/> 공지 보내기</button><div className="ac-action-with-tip"><button className="ac-secondary full" disabled={!ready.some(isStudent)} onClick={() => openPay(ready.filter(isStudent))}>학생 체험 시작</button><AdminInfoTip label="학생 체험 시작" description="학생 화면에서 월급 체험을 함께 시작하기 위한 신호입니다. 실제 서버는 학생 전체 대상으로 신호를 전달하며 학생 DB 계정 생성, 금융 원장 변경, 실제 AI 호출을 하지 않습니다. 이 시안은 준비된 학생의 가상 상태만 변경합니다."/></div></section>
+          <section id="ac-reset" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon danger"><Database size={19}/></div><h2 className="ac-title-with-tip">시연 초기화 <AdminInfoTip label="시연 초기화" description="이 시안은 선택한 승인 예시 계정 또는 학생의 화면 상태만 최초 설정 전으로 되돌립니다. 실제 계정 초기화는 별도 승인·백업·거래 검증이 필요하며 현재 연결되지 않았습니다. 학생 전체 초기화는 로컬 체험 상태를 위한 신호이고 전체 DB 삭제가 아닙니다."/></h2></div><p>승인된 가상 계정 또는 학생 체험을 처음 설정하기 전 상태로 되돌립니다.</p><div className="ac-safe"><ShieldCheck size={16}/> 전체 DB 삭제 기능 없음</div><button className="ac-danger full" disabled={!selectedRows.some(e => e.resetAllowed)} onClick={() => openReset(selectedRows)}>선택 계정 초기화</button><button className="ac-secondary full" onClick={() => openReset(student)}>학생 체험 전체 초기화</button><small>실제 서버 초기화는 백업·권한·진행 중 거래 확인 후 연동합니다.</small></section>
           <section className="ac-help"><CircleHelp size={18}/><div><strong>시안 사용 안내</strong><p>현재 화면의 모든 숫자와 처리 결과는 예시입니다. 실제 DB와 연결하지 않습니다.</p></div></section>
         </aside>
       </div>
-      <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2>운영 내역</h2><p>현재 브라우저에서 실행한 시안 동작만 표시합니다.</p></div><span className="ac-time"><Activity size={15}/> {logs.length}건</span></div>{logs.length ? logs.map(item => <div className="ac-log" key={item.id}><span className="ac-log-time">{item.time}</span><div><b>{item.action}</b><p>{item.detail}</p></div><span className="ac-status paid">{item.count}개 · 시안</span></div>) : <div className="ac-empty ac-history-empty"><span className="ac-empty-icon"><Activity size={21}/></span><strong>아직 운영 내역이 없어요</strong><p>가상 지급, 공지 또는 초기화 작업을 실행하면 이곳에 기록됩니다.</p></div>}</section>
+      <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2 className="ac-title-with-tip">운영 내역 <AdminInfoTip label="운영 내역" description="현재 브라우저에서 수행한 예시 작업과 대상 수를 보여줍니다. 실제 서버 감사 기록이나 알림 수신 확인은 아닙니다. 새로고침하면 예시 상태와 작업 기록이 복원 또는 초기화됩니다."/></h2><p>현재 브라우저에서 실행한 시안 동작만 표시합니다.</p></div><span className="ac-time"><Activity size={15}/> {logs.length}건</span></div>{logs.length ? logs.map(item => <div className="ac-log" key={item.id}><span className="ac-log-time">{item.time}</span><div><b>{item.action}</b><p>{item.detail}</p></div><span className="ac-status paid">{item.count}개 · 시안</span></div>) : <div className="ac-empty ac-history-empty"><span className="ac-empty-icon"><Activity size={21}/></span><strong>아직 운영 내역이 없어요</strong><p>가상 지급, 공지 또는 초기화 작업을 실행하면 이곳에 기록됩니다.</p></div>}</section>
       <footer className="ac-footer"><ShieldCheck size={15}/> PAYDAY OPERATIONS · 개발용 가상 화면 · 새로고침하면 예시 상태가 복원됩니다.</footer>
     </main>
     {message && <div className="ac-toast" role="status"><Check size={18}/><span>{message}</span><button aria-label="안내 닫기" onClick={() => setMessage('')}><X size={18}/></button></div>}
@@ -142,8 +143,8 @@ export default function AdminConsolePreview() {
   </div>;
 }
 
-function Stat({ icon, label, value, note }: { icon: ReactNode; label: string; value: number; note: string }) {
-  return <div className="ac-stat"><div className="ac-stat-heading"><span>{label}</span><span className="ac-stat-icon">{icon}</span></div><strong>{value}<small>개</small></strong><p>{note}</p></div>;
+function Stat({ icon, label, tip, value, note }: { icon: ReactNode; label: string; tip: string; value: number; note: string }) {
+  return <div className="ac-stat"><div className="ac-stat-heading"><span className="ac-title-with-tip">{label}<AdminInfoTip label={label} description={tip}/></span><span className="ac-stat-icon">{icon}</span></div><strong>{value}<small>개</small></strong><p>{note}</p></div>;
 }
 
 function ActionDialog({ action, targets, confirmText, setConfirmText, noticeAudience, setNoticeAudience, noticeTitle, setNoticeTitle, noticeText, setNoticeText, close, submit }: {
