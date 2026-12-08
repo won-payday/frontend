@@ -53,3 +53,23 @@ it('지원하지 않는 임의 검색어를 저장하지 않는다', () => {
   fireEvent.submit(screen.getByRole('search'));
   expect(sessionStorage.getItem(historyKey)).toBeNull();
 });
+
+it('조합 중 Enter 및 브라우저 IME 키 이벤트의 기본 제출을 막는다', () => {
+  mount();
+  const input = screen.getByRole('textbox', { name: '메뉴 검색어' });
+  fireEvent.compositionStart(input);
+  expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+  fireEvent.compositionEnd(input);
+  expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(false);
+  expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })).toBe(false);
+  expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+});
+
+it('검색 건수 안내 영역은 첫 입력 이전부터 같은 요소로 유지한다', () => {
+  mount();
+  const status = screen.getByRole('status', { name: '검색 결과 안내' });
+  expect(status).toBeEmptyDOMElement();
+  fireEvent.change(screen.getByRole('textbox', { name: '메뉴 검색어' }), { target: { value: '월급' } });
+  expect(screen.getByRole('status', { name: '검색 결과 안내' })).toBe(status);
+  expect(status).toHaveTextContent('검색 결과 1건');
+});
