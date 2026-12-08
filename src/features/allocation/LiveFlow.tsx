@@ -1,3 +1,4 @@
+import './plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
