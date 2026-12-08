@@ -20,8 +20,8 @@ function normalizeUserId(value: string) {
 export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { signIn, liveAuth, sessionExpired } = useSession();
-  const forcedNotice = sessionExpired === true && location.state?.authEnded === true;
+  const { signIn, liveAuth, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice } = useSession();
+  const forcedNotice = sessionExpired === true && !expiryNoticeAcknowledged && location.state?.authEnded === true;
   // 강제 로그인 이동 및 회원가입 복귀 시 시작 화면을 생략한다.
   const [showSplash, setShowSplash] = useState(() => !forcedNotice && location.state?.skipSplash !== true);
   const [userId, setUserId] = useState('');
@@ -269,6 +269,7 @@ export function LoginPage() {
         ref={missingIdDialogRef}
         onClose={() => {
           if (forcedNotice) {
+            acknowledgeExpiryNotice?.();
             navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
               replace: true,
               state: { ...location.state, authEnded: false, skipSplash: true },
