@@ -1,4 +1,5 @@
 import './plan-visuals.css';
+import './allocation-editor.css';
 import { PlanComparison, PlanDistribution, PlanChanges } from './PlanComparison';
 import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
@@ -616,7 +617,7 @@ export function EditForm({
   return (
     <div className="live-edit-form plan-product-editor">
       <div className="plan-edit-balance" role="status">
-        <div className="plan-edit-reference"><small>배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'}</small><small>입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</small></div>
+        <div className="plan-edit-reference"><div><small>배분 원금</small><b>{validPrincipal ? formatWon(principal) : '확인 필요'}</b></div><div><small>입력 합계</small><b>{validAmounts ? formatWon(total) : '확인 필요'}</b></div></div>
         <strong>{!validPrincipal || !validAmounts ? '금액 확인 필요' : totalMatches ? '배분 금액이 맞아요' : total < principal! ? formatWon(principal! - total) + ' 더 배분' : formatWon(total - principal!) + ' 줄이기'}</strong>
       </div>
       {items.map((item, index) => {
@@ -624,10 +625,10 @@ export function EditForm({
         const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
         const belowMinimum = validAmount(item.amountKrw) && item.amountKrw < minimum;
         return (
-        <div className="live-edit-item" key={item.lineId}>
-          <b>{LINE_LABEL[line.category]}</b>
+        <div className="live-edit-item" key={item.lineId} data-fixed={fixedAmount(line) && fixedDate(line)}>
+          <b>{LINE_LABEL[line.category]}{fixedAmount(line) && fixedDate(line) && <span className="edit-fixed-label">수정 불가</span>}</b>
           {line.targetLabel && <small className="plan-edit-target">{line.targetLabel}</small>}
-          <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && <small>수정 불가</small>}</span>
+          <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && !fixedDate(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
             aria-invalid={!validAmount(item.amountKrw) || belowMinimum}
@@ -646,7 +647,7 @@ export function EditForm({
           />
           {line.purpose === 'LIVING_RESERVE' && <small>최소 {formatWon(minimum)}</small>}
           </label>
-          <label className="live-edit-field"><span>실행일 {fixedDate(line) && <small>수정 불가</small>}</span>
+          <label className="live-edit-field"><span>실행일 {fixedDate(line) && !fixedAmount(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="실행일"
             readOnly={fixedDate(line)}

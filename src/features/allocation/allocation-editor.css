@@ -1,0 +1,12 @@
+.live-flow .plan-product-editor .plan-edit-balance { border:0; border-radius:14px; padding:14px; background:var(--c-soft-blue); gap:12px; }
+.plan-product-editor .plan-edit-reference { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.plan-edit-reference > div { display:grid; min-width:0; gap:4px; }
+.plan-edit-reference > div > small { font-size:12px; color:var(--c-text-2); }
+.plan-edit-reference > div > b { font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; color:var(--c-text); }
+.plan-product-editor .plan-edit-balance > strong { border-top:1px solid var(--c-line); padding-top:10px; font-size:17px; }
+.plan-product-editor .live-edit-item > b { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.edit-fixed-label { font-size:12px; font-weight:500; color:var(--c-text-2); }
+.plan-product-editor .live-edit-item[data-fixed=true] input { border-color:transparent; background:var(--c-surface-sub); color:var(--c-text-2); }
+.plan-product-editor .live-edit-field input:not(:read-only) { background:var(--c-surface); }
+.plan-product-editor .live-edit-field input:focus-visible { outline:2px solid var(--c-primary); outline-offset:1px; }
+@media(max-width:360px){.plan-edit-reference > div > b{font-size:15px}}
