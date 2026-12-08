@@ -29,9 +29,8 @@
 .live-execution .execution-result-values { display: grid; gap: 12px; min-width: 0; background: var(--c-surface); padding: 0; }
 .live-execution .execution-receipt-row .execution-status-label { color: var(--receipt-ink); }
 .live-execution .execution-result-panel .execution-result-status > p { color: var(--receipt-ink); }
-.live-execution .execution-detail-heading { font-size: 18px; margin: 24px 0 12px; }
-.live-execution .execution-summary-secondary { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
-.live-execution .execution-summary-secondary > strong { color: var(--c-text); font-size: 18px; }
+.live-execution[data-has-result="true"] > .execution-product-summary { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.live-execution[data-has-result="true"] > .execution-product-summary > strong { color: var(--c-text); font-size: 18px; }
 .live-execution .execution-result-target { color: var(--c-text-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 /* Result-specific constraints also apply when the approval stylesheet is loaded first. */
 .live-execution .execution-result-panel[data-status] { background: var(--c-surface); border-color: var(--c-line); }
