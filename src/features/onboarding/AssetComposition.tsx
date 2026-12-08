@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AssetGroupKind, Assets } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { formatRatio, GROUP_VIEWS } from './onboardingView';
@@ -6,6 +6,7 @@ import './asset-chart.css';
 
 /** Display server-provided amounts and ratios without changing financial calculations. */
 export function AssetComposition({ assets, groups }: { assets: Assets; groups: Assets['groups'] }) {
+  const legendRefs = useRef<Partial<Record<AssetGroupKind, HTMLButtonElement | null>>>({});
   const [selected, setSelected] = useState<AssetGroupKind | null>(null);
   const [hovered, setHovered] = useState<AssetGroupKind | null>(null);
   const [focused, setFocused] = useState<AssetGroupKind | null>(null);
@@ -19,7 +20,13 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
   const label = `순금융자산 ${formatWon(assets.netAssetsKrw)}. ${groups.map(group => `${GROUP_VIEWS[group.kind].label} ${formatRatio(group.ratio)}`).join(', ')}`;
 
   function toggle(kind: AssetGroupKind) {
-    setSelected(previous => previous === kind ? null : kind);
+    if (selected === kind) {
+      setSelected(null);
+      setHovered(null);
+      setFocused(null);
+    } else {
+      setSelected(kind);
+    }
   }
 
   return (
@@ -39,7 +46,10 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
                 pointerEvents={segment > 0 ? 'visibleStroke' : 'none'}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(group.kind); }}
                 onPointerLeave={() => setHovered(null)}
-                onClick={() => toggle(group.kind)} />;
+                onClick={() => {
+                  legendRefs.current[group.kind]?.focus();
+                  toggle(group.kind);
+                }} />;
             })}
           </g>
         </svg>
@@ -53,10 +63,10 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
       <div className="ob-legend">
         {groups.map(group => (
           <button type="button" className={`ob-legend-row${group.kind === 'DEBT' ? ' is-debt' : ''}`}
-            key={group.kind} aria-pressed={selected === group.kind} data-highlighted={active?.kind === group.kind}
+            key={group.kind} ref={node => { legendRefs.current[group.kind] = node; }} aria-pressed={selected === group.kind} data-highlighted={active?.kind === group.kind}
             onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(group.kind); }}
             onPointerLeave={() => setHovered(null)}
-            onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setFocused(group.kind); }}
+            onFocus={event => setFocused(event.currentTarget.matches(':focus-visible') ? group.kind : null)}
             onBlur={() => setFocused(null)} onClick={() => toggle(group.kind)}>
             <span><i className="ob-swatch" style={{ background: GROUP_VIEWS[group.kind].color }} />{GROUP_VIEWS[group.kind].label}</span>
             <b>{formatWon(group.amountKrw)}</b>

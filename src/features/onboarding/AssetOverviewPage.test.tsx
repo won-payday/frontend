@@ -303,6 +303,7 @@ it.each([
 });
 
 it('자산 범례와 도넛 선택을 연동하고 서버 금액 및 비중을 표시한다', async () => {
+  const user = userEvent.setup();
   renderPage(mock());
   const debt = await screen.findByRole('button', { name: /대출 잔액/ });
   const segment = document.querySelector('.ob-donut [data-group="DEBT"]')!;
@@ -313,12 +314,13 @@ it('자산 범례와 도넛 선택을 연동하고 서버 금액 및 비중을 �
   expect(tooltip).toHaveTextContent('대출 잔액');
   expect(tooltip).toHaveTextContent('4,500,000원');
   expect(tooltip).toHaveTextContent('49.7%');
-  fireEvent.keyDown(debt, { key: 'Escape' });
+  expect(debt).toHaveFocus();
+  await user.keyboard('{Escape}');
   expect(debt).toHaveAttribute('aria-pressed', 'false');
   expect(screen.queryByTestId('asset-chart-tooltip')).not.toBeInTheDocument();
-  fireEvent.click(debt);
+  await user.click(debt);
   expect(segment).toHaveAttribute('data-highlighted', 'true');
-  fireEvent.click(debt);
+  await user.click(debt);
   expect(screen.queryByTestId('asset-chart-tooltip')).not.toBeInTheDocument();
 });
 
@@ -340,4 +342,16 @@ it('비중을 확인하지 못한 자산의 범례에서도 0원을 임의로 �
   expect(tooltip).toHaveTextContent('확인 필요');
   expect(tooltip).not.toHaveTextContent('0원');
   expect(document.querySelector('.ob-donut [data-group="INVESTMENT"]')).toBeNull();
+});
+
+it('키보드로 자산 범례를 재선택하면 미리보기도 닫힌다', async () => {
+  const user = userEvent.setup();
+  renderPage(mock());
+  const debt = await screen.findByRole('button', { name: /대출 잔액/ });
+  act(() => debt.focus());
+  await user.keyboard('{Enter}');
+  expect(debt).toHaveAttribute('aria-pressed', 'true');
+  await user.keyboard('{Enter}');
+  expect(debt).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.queryByTestId('asset-chart-tooltip')).not.toBeInTheDocument();
 });
