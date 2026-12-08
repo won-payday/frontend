@@ -191,9 +191,10 @@ function AssetSummary({ assets }: { assets: Assets }) {
   return (
     <>
       {hasProblem && <p className="ob-warning" role="status">일부 금융정보를 불러오지 못했어요. 확인하지 못한 금액은 ‘확인 필요’로 표시해요.</p>}
-      <section className="ob-section is-first" aria-label="자산 구성">
+      <section className="ob-section is-first ob-asset-overview" aria-label="자산 구성">
         <AssetComposition assets={assets} groups={groups} />
 
+        <div className="ob-product-disclosures">
         <details className="ob-disclosure">
           <summary>상세 보유 상품 보기</summary>
           {assets.accounts.map(account => account.maturity && (
@@ -217,13 +218,15 @@ function AssetSummary({ assets }: { assets: Assets }) {
           </table>
           <p>펀드·ETF는 상품 공시를, 나머지는 페이데이 기준을 따릅니다. 실제 위험과 다를 수 있습니다. 대출은 위험등급 대상이 아니에요.</p>
         </details>
+        </div>
       </section>
 
-      <section className="ob-section" aria-labelledby="ob-profile-title">
+      <section className="ob-section ob-asset-profile" aria-labelledby="ob-profile-title">
         <h2 className="ob-section-title" id="ob-profile-title">현재 내 투자는 안정? 공격?</h2>
         {position ? (
           <>
-            <p className="ob-profile-text">{position.description}{asOf && <span className="ob-asof">{asOf}</span>}</p>
+            <p className="ob-profile-text">{position.description}</p>
+            {asOf && <p className="ob-profile-asof">{asOf}</p>}
             <div className="ob-profile-scale" role="img" aria-label="안정적인 투자와 공격적인 투자 사이의 현재 보유 구성 위치">
               <div className="ob-profile-track">
                 {[0, 25, 50, 75, 100].map((left) => <span key={left} style={{ left: `${left}%` }} />)}
