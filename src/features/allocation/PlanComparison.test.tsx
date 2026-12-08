@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import type { PlanLine } from '../../api/dashboard';
 import type { Candidate } from '../../api/analysis';
 import { PlanComparison, PlanDistribution } from './PlanComparison';
 const candidate = (role: string): Candidate => ({ candidateId: role, role, selectable: true, lines: [], advantages: [], drawbacks: [], issues: [] });
@@ -19,4 +20,12 @@ it('배분 그래프는 기존 공통 막대의 금액과 비율을 제공한다
   expect(screen.getByRole('tooltip')).toHaveTextContent('100.0%');
   fireEvent.keyDown(segment,{key:'Escape'});
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('세 금액과 누락 항목을 같은 비교 그룹에서 원 단위로 확인한다', () => {
+  const lines = (amountKrw: number) => [{category:'LIVING',amountKrw} as PlanLine];
+  render(<PlanComparison candidates={[{...candidate('PUDDING'),lines:lines(1234567)},{...candidate('WIBEE'),lines:lines(0)},candidate('DOOJI')]} renderDetail={() => null} />);
+  expect(screen.getByRole('group',{name:'생활비 · 푸딩 · 1,234,567원'})).toHaveTextContent('1,234,567');
+  expect(screen.getByRole('group',{name:'생활비 · 위비 · 0원'})).toHaveTextContent('0');
+  expect(screen.getByRole('group',{name:'생활비 · 두지 · 해당 항목 없음'})).toHaveTextContent('—');
 });

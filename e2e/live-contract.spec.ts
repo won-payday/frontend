@@ -404,3 +404,42 @@ test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화
   await expect(page).toHaveURL(/\/payday\?salaryId=/);
   expect(cancelled).toBe(0);
 });
+
+for (const width of [320, 360, 390, 430, 480]) {
+  test.describe('배분 비교 모바일 ' + width, () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true });
+    test('세 금액 열과 터치 그래프, 수정 화면을 검수한다', async ({ page }) => {
+      await page.route('**' + run, route => route.fulfill({ json: flow.meeting }));
+      await page.route('**' + run + '/candidates', route => route.fulfill({ json: flow.candidates }));
+      await page.route('**' + run + '/selection', route => route.fulfill({ json: flow.selection.response }));
+      await enterAllocation(page);
+      const matrix = page.getByRole('region', { name: '항목별 배분 금액 비교' });
+      await expect(matrix).toBeVisible();
+      expect(await matrix.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      const cells = matrix.locator('.plan-matrix-values > div');
+      expect(await cells.count()).toBeGreaterThan(0);
+      for (const cell of await cells.all()) {
+        const rect = await cell.boundingBox();
+        expect(rect).not.toBeNull();
+        expect(rect!.x).toBeGreaterThanOrEqual(0);
+        expect(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
+      }
+      await page.getByRole('button', {name:'위비 효율',exact:true}).tap();
+      const segment = page.locator('.plan-distribution .plan-stack button').first();
+      await segment.tap();
+      await expect(page.locator('.plan-distribution').getByRole('tooltip')).toBeVisible();
+      await page.getByRole('button', {name:'이 배분안 선택',exact:true}).tap();
+      await page.getByRole('button', {name:'금액·실행일 수정',exact:true}).tap();
+      await expect(page.getByRole('heading',{name:'금액과 실행일 수정'})).toBeVisible();
+      await expect(page.locator('.plan-edit-balance')).toBeVisible();
+      const editable = page.locator('.plan-product-editor input:not([readonly])').first();
+      await editable.tap();
+      await expect(editable).toBeFocused();
+      const unobscured = await editable.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width/2, r.top + r.height/2) === el;
+      });
+      expect(unobscured).toBe(true);
+    });
+  });
+}

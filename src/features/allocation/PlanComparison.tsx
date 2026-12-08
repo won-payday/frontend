@@ -36,13 +36,14 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
   return <section className="plan-product-comparison" aria-label="배분안 비교">
     <header><h2>세 친구의 배분안을 비교해 보세요</h2><p>항목별 금액을 비교하고 자세히 볼 배분안을 선택해 주세요.</p></header>
     <div className="plan-character-switch" role="group" aria-label="상세 확인할 배분안">{candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>{identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}<b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small></button>)}</div>
-    <div className="plan-comparison-table-wrap" role="region" aria-label="항목별 금액 비교표, 가로 스크롤 가능" tabIndex={0}>
-      <table className="plan-comparison-table">
-        <thead><tr><th scope="col">배분 항목</th>{candidates.map(candidate => <th scope="col" key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined}>{names[candidate.role] ?? candidate.role}</th>)}</tr></thead>
-        <tbody>{rows.map(category => <tr key={category}><th scope="row"><i aria-hidden="true" style={{ background: colors[category] }} />{LINE_LABEL[category]}</th>{candidates.map(candidate => { const value = amountFor(candidate.lines, category); return <td key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined}>{value === null && !candidate.lines.some(line => line.category === category) ? '—' : formatWon(value)}</td>; })}</tr>)}</tbody>
-      </table>
+    <div className="plan-comparison-matrix" role="region" aria-label="항목별 배분 금액 비교">
+      <div className="plan-matrix-columns" aria-hidden="true">{candidates.map(candidate => <span key={candidate.candidateId}>{names[candidate.role] ?? candidate.role}</span>)}</div>
+      {rows.map(category => <div className="plan-matrix-row" role="group" role="group" aria-label={LINE_LABEL[category]} key={category}>
+        <div className="plan-matrix-category"><span><i aria-hidden="true" style={{ background: colors[category] }} />{LINE_LABEL[category]}</span></div>
+        <div className="plan-matrix-values">{candidates.map(candidate => { const value = amountFor(candidate.lines, category); const absent = !candidate.lines.some(line => line.category === category); return <div key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined} aria-label={LINE_LABEL[category] + ' · ' + (names[candidate.role] ?? candidate.role) + ' · ' + (absent ? '해당 항목 없음' : formatWon(value))}>{absent ? '—' : value === null ? '확인 필요' : new Intl.NumberFormat('ko-KR').format(value)}</div>; })}</div>
+      </div>)}
     </div>
-    <p className="plan-comparison-caption">같은 유형의 배분 항목을 합쳐 비교해요. 표를 좌우로 밀면 전체 금액을 확인할 수 있어요. — 는 해당 항목 없음이에요.</p>
+    <p className="plan-comparison-caption">단위: 원 · 같은 유형의 배분 항목을 합쳐 비교해요. — 는 해당 항목 없음이에요.</p>
     <div key={current.candidateId} className="plan-comparison-detail">{renderDetail(current)}</div>
   </section>;
 }
