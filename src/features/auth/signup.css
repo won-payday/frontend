@@ -190,3 +190,41 @@
   .login-page .login-password-tools > span { position: absolute; right: 0; top: -19px; font-size: 12px; }
   .login-page .login-password-tools { gap: 0; }
 }
+
+
+/* Signup: distinguish separate tasks from the paired password inputs.
+   Reserve a single line only where feedback is normally expected. */
+.signup-page .signup-content h1 { text-align: left; color: #1d2938; }
+.signup-page .signup-notice {
+  margin-top: 16px;
+  padding: 12px 14px 12px 29px;
+  gap: 4px;
+  background: #f4f7fb;
+  line-height: 1.5;
+}
+.signup-page .signup-form { margin-top: 24px; flex: 0 0 auto; gap: 18px; }
+.signup-page .signup-credentials { display: grid; gap: 8px; min-width: 0; }
+.signup-page .signup-form .form-field {
+  min-height: 64px;
+  padding: 6px 13px;
+  grid-template-rows: auto minmax(32px, auto);
+  gap: 2px;
+  border-color: #dfe4ea;
+}
+.signup-page .signup-form .form-field:focus-within { border-color: var(--woori-blue); }
+.signup-page .signup-form .form-field:has(input[aria-invalid="true"]) { border-color: #b42318; }
+.signup-page .signup-form .form-field > :is(label, span) { font-weight: 600; }
+.signup-page .signup-form .form-field input { height: 32px; }
+.signup-page .signup-form .form-field input::placeholder { color: #737a80; }
+.signup-page .signup-id-row { gap: 8px; align-items: center; }
+.signup-page .signup-id-check { min-height: 48px; align-self: center; }
+.signup-page .signup-feedback { min-height: 0; padding: 0; }
+.signup-page .signup-feedback:not(:empty) { padding: 5px 2px 0; }
+.signup-page .signup-id-row + .signup-feedback { min-height: 24px; }
+.signup-page .signup-password-toggle { right: -6px; }
+.signup-page .signup-actions { padding-top: 6px; }
+.signup-page .signup-login-link { margin-top: 4px; }
+@media (max-height: 700px) {
+  .signup-page .signup-form { margin-top: 16px; gap: 14px; }
+  .signup-page .signup-notice { margin-top: 10px; }
+}
