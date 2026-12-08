@@ -64,3 +64,17 @@
   .connect-row-main { gap: 10px; }
   .app-main .connect-state, .connect-detail { margin-left: 54px; }
 }
+
+/* Keep the institution name and status readable on narrow handsets. */
+.connect-row-main .connect-name strong { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.connect-check, .connect-button { flex-shrink: 0; }
+.connect-button, .connect-detail-toggle, .connect-alert .button { min-height: 44px; }
+.connect-detail-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; }
+.connect-detail-row dt, .connect-detail-row dd { min-width: 0; overflow-wrap: anywhere; }
+.connect-detail-row dd { text-align: right; white-space: normal; }
+.app-main .connect-state { align-items: flex-start; overflow-wrap: anywhere; word-break: keep-all; }
+.connect-state svg { flex: none; margin-top: 2px; }
+.app-main .connect-alert p, .app-main .connect-action-note { overflow-wrap: anywhere; word-break: keep-all; }
+@media (max-width: 360px) {
+  .connect-detail-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
