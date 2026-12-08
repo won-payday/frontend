@@ -214,3 +214,22 @@
 .history-row:has(.history-line-detail) { flex-wrap: wrap; row-gap: 2px; }
 .history-line-detail { flex-basis: 100%; padding: 4px 0 8px; color: var(--pd-text-3); font-size: 12px; }
 .history-line-detail small { display: block; overflow-wrap: anywhere; line-height: 1.5; }
+
+/* Keep card titles and amounts aligned to their related content, not the outer frame. */
+.pd-dash .dday-card > div { min-width: 0; }
+.pd-dash .dday-card b { word-break: keep-all; overflow-wrap: anywhere; }
+.pd-dash .banner-amount { font-size: clamp(30px, 11vw, 46px); overflow-wrap: anywhere; }
+.pd-dash .payday-banner > p { word-break: keep-all; overflow-wrap: anywhere; }
+.payday-content .payday-banner .banner-ask { margin: 8px 0 0; color: var(--pd-text-2); font-size: 14px; line-height: 1.5; }
+.pd-dash .payday-banner .existing-salary-check { justify-content: center; margin-top: 0; }
+.pd-dash .living-note { margin: 12px 0; color: var(--pd-text-2); font-size: 13px; line-height: 1.5; }
+.pd-dash .living-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; }
+.pd-dash .living-row > b, .pd-dash .history-val > b { text-align: right; overflow-wrap: anywhere; }
+.pd-dash .history-item summary strong { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.pd-dash .todo-btn.button { max-width: 44%; height: auto; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.pd-dash .todo-main { overflow-wrap: anywhere; }
+.pd-dash .existing-salary-check > span { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.payday-content .pd-dash .dash-row p { margin: 4px 0 0; color: var(--pd-text-2); font-size: 14px; line-height: 1.5; }
+@media (max-width: 360px) {
+  .pd-dash .living-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

@@ -33,6 +33,11 @@ import { PaydayEntryPage } from '../features/payday/PaydayEntryPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
 import { PaydayTourPage } from '../features/payday/PaydayTourPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMockOnboardingService } from '../features/onboarding/mockOnboardingService';
+import { createMockSyncService } from '../features/payday/connect/mockSyncService';
+import { getDocumentMode, getRouterWindow } from './serviceMode';
+import { readDemoIdentity, resetDemoStorage } from './demoSession';
+import { DemoNotice, JudgeEntryPending, DemoAnalysisPending } from './DemoModeNotice';
 import {
   BrowserRouter,
   MemoryRouter,
@@ -60,12 +65,14 @@ function announceSessionChange() {
   try { localStorage.setItem(SESSION_CHANGE_KEY, crypto.randomUUID()); } catch { /* storage unavailable */ }
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
-    mutations: { retry: false },
-  },
-});
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
+  });
+}
 function PreviewDashboard({
   event,
   plan,
@@ -115,19 +122,33 @@ function ApiRequestIndicator() {
   return pending ? <RequestIndicator blocking={executionPending} /> : null;
 }
 
-export function App({
-  teamPreview = false,
+type AppProps = { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean };
+
+export function App(props: AppProps = {}) {
+  // 진입 문서의 모드를 고정한다. 다른 모드로 전환할 때는 새 문서를 열어야 한다.
+  const routerWindow = getRouterWindow();
+  const [mode] = useState(() => getDocumentMode(routerWindow.location.pathname));
+  if (mode === 'judge') return <JudgeEntryPending />;
+  return <ServiceApp {...props} publicDemo={mode === 'demo'} routerWindow={routerWindow} />;
+}
+
+function ServiceApp({
+  teamPreview: developerPreview = false,
   subscribeSalary,
   salaryOnly = false,
   dashboardPreview = false,
-}: { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean } = {}) {
-  // PC 휴대폰 화면에서도 일반 서비스 URL과 브라우저 뒤로가기는 바깥 창을 기준으로 한다.
-  const routerWindow = window.frameElement?.hasAttribute('data-payday-phone-frame')
-    ? window.parent
-    : window;
-  const Router = teamPreview ? MemoryRouter : BrowserRouter;
+  publicDemo,
+  routerWindow,
+}: AppProps & { publicDemo: boolean; routerWindow: Window }) {
+  const teamPreview = publicDemo || developerPreview;
+  const Router = developerPreview && !publicDemo ? MemoryRouter : BrowserRouter;
   const [pushSettingsHost, setPushSettingsHost] = useState<HTMLDivElement | null>(null);
-  const directDashboard = import.meta.env.DEV && teamPreview && dashboardPreview;
+  const [queryClient] = useState(createQueryClient);
+  const [demoIdentity] = useState(() => publicDemo ? readDemoIdentity() : undefined);
+  // 공개 체험은 개발용 전역 Mock 상태를 공유하지 않고 이 App에서만 사용한다.
+  const mockOnboarding = useMemo(() => publicDemo ? createMockOnboardingService() : undefined, [publicDemo]);
+  const mockSync = useMemo(() => publicDemo ? createMockSyncService() : undefined, [publicDemo]);
+  const directDashboard = import.meta.env.DEV && developerPreview && !publicDemo && dashboardPreview;
   const previewScenario = new URLSearchParams(window.location.search).get('mock');
   const [event, setEvent] = useState<SalaryEvent | null>(null);
   const directService = useMemo(() => {
@@ -157,8 +178,8 @@ export function App({
   const [plan, setPlan] = useState<AppliedPlan | null>(null);
   const [settings, setSettings] = useState<PayrollSettings | null>(null);
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
-  const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
-  const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
+  const startAtSalary = import.meta.env.DEV && developerPreview && !publicDemo && (salaryOnly || directDashboard);
+  const [session, setSession] = useState<LoginData | true | null>(publicDemo || startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [expiryNoticeAcknowledged, setExpiryNoticeAcknowledged] = useState(false);
   const acknowledgeExpiryNotice = useCallback(() => setExpiryNoticeAcknowledged(true), []);
@@ -185,8 +206,10 @@ export function App({
     />
   );
   const clearSession = useCallback((preserveExpiryNotice = false) => {
-    clearDevBearerSession();
-    setApiSession(null);
+    if (!publicDemo) {
+      clearDevBearerSession();
+      setApiSession(null);
+    }
     sessionOwner.current = undefined;
     setExpiredUserId(undefined);
     setSession(null);
@@ -198,8 +221,9 @@ export function App({
     setPlan(null);
     setSettings(null);
     setFixedLiving(defaultFixedLiving);
+    void queryClient.cancelQueries();
     queryClient.clear();
-  }, []);
+  }, [publicDemo, queryClient]);
 
   const expireSession = useCallback(() => {
     const owner = sessionOwner.current;
@@ -218,6 +242,7 @@ export function App({
   }, [expireSession]);
 
   const signIn = useCallback((next?: LoginData) => {
+    if (publicDemo) return;
     if (next && sessionOwner.current !== next.user.id) {
       clearRunReferences();
       clearSession();
@@ -225,9 +250,17 @@ export function App({
     if (!teamPreview) rememberDevBearerSession(next);
     restoreSession(next);
     if (!teamPreview && next?.tokenType === 'Cookie') announceSessionChange();
-  }, [clearSession, restoreSession, teamPreview]);
+  }, [clearSession, restoreSession, teamPreview, publicDemo]);
 
+  const resetDemo = () => {
+    resetDemoStorage();
+    void queryClient.cancelQueries();
+    queryClient.clear();
+    // PC에서는 바깥 문서까지 교체하여 진행 중인 Mock 요청과 상태를 폐기한다.
+    routerWindow.location.replace('/demo/');
+  };
   const signOut = () => {
+    if (publicDemo) { resetDemo(); return; }
     clearRunReferences();
     const pushSession = !teamPreview && session && session !== true ? session : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
@@ -310,7 +343,10 @@ export function App({
     return () => window.removeEventListener('storage', sessionChanged);
   }, [teamPreview, session, clearSession]);
 
-  useEffect(() => () => setApiSession(null), []);
+  useEffect(() => {
+    if (publicDemo) return;
+    return () => setApiSession(null);
+  }, [publicDemo]);
 
   if (restoring) return <LoadingState fullscreen label="로그인 상태를 확인하고 있어요." />;
   if (restoreError) return (
@@ -337,14 +373,15 @@ export function App({
   );
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, publicDemo, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: publicDemo ? demoIdentity : session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+        <Router window={routerWindow} basename={publicDemo ? '/demo' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+          {publicDemo && <DemoNotice onReset={resetDemo} />}
           {!teamPreview && <PushNavigation />}
           {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
-            <Route path="/login" element={<LoginRoute />} />
-            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <LoginRoute />} />
+            <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage />} />
@@ -375,10 +412,10 @@ export function App({
                 </Route>
                 <Route
                   path="payday/connect"
-                  element={<InstitutionConnectPage service={teamPreview ? undefined : apiSyncService} requireConsent={!teamPreview} />}
+                  element={<InstitutionConnectPage service={teamPreview ? mockSync : apiSyncService} requireConsent={!teamPreview} />}
                 />
-                <Route path="onboarding" element={<AssetOverviewPage service={teamPreview ? undefined : apiOnboardingService} />} />
-                <Route path="onboarding/setup" element={<PayrollSetupPage service={teamPreview ? undefined : apiOnboardingService} onComplete={(next, schedules) => {
+                <Route path="onboarding" element={<AssetOverviewPage service={teamPreview ? mockOnboarding : apiOnboardingService} />} />
+                <Route path="onboarding/setup" element={<PayrollSetupPage service={teamPreview ? mockOnboarding : apiOnboardingService} onComplete={(next, schedules) => {
                   setSettings(next);
                   if (teamPreview) setFixedLiving(firstCycleFixedLiving(schedules, nextDemoPayday('2026-11-25', next.payday ?? 25)));
                 }} />} />
@@ -416,7 +453,7 @@ export function App({
                   'allocation/plan',
                   'execution',
                 ].map((path) => (
-                  <Route key={path} path={path} element={teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
+                  <Route key={path} path={path} element={publicDemo ? <DemoAnalysisPending /> : teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
                 ))}
               </Route>
             </Route>

@@ -4,6 +4,7 @@ import type { LoginData } from '../api/auth';
 type SessionContextValue = {
   isAuthenticated: boolean;
   liveAuth?: boolean;
+  publicDemo?: boolean;
   sessionExpired?: boolean;
   expiryNoticeAcknowledged?: boolean;
   acknowledgeExpiryNotice?: () => void;

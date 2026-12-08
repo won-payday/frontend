@@ -1,0 +1,121 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// Vite 모듈(/src/api/*.ts)이 아니라 Gateway API 경로만 감시·차단한다.
+function isApiUrl(url: URL) {
+  return url.pathname === '/api' || url.pathname.startsWith('/api/');
+}
+
+async function observeDemo(page: Page) {
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (isApiUrl(url)) requests.push(url.pathname);
+  });
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.route(isApiUrl, route => route.abort());
+  return () => {
+    expect(requests, '공개 체험의 실제 API 요청').toEqual([]);
+    expect(errors, '브라우저 실행 오류').toEqual([]);
+  };
+}
+
+test('공개 체험은 로그인 없이 시작하고 직접 링크, 새로고침, 초기화에서 실제 API를 호출하지 않는다', async ({ page }) => {
+  const verify = await observeDemo(page);
+  await page.goto('/demo');
+  await expect(page.getByLabel('학생용 체험 안내')).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await page.getByRole('link', { name: '전체 메뉴' }).click();
+  await expect(page).toHaveURL(/\/demo\/menu$/);
+  await page.goBack();
+  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/demo\/menu$/);
+  await page.reload();
+  await expect(page.getByLabel('학생용 체험 안내')).toBeVisible();
+  const before = await page.evaluate(() => {
+    sessionStorage.setItem('payday-test-real-session-marker', 'unchanged');
+    return sessionStorage.getItem('payday-demo:identity');
+  });
+  expect(before).not.toBeNull();
+  await page.getByRole('button', { name: '체험 초기화' }).click();
+  await expect(page).toHaveURL(/\/demo\/?$/);
+  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('payday-demo:identity'))).not.toBe(before);
+  expect(await page.evaluate(() => sessionStorage.getItem('payday-test-real-session-marker'))).toBe('unchanged');
+  await page.goto('/demo/dashboard');
+  await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
+  await page.goto('/demo/allocation');
+  await expect(page.getByRole('heading', { name: '학생용 월급 분석 체험 준비 중' })).toBeVisible();
+  await page.goto('/demo/signup');
+  await expect(page).toHaveURL(/\/demo\/?$/);
+  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  verify();
+});
+
+test('공개 체험의 소개·동의·기관 연결·자산·급여 설정·대시보드는 실제 API 없이 이어진다', async ({ page }) => {
+  test.setTimeout(90000);
+  const verify = await observeDemo(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/demo');
+  await page.getByRole('link', { name: '전체 메뉴' }).click();
+  await page.getByRole('region', { name: '최근 및 즐겨찾기' }).getByRole('link', { name: '우리WON 페이데이' }).click();
+  await button('페이데이 만나보기').click();
+  await button('3번째 소개 보기').click();
+  await expect(page.getByRole('article', { name: '3 / 3' })).toBeInViewport({ ratio: 0.95 });
+  await button('약관 동의하기').click();
+  await page.getByRole('checkbox', { name: /전체 동의/ }).check({ force: true });
+  await button('연결하기').click();
+  await button('전체 연결하기').click();
+  await button('내 자산 보기').click();
+  await button('급여와 정기지출 설정하기').click();
+  await button('생활비로 보냈어요').click();
+  await button('내 대시보드 보기').click();
+  await expect(page).toHaveURL(/\/demo\/dashboard$/);
+  await expect(page.getByRole('heading', { name: '금융 캘린더' })).toBeVisible();
+  await button('월급 나누러 가기').click();
+  await expect(page.getByRole('heading', { name: '학생용 월급 분석 체험 준비 중' })).toBeVisible();
+  verify();
+});
+
+test('PC와 독립 브라우저 세션은 공개 체험을 유지한다', async ({ browser }) => {
+  const first = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  const second = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const a = await first.newPage();
+    const b = await second.newPage();
+    const [verifyA, verifyB] = await Promise.all([observeDemo(a), observeDemo(b)]);
+    await Promise.all([a.goto('/demo'), b.goto('/demo')]);
+    const frame = a.frameLocator('[data-payday-phone-frame]');
+    await expect(frame.getByLabel('학생용 체험 안내')).toBeVisible();
+    await expect(b.getByLabel('학생용 체험 안내')).toBeVisible();
+    const id = (page: Page) => page.evaluate(() => sessionStorage.getItem('payday-demo:identity'));
+    expect(await id(a)).not.toBeNull();
+    expect(await id(b)).not.toBeNull();
+    expect(await id(a)).not.toBe(await id(b));
+    await frame.getByRole('link', { name: '전체 메뉴' }).click();
+    await expect(a).toHaveURL(/\/demo\/menu$/);
+    await expect(b).toHaveURL(/\/demo\/?$/);
+    verifyA();
+    verifyB();
+  } finally {
+    await first.close();
+    await second.close();
+  }
+});
+
+test('모드별 설치 시작 주소와 scope가 일치하고 일반 설치 주소를 유지한다', async ({ page }) => {
+  const verify = await observeDemo(page);
+  await page.goto('/demo');
+  await expect(page).toHaveURL(/\/demo\/$/);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-demo.webmanifest');
+  await expect(page.getByLabel('학생용 체험 안내')).toBeVisible();
+  await page.goto('/judge');
+  await expect(page).toHaveURL(/\/judge\/$/);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-judge.webmanifest');
+  await expect(page.getByRole('heading', { name: '심사위원 전용 접속' })).toBeVisible();
+  verify();
+});

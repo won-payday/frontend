@@ -11,7 +11,7 @@ self.addEventListener('fetch', (event) => {
       url.pathname === '/api' || url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/preview/')) return;
   event.respondWith(fetch(request, { cache: 'no-store' }).catch(() =>
-    new Response(offline, {
+    new Response(/^\/demo(?:\/|$)/i.test(url.pathname) ? offline.replace('href="/"', 'href="/demo/"') : /^\/judge(?:\/|$)/i.test(url.pathname) ? offline.replace('href="/"', 'href="/judge/"') : offline, {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
     }),
@@ -38,7 +38,8 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const target = windows.find(client => new URL(client.url).origin === self.location.origin &&
-      !new URL(client.url).pathname.startsWith('/preview/'));
+      !new URL(client.url).pathname.startsWith('/preview/') &&
+      !/^\/(demo|judge)(?:\/|$)/i.test(new URL(client.url).pathname));
     if (target) {
       try {
         const navigated = await target.navigate('/payday/entry?fromPush=1');
