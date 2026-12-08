@@ -27,8 +27,8 @@
   min-height: 62px;
   padding: 14px 16px;
   border: 1px solid #dfe8f2;
-  border-radius: 18px;
-  background: #f0f7ff;
+  border-radius: 14px;
+  background: #eff5f9;
 }
 .consent-page .consent-all:has(input:checked) {
   border-color: var(--woori-blue);
@@ -147,7 +147,7 @@
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
-.consent-reading-product .legal-document { min-width: 0; margin-top: 0; padding-top: 0; border-top: 0; }
+.consent-reading-product .legal-document { min-width: 0; margin-top: 0; padding: 16px; border: 1px solid #e8edf1; border-radius: 14px; background: #f9fafb; }
 .consent-reading-product .legal-document-body {
   margin: 0;
   color: #4e5968;
