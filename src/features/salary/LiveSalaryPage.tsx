@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiAnalysisService, WorkflowConflict, WorkflowRejected, type AnalysisSession } from '../../api/analysis';
+import { apiAnalysisService, workflowApi, WorkflowConflict, WorkflowRejected, type AnalysisSession } from '../../api/analysis';
 import { apiDashboardService, canAllocateSalary, isValidAllocationAmount } from '../../api/dashboard';
 import { newIdempotencyKey } from '../../api/onboarding';
 import { StatusPanel } from '../../components/ui/StatusPanel';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { PaydayActions } from '../../components/layout/PaydayActions';
 import { formatWon } from '../../utils/format';
 import { SalaryEntry } from './SalaryEntry';
 import { useSession } from '../../app/SessionContext';
-import { readRunReference, saveRunReference, removeRunReference } from '../allocation/runReference';
+import { readRunReference, saveRunReference, removeRunReference, readSelectionReference } from '../allocation/runReference';
 
 type Attempt = {
   principal: number;
+  previousRunId: string | null;
+  previousCancelled?: boolean;
   createKey: string;
   startKey: string;
   session?: AnalysisSession;
@@ -45,14 +50,22 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const client = useQueryClient();
   const { userId } = useSession();
   const activeKey = ['payday', 'active-run', id];
-  const [storedRunId] = useState(() => readRunReference(userId, id) ?? client.getQueryData<AnalysisSession>(activeKey)?.runId ?? null);
+  const [storedRunId, setStoredRunId] = useState(() => readRunReference(userId, id) ?? client.getQueryData<AnalysisSession>(activeKey)?.runId ?? null);
   const active = useQuery({
     queryKey: ['payday', 'resume-run', userId, id, storedRunId],
     queryFn: ({ signal }) => apiAnalysisService.get(storedRunId!, signal),
     enabled: Boolean(storedRunId && salary.data && salary.data.salaryId === id && canAllocateSalary(salary.data)),
     staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
+  const [restartChoice, setRestartChoice] = useState(false);
+  const expired = active.error instanceof WorkflowRejected && active.error.status === 404 && active.error.code === 'RUN_NOT_AVAILABLE';
+  const completed = !active.isError && active.data?.runId === storedRunId && active.data?.isCurrent && active.data.state !== 'NEEDS_REANALYSIS' && active.data.factPackVersion != null && (active.data.phase === 'COMPLETE' || active.data.mode === 'USER_EDIT');
+  const allocationPath = (runId: string) => {
+    const candidateId = readSelectionReference(userId, id, runId);
+    return '/allocation?' + new URLSearchParams({ salaryId: id, runId, ...(candidateId ? { candidateId } : {}), ...(remainingMode ? { mode: 'remaining' } : {}) });
+  };
   const request = useRef<AbortController | null>(null);
   const attempt = useRef<Attempt | null>(null);
   const [starting, setStarting] = useState(false);
@@ -64,10 +77,12 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   async function start(principal: number) {
     if (request.current || (uncertain && attempt.current?.principal !== principal)) return;
     // 결과가 불명확한 기존 요청은 같은 키로 복구하고 신규 요청만 현재 한도를 검증한다.
+    if (!uncertain && (storedRunId && (active.isFetching || active.isPending || (active.isError && !expired)) || completed && !restartChoice)) return;
     if (!uncertain && (!salary.data || salary.data.salaryId !== id || !canAllocateSalary(salary.data) || !isValidAllocationAmount(principal, salary.data.selectableMaxKrw))) return;
     if (attempt.current?.principal !== principal) {
       attempt.current = {
         principal,
+        previousRunId: expired || completed ? null : storedRunId,
         createKey: newIdempotencyKey(),
         startKey: newIdempotencyKey(),
       };
@@ -78,6 +93,18 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
     setStarting(true);
     setError(null);
     try {
+      if (current.previousRunId && !current.previousCancelled) {
+        try {
+          await workflowApi.cancel(current.previousRunId, { key: current.createKey, signal: controller.signal });
+        } catch (failure) {
+          if (!(failure instanceof WorkflowRejected && failure.status === 404 && failure.code === 'RUN_NOT_AVAILABLE')) throw failure;
+        }
+        current.previousCancelled = true;
+        removeRunReference(userId, id, current.previousRunId);
+        client.removeQueries({ queryKey: activeKey, exact: true });
+        if (!controller.signal.aborted) setStoredRunId(null);
+      }
+      if (controller.signal.aborted) return;
       current.session ??= await apiAnalysisService.create(
         id,
         principal,
@@ -87,6 +114,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       if (controller.signal.aborted) return;
       // API-14의 불투명 세션 ID만 먼저 보존한다. 시작 응답 유실 후에도 API-16으로 확인한다.
       saveRunReference(userId, id, current.session.runId);
+      client.setQueryData(activeKey, current.session);
       const started = await apiAnalysisService.start(
         current.session,
         current.startKey,
@@ -108,13 +136,16 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           removeRunReference(userId, id, current.session.runId);
           client.removeQueries({ queryKey: activeKey, exact: true });
           attempt.current = null;
+          setStoredRunId(null);
           setUncertainPrincipal(null);
           void salary.refetch();
           setError('분석 세션이 만료되었거나 유효하지 않아요. 월급 정보를 다시 확인하고 새로 분석해 주세요.');
           return;
         }
-        if (!uncertain && rejected) attempt.current = null;
-        else setUncertainPrincipal(current.principal);
+        if (!uncertain && rejected) {
+          if (current.session) setStoredRunId(current.session.runId);
+          attempt.current = null;
+        } else setUncertainPrincipal(current.principal);
         setError(
           failure instanceof Error
             ? failure.message
@@ -177,25 +208,26 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       </section>
     );
   }
+  if (!starting && !uncertain && storedRunId && active.isPending)
+    return <StatusPanel state="loading" message="이전 분석을 확인하고 있어요." />;
+  if (!starting && !uncertain && storedRunId && active.isError && !expired && !active.data)
+    return <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />;
+  if (!starting && !uncertain && completed && !restartChoice && active.data) {
+    const completedRunId = active.data.runId;
+    return (
+      <section className="payday-with-action">
+        <h1>이전에 분석한 배분안이 있어요</h1>
+        <Card><p>기존 배분안을 이어서 확인하거나 새로운 조건으로 다시 분석할 수 있어요.</p></Card>
+        <PaydayActions>
+          <Button variant="secondary" disabled={active.isFetching} onClick={() => setRestartChoice(true)}>다시 분석하기</Button>
+          <Button disabled={active.isFetching} onClick={() => navigate(allocationPath(completedRunId))}>이어서 보기</Button>
+        </PaydayActions>
+      </section>
+    );
+  }
   return (
     <>
-      {!uncertain && !active.isError && !active.isFetching && active.data?.runId === storedRunId && active.data.isCurrent && active.data.state !== 'NEEDS_REANALYSIS' && (
-        <Link
-          to={
-            '/allocation?' +
-            new URLSearchParams({ salaryId: id, runId: active.data.runId, ...(remainingMode ? { mode: 'remaining' } : {}) })
-          }
-        >
-          진행 중인 분석 이어보기
-        </Link>
-      )}
-      {storedRunId && active.isError && !(active.error instanceof WorkflowRejected && active.error.status === 404 && active.error.code === 'RUN_NOT_AVAILABLE') && (
-        <div role="alert">
-          <p>기존 분석 상태를 확인하지 못했어요.</p>
-          <button type="button" onClick={() => void active.refetch()}>기존 분석 다시 확인</button>
-        </div>
-      )}
-      <div inert={starting || uncertain || salary.isFetching || Boolean(storedRunId && (active.isFetching || (active.isError && !(active.error instanceof WorkflowRejected && active.error.status === 404 && active.error.code === 'RUN_NOT_AVAILABLE'))))}>
+      <div inert={starting || uncertain || salary.isFetching || Boolean(storedRunId && (active.isFetching || (active.isError && !expired)))}>
         <SalaryEntry
           salary={{
             employer: employerLabel,
@@ -208,10 +240,11 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           remainingMode={remainingMode}
         />
       </div>
+      {!starting && storedRunId && active.isError && !expired && <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />}
       {starting && (
         <StatusPanel state="loading" message="분석을 접수하고 있어요." />
       )}
-      {uncertainPrincipal !== null && <button type="button" disabled={starting} onClick={() => void start(uncertainPrincipal)}>같은 분석 요청 다시 시도 · {formatWon(uncertainPrincipal)}</button>}
+      {uncertainPrincipal !== null && <Button variant="secondary" disabled={starting} onClick={() => void start(uncertainPrincipal)}>같은 분석 요청 다시 시도 · {formatWon(uncertainPrincipal)}</Button>}
       {error && (
         <p className="pd-status" role="alert">
           {error}

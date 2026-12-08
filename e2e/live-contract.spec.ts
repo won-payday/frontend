@@ -330,3 +330,72 @@ for (const execution of [
     },
   );
 }
+
+test('분석 중 상단 뒤로가기는 취소 확인 후 원금 입력으로 이동한다', async ({ page }) => {
+  let cancelled = 0;
+  await page.route('**' + run, route => {
+    if (route.request().method() === 'DELETE') {
+      cancelled++;
+      return route.fulfill({ json: { success: true, data: { runId: flow.run.data.runId, cancelled: true }, error: null } });
+    }
+    return route.fulfill({ json: { ...question, data: { ...question.data, state: 'RUNNING', currentQuestion: null } } });
+  });
+  await page.route('**/api/v1/salaries/*', route => route.fulfill({ json: flow.salary }));
+  await enterAllocation(page);
+  await expect(page.getByRole('heading', { name: '내 금융정보를 살펴보고 있어요' })).toBeVisible();
+  await page.getByRole('link', { name: '뒤로가기' }).click();
+  const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: '계속 분석하기' }).click();
+  expect(cancelled).toBe(0);
+  await page.getByRole('link', { name: '뒤로가기' }).click();
+  await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
+  await expect(page).toHaveURL(/\/payday\?salaryId=/);
+  expect(cancelled).toBe(1);
+});
+
+
+test('분석 폴링 오류 화면에서 상단 뒤로가기를 막지 않는다', async ({ page }) => {
+  let failed = false;
+  let cancelled = 0;
+  await page.route('**' + run, route => {
+    if (route.request().method() === 'DELETE') {
+      cancelled++;
+      return route.fulfill({ json: { success: true, data: { runId: flow.run.data.runId, cancelled: true }, error: null } });
+    }
+    if (failed) return route.fulfill({ status: 404, json: { success: false, data: null, error: { code: 'RUN_NOT_AVAILABLE', message: '분석 정보를 확인할 수 없어요.' } } });
+    return route.fulfill({ json: flow.run });
+  });
+  await page.route('**/api/v1/salaries/*', route => route.fulfill({ json: flow.salary }));
+  await enterAllocation(page);
+  await expect(page.getByRole('heading', { name: '내 금융정보를 살펴보고 있어요' })).toBeVisible();
+  failed = true;
+  await expect(page.getByRole('link', { name: '대시보드에서 월급 확인하기' })).toBeVisible({ timeout: 20000 });
+  await page.getByRole('link', { name: '뒤로가기' }).click();
+  await expect(page).toHaveURL(/\/payday\?/);
+  expect(cancelled).toBe(0);
+});
+
+test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화면으로 이동한다', async ({ page }) => {
+  let completed = false;
+  let cancelled = 0;
+  await page.route('**' + run, route => {
+    if (route.request().method() === 'DELETE') {
+      cancelled++;
+      return route.fulfill({ json: { success: true, data: { runId: flow.run.data.runId, cancelled: true }, error: null } });
+    }
+    return route.fulfill({ json: completed ? { ...flow.meeting, data: { ...flow.meeting.data, state: 'READY', phase: 'COMPLETE' } } : flow.run });
+  });
+  await page.route('**' + run + '/candidates', route => route.fulfill({ json: flow.candidates }));
+  await page.route('**/api/v1/salaries/*', route => route.fulfill({ json: flow.salary }));
+  await enterAllocation(page);
+  await expect(page.getByRole('heading', { name: '내 금융정보를 살펴보고 있어요' })).toBeVisible();
+  await page.getByRole('link', { name: '뒤로가기' }).click();
+  const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
+  await expect(confirmation).toBeVisible();
+  completed = true;
+  await expect(page.getByRole('heading', { name: '위비의 배분안', includeHidden: true })).toBeAttached({ timeout: 20000 });
+  await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
+  await expect(page).toHaveURL(/\/payday\?salaryId=/);
+  expect(cancelled).toBe(0);
+});
