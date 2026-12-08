@@ -2,7 +2,7 @@ import './execution-layout.css';
 import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Wallet } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
 import { DEMO_DATE } from '../demo/publicScenario';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,7 +14,7 @@ import { workflowApi, WorkflowConflict, WorkflowRejected, type Check, type Quote
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { useLiveAction } from '../allocation/useLiveAction';
 import { LINE_LABEL, receiptsForLine } from '../dashboard/dashboardView';
-import { formatWon, toKstDate, formatKoreanDate } from '../../utils/format';
+import { formatWon, toKstDate, formatKoreanDateTime } from '../../utils/format';
 
 const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PARTIALLY_SUCCEEDED: '일부 실행 완료', FAILED: '실행 실패', DEFERRED: '실행 보류', UNKNOWN: '결과 확인 필요' } as const;
 
@@ -22,11 +22,6 @@ const RECEIPT_STATUS = { PENDING: '접수 중', SUCCEEDED: '실행 완료', PART
 export function recoverPendingReceipt(executions: ExecutionReceipt[], lineId: string) {
   const pending = executions.filter(e => e.lineId === lineId && (e.status === 'PENDING' || e.status === 'UNKNOWN'));
   return pending.length === 1 ? pending[0] : undefined;
-}
-
-function displayQuoteTime(value: string) {
-  if (!value || !Number.isFinite(Date.parse(value))) return '확인 필요';
-  return formatKoreanDate(toKstDate(value)) + ' ' + new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(value));
 }
 
 function QuoteDetails({ quote, label }: { quote: Quote; label?: string }) {
@@ -38,7 +33,7 @@ function QuoteDetails({ quote, label }: { quote: Quote; label?: string }) {
       <div><dt>수수료</dt><dd>{formatWon(quote.feeKrw)}</dd></div>
       <div><dt>정산 이자</dt><dd>{formatWon(quote.settlementInterestKrw)}</dd></div>
       <div><dt>기타 비용</dt><dd>{formatWon(quote.otherCostKrw)}</dd></div>
-      <div className="execution-quote-expiry"><dt>유효기한</dt><dd>{displayQuoteTime(quote.validUntil)}</dd></div>
+      <div className="execution-quote-expiry"><dt>유효기한</dt><dd>{formatKoreanDateTime(quote.validUntil)}</dd></div>
     </dl>
   </section>;
 }
@@ -186,9 +181,9 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     <section className="payday-scope pd-dash live-flow live-execution">
       <header className="execution-product-intro">
         <h1>{needsApproval ? '배분 계획 승인' : '배분 실행 현황'}</h1>
+        {needsApproval && <p>상품별 출금액과 거래 조건을 확인해 주세요.</p>}
       </header>
       <div className="execution-product-summary">
-        <Wallet size={24} aria-hidden="true" />
         <span>선택한 배분 원금</span>
         <strong>{formatWon(plan.principalKrw)}</strong>
         <div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div>
@@ -207,14 +202,14 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           <section key={l.lineId} className="pd-card execution-product-line" data-kind={l.timing === 'KEEP' ? 'keep' : 'direct'}>
             <div className="execution-line-heading"><div><small className="execution-kind-label">{l.timing === 'KEEP' ? '계좌 유지·기관 처리' : '직접 실행'}</small><h2>{LINE_LABEL[l.category]}</h2></div><div className="execution-line-amount"><small>계획 배분액</small><strong aria-label={'계획 배분액 ' + formatWon(l.amountKrw)}>{formatWon(l.amountKrw)}</strong></div></div>
             {l.targetLabel && <small className="live-meta">{l.targetLabel}</small>}
-            {l.timing !== 'KEEP' && <div className="live-money-row"><span>계획 총출금액</span><strong>{formatWon(l.executionTotalKrw)}</strong></div>}
+            {l.timing !== 'KEEP' && <div className="live-money-row execution-debit"><span>계획 총출금액</span><strong>{formatWon(l.executionTotalKrw)}</strong></div>}
             {l.timing !== 'KEEP' && <p>출금 계좌 · {accounts.isSuccess && !accounts.isError
               ? (() => { const account = accounts.data.accounts.find(a => a.accountRef === l.targetAccountRef); return account ? accountName(account) : '확인 필요'; })()
               : '확인 필요'}</p>}
             <p>
               {l.timing === 'KEEP'
-                ? (l.executionDate ? `기존 약정 처리 예정 · ${formatKoreanDate(l.executionDate)}` : '계좌에 유지')
-                : (l.executionDate ? formatKoreanDate(l.executionDate) : '실행일 확인 필요')}
+                ? (l.executionDate ? `기존 약정 처리 예정 · ${l.executionDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1년 $2월 $3일')}` : '계좌에 유지')
+                : (l.executionDate ? l.executionDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1년 $2월 $3일') : '실행일 확인 필요')}
             </p>
             {receiptsForLine(executions, l.lineId)
               .map((e) => (
