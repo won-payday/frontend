@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { PlanBar } from '../plan/PlanBar';
+import './candidate-comparison.css';
 import type { Candidate } from '../../api/analysis';
 import type { PlanLine } from '../../api/dashboard';
 import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import './plan-product.css';
-import './candidate-comparison.css';
 
 const names: Record<string, string> = { PUDDING: '푸딩', WIBEE: '위비', DOOJI: '두지' };
 const identities: Record<string, string> = { PUDDING: '안전', WIBEE: '효율', DOOJI: '성장' };
