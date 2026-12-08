@@ -26,7 +26,7 @@ it.each([false, true])('신규·기존 급여 입력(%s)의 실제 입금액, �
   expect(screen.getByText('1,500,000원', { selector: 'dd' })).toBeInTheDocument();
   expect(screen.getByText('최소 1,500,000원부터 배분할 수 있어요.')).toBeInTheDocument();
   enter('2000000');
-  expect(screen.getByText('급여통장에 남길 월급 300,000원')).toBeInTheDocument();
+  expect(screen.getByText('급여통장에 남길 월급').parentElement).toHaveTextContent('급여통장에 남길 월급 300,000원');
   fireEvent.click(submit);
   expect(onStart).toHaveBeenCalledWith(2_000_000);
 });

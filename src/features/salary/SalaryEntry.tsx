@@ -115,7 +115,7 @@ export function SalaryEntry({
         className="salary-amount"
         aria-label="나눌 금액"
         aria-invalid={amountError !== null}
-        aria-describedby={hasRange || supportedAmounts ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
+        aria-describedby={hasRange && !supportedAmounts ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
         inputMode="numeric"
         type="text"
         autoComplete="off"
@@ -138,10 +138,10 @@ export function SalaryEntry({
         onBlur={() => setEditing(false)}
       />
       <div className="salary-entry-feedback">
-      {supportedAmounts ? <p id="salary-input-range" className="salary-entry-minimum">아래 금액 중 선택해 주세요.</p> : hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
-      <div className={`salary-hint${amountError ? ' salary-hint--error' : ' salary-hint--balance'}`} id="salary-minimum-error" aria-live="polite">
+      {!supportedAmounts && hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
+      <div className={`salary-hint${amountError ? ' salary-hint--error' : ' salary-hint--balance'}${!amountError && showRemaining ? ' salary-result' : ''}`} id="salary-minimum-error" aria-live="polite">
         {amountError ?? (showRemaining
-          ? '급여통장에 남길 월급 ' + formatWon(salary.available - amount)
+          ? <><span>급여통장에 남길 월급</span>{' '}<strong>{formatWon(salary.available - amount)}</strong></>
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.')}
       </div>
       </div>
