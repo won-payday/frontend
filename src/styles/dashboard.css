@@ -233,3 +233,22 @@
 @media (max-width: 360px) {
   .pd-dash .living-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* Keep calendar markers legible in narrow date cells and full amounts in the selected-day list. */
+.pd-dash .cal-day em { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.pd-dash .cal-day em.is-plan, .pd-dash .cal-day em.is-estimate { opacity: 1; }
+.pd-dash .cal-legend span:has(> .lg-est) { display: inline-flex; }
+.pd-dash .cal-tx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: start; padding-block: 10px; gap: 8px; }
+.pd-dash .cal-tx > span { flex-wrap: wrap; }
+.pd-dash .cal-tx > span b { flex-basis: 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; word-break: keep-all; }
+.pd-dash .cal-tx strong { min-width: 0; max-width: 100%; text-align: right; overflow-wrap: anywhere; }
+.pd-dash .history-detail .history-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: start; gap: 4px 12px; padding-block: 8px; }
+.pd-dash .history-line { overflow-wrap: anywhere; word-break: keep-all; }
+.pd-dash .history-val { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 4px; min-width: 0; }
+.pd-dash .history-val .status-chip { max-width: 100%; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.pd-dash .history-line-detail { grid-column: 1 / -1; padding-block: 4px; }
+.pd-dash .history-name { overflow-wrap: anywhere; }
+.pd-dash .history-total { overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  .pd-dash .cal-tx, .pd-dash .history-detail .history-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
