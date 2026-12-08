@@ -161,3 +161,18 @@
   color: #c62828;
   font-weight: 500;
 }
+
+
+/* Reserve only the actual header/content insets; keep keypad targets >= 44px. */
+@media (max-height: 740px) {
+  .salary-input { min-height: calc(100dvh - 50px - var(--payday-header-top) - var(--gap) - var(--gutter) - env(safe-area-inset-bottom)); }
+  .payday-content .salary-input h1 { margin-top: 0; }
+  .salary-input .salary-amount { margin-block: 6px 4px; padding-block: 4px 8px; }
+  .salary-full { padding-block: 4px; }
+  .salary-pad { margin-top: 8px; padding-top: 6px; }
+  .salary-keys { margin-block: 4px; gap: 2px; }
+  .salary-keys button { min-height: 44px; }
+}
+@media (pointer: coarse) and (max-height: 740px) {
+  .salary-input:has(.salary-amount:focus) { min-height: auto; }
+}
