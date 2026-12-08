@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { SessionContext } from '../../app/SessionContext';
@@ -20,7 +20,9 @@ it('조회한 계좌 이름, 마스킹 번호 및 잔액을 표시하고 숨길 
   expect(await screen.findByText('123,456원')).toBeInTheDocument();
   expect(screen.getByText('급여통장')).toBeInTheDocument();
   expect(screen.getByText('우리 ****4821')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '잔액숨김' })).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(screen.getByRole('button', { name: '잔액숨김' }));
+  expect(screen.getByRole('button', { name: '잔액보기' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('•••••••원')).toBeInTheDocument();
   expect(screen.queryByText('123,456원')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '잔액보기' }));
@@ -53,4 +55,30 @@ it('일시정지 후 재생 아이콘 내부가 채워진다', () => {
   const play = screen.getByRole('button', { name: '이벤트 자동 넘김 재생' });
   expect(play.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
   expect(within(play).queryByText('재생')).not.toBeInTheDocument();
+});
+
+it('배너 이미지 오류가 다음 이벤트에 전파되지 않는다', () => {
+  read.mockResolvedValue({ accounts: [] });
+  mount();
+  fireEvent.error(screen.getByRole('img', { name: '이번 월급, 어떻게 나눌까?' }));
+  expect(screen.getByRole('img', { name: '이번 월급, 어떻게 나눌까? 이미지 위치' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '다음 이벤트' }));
+  expect(screen.getByRole('img', { name: '아이유 탁상용 캘린더 증정' })).toHaveAttribute('src', '/payday/iu-calender.png');
+});
+
+it('새 안내가 표시되면 이전 안내 타이머를 교체한다', () => {
+  vi.useFakeTimers();
+  try {
+    read.mockResolvedValue({ accounts: [] });
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: '홈계좌설정' }));
+    act(() => { vi.advanceTimersByTime(1800); });
+    fireEvent.click(screen.getByRole('button', { name: '전체계좌보기' }));
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(screen.getByText('전체 계좌 보기 기능은 이 화면에서 제공하지 않아요.')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(1800); });
+    expect(screen.queryByText('전체 계좌 보기 기능은 이 화면에서 제공하지 않아요.')).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });
