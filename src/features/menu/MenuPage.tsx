@@ -1,3 +1,4 @@
+import './home-menu-layout.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -135,7 +136,7 @@ export function MenuPage() {
       const search = searchRef.current;
       if (!firstSection || !search) return;
 
-      const readingLine = search.getBoundingClientRect().bottom + 64;
+      const readingLine = search.getBoundingClientRect().bottom + 66;
       const visible = firstSection.getBoundingClientRect().top <= readingLine;
       setShowCategoryBar(visible);
       if (!visible) {

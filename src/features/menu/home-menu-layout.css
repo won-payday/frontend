@@ -1,0 +1,16 @@
+/* Keep the existing bank home and menu appearance; prevent long text from clipping. */
+.bank-home-page .home-account-identity h2, .bank-home-page .home-account-number { overflow-wrap: anywhere; word-break: keep-all; }
+.bank-home-page .home-account-card .home-account-settings { flex: none; width: 44px; height: 44px; margin: -4px -6px 0 0; }
+.bank-home-page .home-account-card .home-account-balance { min-width: 0; }
+.bank-home-page .home-account-card .home-account-balance strong { font-variant-numeric: tabular-nums; }
+.menu-page .menu-search-entry > span { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.menu-page .menu-category-toggle { width: 44px; height: 44px; }
+.menu-page .category-tab { min-height: 44px; }
+.menu-page .menu-category-panel { scroll-margin-top: 180px; }
+.menu-page .menu-link-list { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.menu-page .menu-link { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.menu-page .menu-link svg { flex: none; }
+.menu-page .menu-promo-copy :is(strong, small) { overflow-wrap: anywhere; word-break: keep-all; }
+.menu-search-page .menu-search-toolbar .search-form button { width: 44px; height: 44px; }
+.menu-search-page .search-result > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.menu-search-page .search-result-icon { flex: none; }
