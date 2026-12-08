@@ -188,17 +188,35 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
             <div><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
             <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
-          {invalidAccount && <p className="ob-note" role="status">급여·생활비 계좌를 다시 선택해 주세요.</p>}
-          {draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY' && <p className="ob-note" role="status">현재 급여일 보정 규칙을 수정 화면에서 확인해 주세요.</p>}
           <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
-          <label className="ob-notify">
-            <span>월급 입금 알림 받기</span>
-            <span className="ob-switch">
-              <input disabled={finishing || savingExpense || lookupState.status !== 'ready'} checked={draft.notifications === true} onChange={(event) => setEdited(previous => ({ ...previous, notifications: event.target.checked }))} role="switch" type="checkbox" />
-              <span aria-hidden="true" />
-            </span>
-          </label>
-          {draft.notifications === null && <div className="ob-note">기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요. <button type="button" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setEdited(previous => ({ ...previous, notifications: true }))}>받기</button> <button type="button" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setEdited(previous => ({ ...previous, notifications: false }))}>받지 않기</button></div>}
+          {(invalidAccount || draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY') && (
+            <div className="ob-payroll-warning" role="status">
+              <Info aria-hidden="true" size={16} />
+              <div>
+                {invalidAccount && <p>급여·생활비 계좌를 다시 선택해 주세요.</p>}
+                {draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY' && <p>현재 급여일 보정 규칙을 수정 화면에서 확인해 주세요.</p>}
+              </div>
+            </div>
+          )}
+          <div className="ob-notify-panel">
+            <label className="ob-notify">
+              <span>월급 입금 알림 받기</span>
+              <span className="ob-switch">
+                <input disabled={finishing || savingExpense || lookupState.status !== 'ready'} checked={draft.notifications === true} aria-describedby="ob-notify-description" onChange={(event) => setEdited(previous => ({ ...previous, notifications: event.target.checked }))} role="switch" type="checkbox" />
+                <span aria-hidden="true" />
+              </span>
+            </label>
+            <p id="ob-notify-description" className="ob-notify-description">월급이 입금되면 알려드려요. 알림을 끄더라도 월급 배분은 이용할 수 있어요.</p>
+            {draft.notifications === null && (
+              <div className="ob-notify-choice">
+                <p>기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요.</p>
+                <div className="ob-notify-choice-actions">
+                  <button type="button" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setEdited(previous => ({ ...previous, notifications: true }))}>받기</button>
+                  <button type="button" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setEdited(previous => ({ ...previous, notifications: false }))}>받지 않기</button>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
