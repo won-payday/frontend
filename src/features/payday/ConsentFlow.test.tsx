@@ -84,7 +84,8 @@ it('필수/선택 구분 배지를 표시하지 않는다', () => {
 
 it('동의 상세 링크 네 개를 현재 목록 경로 아래에 만든다', () => {
   renderConsentPage('/setup/consents', '/setup/consents');
-  const links = screen.getAllByRole('link', { name: '내용 확인' });
+  const links = screen.getAllByRole('link', { name: /내용 확인$/ });
+  expect(new Set(links.map(link => link.getAttribute('aria-label'))).size).toBe(4);
   expect(links.map(link => link.getAttribute('href'))).toEqual(
     ['terms', 'bank', 'card', 'investment'].map(id => '/setup/consents/' + id),
   );
