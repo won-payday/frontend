@@ -1,0 +1,30 @@
+/* Live analysis only; the existing character meeting and preview are unchanged. */
+.live-flow .analysis-product-progress { min-height: max(0px, calc(100dvh - var(--payday-header-height) - 120px)); padding: 24px 8px; justify-content: center; gap: 16px; }
+.analysis-product-art { display: grid; place-items: center; width: min(100%, 284px); min-height: 152px; border-radius: 48% 48% 40% 40%; background: radial-gradient(ellipse at center, var(--c-soft-blue), transparent 72%); }
+.analysis-product-art .analysis-art { width: 128px; height: 138px; margin: 0; }
+.analysis-product-art .analysis-friends { margin: 0; gap: 8px; }
+.analysis-product-art .analysis-friends img { width: min(22vw, 82px); }
+.analysis-product-art .analysis-friends b { font-size: 13px; }
+.analysis-product-copy { display: grid; gap: 8px; max-width: 320px; }
+.analysis-product-state { color: var(--c-primary); font-size: 13px; font-weight: 700; }
+.payday-content .analysis-product-copy h1 { margin: 0; font-size: 24px; line-height: 1.4; letter-spacing: -.035em; word-break: keep-all; }
+.analysis-product-copy p { margin: 0; color: var(--c-text-2); font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.analysis-product-track { width: 120px; height: 5px; border-radius: 999px; background: var(--c-fill); overflow: hidden; }
+.analysis-product-track i { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--c-primary); animation: analysis-product-sweep 1.5s ease-in-out infinite alternate; }
+@keyframes analysis-product-sweep { from { transform: translateX(0); } to { transform: translateX(150%); } }
+.analysis-product-wait { min-height: 44px; display: flex; align-items: flex-start; justify-content: center; gap: 6px; max-width: 280px; color: var(--c-text-2); font-size: 12px; line-height: 1.5; }
+.analysis-product-wait svg { flex: none; margin-top: 2px; }
+.live-question-sheet { padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom)); max-height: 85dvh; }
+.live-question-sheet .question-author { color: var(--c-primary); }
+.live-question-sheet h2 { font-size: 21px; line-height: 1.45; margin: 12px 0 8px; }
+.live-question-sheet .analysis-question-scope { background: var(--c-soft-blue); color: var(--c-text-2); font-size: 13px; line-height: 1.5; padding: 10px 12px; margin: 0 0 16px; }
+.analysis-question-options { display: grid; gap: 8px; }
+.analysis-stage-view .live-question-sheet .analysis-question-options button { min-height: 60px; gap: 12px; margin: 0; padding: 12px 14px; color: var(--c-text); font-size: 15px; line-height: 1.5; }
+.analysis-question-options button > span { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.analysis-question-options button > svg { color: var(--c-primary); }
+.analysis-stage-view .live-question-sheet .analysis-question-options button[data-submitting="true"] { opacity: 1; background: var(--c-soft-blue); border-color: var(--c-primary); }
+.analysis-stage-view .live-question-sheet .analysis-question-options button:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.analysis-question-secondary { display: grid; gap: 4px; margin-top: 8px; border-top: 1px solid var(--c-line-light); padding-top: 8px; }
+.analysis-stage-view .live-question-sheet .analysis-question-secondary > [data-analysis-cancel] { background: transparent; color: var(--c-text-2); min-height: 44px; font-size: 13px; }
+@media (max-height: 700px) { .live-flow .analysis-product-progress { gap: 12px; padding-block: 12px; } .analysis-product-art { min-height: 126px; } .analysis-product-art .analysis-art { height: 116px; } }
+@media (prefers-reduced-motion: reduce) { .analysis-product-track i { animation: none; margin-inline: auto; } }

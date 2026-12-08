@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { PlanLine } from '../../api/dashboard';
-import { PlanLineDetails, changeLabel, opinionButton, LiveRunPage, EditForm } from './LiveFlow';
+import { PlanLineDetails, changeLabel, opinionButton, LiveRunPage, EditForm, LiveAnalysisProgress } from './LiveFlow';
 
 const line: PlanLine = { lineId: 'line', category: 'SAVING', purpose: 'SAVING_DEPOSIT', targetAccountRef: null, targetRef: null, targetLabel: '테스트 적금', amountKrw: 100000, existingFundingKrw: 0, executionTotalKrw: 100000, executionDate: '2026-12-10', deadline: null, timing: 'WAIT', quoteRef: null, conditions: ['납입 한도 확인'], effects: [], certainty: 'CONFIRMED' };
 it('서버 배분 대상과 실행일 및 조건을 표시한다', () => {
@@ -78,4 +78,14 @@ it('증액 후 다시 수정할 때 원안 하한을 유지하고 0원으로 제
   fireEvent.change(cashInput, { target: { value: '100000' } });
   fireEvent.click(screen.getByRole('button', { name: '수정안 비교 요청' }));
   expect(submit).toHaveBeenCalledWith([{ lineId: 'living', amountKrw: 1250000, executionDate: null }, { lineId: 'cash', amountKrw: 100000, executionDate: null }]);
+});
+
+
+it('실제 분석 상태에 따라 질문 대기와 계산 상태를 구분한다', () => {
+  const { rerender } = render(<LiveAnalysisProgress personal={false} phase="ANALYZE" state="NEEDS_INPUT" asking />);
+  expect(screen.getByRole('heading', { name: '한 가지 확인이 필요해요' })).toBeInTheDocument();
+  expect(document.querySelector('.analysis-product-track')).toBeNull();
+  rerender(<LiveAnalysisProgress personal={false} phase="ANALYZE" state="NEEDS_CALCULATION" asking={false} />);
+  expect(screen.getByRole('heading', { name: '배분 금액을 다시 계산하고 있어요' })).toBeInTheDocument();
+  expect(document.querySelector('.analysis-product-track')).toBeInTheDocument();
 });
