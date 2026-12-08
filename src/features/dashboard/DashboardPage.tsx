@@ -1,3 +1,4 @@
+import { StatusPanel } from '../../components/ui/StatusPanel';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,13 +20,7 @@ export const DASHBOARD_KEY = ['dashboard'] as const;
 const lastService = new WeakMap<object, DashboardService>();
 
 function StatusMessage({ text, onRetry }: { text: string; onRetry?: () => void }) {
-  if (!onRetry) return <p className="pd-status" role="status">{text}</p>;
-  return (
-    <div className="pd-status" role="alert">
-      <p>{text}</p>
-      <button className="button pd-soft" onClick={onRetry} type="button">다시 시도</button>
-    </div>
-  );
+  return <StatusPanel state={onRetry ? 'error' : 'empty'} message={text} onRetry={onRetry} />;
 }
 
 /** 대시보드 (#9 · 기획 F24~F27, API-13·24~27) */
@@ -211,7 +206,7 @@ function LivingCard({ home }: { home: Home }) {
           {parts.map((part) => (part.value ? <i key={part.key} style={{ flexGrow: part.value, background: part.color }} /> : null))}
         </div>
       ) : (
-        <p className="living-note">일부 금액을 확인하고 있어요. 확인되면 막대로 보여드려요.</p>
+        <p className="living-note" role="status">일부 금액을 확인하고 있어요. 확인되면 막대로 보여드려요.</p>
       )}
       <div className="living-legend">
         {parts.map((part) => (
