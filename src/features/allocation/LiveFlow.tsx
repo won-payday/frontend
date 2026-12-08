@@ -392,6 +392,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 <EditForm
                   key={selected.candidateId + ':' + r.revision}
                   principal={selected.totalNewAllocationKrw}
+                  originalLines={selected.lines}
                   initialLines={
                     r.impact?.executable ? r.impact.edited : selected.lines
                   }
@@ -533,44 +534,53 @@ function CandidateReason({ candidate }: { candidate: Candidate }) {
   </>;
 }
 
-function EditForm({
+export function EditForm({
+  originalLines,
   initialLines,
   principal,
   onSubmit,
 }: {
+  originalLines: Candidate['lines'];
   initialLines: Candidate['lines'];
   principal?: number;
   onSubmit: (items: Edit[]) => void;
 }) {
+  // API-20 always compares against the original candidate. A zeroed optional row
+  // can disappear from the preview, but must remain in the next edit request.
   const [items, setItems] = useState(() =>
-    initialLines.map(({ lineId, amountKrw, executionDate }) => ({
-      lineId,
-      amountKrw,
-      executionDate,
-    })),
+    originalLines.map(({ lineId, executionDate }) => {
+      const initial = initialLines.find(line => line.lineId === lineId);
+      return { lineId, amountKrw: initial?.amountKrw ?? 0, executionDate: initial ? initial.executionDate : executionDate };
+    }),
   );
   const total = items.reduce((sum, item) => sum + item.amountKrw, 0);
   const amountErrorId = useId();
   const validAmount = (amount: number) => Number.isSafeInteger(amount) && amount >= 0;
   const validAmounts = items.every(item => validAmount(item.amountKrw)) && Number.isSafeInteger(total);
+  const livingMinimumId = useId();
+  const belowLivingMinimum = items.some((item, index) => originalLines[index].purpose === 'LIVING_RESERVE' && item.amountKrw < originalLines[index].amountKrw);
   const validPrincipal = typeof principal === 'number' && Number.isSafeInteger(principal) && principal >= 0;
   const totalMatches = validPrincipal && total === principal;
   const fixedAmount = (line: PlanLine) => (line.timing === 'KEEP' && line.executionDate !== null) || line.purpose === 'REQUIRED_PAYMENT';
   const fixedDate = (line: PlanLine) => line.timing === 'KEEP' || fixedAmount(line);
-  const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(initialLines[index]) && !item.executionDate);
+  const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(originalLines[index]) && !item.executionDate);
   return (
     <div className="live-edit-form">
-      {items.map((item, index) => (
+      {items.map((item, index) => {
+        const line = originalLines[index];
+        const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
+        const belowMinimum = validAmount(item.amountKrw) && item.amountKrw < minimum;
+        return (
         <div className="live-edit-item" key={item.lineId}>
-          <b>{LINE_LABEL[initialLines[index].category]}</b>
-          <label className="live-edit-field"><span>배분 금액 {fixedAmount(initialLines[index]) && <small>수정 불가</small>}</span>
+          <b>{LINE_LABEL[line.category]}</b>
+          <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
-            aria-invalid={!validAmount(item.amountKrw)}
-            aria-describedby={!validAmount(item.amountKrw) || (!validAmounts && !Number.isSafeInteger(total) && items.every(i => validAmount(i.amountKrw))) ? amountErrorId : undefined}
-            readOnly={fixedAmount(initialLines[index])}
+            aria-invalid={!validAmount(item.amountKrw) || belowMinimum}
+            aria-describedby={!validAmount(item.amountKrw) || (!validAmounts && !Number.isSafeInteger(total) && items.every(i => validAmount(i.amountKrw))) ? amountErrorId : belowMinimum ? livingMinimumId : undefined}
+            readOnly={fixedAmount(line)}
             type="number"
-            min="0"
+            min={minimum}
             value={Number.isNaN(item.amountKrw) ? '' : item.amountKrw}
             onChange={(e) =>
               setItems(
@@ -580,11 +590,12 @@ function EditForm({
               )
             }
           />
+          {line.purpose === 'LIVING_RESERVE' && <small>최소 {formatWon(minimum)}</small>}
           </label>
-          <label className="live-edit-field"><span>실행일 {fixedDate(initialLines[index]) && <small>수정 불가</small>}</span>
+          <label className="live-edit-field"><span>실행일 {fixedDate(line) && <small>수정 불가</small>}</span>
           <input
             aria-label="실행일"
-            readOnly={fixedDate(initialLines[index])}
+            readOnly={fixedDate(line)}
             type="date"
             value={item.executionDate ?? ''}
             onChange={(e) =>
@@ -599,18 +610,20 @@ function EditForm({
           />
           </label>
         </div>
-      ))}
+        );
+      })}
       <div className="live-summary live-edit-total">
         <div className="live-money-row"><span>배분 원금</span><strong>{validPrincipal ? formatWon(principal) : '확인 필요'}</strong></div>
         <div className="live-money-row"><span>입력 합계</span><strong>{validAmounts ? formatWon(total) : '확인 필요'}</strong></div>
       </div>
       {!validAmounts && <p id={amountErrorId} className="live-notice is-error" role="alert">배분 금액을 0원 이상의 정수로 입력해 주세요.</p>}
+      {belowLivingMinimum && <p id={livingMinimumId} className="live-notice is-error" role="alert">생활비는 최초 배분안의 금액 이상으로 입력해 주세요.</p>}
       {!validPrincipal && <p className="live-notice is-error" role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
       {missingEditableDate && <p className="live-notice" role="status">직접 실행할 배분 항목의 실행일을 입력해 주세요.</p>}
       {validPrincipal && validAmounts && !totalMatches && <p className="live-notice" role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
       <button
         className="live-primary-action"
-        disabled={!validAmounts || !totalMatches || missingEditableDate}
+        disabled={!validAmounts || belowLivingMinimum || !totalMatches || missingEditableDate}
         onClick={() => onSubmit(items)}
       >
         수정안 비교 요청

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { PlanLine } from '../../api/dashboard';
-import { PlanLineDetails, changeLabel, opinionButton, LiveRunPage } from './LiveFlow';
+import { PlanLineDetails, changeLabel, opinionButton, LiveRunPage, EditForm } from './LiveFlow';
 
 const line: PlanLine = { lineId: 'line', category: 'SAVING', purpose: 'SAVING_DEPOSIT', targetAccountRef: null, targetRef: null, targetLabel: '테스트 적금', amountKrw: 100000, existingFundingKrw: 0, executionTotalKrw: 100000, executionDate: '2026-12-10', deadline: null, timing: 'WAIT', quoteRef: null, conditions: ['납입 한도 확인'], effects: [], certainty: 'CONFIRMED' };
 it('서버 배분 대상과 실행일 및 조건을 표시한다', () => {
@@ -46,4 +46,36 @@ it('재분석 필요 상태에서는 이전 발표와 선택·수정·적용 화
     expect(screen.queryByRole('button', { name: '원안 최종 적용' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '대시보드에서 월급 다시 확인하기' })).toHaveAttribute('href', '/dashboard');
   } finally { get.mockRestore(); }
+});
+
+const living: PlanLine = { ...line, lineId: 'living', category: 'LIVING', purpose: 'LIVING_RESERVE', timing: 'KEEP', executionDate: null, executionTotalKrw: null, amountKrw: 1250000 };
+const cash: PlanLine = { ...living, lineId: 'cash', category: 'EXTRA_CASH', purpose: 'EXTRA_CASH_RESERVE', amountKrw: 100000 };
+
+it('생활비 하한 미달은 합계가 일치해도 차단하고 최초 금액 이상은 허용한다', () => {
+  const submit = vi.fn();
+  render(<EditForm originalLines={[living, cash]} initialLines={[living, cash]} principal={1350000} onSubmit={submit} />);
+  const [livingInput, cashInput] = screen.getAllByRole('spinbutton');
+  const compare = screen.getByRole('button', { name: '수정안 비교 요청' });
+  expect(livingInput).toHaveAttribute('min', '1250000');
+  fireEvent.change(livingInput, { target: { value: '1249999' } });
+  fireEvent.change(cashInput, { target: { value: '100001' } });
+  expect(compare).toBeDisabled();
+  expect(livingInput).toHaveAttribute('aria-invalid', 'true');
+  fireEvent.change(livingInput, { target: { value: '1260000' } });
+  fireEvent.change(cashInput, { target: { value: '90000' } });
+  expect(compare).toBeEnabled();
+  fireEvent.click(compare);
+  expect(submit).toHaveBeenCalledWith([{ lineId: 'living', amountKrw: 1260000, executionDate: null }, { lineId: 'cash', amountKrw: 90000, executionDate: null }]);
+});
+
+it('증액 후 다시 수정할 때 원안 하한을 유지하고 0원으로 제외된 항목을 복원할 수 있다', () => {
+  const submit = vi.fn();
+  render(<EditForm originalLines={[living, cash]} initialLines={[{ ...living, amountKrw: 1350000 }]} principal={1350000} onSubmit={submit} />);
+  const [livingInput, cashInput] = screen.getAllByRole('spinbutton');
+  expect(livingInput).toHaveAttribute('min', '1250000');
+  expect(cashInput).toHaveValue(0);
+  fireEvent.change(livingInput, { target: { value: '1250000' } });
+  fireEvent.change(cashInput, { target: { value: '100000' } });
+  fireEvent.click(screen.getByRole('button', { name: '수정안 비교 요청' }));
+  expect(submit).toHaveBeenCalledWith([{ lineId: 'living', amountKrw: 1250000, executionDate: null }, { lineId: 'cash', amountKrw: 100000, executionDate: null }]);
 });
