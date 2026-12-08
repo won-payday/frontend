@@ -22,7 +22,7 @@ it.each([false, true])('신규·기존 급여 입력(%s)의 실제 입금액, �
   expect(screen.getByText('3,200,000원')).toBeInTheDocument();
   expect(screen.getByText('2,300,000원', { selector: 'dd' })).toBeInTheDocument();
   expect(screen.getByText('1,500,000원', { selector: 'dd' })).toBeInTheDocument();
-  expect(screen.getByText('입력 범위: 1,500,000원 ~ 2,300,000원')).toBeInTheDocument();
+  expect(screen.getByText('최소 1,500,000원부터 배분할 수 있어요.')).toBeInTheDocument();
   enter('2000000');
   expect(screen.getByText('급여통장에 남길 월급 300,000원')).toBeInTheDocument();
   fireEvent.click(submit);
@@ -66,7 +66,14 @@ it('필수 예상액이 0원이어도 원금 20만원 하한은 유지한다', (
 
 it('필수 예상액이 최대 배분액을 초과하면 유효한 범위를 표시하지 않는다', () => {
   const { submit } = setup(2_500_000);
-  expect(screen.queryByText(/입력 범위:/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/부터 배분할 수 있어요\./)).not.toBeInTheDocument();
   expect(screen.getByText('필수 배정을 위해 최소 2,500,000원이 필요해요.')).toBeInTheDocument();
+  expect(submit).toBeDisabled();
+});
+
+it('10자리 금액을 생략하지 않고 표시하며 상한 초과는 차단한다', () => {
+  const { field, enter, submit } = setup(0);
+  enter('9999999999');
+  expect(field).toHaveValue('9,999,999,999원');
   expect(submit).toBeDisabled();
 });
