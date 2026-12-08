@@ -288,7 +288,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
       <summary>
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
         <span className="history-name"><b>{month}월 {day}일 월급</b><small className="history-year">{year}년</small><small className="history-state-label">{HISTORY_STATUS[row.status]}</small></span>
-        <span className="history-principal"><small>배분 원금</small><strong>{formatWon(row.principalKrw)}</strong></span>
+        <span className="history-principal"><small>실제 실행액</small><strong>{formatWon(row.actualExecutedKrw)}</strong></span>
         <ChevronDown className="history-chevron" size={16} aria-hidden="true" />
       </summary>
       <div className="history-detail">
@@ -297,6 +297,7 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
           <>
             <div className="history-overview">
               <div className="history-actual"><span>실제 실행 금액</span><strong>{formatWon(row.actualExecutedKrw)}</strong></div>
+              <div><span>배분 원금</span><strong>{formatWon(row.principalKrw)}</strong></div>
               <div><span>미배분 급여</span><strong>{formatWon(detail.data.plan.unallocatedKrw)}</strong></div>
             </div>
             <h3 className="history-section-title">항목별 배분 내역</h3>
@@ -340,12 +341,14 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
   if (line.timing === 'KEEP' && !effects.length) return null;
   return <div className="history-line-detail">
     {line.timing !== 'KEEP' && <>
-      {receipts.map((receipt, index) => <div key={receipt.executionId}>
-        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}{RECEIPT_STATUS[receipt.status].label}</small>
+      {receipts.map((receipt, index) => <div key={receipt.executionId} className="history-receipt" data-receipt-status={receipt.status}>
+        <small className="history-receipt-status">{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}{RECEIPT_STATUS[receipt.status].label}</small>
+        <div className="history-receipt-outcome">
+          <small className="history-receipt-actual">실제 실행 {formatWon(receipt.executedKrw)}</small>
+          {index === receipts.length - 1 && <small className="history-receipt-remaining">미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
+        </div>
         <span className="history-receipt-money"><small>요청 출금액</small><b>{formatWon(receipt.requestedKrw)}</b></span>
-        <span className="history-receipt-money"><small>실제 실행 {formatWon(receipt.executedKrw)}</small></span>
-        {index === receipts.length - 1 && <small>미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
-        <small>조회 기준 · {formatKoreanDateTime(receipt.asOf)}</small>
+        <small className="history-receipt-time">조회 기준 · {formatKoreanDateTime(receipt.asOf)}</small>
         {receipt.reason && <small>{receipt.reason}</small>}
       </div>)}
       {!receipts.length && <small>실행 기록 없음</small>}
