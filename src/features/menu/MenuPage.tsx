@@ -1,4 +1,5 @@
 import './home-menu-layout.css';
+import './menu-ux.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowRightLeft,
@@ -90,6 +91,7 @@ export function MenuPage() {
     saveMenuHistory(historyKey, next);
     setMenuHistory(next);
   }
+  const recentHeadingRef = useRef<HTMLHeadingElement>(null);
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [showCategoryBar, setShowCategoryBar] = useState(false);
   const { notice, show: showNotice } = useTransientNotice();
@@ -161,7 +163,7 @@ export function MenuPage() {
   function selectCategory(id: string) {
     setCategoriesExpanded(false);
     setActiveCategory(id);
-    sectionRefs.current[id]?.scrollIntoView({ block: 'start' });
+    sectionRefs.current[id]?.scrollIntoView?.({ block: 'start' });
   }
 
   return (
@@ -175,7 +177,7 @@ export function MenuPage() {
 
       <section className="menu-recent" aria-label="최근 및 즐겨찾기">
         <div className="menu-recent-heading">
-          <h2>최근/즐겨찾기</h2>
+          <h2 ref={recentHeadingRef} tabIndex={-1}>최근/즐겨찾기</h2>
           <button onClick={() => showNotice('최근/즐겨찾기 더보기는 이번 시연에서 제공하지 않아요.')} type="button">더보기 <ChevronRight aria-hidden="true" size={16} /></button>
         </div>
         <div className="service-chips">
@@ -184,8 +186,7 @@ export function MenuPage() {
               {service === paydayService && (
                 <button
                   aria-label={isFavorite ? `${service} 즐겨찾기 해제` : `${service} 즐겨찾기 추가`}
-                  aria-pressed={isFavorite}
-                  className={isFavorite ? 'service-chip-pin is-favorite' : 'service-chip-pin'}
+                                    className={isFavorite ? 'service-chip-pin is-favorite' : 'service-chip-pin'}
                   onClick={() => updateMenuHistory({ isFavorite: !isFavorite, recentServices })}
                   type="button"
                 >
@@ -202,6 +203,7 @@ export function MenuPage() {
                 className="service-chip-remove"
                 onClick={() => {
                   updateMenuHistory({ recentServices: recentServices.filter((item) => item !== service), isFavorite: service === paydayService ? false : isFavorite });
+                  recentHeadingRef.current?.focus({ preventScroll: true });
                 }}
                 type="button"
               >

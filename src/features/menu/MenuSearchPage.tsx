@@ -1,4 +1,5 @@
 import './home-menu-layout.css';
+import './menu-ux.css';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronLeft, ChevronRight, Search, Wallet, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -27,6 +28,8 @@ export function MenuSearchPage() {
   const [recent, setRecent] = useState(() => readRecentSearches(historyKey));
   const [historyNotice, setHistoryNotice] = useState('');
   const [query, setQuery] = useState('');
+  const composingRef = useRef(false);
+  const recentHeadingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const normalized = query.trim().toLocaleLowerCase('ko-KR');
   const results = useMemo(() => {
@@ -58,6 +61,7 @@ export function MenuSearchPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (composingRef.current) return;
     if (results.length) rememberSearch(query);
     inputRef.current?.blur();
   }
@@ -70,23 +74,24 @@ export function MenuSearchPage() {
         <form className="search-form" onSubmit={handleSubmit} role="search">
           <label className="visually-hidden" htmlFor="menu-query">메뉴 검색어</label>
           <Search aria-hidden="true" size={20} />
-          <input ref={inputRef} id="menu-query" onChange={(event) => setQuery(event.target.value)} placeholder="메뉴, 상품 등을 검색해 보세요" value={query} enterKeyHint="search" />
+          <input ref={inputRef} id="menu-query" onChange={(event) => setQuery(event.target.value)} placeholder="메뉴, 상품 등을 검색해 보세요" value={query} enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }} onKeyDown={event => { if (event.key === 'Enter' && (composingRef.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }} />
           {query && <button aria-label="검색어 지우기" onClick={() => { setQuery(''); inputRef.current?.focus(); }} type="button"><X aria-hidden="true" size={18} /></button>}
         </form>
       </div>
       <p role="status" className="visually-hidden">{historyNotice}</p>
+      <p role="status" aria-atomic="true" className="visually-hidden" aria-label="검색 결과 안내">{normalized ? `검색 결과 ${results.length}건` : ''}</p>
       {!normalized ? (
         <div className="menu-search-content">
           <section className="search-suggestions" aria-labelledby="recent-search-title">
             <div className="search-section-heading">
-              <h2 id="recent-search-title">최근 검색어</h2>
-              {recent.length > 0 && <button className="search-clear-history" type="button" onClick={() => updateRecent([], '최근 검색어를 모두 삭제했어요.')}>전체삭제</button>}
+              <h2 id="recent-search-title" ref={recentHeadingRef} tabIndex={-1}>최근 검색어</h2>
+              {recent.length > 0 && <button className="search-clear-history" type="button" onClick={() => { updateRecent([], '최근 검색어를 모두 삭제했어요.'); recentHeadingRef.current?.focus({ preventScroll: true }); }}>전체삭제</button>}
             </div>
             {historyNotice.includes("삭제하지 못했어요") && <p className="search-empty-history">{historyNotice}</p>}
             {recent.length ? <div className="search-chips">
               {recent.map(term => <span className="search-recent-chip" key={term}>
                 <button type="button" onClick={() => chooseTerm(term)}>{term}</button>
-                <button type="button" aria-label={term + ' 검색 기록 삭제'} onClick={() => updateRecent(recent.filter(item => item !== term), term + ' 검색 기록을 삭제했어요.')}><X aria-hidden="true" size={16} /></button>
+                <button type="button" aria-label={term + ' 검색 기록 삭제'} onClick={() => { updateRecent(recent.filter(item => item !== term), term + ' 검색 기록을 삭제했어요.'); recentHeadingRef.current?.focus({ preventScroll: true }); }}><X aria-hidden="true" size={16} /></button>
               </span>)}
             </div> : <p className="search-empty-history">최근 검색어가 없어요.</p>}
           </section>
@@ -98,8 +103,8 @@ export function MenuSearchPage() {
           </section>
         </div>
       ) : (
-        <div className="search-results" aria-live="polite">
-          <p className="result-count">검색 결과 <strong>{results.length}</strong>건</p>
+        <div className="search-results">
+          <p className="result-count" aria-hidden="true">검색 결과 <strong>{results.length}</strong>건</p>
           {results.map((item) => (
             <Link className="search-result" key={item.title} to={paydayPath} onClick={() => {
               rememberSearch(query);
@@ -112,7 +117,7 @@ export function MenuSearchPage() {
               <ChevronRight aria-hidden="true" size={17} />
             </Link>
           ))}
-          {results.length === 0 && <p className="empty-search">검색 결과가 없어요.<br />다른 검색어를 입력해 주세요.</p>}
+          {results.length === 0 && <div className="empty-search">검색 결과가 없어요.<br />다른 검색어를 입력해 주세요.<button className="menu-search-retry" type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }}>검색어 다시 입력</button></div>}
         </div>
       )}
     </section>

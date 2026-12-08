@@ -26,7 +26,7 @@ describe('MenuPage', () => {
 
     expect(within(recentAndFavorites).queryByRole('link', { name: '우리WON 페이데이' })).not.toBeInTheDocument();
     expect(within(recentAndFavorites).getByText('등록된 서비스가 없어요.')).toBeInTheDocument();
-    expect(within(recentAndFavorites).getByRole('heading', { name: '최근/즐겨찾기' })).toBeInTheDocument();
+    expect(within(recentAndFavorites).getByRole('heading', { name: '최근/즐겨찾기' })).toHaveFocus();
     expect(within(screen.getByRole('region', { name: '편의 서비스' })).getByRole('link', { name: '우리WON 페이데이' })).toBeInTheDocument();
     view.unmount();
     const reopened = renderMenuPage();
