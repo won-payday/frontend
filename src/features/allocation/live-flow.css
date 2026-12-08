@@ -58,3 +58,8 @@
 .live-flow .live-shortfall { display: grid; gap: var(--gap); padding: var(--card-pad); border-radius: var(--r-card); background: var(--c-surface-sub); }
 .live-shortfall strong { color: var(--c-danger); }
 .live-flow .live-shortfall .button--primary { background: var(--c-primary); color: var(--c-on-primary); min-height: var(--h-btn); }
+
+.analysis-confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.analysis-confirm-actions form { display: flex; min-width: 0; margin: 0; }
+.payday-content .login-id-dialog .analysis-confirm-actions .button { min-width: 0; min-height: 44px; height: auto; margin: 0; padding: 10px 6px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.payday-content .login-id-dialog .analysis-confirm-actions > .button--secondary { background: var(--c-fill); color: var(--c-text-2); }

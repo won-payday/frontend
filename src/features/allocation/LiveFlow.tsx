@@ -81,6 +81,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     setQuestionCancelOrigin(r?.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
     setConfirmingCancel(true);
     cancelDialog.current.showModal();
+    cancelDialog.current.querySelector<HTMLButtonElement>('[data-continue-analysis]')?.focus();
   }
   function finishCancel(destination: string) {
     removeRunReference(userId, salaryId, id);
@@ -120,6 +121,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       setQuestionCancelOrigin(r.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
       setConfirmingCancel(true);
       cancelDialog.current.showModal();
+    cancelDialog.current.querySelector<HTMLButtonElement>('[data-continue-analysis]')?.focus();
     }
     window.addEventListener('payday-analysis-back', back);
     return () => window.removeEventListener('payday-analysis-back', back);
@@ -424,18 +426,20 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     <dialog ref={attachCancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
       <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
       <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
-      <form method="dialog">
-        <Button variant="secondary" type="submit">계속 분석하기</Button>
-      </form>
-      <Button onClick={() => {
-        if (!cancelDialog.current?.open) return;
-        cancelDialog.current.close();
-        if (backCancel.current && (!r.isCurrent || r.state === 'READY' || r.phase === 'COMPLETE' || r.mode === 'USER_EDIT')) {
-          navigate(salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard');
-          return;
-        }
-        cancelRun(backCancel.current);
-      }}>분석 취소</Button>
+      <div className="analysis-confirm-actions">
+        <Button variant="secondary" onClick={() => {
+          if (!cancelDialog.current?.open) return;
+          cancelDialog.current.close();
+          if (backCancel.current && (!r.isCurrent || r.state === 'READY' || r.phase === 'COMPLETE' || r.mode === 'USER_EDIT')) {
+            navigate(salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard');
+            return;
+          }
+          cancelRun(backCancel.current);
+        }}>분석 취소</Button>
+        <form method="dialog">
+          <Button type="submit" data-continue-analysis>계속 분석하기</Button>
+        </form>
+      </div>
     </dialog>
     </>
   );

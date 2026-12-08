@@ -346,6 +346,7 @@ test('분석 중 상단 뒤로가기는 취소 확인 후 원금 입력으로 �
   await page.getByRole('link', { name: '뒤로가기' }).click();
   const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
   await expect(confirmation).toBeVisible();
+  await expect(confirmation.getByRole('button', { name: '계속 분석하기' })).toBeFocused();
   await confirmation.getByRole('button', { name: '계속 분석하기' }).click();
   expect(cancelled).toBe(0);
   await page.getByRole('link', { name: '뒤로가기' }).click();
