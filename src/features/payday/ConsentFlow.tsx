@@ -1,6 +1,6 @@
 import './consent-reading.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
@@ -12,10 +12,12 @@ import { INSTITUTION_VIEWS } from './connect/institutions';
 import { consentDocuments, consentOrder, documentIds, isConsentId, type ConsentId } from './consentDocuments';
 type ConsentState = Record<ConsentId, boolean>;
 type ConsentContextValue = {
+  catalogNotice: string;
+  detailReturnRef: MutableRefObject<ConsentId | null>;
   consents: ConsentState;
   grants: Map<DocumentId, { key: string; consentId?: string }>;
   catalog: TermsCatalog | null;
-  reloadCatalog: () => void;
+  reloadCatalog: (notice?: string) => void;
   toggleConsent: (id: ConsentId) => void;
   toggleAll: (checked: boolean) => void;
 };
@@ -40,7 +42,10 @@ function ConsentSession() {
   const [catalog, setCatalog] = useState<TermsCatalog | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const reloadCatalog = () => {
+  const [catalogNotice, setCatalogNotice] = useState('');
+  const detailReturnRef = useRef<ConsentId | null>(null);
+  const reloadCatalog = (notice?: string) => {
+    if (notice) setCatalogNotice(notice);
     grants.clear();
     setConsents(initialConsents);
     setCatalog(null);
@@ -60,17 +65,17 @@ function ConsentSession() {
   const toggleConsent = (id: ConsentId) => setConsents((current) => ({ ...current, [id]: !current[id] }));
   const toggleAll = (checked: boolean) => setConsents({ terms: checked, bank: checked, card: checked, investment: checked });
   if (liveAuth && !catalog) return <section className="consent-page">
-    {catalogError ? <><p role="alert">약관 정보를 확인하지 못했어요.</p><button className="button button--primary" onClick={reloadCatalog} type="button">약관 다시 조회</button></> : <QuerySkeleton label="약관을 불러오는 중이에요." variant="payroll" />}
+    {catalogError ? <><p role="alert">약관 정보를 확인하지 못했어요.</p><button className="button button--primary" onClick={() => reloadCatalog()} type="button">약관 다시 조회</button></> : <QuerySkeleton label="약관을 불러오는 중이에요." variant="payroll" />}
   </section>;
   return (
-    <ConsentContext.Provider value={{ consents, grants, toggleConsent, toggleAll, catalog, reloadCatalog }}>
+    <ConsentContext.Provider value={{ consents, grants, toggleConsent, toggleAll, catalog, reloadCatalog, catalogNotice, detailReturnRef }}>
       <Outlet />
     </ConsentContext.Provider>
   );
 }
 
 function ConsentRow({ id }: { id: ConsentId }) {
-  const { consents, toggleConsent, catalog } = useConsent();
+  const { consents, toggleConsent, catalog, detailReturnRef } = useConsent();
   const item = consentDocuments[id];
   const serverDoc = catalog?.enforced ? catalog.documents.find(doc => doc.documentId === documentIds[id]) : undefined;
   return (
@@ -85,13 +90,13 @@ function ConsentRow({ id }: { id: ConsentId }) {
           </span>
         </label>
       </div>
-      <Link className="consent-detail-link" to={id} aria-label={`${item.institution} ${serverDoc?.title ?? item.title} 내용 확인`}><ChevronRight aria-hidden="true" size={20} /></Link>
+      <Link className="consent-detail-link" id={`consent-link-${id}`} to={id} onClick={() => { detailReturnRef.current = id; }} aria-label={`${item.institution} ${serverDoc?.title ?? item.title} 내용 확인`}><ChevronRight aria-hidden="true" size={20} /></Link>
     </article>
   );
 }
 
 export function ConsentListPage() {
-  const { consents, grants, toggleAll, catalog, reloadCatalog } = useConsent();
+  const { consents, grants, toggleAll, catalog, reloadCatalog, catalogNotice, detailReturnRef } = useConsent();
   const navigate = useNavigate();
   const allChecked = consentOrder.every((id) => consents[id]);
 
@@ -99,6 +104,24 @@ export function ConsentListPage() {
   const grantRequest = useRef<AbortController | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pageRef = useRef<HTMLElement>(null);
+  const actionRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    const action = actionRef.current;
+    if (!page || !action) return;
+    const measure = () => page.style.setProperty('--consent-action-height', `${Math.ceil(action.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(action);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); page.style.removeProperty('--consent-action-height'); };
+  }, [error, sending]);
+  useLayoutEffect(() => {
+    const id = detailReturnRef.current;
+    detailReturnRef.current = null;
+    if (id) pageRef.current?.querySelector<HTMLElement>(`#consent-link-${id}`)?.focus();
+  }, [detailReturnRef]);
   useEffect(() => () => grantRequest.current?.abort(), []);
 
   async function connectInstitutions() {
@@ -136,7 +159,7 @@ export function ConsentListPage() {
         status = await getTermsStatus(request.signal);
         const ids = INSTITUTION_VIEWS.map(({ code }) => activeConsent(status, docs.find(doc => doc.documentId === code)!));
         if (!status.ready || !activeConsent(status, service) || ids.some(id => !id) || new Set(ids).size !== 3) {
-          reloadCatalog();
+          reloadCatalog('동의 상태가 확인되지 않았어요. 약관을 다시 확인하고 동의해 주세요.');
           return;
         }
         if (!request.signal.aborted) navigate('/payday/connect', { state: { consentIds: ids } });
@@ -168,7 +191,7 @@ export function ConsentListPage() {
     } catch (cause) {
       if (request.signal.aborted) return;
       if (isTermsChanged(cause)) {
-        reloadCatalog();
+        reloadCatalog('약관 내용이 변경되었어요. 변경된 약관을 확인하고 다시 동의해 주세요.');
         return;
       }
       setError('동의 상태를 확인하지 못했어요. 다시 시도해 주세요.');
@@ -179,10 +202,11 @@ export function ConsentListPage() {
   }
 
   return (
-    <section className="consent-page" aria-labelledby="consent-title">
+    <section className="consent-page" ref={pageRef} aria-labelledby="consent-title">
       <p className="eyebrow">우리WON 페이데이</p>
       <h1 id="consent-title">금융정보 활용에<br />동의해 주세요</h1>
       <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
+      {catalogNotice && <p className="consent-catalog-notice" role="status">{catalogNotice}</p>}
       <label className="consent-all" inert={sending}>
         <input checked={allChecked} disabled={sending} onChange={(event) => toggleAll(event.target.checked)} type="checkbox" />
         <span className="custom-checkbox" aria-hidden="true" />
@@ -205,7 +229,7 @@ export function ConsentListPage() {
       <p className="legal-demo-note">
         {catalog?.enforced ? '교육용 모의 금융정보 연계 서비스입니다.' : '동의서의 법률 문구와 정보 보유기간은 확정 전입니다. 상세 화면의 내용은 개발용 예시이며 정식 동의서가 아닙니다.'}
       </p>
-      <div className="consent-action">
+      <div className="consent-action" ref={actionRef}>
         <span className="consent-submit-status" role="status">{sending ? '동의 내역을 확인하고 있어요.' : ''}</span>
         {error && <p role="alert">{error}</p>}
         <button className="button button--primary full-width" disabled={!allChecked || sending} onClick={connectInstitutions} type="button">
@@ -219,8 +243,12 @@ export function ConsentListPage() {
 export function ConsentDetailPage() {
   const { consentId } = useParams();
   const { catalog } = useConsent();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    if (isConsentId(consentId) && document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    if (isConsentId(consentId)) {
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+      headingRef.current?.focus({ preventScroll: true });
+    }
   }, [consentId]);
   if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
   const item = consentDocuments[consentId];
@@ -229,7 +257,7 @@ export function ConsentDetailPage() {
   return (
     <section className="consent-detail-page" aria-labelledby="consent-detail-title">
       <p className="eyebrow">금융정보 활용 동의</p>
-      <h1 id="consent-detail-title">{serverDoc ? serverDoc.title : <>{item.institution}<br />{item.title}</>}</h1>
+      <h1 id="consent-detail-title" ref={headingRef} tabIndex={-1}>{serverDoc ? serverDoc.title : <>{item.institution}<br />{item.title}</>}</h1>
       <div className={consentId === 'terms' ? 'legal-document legal-document--terms' : 'legal-document'}>
         {serverDoc ? <><p className="legal-document-title">{serverDoc.title}</p><p className="legal-document-body">{serverDoc.body}</p></> : <>
         <p className="legal-document-title">&lt; {item.title} &gt;</p>
