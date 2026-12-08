@@ -5,9 +5,9 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { CheckCircle2, ChevronDown, Coins, ListChecks, Wallet } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
-import { formatWon, toKstDate } from '../../utils/format';
+import { formatWon, toKstDate, formatKoreanDateTime } from '../../utils/format';
 import { certaintyLabel, taxBasisLabel } from '../../utils/financialLabels';
-import { HISTORY_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
+import { HISTORY_STATUS, RECEIPT_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
 import { nextPaydayInMonth, followingMonth } from './calendarQueries';
 import { getDefaultDashboardService } from './mockDashboardService';
@@ -341,11 +341,11 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
   return <div className="history-line-detail">
     {line.timing !== 'KEEP' && <>
       {receipts.map((receipt, index) => <div key={receipt.executionId}>
-        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}{({PENDING: '처리 중', SUCCEEDED: '완료', PARTIALLY_SUCCEEDED: '일부 완료', FAILED: '실패', DEFERRED: '보류', UNKNOWN: '확인 필요'} as const)[receipt.status]}</small>
+        <small>{receipts.length > 1 ? `실행 ${index + 1} · ` : ''}{RECEIPT_STATUS[receipt.status].label}</small>
         <span className="history-receipt-money"><small>요청 출금액</small><b>{formatWon(receipt.requestedKrw)}</b></span>
         <span className="history-receipt-money"><small>실제 실행 {formatWon(receipt.executedKrw)}</small></span>
         {index === receipts.length - 1 && <small>미실행 잔여 {formatWon(receipt.remainingKrw)}</small>}
-        <small>조회 기준 · {receipt.asOf}</small>
+        <small>조회 기준 · {formatKoreanDateTime(receipt.asOf)}</small>
         {receipt.reason && <small>{receipt.reason}</small>}
       </div>)}
       {!receipts.length && <small>실행 기록 없음</small>}
