@@ -8,6 +8,33 @@
 .connect-progress i { height: 4px; border-radius: 2px; background: var(--pd-fill); }
 .connect-progress i.is-on { background: var(--pd-primary); }
 
+/* On each step screen, retain completed segments and fill only the current one.
+   The existing markup is shared by connection, assets and payroll screens. */
+@supports selector(i:has(~ i)) {
+  .connect-progress i.is-on:not(:has(~ i.is-on)) {
+    position: relative;
+    overflow: hidden;
+    background: var(--pd-fill);
+  }
+  .connect-progress i.is-on:not(:has(~ i.is-on))::before {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--pd-primary);
+    content: '';
+    transform-origin: left center;
+    animation: connectProgressFill var(--payday-motion-progress, 360ms) var(--payday-motion-ease, ease-out) both;
+  }
+  @keyframes connectProgressFill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .connect-progress i.is-on:not(:has(~ i.is-on))::before { animation: none; }
+  }
+}
+
+
 .app-main .connect-page h1 { font-size: 27px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; }
 
 .connect-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 18px; border-radius: 16px; background: var(--pd-soft-blue); }
