@@ -38,7 +38,7 @@ test('실패한 분석은 명시적으로 재시도하고 전체 취소 확인 �
     return route.fulfill({
       json: {
         success: true,
-        data: route.request().method() === 'DELETE' ? { cancelled: true } : run,
+        data: route.request().method() === 'DELETE' ? { runId: 'r1', cancelled: true } : run,
         error: null,
       },
     });
@@ -88,7 +88,9 @@ test('실패한 분석은 명시적으로 재시도하고 전체 취소 확인 �
   });
   await button('전체 분석 취소').click();
   expect(deletes).toBe(0);
-  await button('전체 분석 취소 확인').click();
+  const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
   await expect(page).toHaveURL('/dashboard');
   expect(deletes).toBe(1);
 });
