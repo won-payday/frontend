@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { WorkflowConflict, WorkflowRejected } from '../../api/analysis';
 import { newIdempotencyKey } from '../../api/onboarding';
+import { RecoveryFeedback } from '../../components/ui/RecoveryFeedback';
 
 type Task = (opts: { key: string; signal: AbortSignal; uncertain: boolean }) => Promise<void>;
 
@@ -84,26 +85,14 @@ export function useLiveAction(onConflict?: () => Promise<unknown>) {
     submit,
     refresh,
     feedback: error && (
-      <div role="alert">
-        <p>{error}</p>
-        {recovery === 'retry' && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              if (retry.current)
-                void submit(retry.current.signature, retry.current.task, retry.current.keyed);
-            }}
-          >
-            같은 요청 다시 시도
-          </button>
-        )}
-        {(recovery === 'refresh' || (recovery === 'retry' && onConflict)) && (
-          <button type="button" disabled={pending} onClick={() => void refresh()}>
-            최신 상태 다시 조회
-          </button>
-        )}
-      </div>
+      <RecoveryFeedback
+        message={error}
+        pending={pending}
+        onRetry={recovery === 'retry' ? () => {
+          if (retry.current) void submit(retry.current.signature, retry.current.task, retry.current.keyed);
+        } : undefined}
+        onRefresh={recovery === 'refresh' || (recovery === 'retry' && onConflict) ? () => void refresh() : undefined}
+      />
     ),
   };
 }
