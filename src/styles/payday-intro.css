@@ -1,30 +1,23 @@
 /* 페이데이 서비스 소개(/payday/intro)와 소개 3장면(/payday/tour) (#42)
    색상·크기 값은 '페이데이_월급시연_ui 수정 후' 목업 기준. 공통 규격(#7, PR #41) 머지 후 공통 토큰으로 옮긴다. */
-/* 목업과 같은 Pretendard 글씨체. 파일과 선언은 PR #41(#7)과 같게 맞췄다. #41 머지 후 공통 선언으로 정리한다. */
-@font-face {
-  font-family: 'Pretendard Variable';
-  src: url('/fonts/PretendardVariable.woff2') format('woff2');
-  font-weight: 45 920;
-  font-display: swap;
-}
 .payday-scope {
-  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --pd-primary: #0067ac;
-  --pd-primary-press: #00568f;
-  --pd-accent: #20c4f4;
-  --pd-soft-blue: #eaf5ff;
-  --pd-bg: #f4f5f7;
-  --pd-fill: #f2f4f6;
-  --pd-line: #e5e7eb;
-  --pd-line-light: #f0f1f3;
-  --pd-line-strong: #d1d5db;
-  --pd-text: #111827;
-  --pd-text-2: #4b5563;
-  --pd-text-3: #6b7280;
-  --pd-income: #0067ac;
+  font-family: var(--payday-token-font);
+  --pd-primary: var(--payday-token-primary);
+  --pd-primary-press: var(--payday-token-primary-press);
+  --pd-accent: var(--payday-token-accent);
+  --pd-soft-blue: var(--payday-token-soft-blue);
+  --pd-bg: var(--payday-token-bg);
+  --pd-fill: var(--payday-token-fill);
+  --pd-line: var(--payday-token-line);
+  --pd-line-light: var(--payday-token-line-light);
+  --pd-line-strong: var(--payday-token-line-strong);
+  --pd-text: var(--payday-token-text);
+  --pd-text-2: var(--payday-token-text-2);
+  --pd-text-3: var(--payday-token-text-3);
+  --pd-income: var(--payday-token-primary);
   --pd-expense: #30343b;
   /* 공통 규격(payday.css --gutter)과 같은 반응형 좌우 여백: 360px 약 18px, 390px 이상 20px */
-  --pd-gutter: clamp(16px, 5.13vw, 20px);
+  --pd-gutter: var(--payday-token-gutter);
   color: var(--pd-text);
 }
 .pd-primary { width: 100%; min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 16px; font-weight: 700; }
