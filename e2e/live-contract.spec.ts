@@ -405,17 +405,26 @@ test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화
   expect(cancelled).toBe(0);
 });
 
-for (const width of [320, 360, 390, 430, 480]) {
-  test.describe('배분 비교 모바일 ' + width, () => {
-    test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true });
-    test('세 금액 열과 터치 그래프, 수정 화면을 검수한다', async ({ page }) => {
+for (const [width, height] of [[320, 568], [360, 640], [390, 693], [390, 844], [430, 932]]) {
+  test.describe('배분 비교 모바일 ' + width + '×' + height, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('세 금액 열과 터치 그래프, 수정 화면을 검수한다', async ({ page }, testInfo) => {
+      const candidates = structuredClone(flow.candidates);
+      const pudding = candidates.data.candidates.find(c => c.role === 'PUDDING')!;
+      const dooji = candidates.data.candidates.find(c => c.role === 'DOOJI')!;
+      // Synthetic UI-only edge cases. Keep WIBEE unchanged for selection/edit.
+      pudding.lines.push({ ...pudding.lines[0], lineId: 'matrix-zero', category: 'LIVING', amountKrw: 0 });
+      dooji.lines.push({ ...dooji.lines[0], lineId: 'matrix-invalid', category: 'LIVING', amountKrw: -1 });
       await page.route('**' + run, route => route.fulfill({ json: flow.meeting }));
-      await page.route('**' + run + '/candidates', route => route.fulfill({ json: flow.candidates }));
+      await page.route('**' + run + '/candidates', route => route.fulfill({ json: candidates }));
       await page.route('**' + run + '/selection', route => route.fulfill({ json: flow.selection.response }));
       await enterAllocation(page);
       const matrix = page.getByRole('region', { name: '항목별 배분 금액 비교' });
       await expect(matrix).toBeVisible();
       expect(await matrix.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await expect(matrix.getByRole('group', { name: '생활비 · 푸딩 · 0원', exact: true })).toHaveText('0');
+      await expect(matrix.getByRole('group', { name: '생활비 · 위비 · 해당 항목 없음', exact: true })).toHaveText('—');
+      await expect(matrix.getByRole('group', { name: '생활비 · 두지 · 확인 필요', exact: true })).toHaveText('확인 필요');
       const cells = matrix.locator('.plan-matrix-values > div');
       expect(await cells.count()).toBeGreaterThan(0);
       for (const cell of await cells.all()) {
@@ -423,15 +432,28 @@ for (const width of [320, 360, 390, 430, 480]) {
         expect(rect).not.toBeNull();
         expect(rect!.x).toBeGreaterThanOrEqual(0);
         expect(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
+        expect(await cell.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       }
+      const capture = async (name: string) => {
+        await testInfo.attach(name + '-' + width + 'x' + height, {
+          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+          contentType: 'image/png',
+        });
+      };
+      await capture('comparison');
       await page.getByRole('button', {name:'위비 효율',exact:true}).tap();
-      const segment = page.locator('.plan-distribution .plan-stack button').first();
+      const segment = page.locator('.plan-distribution').getByRole('button', { name: '저축 100,000원 100.0%', exact: true });
       await segment.tap();
-      await expect(page.locator('.plan-distribution').getByRole('tooltip')).toBeVisible();
+      const tooltip = page.locator('.plan-distribution').getByRole('tooltip');
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toHaveText('저축 · 100,000원 · 100.0%');
+      await capture('graph-tooltip');
       await page.getByRole('button', {name:'이 배분안 선택',exact:true}).tap();
       await page.getByRole('button', {name:'금액·실행일 수정',exact:true}).tap();
       await expect(page.getByRole('heading',{name:'금액과 실행일 수정'})).toBeVisible();
-      await expect(page.locator('.plan-edit-balance')).toBeVisible();
+      const balance = page.locator('.plan-edit-balance');
+      await expect(balance).toBeVisible();
+      await expect(balance).toHaveCSS('position', height <= 700 ? 'static' : 'sticky');
       const editable = page.locator('.plan-product-editor input:not([readonly])').first();
       await editable.tap();
       await expect(editable).toBeFocused();
@@ -440,6 +462,7 @@ for (const width of [320, 360, 390, 430, 480]) {
         return document.elementFromPoint(r.left + r.width/2, r.top + r.height/2) === el;
       });
       expect(unobscured).toBe(true);
+      await capture('edit');
     });
   });
 }

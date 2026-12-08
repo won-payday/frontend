@@ -17,7 +17,7 @@ it('배분 그래프는 기존 공통 막대의 금액과 비율을 제공한다
   render(<PlanDistribution principal={200000} lines={[{category:'LIVING',amountKrw:200000} as import('../../api/dashboard').PlanLine]} />);
   const segment = screen.getByRole('button', {name:/생활비.*200,000원.*100.0%/});
   fireEvent.click(segment);
-  expect(screen.getByRole('tooltip')).toHaveTextContent('100.0%');
+  expect(screen.getByRole('tooltip')).toHaveTextContent('생활비 · 200,000원 · 100.0%');
   fireEvent.keyDown(segment,{key:'Escape'});
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
@@ -28,4 +28,12 @@ it('세 금액과 누락 항목을 같은 비교 그룹에서 원 단위로 확�
   expect(screen.getByRole('group',{name:'생활비 · 푸딩 · 1,234,567원'})).toHaveTextContent('1,234,567');
   expect(screen.getByRole('group',{name:'생활비 · 위비 · 0원'})).toHaveTextContent('0');
   expect(screen.getByRole('group',{name:'생활비 · 두지 · 해당 항목 없음'})).toHaveTextContent('—');
+});
+
+it('확인 필요는 0원이나 누락 항목과 구별한다', () => {
+  const lines = (amountKrw: number) => [{category:'LIVING',amountKrw} as PlanLine];
+  render(<PlanComparison candidates={[{...candidate('PUDDING'),lines:lines(0)},candidate('WIBEE'),{...candidate('DOOJI'),lines:lines(Number.NaN)}]} renderDetail={() => null} />);
+  expect(screen.getByRole('group',{name:'생활비 · 푸딩 · 0원'})).toHaveTextContent(/^0$/);
+  expect(screen.getByRole('group',{name:'생활비 · 위비 · 해당 항목 없음'})).toHaveTextContent(/^—$/);
+  expect(screen.getByRole('group',{name:/생활비 · 두지 · 확인 필요/})).toHaveTextContent(/^확인 필요$/);
 });
