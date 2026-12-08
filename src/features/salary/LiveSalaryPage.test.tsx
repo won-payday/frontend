@@ -185,7 +185,7 @@ it.each([false, true])('실제 급여 API 필수액 경계 %s에서 원금 제�
   const input = await screen.findByRole('textbox', { name: '나눌 금액' });
   const submit = screen.getByRole('button', { name: remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기' });
   expect(apiDashboardService.getSalary).toHaveBeenCalledWith('salary', expect.any(AbortSignal), true);
-  expect(screen.getByText('1,500,000원', { selector: 'b' })).toBeInTheDocument();
+  expect(screen.getByText('1,500,000원', { selector: 'dd' })).toBeInTheDocument();
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: '1499999' } });
   expect(submit).toBeDisabled();

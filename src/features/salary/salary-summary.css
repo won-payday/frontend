@@ -1,0 +1,9 @@
+.salary-input .salary-deposit-caption { margin: 2px 0 10px; overflow-wrap: anywhere; }
+.salary-summary { padding: 10px 12px; border-radius: 12px; background: var(--c-surface-sub); }
+.salary-summary dl { display: grid; gap: 6px; margin: 0; }
+.salary-summary dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.salary-summary dt { color: var(--c-text-2); font-size: var(--fs-label); }
+.salary-summary dd { margin: 0; color: var(--c-text); font-size: var(--fs-label); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.salary-input .salary-summary p { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--c-line); font-size: var(--fs-caption); line-height: 1.4; overflow-wrap: anywhere; }
+.salary-input .salary-amount[aria-invalid="true"] { background-image: linear-gradient(var(--c-danger), var(--c-danger)); }
+@media (max-width: 360px) { .salary-summary dl > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

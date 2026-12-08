@@ -20,8 +20,8 @@ function setup(requiredReserve: number | null | undefined, remainingMode = false
 it.each([false, true])('신규·기존 급여 입력(%s)의 실제 입금액, 상한, 필수 예상액 및 남길 월급을 구분한다', remainingMode => {
   const { enter, submit, onStart } = setup(1_500_000, remainingMode);
   expect(screen.getByText('3,200,000원')).toBeInTheDocument();
-  expect(screen.getByText('2,300,000원', { selector: 'b' })).toBeInTheDocument();
-  expect(screen.getByText('1,500,000원', { selector: 'b' })).toBeInTheDocument();
+  expect(screen.getByText('2,300,000원', { selector: 'dd' })).toBeInTheDocument();
+  expect(screen.getByText('1,500,000원', { selector: 'dd' })).toBeInTheDocument();
   expect(screen.getByText('입력 범위: 1,500,000원 ~ 2,300,000원')).toBeInTheDocument();
   enter('2000000');
   expect(screen.getByText('급여통장에 남길 월급 300,000원')).toBeInTheDocument();
