@@ -243,3 +243,16 @@ it('아이디 입력 후 Enter로 비밀번호 입력칸에 이동한다', () =>
   fireEvent.keyDown(userId, { key: 'Enter' });
   expect(screen.getByLabelText('비밀번호')).toHaveFocus();
 });
+
+it('로그인 비밀번호를 모두 지운 뒤 다시 입력하면 숨김 상태를 유지한다', () => {
+  const userId = renderLoginForm();
+  fireEvent.change(userId, { target: { value: 'PAYDAY' } });
+  const password = screen.getByLabelText('비밀번호');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 표시' }));
+  fireEvent.change(password, { target: { value: '' } });
+  expect(password).toHaveAttribute('type', 'password');
+  expect(password).toHaveAttribute('autocapitalize', 'none');
+  fireEvent.change(password, { target: { value: '1234abcd@' } });
+  expect(password).toHaveAttribute('type', 'password');
+});
