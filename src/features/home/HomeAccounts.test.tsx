@@ -20,9 +20,8 @@ it('조회한 계좌 이름, 마스킹 번호 및 잔액을 표시하고 숨길 
   expect(await screen.findByText('123,456원')).toBeInTheDocument();
   expect(screen.getByText('급여통장')).toBeInTheDocument();
   expect(screen.getByText('우리 ****4821')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '잔액숨김' })).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(screen.getByRole('button', { name: '잔액숨김' }));
-  expect(screen.getByRole('button', { name: '잔액보기' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: '잔액보기' })).not.toHaveAttribute('aria-pressed');
   expect(screen.getByText('•••••••원')).toBeInTheDocument();
   expect(screen.queryByText('123,456원')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '잔액보기' }));
@@ -79,6 +78,80 @@ it('새 안내가 표시되면 이전 안내 타이머를 교체한다', () => {
     act(() => { vi.advanceTimersByTime(1800); });
     expect(screen.queryByText('전체 계좌 보기 기능은 이 화면에서 제공하지 않아요.')).not.toBeInTheDocument();
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('백그라운드에서는 이벤트를 넘기지 않고 복귀 후 8초부터 다시 시작한다', () => {
+  vi.useFakeTimers();
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+  try {
+    read.mockResolvedValue({ accounts: [] });
+    mount();
+    const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
+    act(() => { vi.advanceTimersByTime(4000); });
+    hidden.mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    act(() => { vi.advanceTimersByTime(16000); });
+    expect(banner).toHaveAttribute('data-event', 'payday');
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event('visibilitychange'));
+    act(() => { vi.advanceTimersByTime(7999); });
+    expect(banner).toHaveAttribute('data-event', 'payday');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(banner).toHaveAttribute('data-event', 'calendar');
+  } finally {
+    hidden.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+it('수동 이벤트 이동 후 자동 전환 시간을 다시 시작한다', () => {
+  vi.useFakeTimers();
+  try {
+    read.mockResolvedValue({ accounts: [] });
+    mount();
+    const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
+    act(() => { vi.advanceTimersByTime(7000); });
+    fireEvent.click(screen.getByRole('button', { name: '다음 이벤트' }));
+    act(() => { vi.advanceTimersByTime(7999); });
+    expect(banner).toHaveAttribute('data-event', 'calendar');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(banner).toHaveAttribute('data-event', 'payday');
+  } finally { vi.useRealTimers(); }
+});
+
+it('마우스 탐색 중에는 자동 전환을 일시정지한다', () => {
+  vi.useFakeTimers();
+  try {
+    read.mockResolvedValue({ accounts: [] });
+    mount();
+    const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
+    fireEvent.mouseEnter(banner);
+    act(() => { vi.advanceTimersByTime(16000); });
+    expect(banner).toHaveAttribute('data-event', 'payday');
+    fireEvent.mouseLeave(banner);
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(banner).toHaveAttribute('data-event', 'calendar');
+  } finally { vi.useRealTimers(); }
+});
+
+it('모션 감소 설정에서는 자동 전환을 기본 정지한다', () => {
+  vi.useFakeTimers();
+  const match = vi.fn((query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)', media: query, onchange: null,
+    addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+  }));
+  vi.stubGlobal('matchMedia', match);
+  try {
+    read.mockResolvedValue({ accounts: [] });
+    mount();
+    const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
+    expect(screen.getByRole('button', { name: '이벤트 자동 넘김 재생' })).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(16000); });
+    expect(banner).toHaveAttribute('data-event', 'payday');
+  } finally {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   }
 });
