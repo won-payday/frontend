@@ -80,6 +80,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     setQuestionCancelOrigin(r?.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
     setConfirmingCancel(true);
     cancelDialog.current.showModal();
+    cancelDialog.current.querySelector<HTMLButtonElement>('[data-continue-analysis]')?.focus();
   }
   function finishCancel(destination: string) {
     removeRunReference(userId, salaryId, id);
@@ -119,6 +120,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       setQuestionCancelOrigin(r.state === 'NEEDS_INPUT' ? r.currentQuestion?.questionId ?? null : null);
       setConfirmingCancel(true);
       cancelDialog.current.showModal();
+    cancelDialog.current.querySelector<HTMLButtonElement>('[data-continue-analysis]')?.focus();
     }
     window.addEventListener('payday-analysis-back', back);
     return () => window.removeEventListener('payday-analysis-back', back);
@@ -434,7 +436,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
           cancelRun(backCancel.current);
         }}>분석 취소</Button>
         <form method="dialog">
-          <Button type="submit" autoFocus>계속 분석하기</Button>
+          <Button type="submit" data-continue-analysis>계속 분석하기</Button>
         </form>
       </div>
     </dialog>
