@@ -281,11 +281,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
           </>
         )}
         {!asking && !analyzing && !blocked && <MeetingResult run={r} />}
-        {r.opinions
-          .flatMap((o) => o.issues)
-          .map((i, n) => (
-            <p key={n}>{i.message}</p>
-          ))}
+        {[...new Set(r.opinions.flatMap(o => o.issues.map(i => i.message)))].filter(message => !r.issues.some(issue => issue.message === message)).map(message => (
+          <p key={message} className="live-notice">{message}</p>
+        ))}
         {r.isCurrent &&
           (r.state === 'READY' || r.mode === 'USER_EDIT') &&
           !selected &&
