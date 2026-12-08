@@ -300,9 +300,9 @@ for (const execution of [
         dispatchEvent(new PopStateEvent('popstate'));
       }, resumeUrl.pathname + resumeUrl.search);
       await button('수정안 최종 적용').click();
-      await expect(page.locator('.live-money-row').filter({ has: page.getByText('선택한 배분 원금', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.execution-product-summary').filter({ has: page.getByText('선택한 배분 원금', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await expect(page.locator('.live-money-row').filter({ has: page.getByText('미배분 급여', { exact: true }) }).getByText('0원', { exact: true })).toBeVisible();
-      await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 배분액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.execution-line-heading').getByLabel('계획 배분액 100,000원', { exact: true })).toBeVisible();
       await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 총출금액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await button('이 계획 승인하기').click();
       await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
@@ -315,6 +315,7 @@ for (const execution of [
       expect(keys[1]).toBeTruthy();
       expect(keys[1]).not.toBe(keys[0]);
       await button('실행 전 확인').click();
+      await expect(page.getByRole('heading', { name: '실행 전 확인 결과' })).toBeFocused();
       await button('확인한 금액으로 모의 실행').evaluate(
         (b: HTMLButtonElement) => {
           b.click();
@@ -322,11 +323,14 @@ for (const execution of [
         },
       );
       await button('다시 시도').click();
-      await expect(
-        page.getByRole('status').filter({ hasText: '실행 완료' }),
-      ).toBeVisible();
-      await expect(page.getByRole('status').filter({ hasText: '실제 실행액 100,000원' })).toBeVisible();
-      await expect(page.getByRole('status').filter({ hasText: '현재 미실행 잔여액 0원' })).toBeVisible();
+      const resultHeading = page.getByRole('heading', { name: '실행 결과', exact: true });
+      await expect(resultHeading).toBeFocused();
+      const resultStatus = page.getByRole('region', { name: '실행 결과', exact: true }).getByRole('status');
+      await expect(resultStatus).toContainText('실행 완료');
+      await expect(resultStatus).toContainText('100,000원');
+      await expect(resultStatus).toContainText('0원');
+      await expect(page.getByRole('region', { name: '실행 결과', exact: true }).locator('.live-money-row').filter({ has: page.getByText('실제 실행액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: '실행 결과', exact: true }).locator('.live-money-row').filter({ has: page.getByText('현재 미실행 잔여액', { exact: true }) }).getByText('0원', { exact: true })).toBeVisible();
       expect(executions).toBe(1);
       expect(reads).toBe(2);
     },
