@@ -218,7 +218,7 @@ export function SignupPage() {
               aria-describedby={passwordMessage ? 'signup-password-error' : undefined}
               onChange={(event) => {
                 setPassword(event.target.value);
-                setFailure(null);
+                setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
               }}
               placeholder="8자 이상"
             />
@@ -239,7 +239,7 @@ export function SignupPage() {
               aria-describedby={confirmMessage ? 'signup-password-confirm-error' : undefined}
               onChange={(event) => {
                 setPasswordConfirm(event.target.value);
-                setFailure(null);
+                setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
               }}
               placeholder="비밀번호를 한 번 더 입력"
             />
