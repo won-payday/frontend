@@ -24,8 +24,16 @@ export function isValidSignupPassword(value: string): boolean {
   return value.length >= PASSWORD_MIN_LENGTH && passwordByteLength(value) <= PASSWORD_MAX_BYTES;
 }
 
-/** 앞뒤 공백을 뺀 닉네임이 1~100자인지 본다. 서버로도 앞뒤 공백을 뺀 값을 보낸다. */
+/** API-33: 공백만 있는 이름과 ISO 제어문자는 허용하지 않는다. */
+export function hasNameControlCharacter(value: string): boolean {
+  return Array.from(value).some(character => {
+    const code = character.charCodeAt(0);
+    return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+  });
+}
+
+/** 서버 허용 범위 내에서 서비스 정책상 이름 중간 공백을 제한한다. */
 export function isValidNickname(value: string): boolean {
   const name = value.trim();
-  return name.length >= 1 && name.length <= NAME_MAX_LENGTH;
+  return name.length >= 1 && name.length <= NAME_MAX_LENGTH && !hasNameControlCharacter(value) && !/\s/u.test(name);
 }
