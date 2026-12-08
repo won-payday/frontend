@@ -262,3 +262,17 @@
 .legal-document:not(.legal-document--terms) .document-section p::before { content: "• "; }
 /* 글머리 본문이 두 줄 이상이면 둘째 줄을 글머리 다음 글자 위치에 맞춘다(내어쓰기). */
 .legal-document:not(.legal-document--terms) .document-section p { padding-left: 0.9em; text-indent: -0.9em; }
+
+
+/* Short mobile viewports: compact fixed-step screens without clipping content. */
+@media (max-height: 740px) {
+  .app-main .consent-page > .body-copy { margin-bottom: 12px; }
+  .consent-all { min-height: 54px; padding-block: 8px; }
+  .consent-group-title { margin-top: 12px; }
+  .consent-row { min-height: 44px; padding-block: 4px; }
+  .app-main .brand-intro .brand-copy { padding-top: 20px; top: 0; }
+  .brand-intro .brand-stage { min-height: 180px; top: 0; }
+  .app-main .tour-slide { padding-top: 14px; }
+  .app-main .tour-slide h1 { margin-bottom: 12px; }
+  .app-main .tour-slide p { margin-top: 12px; }
+}
