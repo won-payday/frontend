@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { assertRealApiAllowed, isDemoDocument } from '../app/serviceMode';
 export interface ApiError { code?: string; message?: string; executionId?: string }
 export interface ApiResponse<T> { success: boolean; data: T | null; error: ApiError | null }
 export const apiClient = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1', timeout: 15000, headers: { Accept: 'application/json', 'X-Payday-Browser': '1' } });
@@ -25,6 +26,8 @@ function updatePendingRequests(delta: number) {
 }
 
 apiClient.defaults.adapter = async (config) => {
+  // 실제 토큰/쿠키를 운반하는 전송 어댑터에 도달하기 전에 차단한다.
+  assertRealApiAllowed();
   const execution = config.method?.toLowerCase() === 'post' && /\/plans\/[^/]+\/items\/[^/]+\/executions$/.test(config.url ?? '');
   if (execution) { pendingExecutionWrites += 1; activityListeners.forEach(listener => listener()); }
   updatePendingRequests(1);
@@ -51,7 +54,7 @@ function isProtectedPath(url?: string) {
 }
 
 apiClient.interceptors.request.use((request) => {
-  if (apiSession && isProtectedPath(request.url)) {
+  if (!isDemoDocument() && apiSession && isProtectedPath(request.url)) {
     requestSessions.set(request, apiSession);
     if (apiSession.accessToken) request.headers.set('Authorization', `Bearer ${apiSession.accessToken}`);
   }

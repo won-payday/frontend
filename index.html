@@ -6,6 +6,19 @@
     <meta name="theme-color" content="#1769aa"/>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
     <link rel="manifest" href="/manifest.webmanifest"/>
+    <script>
+      // 설치 범위와 일치하도록 공개 진입 주소만 정규화한다. 초대 값은 전달만 유지한다.
+      const modeRoot = /^\/(demo|judge)$/i.exec(location.pathname);
+      if (modeRoot) {
+        history.replaceState(history.state, '', '/' + modeRoot[1].toLowerCase() + '/' + location.search + location.hash);
+      }
+      // 설치 시 현재 모드 전용 시작 주소를 선택한다. 초대 값은 포함하지 않는다.
+      if (/^\/demo(?:\/|$)/i.test(location.pathname)) {
+        document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-demo.webmanifest');
+      } else if (/^\/judge(?:\/|$)/i.test(location.pathname)) {
+        document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-judge.webmanifest');
+      }
+    </script>
     <link rel="apple-touch-icon" href="/icons/pwa-192.png"/>
     <meta name="apple-mobile-web-app-capable" content="yes"/>
     <meta name="apple-mobile-web-app-title" content="페이데이"/>
