@@ -475,19 +475,16 @@ function AnalysisProgressView({ personal, phase, state, asking }: { personal: bo
   const title = asking ? '한 가지 확인이 필요해요' : state === 'NEEDS_CALCULATION' ? '배분 금액을 다시 계산하고 있어요' : personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요';
   const description = asking ? '답변을 선택하면 분석을 이어갈게요.' : state === 'NEEDS_CALCULATION' ? '확인된 조건을 바탕으로 배분 금액을 검토해요.' : phase === 'MEETING' ? '세 친구의 발표를 준비하고 있어요.' : phase === 'COMPARE' ? '배분 조건을 비교하고 있어요.' : '금융정보와 배분 조건을 확인하고 있어요.';
   return <section className="analysis-stage-view live-analysis-progress analysis-product-progress">
-    <div className="analysis-product-hero">
     <div className="analysis-product-art">
       {personal ? <div className="analysis-friends">
         {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
       </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="" />}
     </div>
     <div className="analysis-product-copy" role="status" aria-atomic="true">
-      <span className="analysis-product-state">{asking ? '답변 대기' : '분석 진행 중'}</span>
       <h1>{title}</h1>
       <p>{description}</p>
     </div>
-    {!asking && <div className="analysis-product-track" aria-hidden="true"><i /></div>}
-    </div>
+    {!asking && <div className="analysis-dots wave-dots analysis-product-dots" aria-hidden="true"><i className="current" /><i className="current" /><i className="current" /></div>}
     <div className="analysis-product-wait" role="status">
       {longWait && !asking && <><Clock3 size={16} aria-hidden="true" /><span>분석에 시간이 조금 더 걸리고 있어요. 현재 상태를 계속 확인하고 있어요.</span></>}
     </div>
