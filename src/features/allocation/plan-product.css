@@ -37,3 +37,20 @@
 .plan-change-row strong { font-size:15px; color:var(--c-text); overflow-wrap:anywhere; }
 .plan-change-row > div > span:last-child strong { color:var(--c-primary); }
 @media(max-width:360px){.plan-comparison-table {font-size:11px;} .plan-comparison-table th,.plan-comparison-table td {padding-inline:3px;} .plan-product-editor .live-edit-item {grid-template-columns:minmax(0,1fr);}}
+
+/* Keep full won amounts readable; scroll the matrix rather than shrinking its text. */
+.plan-character-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.live-flow .plan-character-switch button { display:grid; justify-items:center; gap:3px; padding:10px 4px; background:var(--c-surface-sub); border:1px solid var(--c-line-light); color:var(--c-text); }
+.plan-character-switch img { width:48px; height:48px; object-fit:contain; }
+.plan-character-switch small { font-size:13px; color:var(--c-text-2); }
+.live-flow .plan-character-switch button[aria-pressed=true] { border-color:var(--c-primary); background:var(--c-soft-blue); color:var(--c-primary); }
+.plan-comparison-table { table-layout:auto; min-width:100%; width:max-content; font-size:14px; }
+.plan-comparison-table :is(th,td) { padding:10px 12px; white-space:nowrap; overflow-wrap:normal; }
+.plan-comparison-table th:first-child { position:sticky; left:0; width:auto; background:var(--c-surface); z-index:1; }
+.plan-comparison-table-wrap:focus-visible,.plan-character-switch button:focus-visible { outline:2px solid var(--c-primary); outline-offset:2px; }
+.plan-distribution .plan-stack button { padding:0; min-height:44px; border-radius:0; }
+.plan-distribution-legend { display:grid; gap:6px; }
+.plan-distribution-legend span { display:flex; align-items:center; gap:4px; }
+.plan-distribution-legend b { margin-left:auto; font-variant-numeric:tabular-nums; }
+.plan-product-editor input { scroll-margin-top:calc(var(--payday-header-height) + 140px); }
+@media(max-height:700px){.plan-product-editor .plan-edit-balance { position:static; } .plan-product-editor input {scroll-margin-top:calc(var(--payday-header-height) + 12px);}}

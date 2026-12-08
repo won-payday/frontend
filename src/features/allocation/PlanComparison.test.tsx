@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { Candidate } from '../../api/analysis';
-import { PlanComparison } from './PlanComparison';
+import { PlanComparison, PlanDistribution } from './PlanComparison';
 const candidate = (role: string): Candidate => ({ candidateId: role, role, selectable: true, lines: [], advantages: [], drawbacks: [], issues: [] });
 it('비교 영역에서 상세 확인 대상을 전환하고 다른 안의 상세를 반복 표시하지 않는다', () => {
   render(<PlanComparison candidates={['PUDDING','WIBEE','DOOJI'].map(candidate)} renderDetail={c => <p>{c.role} 상세</p>} />);
@@ -10,4 +10,13 @@ it('비교 영역에서 상세 확인 대상을 전환하고 다른 안의 상�
   expect(screen.getByText('DOOJI 상세')).toBeInTheDocument();
   expect(screen.queryByText('PUDDING 상세')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '두지' })).toHaveAttribute('aria-pressed','true');
+});
+
+it('배분 그래프는 기존 공통 막대의 금액과 비율을 제공한다', () => {
+  render(<PlanDistribution principal={200000} lines={[{category:'LIVING',amountKrw:200000} as import('../../api/dashboard').PlanLine]} />);
+  const segment = screen.getByRole('button', {name:/생활비.*200,000원.*100.0%/});
+  fireEvent.click(segment);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('100.0%');
+  fireEvent.keyDown(segment,{key:'Escape'});
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });

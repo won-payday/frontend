@@ -3,7 +3,7 @@ import { formatWon } from '../../utils/format';
 export function PlanBar({
   lines,
 }: {
-  lines: readonly { id: string; label: string; amount: number }[];
+  lines: readonly { id: string; label: string; amount: number; color?: string }[];
 }) {
   const [selected, setSelected] = useState<string>();
   const [hovered, setHovered] = useState<string>();
@@ -65,7 +65,7 @@ export function PlanBar({
               key={l.id}
               data-active={active === l.id}
               className={'slice-' + l.id}
-              style={{ flexGrow: l.amount }}
+              style={{ flexGrow: l.amount, backgroundColor: l.color }}
               aria-label={[l.label, formatWon(l.amount), ratio(l.amount)].filter(Boolean).join(' ')}
               aria-pressed={selected === l.id}
               onFocus={e => setFocused(e.currentTarget.matches(':focus-visible') ? l.id : undefined)}

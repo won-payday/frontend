@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { PlanBar } from '../plan/PlanBar';
 import type { Candidate } from '../../api/analysis';
 import type { PlanLine } from '../../api/dashboard';
 import { formatWon } from '../../utils/format';
@@ -6,6 +7,7 @@ import { LINE_LABEL } from '../dashboard/dashboardView';
 import './plan-product.css';
 
 const names: Record<string, string> = { PUDDING: '푸딩', WIBEE: '위비', DOOJI: '두지' };
+const identities: Record<string, string> = { PUDDING: '안전', WIBEE: '효율', DOOJI: '성장' };
 const colors: Record<PlanLine['category'], string> = { LIVING: 'var(--viz-living)', EXTRA_CASH: 'var(--viz-reserve)', REQUIRED_DEBT: 'var(--viz-loan)', EXTRA_DEBT: 'var(--viz-loan-extra)', SAVING: 'var(--viz-saving)', INVESTMENT: 'var(--viz-invest)' };
 
 function categories(lines: PlanLine[]) {
@@ -22,8 +24,8 @@ export function PlanDistribution({ lines, principal }: { lines: PlanLine[]; prin
   const valid = groups.every(group => group.amount !== null);
   return <div className="plan-distribution">
     <small>배분 원금</small><strong>{formatWon(principal ?? null)}</strong>
-    {valid && groups.some(group => group.amount! > 0) && <div className="plan-distribution-bar" aria-hidden="true">{groups.map(group => group.amount! > 0 && <i key={group.category} style={{ flexGrow: group.amount!, background: colors[group.category] }} />)}</div>}
-    <div className="plan-distribution-legend">{groups.map(group => <span key={group.category}><i style={{ background: colors[group.category] }} aria-hidden="true" />{LINE_LABEL[group.category]}</span>)}</div>
+    {valid && groups.some(group => group.amount! > 0) && <PlanBar lines={groups.map(group => ({ id: group.category, label: LINE_LABEL[group.category], amount: group.amount!, color: colors[group.category] }))} />}
+    <div className="plan-distribution-legend">{groups.map(group => <span key={group.category}><i style={{ background: colors[group.category] }} aria-hidden="true" />{LINE_LABEL[group.category]} <b>{formatWon(group.amount)}</b></span>)}</div>
   </div>;
 }
 export function PlanComparison({ candidates, renderDetail }: { candidates: Candidate[]; renderDetail: (candidate: Candidate) => ReactNode }) {
@@ -33,13 +35,14 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
   const rows = categories(candidates.flatMap(candidate => candidate.lines));
   return <section className="plan-product-comparison" aria-label="배분안 비교">
     <header><h2>세 친구의 배분안을 비교해 보세요</h2><p>항목별 금액을 비교하고 자세히 볼 배분안을 선택해 주세요.</p></header>
-    <div className="plan-comparison-table-wrap">
+    <div className="plan-character-switch" role="group" aria-label="상세 확인할 배분안">{candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>{identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}<b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small></button>)}</div>
+    <div className="plan-comparison-table-wrap" role="region" aria-label="항목별 금액 비교표, 가로 스크롤 가능" tabIndex={0}>
       <table className="plan-comparison-table">
-        <thead><tr><th scope="col">배분 항목</th>{candidates.map(candidate => <th scope="col" key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined}><button type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>{names[candidate.role] ?? candidate.role}</button></th>)}</tr></thead>
+        <thead><tr><th scope="col">배분 항목</th>{candidates.map(candidate => <th scope="col" key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined}>{names[candidate.role] ?? candidate.role}</th>)}</tr></thead>
         <tbody>{rows.map(category => <tr key={category}><th scope="row"><i aria-hidden="true" style={{ background: colors[category] }} />{LINE_LABEL[category]}</th>{candidates.map(candidate => { const value = amountFor(candidate.lines, category); return <td key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined}>{value === null && !candidate.lines.some(line => line.category === category) ? '—' : formatWon(value)}</td>; })}</tr>)}</tbody>
       </table>
     </div>
-    <p className="plan-comparison-caption">같은 유형의 배분 항목을 합쳐 비교해요. — 는 해당 항목 없음이에요.</p>
+    <p className="plan-comparison-caption">같은 유형의 배분 항목을 합쳐 비교해요. 표를 좌우로 밀면 전체 금액을 확인할 수 있어요. — 는 해당 항목 없음이에요.</p>
     <div key={current.candidateId} className="plan-comparison-detail">{renderDetail(current)}</div>
   </section>;
 }
