@@ -124,6 +124,8 @@ export function MenuPage() {
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [showCategoryBar, setShowCategoryBar] = useState(false);
   const [notice, setNotice] = useState('');
+  const noticeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const searchRef = useRef<HTMLDivElement | null>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -191,7 +193,8 @@ export function MenuPage() {
 
   function showNotice(message: string) {
     setNotice(message);
-    window.setTimeout(() => setNotice(''), 2400);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 2400);
   }
 
   function selectCategory(id: string) {
@@ -220,6 +223,7 @@ export function MenuPage() {
               {service === paydayService && (
                 <button
                   aria-label={isFavorite ? `${service} 즐겨찾기 해제` : `${service} 즐겨찾기 추가`}
+                  aria-pressed={isFavorite}
                   className={isFavorite ? 'service-chip-pin is-favorite' : 'service-chip-pin'}
                   onClick={() => updateMenuHistory({ isFavorite: !isFavorite, recentServices })}
                   type="button"
@@ -416,7 +420,7 @@ export function MenuSearchPage() {
           {results.map((item) => (
             <Link className="search-result" key={item.title} to={paydayPath} onClick={() => {
               rememberSearch(query);
-              const key = menuHistoryKey(userId);
+              const key = publicDemo ? DEMO_STORAGE_PREFIX + 'menu-history' : menuHistoryKey(userId);
               const current = readMenuHistory(key);
               saveMenuHistory(key, { ...current, recentServices: [paydayService] });
             }}>
