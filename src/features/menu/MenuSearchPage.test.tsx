@@ -41,7 +41,7 @@ it('최근 검색어 삭제 후 제목으로 포커스를 복원한다', () => {
   mount();
   const region = screen.getByRole('region', { name: '최근 검색어' });
   fireEvent.click(within(region).getByRole('button', { name: '월급 검색 기록 삭제' }));
-  expect(within(region).queryByRole('button', { name: '월급', exact: true })).not.toBeInTheDocument();
+  expect(within(region).queryByRole('button', { name: /^월급$/ })).not.toBeInTheDocument();
   expect(within(region).getByRole('heading', { name: '최근 검색어' })).toHaveFocus();
   expect(sessionStorage.getItem(historyKey)).toBe(JSON.stringify(['페이데이']));
 });
