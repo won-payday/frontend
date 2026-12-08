@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { authFailure, getServiceEntry, type ServiceEntry } from '../../api/auth';
+import { LoadingState } from '../../components/ui/LoadingState';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 
 const destinations: Record<ServiceEntry['next'], string> = {
@@ -25,7 +26,7 @@ export function PaydayEntryPage({ introduction }: { introduction?: ReactNode } =
     return <StatusPanel state="error" message="인터넷 연결을 확인해 주세요. 연결되면 서비스 이용 상태를 다시 확인해요." />;
   }
   if (entry.isPending || entry.isFetching) {
-    return <StatusPanel state="loading" message="서비스 이용 상태를 확인하고 있어요." />;
+    return <LoadingState transition label="서비스 이용 상태를 확인하고 있어요." />;
   }
   const next = entry.data?.next;
   if (!failure && next && Object.hasOwn(destinations, next)) {
