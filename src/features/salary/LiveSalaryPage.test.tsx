@@ -128,7 +128,7 @@ it.each(['NEEDS_INPUT', 'RUNNING', 'FAILED', 'BLOCKED'])('미완료 %s 재진입
   expect(readRunReference('user_1', 'salary')).toBe('new-run');
 });
 
-it('완료된 분석은 이어보기와 재분석을 선택하고 재분석 제출 전까지 기존 세션을 유지한다', async () => {
+it('완료된 분석은 명시적 삭제 없이 API-14로 재분석한다', async () => {
   saveRunReference('user_1', 'salary', 'previous');
   vi.spyOn(apiAnalysisService, 'get').mockResolvedValue(previousRun('READY', 'COMPLETE'));
   const cancel = vi.spyOn(workflowApi, 'cancel').mockResolvedValue({ runId: 'previous', cancelled: true });
@@ -141,7 +141,7 @@ it('완료된 분석은 이어보기와 재분석을 선택하고 재분석 제�
   expect(create).not.toHaveBeenCalled();
   fireEvent.click(submit);
   await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(cancel).not.toHaveBeenCalled();
 });
 
 it('취소 응답 유실 시 이전 UUID가 없음을 확인한 뒤에만 새 분석을 생성한다', async () => {
@@ -159,4 +159,19 @@ it('취소 응답 유실 시 이전 UUID가 없음을 확인한 뒤에만 새 �
   await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
   expect(cancel).toHaveBeenCalledTimes(2);
   expect(create).toHaveBeenCalledTimes(1);
+});
+
+
+it('완료 분석의 새 원금 요청이 거절되면 기존 분석 참조를 유지한다', async () => {
+  saveRunReference('user_1', 'salary', 'previous');
+  vi.spyOn(apiAnalysisService, 'get').mockResolvedValue(previousRun('READY', 'COMPLETE'));
+  const cancel = vi.spyOn(workflowApi, 'cancel');
+  const create = vi.spyOn(apiAnalysisService, 'create').mockRejectedValue(new WorkflowRejected('배분 금액을 확인해 주세요.', 422, 'EXCEEDS_AVAILABLE'));
+  renderSalary({}, 'user_1');
+  fireEvent.click(await screen.findByRole('button', { name: '다시 분석하기' }));
+  fireEvent.click(await screen.findByRole('button', { name: '내 월급 나눠 보기' }));
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+  await screen.findByText('배분 금액을 확인해 주세요.');
+  expect(cancel).not.toHaveBeenCalled();
+  expect(readRunReference('user_1', 'salary')).toBe('previous');
 });
