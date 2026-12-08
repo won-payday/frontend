@@ -182,13 +182,15 @@ export function App({
       onPreviewSave={setPlan}
     />
   );
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback((preserveExpiryNotice = false) => {
     setApiSession(null);
     sessionOwner.current = undefined;
     setExpiredUserId(undefined);
     setSession(null);
-    setSessionExpired(false);
-    setExpiryNoticeAcknowledged(false);
+    if (!preserveExpiryNotice) {
+      setSessionExpired(false);
+      setExpiryNoticeAcknowledged(false);
+    }
     setEvent(null);
     setPlan(null);
     setSettings(null);
@@ -282,19 +284,21 @@ export function App({
       if (event.key !== SESSION_CHANGE_KEY || !event.newValue || isLogoutPending()) return;
       // Bearer 인증은 탭별 독립 세션이다.
       if (session && session !== true && session.tokenType === 'Bearer') return;
-      const wasAuthenticated = Boolean(sessionOwner.current) || sessionExpired;
-      const wasAcknowledged = !sessionOwner.current && expiryNoticeAcknowledged;
+      const hadOwner = Boolean(sessionOwner.current);
       clearRunReferences();
-      clearSession();
-      setSessionExpired(wasAuthenticated);
-      setExpiryNoticeAcknowledged(wasAcknowledged);
+      clearSession(true);
+      // 반복 신호가 아직 처리 중인 인증 종료 안내를 지우지 않도록 한다.
+      if (hadOwner) {
+        setSessionExpired(true);
+        setExpiryNoticeAcknowledged(false);
+      }
       setRestoreError(false);
       setRestoring(true);
       setRestoreAttempt(value => value + 1);
     }
     window.addEventListener('storage', sessionChanged);
     return () => window.removeEventListener('storage', sessionChanged);
-  }, [teamPreview, session, sessionExpired, expiryNoticeAcknowledged, clearSession]);
+  }, [teamPreview, session, clearSession]);
 
   useEffect(() => () => setApiSession(null), []);
 
