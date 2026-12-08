@@ -48,18 +48,20 @@ const fields = {
   loginId: () => screen.getByRole('textbox', { name: '아이디' }),
   password: () => screen.getByLabelText('비밀번호'),
   confirm: () => screen.getByLabelText('비밀번호 확인'),
+  name: () => screen.getByLabelText('이름'),
   submit: () => screen.getByRole('button', { name: '가입하기' }),
 };
 
-type FormValues = { loginId?: string; password?: string; confirm?: string };
+type FormValues = { loginId?: string; password?: string; confirm?: string; name?: string };
 
-function fillForm({ loginId = 'NEWUSER1', password = 'secret-pass', confirm = password }: FormValues = {}) {
+function fillForm({ loginId = 'NEWUSER1', password = 'secret-pass', confirm = password, name = '새회원' }: FormValues = {}) {
   fireEvent.change(fields.loginId(), { target: { value: loginId } });
   fireEvent.change(fields.password(), { target: { value: password } });
   fireEvent.change(fields.confirm(), { target: { value: confirm } });
+  fireEvent.change(fields.name(), { target: { value: name } });
 }
 
-it('3개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', () => {
+it('4개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', () => {
   renderSignup();
 
   expect(screen.getByRole('heading', { name: '회원가입' })).toBeInTheDocument();
@@ -70,6 +72,7 @@ it('3개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', 
   expect(fields.confirm()).toHaveAttribute('type', 'password');
   expect(fields.confirm()).toHaveAttribute('autocomplete', 'new-password');
   expect(screen.queryByRole('textbox', { name: '닉네임' })).not.toBeInTheDocument();
+  expect(fields.name()).toBeInTheDocument();
   expect(screen.getByText('가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.')).toBeInTheDocument();
   expect(screen.getByText('실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.')).toBeInTheDocument();
   expect(screen.getByText('아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.')).toBeInTheDocument();
@@ -218,6 +221,7 @@ describe('시연 모드', () => {
 describe('실서버 모드', () => {
   beforeEach(() => {
     apiClient.defaults.baseURL = base;
+    server.use(http.post(base + '/auth/signup/availability', () => HttpResponse.json({ success: true, data: { available: true }, error: null })));
   });
 
   afterEach(() => {
@@ -234,10 +238,12 @@ describe('실서버 모드', () => {
     );
     const { signIn } = renderSignup({ liveAuth: true });
     fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
     fireEvent.click(fields.submit());
 
     await vi.waitFor(() => expect(signIn).toHaveBeenCalledWith(loginData));
-    expect(body).toEqual({ loginId: 'NEWUSER1', password: 'secret-pass', name: 'NEWUSER1' });
+    expect(body).toEqual({ loginId: 'NEWUSER1', password: 'secret-pass', name: '새회원' });
     expect(Object.keys(body as object).sort()).toEqual(['loginId', 'name', 'password']);
   });
 
@@ -245,6 +251,8 @@ describe('실서버 모드', () => {
     server.use(http.post(base + '/auth/signup', () => HttpResponse.error()));
     const { signIn } = renderSignup({ liveAuth: true });
     fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
     fireEvent.click(fields.submit());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -262,6 +270,8 @@ describe('실서버 모드', () => {
     );
     const { signIn } = renderSignup({ liveAuth: true });
     fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
     fireEvent.click(fields.submit());
 
     expect(await screen.findByRole('alert')).toHaveTextContent('일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요.');
@@ -277,6 +287,8 @@ describe('실서버 모드', () => {
     );
     renderSignup({ liveAuth: true });
     fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
     fireEvent.click(fields.submit());
 
     expect(await screen.findByRole('alert')).toHaveTextContent('입력한 내용을 다시 확인해 주세요.');
