@@ -4,21 +4,19 @@
 .ob-expense-picker { display: grid; min-width: 0; gap: 6px; }
 .ob-expense-label { color: var(--pd-text-2); font-size: 13px; font-weight: 600; }
 .ob-expense-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 11px 13px; border: 1px solid var(--pd-line-strong); border-radius: 12px; background: #fff; color: var(--pd-text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
-.ob-expense-trigger[aria-expanded="true"] { border-color: var(--pd-primary); }
 .ob-expense-trigger:disabled { background: var(--pd-fill); color: var(--pd-text-3); cursor: not-allowed; }
-.ob-expense-trigger > svg { flex-shrink: 0; color: var(--pd-text-2); transition: transform var(--payday-motion-toggle, 200ms) var(--payday-motion-ease, ease); }
-.ob-expense-trigger > svg.is-open { transform: rotate(180deg); }
+.ob-expense-trigger > svg { flex-shrink: 0; color: var(--pd-text-2); }
 .ob-expense-value { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .ob-expense-value > span:last-child { min-width: 0; }
 .ob-expense-value small, .ob-expense-option-copy small { display: block; margin-top: 3px; color: var(--pd-text-3); font-size: 12px; font-weight: 500; }
 .ob-expense-placeholder { color: var(--pd-text-3); font-weight: 500; }
 .ob-expense-trigger-icon, .ob-expense-option-icon { display: grid; flex-shrink: 0; place-items: center; color: var(--pd-primary); }
-.ob-expense-options { display: grid; gap: 6px; min-width: 0; padding: 9px; border: 1px solid var(--pd-line-strong); border-radius: 12px; background: #fff; }
+.ob-expense-options { display: grid; gap: 8px; min-width: 0; padding: 3px; }
 .ob-expense-options--category { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ob-expense-options--date { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .ob-expense-options--account { grid-template-columns: minmax(0, 1fr); }
-.ob-expense-option { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 7px 3px; border: 1px solid transparent; border-radius: 10px; background: var(--pd-fill); color: var(--pd-text); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; overflow-wrap: anywhere; word-break: keep-all; transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease), border-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease); }
-.ob-expense-options--category .ob-expense-option { flex-direction: column; min-height: 74px; }
+.ob-expense-option { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 7px 3px; border: 1px solid transparent; border-radius: 10px; background: var(--pd-fill); color: var(--pd-text); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; overflow-wrap: anywhere; word-break: keep-all; transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease), border-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease); }
+.ob-expense-options--category .ob-expense-option { flex-direction: column; min-height: 82px; }
 .ob-expense-options--account .ob-expense-option { justify-content: flex-start; padding: 12px; text-align: left; min-height: 54px; }
 .ob-expense-options--account .ob-expense-option-copy { flex: 1; min-width: 0; }
 .ob-expense-option[aria-pressed="true"] { background: #e8f4fc; border-color: var(--pd-primary); color: var(--pd-primary); }
@@ -30,3 +28,23 @@
 .app-main .ob-expense-guide p { margin: 6px 0 0; font-size: 12px; overflow-wrap: anywhere; word-break: keep-all; }
 .app-main .ob-expense-hint { margin: -8px 0 0; color: var(--pd-text-3); font-size: 12px; line-height: 1.5; }
 @media (max-width: 340px) { .ob-expense-options--date { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* 선택 전용 화면: 기존 시트 하나만 사용하고, 선택 목록만 스크롤된다. */
+.ob-sheet.ob-expense-sheet--choosing { display: flex; flex-direction: column; overflow: hidden; }
+.ob-expense-sheet--choosing::before, .ob-expense-sheet--choosing > h2 { flex-shrink: 0; }
+.ob-expense-selection-pane, .ob-expense-selection { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.ob-expense-selection-pane:focus { outline: none; }
+.ob-expense-selection-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 8px; }
+.app-main .ob-expense-selection-description { color: var(--pd-text-2); font-size: 14px; line-height: 1.5; margin: 4px 0 14px; word-break: keep-all; }
+.ob-expense-options--category .ob-expense-option-icon { color: var(--pd-text-2); }
+.ob-expense-options--category .ob-expense-option[aria-pressed="true"] .ob-expense-option-icon { color: var(--pd-primary); }
+.ob-expense-options--category .ob-expense-option-check { position: absolute; top: 7px; right: 7px; color: var(--pd-primary); }
+.ob-expense-options--account .ob-expense-option-check { flex-shrink: 0; color: var(--pd-primary); }
+.ob-expense-selection-actions { display: grid; flex-shrink: 0; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 14px; margin-top: 6px; border-top: 1px solid var(--pd-line-strong); }
+.ob-expense-selection-actions > button { min-height: 52px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; }
+.ob-expense-cancel { border: 0; background: var(--pd-fill); color: var(--pd-text); cursor: pointer; }
+.ob-expense-cancel:focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
+.ob-expense-cancel:active { background: var(--pd-line-strong); }
+.ob-expense-selection-actions > .pd-primary { margin: 0; background: var(--pd-primary); color: #fff; }
+.ob-expense-selection-actions > .pd-primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
+@media (prefers-reduced-motion: reduce) { .ob-expense-option { transition: none; } }

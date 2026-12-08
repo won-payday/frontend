@@ -61,10 +61,12 @@ it('생활비 정기지출을 추가하면 API-09 형식으로 저장하고 서�
   const sheet = screen.getByRole('dialog', { name: '정기지출 추가' });
   await user.click(within(sheet).getByRole('button', { name: '정기지출 항목 항목 선택' }));
   await user.click(within(sheet).getByRole('button', { name: '생활비 · 기타', exact: true }));
+  await user.click(within(sheet).getByRole('button',{name:'선택 완료',exact:true}));
   await user.type(within(sheet).getByRole('textbox', { name: '기타 항목 이름' }), '학원비');
   await user.type(within(sheet).getByRole('textbox', { name: '금액' }), '150000');
   await user.click(within(sheet).getByRole('button', { name: '매월 출금일 출금일 선택' }));
   await user.click(within(sheet).getByRole('button', { name: '10일', exact: true }));
+  await user.click(within(sheet).getByRole('button',{name:'선택 완료',exact:true}));
   await user.click(within(sheet).getByRole('button', { name: '저장하기' }));
 
   expect(save).toHaveBeenCalledWith([
@@ -385,11 +387,13 @@ it('공개 체험에서 급여 정보만 조회 전용이며 정기지출 추가
   let sheet=screen.getByRole('dialog',{name:'정기지출 추가'});
   await user.click(within(sheet).getByRole('button',{name:'정기지출 항목 항목 선택'}));
   await user.click(within(sheet).getByRole('button',{name:'관리비',exact:true}));
+  await user.click(within(sheet).getByRole('button',{name:'선택 완료',exact:true}));
   await user.type(within(sheet).getByRole('textbox',{name:'금액'}),'155000');
   await user.click(within(sheet).getByRole('button',{name:'매월 출금일 출금일 선택'}));
   const day=within(sheet).getByRole('group',{name:'매월 출금일 선택 목록'});
   expect(within(day).queryByRole('button',{name:'10일',exact:true})).not.toBeInTheDocument();
   await user.click(within(day).getByRole('button',{name:'15일',exact:true}));
+  await user.click(within(sheet).getByRole('button',{name:'선택 완료',exact:true}));
   expect(within(sheet).getByRole('button',{name:'저장하기'})).toBeDisabled();
   const amount=within(sheet).getByRole('textbox',{name:'금액'});
   await user.clear(amount);await user.type(amount,'150000');
