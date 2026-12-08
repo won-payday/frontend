@@ -278,15 +278,17 @@ export function App({
       if (event.key !== SESSION_CHANGE_KEY || !event.newValue || isLogoutPending()) return;
       // Bearer 인증은 탭별 독립 세션이다.
       if (session && session !== true && session.tokenType === 'Bearer') return;
+      const wasAuthenticated = Boolean(sessionOwner.current) || sessionExpired;
       clearRunReferences();
       clearSession();
+      setSessionExpired(wasAuthenticated);
       setRestoreError(false);
       setRestoring(true);
       setRestoreAttempt(value => value + 1);
     }
     window.addEventListener('storage', sessionChanged);
     return () => window.removeEventListener('storage', sessionChanged);
-  }, [teamPreview, session, clearSession]);
+  }, [teamPreview, session, sessionExpired, clearSession]);
 
   useEffect(() => () => setApiSession(null), []);
 
