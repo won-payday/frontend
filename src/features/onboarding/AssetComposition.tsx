@@ -64,17 +64,14 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
           </g>
         </svg>
         <div className="ob-donut-center" aria-hidden="true">
-          <small>{active ? GROUP_VIEWS[active.kind].label : '자산 구성'}</small>
-          {(!drawable || active) && <strong>{active ? formatRatio(active.ratio) : '확인 필요'}</strong>}
+          {active ? <div className="ob-donut-tooltip" data-testid="asset-chart-tooltip">
+            <small>{GROUP_VIEWS[active.kind].label}</small>
+            <strong>{formatWon(active.amountKrw)}</strong>
+            <span>{formatRatio(active.ratio)}</span>
+          </div> : !drawable ? <strong>확인 필요</strong> : null}
         </div>
       </div>
-      <div className="ob-chart-readout" aria-hidden="true">
-        {active ? <div className="ob-donut-tooltip" data-testid="asset-chart-tooltip">
-          <small>{GROUP_VIEWS[active.kind].label}</small><strong>{formatWon(active.amountKrw)}</strong><span>{formatRatio(active.ratio)}</span>
-        </div> : null}
-      </div>
       <div className="ob-legend">
-        <div className="ob-legend-heading" aria-hidden="true"><span>구분</span><span>금액</span><span>비중</span></div>
         {groups.map(group => (
           <button type="button" className={`ob-legend-row${group.kind === 'DEBT' ? ' is-debt' : ''}`}
             key={group.kind} ref={node => { legendRefs.current[group.kind] = node; }} aria-pressed={selected === group.kind} data-highlighted={active?.kind === group.kind}

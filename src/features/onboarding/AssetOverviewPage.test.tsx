@@ -42,6 +42,9 @@ it('서버가 준 자산 구성 금액·비중과 순금융자산을 보여주�
   const detail = screen.getByRole('region', { name: '상세 자산' });
   expect(profile.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByText('항목을 선택하면 금액과 비중을 확인할 수 있어요.')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '자산 구성', exact: true })).toBeInTheDocument();
+  expect(document.querySelector('.ob-chart-readout')).toBeNull();
+  expect(document.querySelector('.ob-legend-heading')).toBeNull();
   const legend = within(document.querySelector('.ob-legend') as HTMLElement).getByText('대출 잔액').closest('.ob-legend-row') as HTMLElement;
   expect(within(legend).getByText('4,500,000원')).toBeInTheDocument();
   expect(within(legend).getByText('49.7%')).toBeInTheDocument();

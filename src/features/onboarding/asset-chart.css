@@ -147,3 +147,37 @@
   .ob-assets-page button.ob-legend-row b { font-size: 14px; }
   .ob-assets-page .ob-holding strong { font-size: 14px; }
 }
+
+/* The active readout occupies the donut's existing center, not a reserved row. */
+.ob-assets-page .ob-donut { margin-bottom: 10px; }
+.ob-assets-page .ob-donut-center { inset: 24%; min-width: 0; }
+.ob-assets-page .ob-donut-center .ob-donut-tooltip {
+  position: static;
+  transform: none;
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.ob-assets-page .ob-donut-center .ob-donut-tooltip strong {
+  max-width: 100%;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.ob-assets-page .ob-donut-center .ob-donut-tooltip :is(small, span) {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.ob-assets-page .ob-legend { margin-top: 0; }
