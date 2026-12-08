@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiAnalysisService, workflowApi, WorkflowConflict, WorkflowRejected, type AnalysisSession } from '../../api/analysis';
 import { apiDashboardService, canAllocateSalary, canRecommendSalary, isValidAllocationAmount, type Salary } from '../../api/dashboard';
 import { newIdempotencyKey } from '../../api/onboarding';
+import { LoadingState } from '../../components/ui/LoadingState';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -271,7 +272,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
       {!starting && !uncertain && (retryRecommendation || salary.isError) && <Button variant="secondary" onClick={() => void salary.refetch()} disabled={salary.isFetching}>월급 정보 다시 확인</Button>}
       {!starting && storedRunId && active.isError && !expired && <StatusPanel state="error" message="기존 분석 상태를 확인하지 못했어요." onRetry={() => void active.refetch()} />}
       {starting && (
-        <StatusPanel state="loading" message="분석을 접수하고 있어요." />
+        <div className="salary-submit-feedback"><div><LoadingState label="분석 요청 처리 중" /><strong role="status">분석을 접수하고 있어요.</strong></div></div>
       )}
       {uncertainPrincipal !== null && <Button variant="secondary" disabled={starting} onClick={() => void start(uncertainPrincipal)}>같은 분석 요청 다시 시도 · {formatWon(uncertainPrincipal)}</Button>}
       {error && (
