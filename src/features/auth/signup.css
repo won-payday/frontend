@@ -228,3 +228,9 @@
   .signup-page .signup-form { margin-top: 16px; gap: 14px; }
   .signup-page .signup-notice { margin-top: 10px; }
 }
+
+/* Concise signup guidance: retain the required limitations without shrinking text. */
+.signup-page .signup-notice { padding-block: 10px; gap: 3px; font-size: 13px; line-height: 1.45; word-break: keep-all; }
+.signup-page .signup-notice li { overflow-wrap: anywhere; }
+.signup-page .signup-hint { word-break: keep-all; line-height: 1.45; }
+@media (max-width: 360px) { .signup-page .signup-notice { padding-right: 10px; padding-left: 24px; } }
