@@ -1,11 +1,11 @@
 /* 대시보드(#9): D-day·월급 입금 배너·금융 캘린더는 feat/#26-payday-intro-calendar 작업에서 옮겼다.
    색은 payday-intro.css의 .payday-scope 변수를 쓴다. 공통 규격(#7, PR #41) 머지 후 PaydayShell로 옮긴다. */
 .pd-dash { padding-bottom: 8px; }
-.pd-top { margin-bottom: 12px; }
-.dday-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 20px; background: var(--pd-soft-blue); }
+.pd-top { margin-bottom: 20px; }
+.dday-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-radius: 20px; background: var(--pd-soft-blue); }
 .dday-card small { display: block; color: var(--pd-text-2); font-size: 13px; font-weight: 600; }
-.dday-card b { display: block; margin-top: 2px; font-size: 17px; font-weight: 700; }
-.dday-card strong { flex-shrink: 0; color: var(--pd-primary); font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.dday-card b { display: block; margin-top: 4px; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.dday-card strong { flex-shrink: 0; color: var(--pd-primary); font-size: clamp(27px, 8.7vw, 34px); font-weight: 800; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .payday-banner { position: relative; overflow: hidden; margin: -20px -18px 4px; padding: 34px 20px 30px; text-align: center; background: linear-gradient(180deg, #fff 0%, #f3f9ff 28%, #d3eafd 70%, var(--page) 100%); animation: bannerIn .6s ease-out both; }
 .banner-eyebrow { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--pd-soft-blue); color: var(--pd-primary); font-size: 13px; font-weight: 700; }
 .payday-banner h2 { margin: 12px 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
@@ -43,11 +43,11 @@
 .existing-salary-check button { flex-shrink: 0; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--pd-primary); font: inherit; font-weight: 600; cursor: pointer; }
 .existing-salary-check button:disabled { opacity: .6; }
 /* 기존 급여는 D-day와 분리된 일반 카드로 표시한다. */
-.pd-card.existing-salary-card { display: grid; gap: 8px; margin: 12px 0 0; padding: 14px 18px 18px; background: #F0F5FA; }
+.pd-card.existing-salary-card { display: grid; gap: 8px; margin: 12px 0 0; padding: 16px 18px 18px; background: #F0F6FC; }
 .existing-salary-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .existing-salary-head > h2 { margin: 0; min-width: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
 .existing-salary-toggle { display: grid; width: 44px; height: 44px; flex-shrink: 0; place-items: center; padding: 0; border: 0; border-radius: 12px; color: var(--pd-text-2); background: transparent; cursor: pointer; }
-.existing-salary-body { display: grid; gap: 4px; }
+.existing-salary-body { display: grid; gap: 6px; }
 .existing-salary-body[hidden] { display: none; }
 .existing-salary-body > small { color: var(--pd-text-2); font-size: 13px; }
 .existing-salary-body > strong { color: var(--pd-text); font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -59,7 +59,7 @@
 
 /* ── 금융 캘린더 ── */
 /* 일반 카드는 흰 페이지 위 #F9FAFB(--c-surface-sub). 좌우 12px은 캘린더 7칸 폭을 위한 예외로 두고, 제목은 아래 6px 들여쓰기로 18px 선에 맞춘다. */
-.pd-card { margin-bottom: 12px; padding: 18px 12px; border-radius: 20px; background: var(--c-surface-sub); }
+.pd-card { margin-bottom: 16px; padding: 18px 12px; border-radius: 20px; background: var(--c-surface-sub); }
 .pd-card > h2 { margin: 0 0 6px 6px; font-size: 17px; font-weight: 700; }
 .calhead { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 2px; }
 .calhead b { min-width: 112px; font-size: 17px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
@@ -122,7 +122,7 @@
 /* ── 첫 화면(배분 전) 안내 카드 ── */
 .dash-list { padding: 4px 18px; }
 /* 금융 캘린더 아래 안내 카드: 흰 페이지와 구분되는 회청색 배경, 캘린더와 최종 20px. */
-.pd-card.dash-list { margin-top: 20px; background: #F2F5F8; }
+.pd-card.dash-list { margin-top: 20px; background: #F1F5FA; }
 .dash-row { padding: 14px 0; border-bottom: 1px solid #DDE3E8; }
 .dash-row:last-child { border-bottom: 0; }
 .dash-row b { display: block; font-size: 15px; font-weight: 700; }
@@ -132,13 +132,13 @@
 
 /* ── 이번 달 생활비 ── */
 .living-card { padding: 18px; }
-.living-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.living-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .living-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .living-head small { color: var(--pd-text-3); font-size: 13px; font-weight: 600; }
 .living-label { display: block; color: var(--pd-text-2); font-size: 13px; font-weight: 600; }
-.living-amount { display: block; margin: 2px 0; font-size: 28px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.living-amount { display: block; margin: 4px 0; color: var(--pd-primary); font-size: clamp(25px, 7.7vw, 30px); font-weight: 800; overflow-wrap: anywhere; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .living-sub { display: block; color: var(--pd-text-3); font-size: 13px; }
-.living-bar { display: flex; height: 12px; margin: 14px 0 12px; overflow: hidden; border-radius: 999px; background: var(--pd-fill); }
+.living-bar { display: flex; height: 12px; margin: 16px 0 14px; overflow: hidden; border-radius: 999px; background: var(--pd-fill); }
 .living-bar i { min-width: 4px; height: 100%; }
 .app-main .living-note { margin: 12px 0; color: var(--pd-text-3); font-size: 13px; }
 .living-row, .history-row { display: flex; min-height: 36px; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
@@ -216,12 +216,12 @@
 /* Keep card titles and amounts aligned to their related content, not the outer frame. */
 .pd-dash .dday-card > div { min-width: 0; }
 .pd-dash .dday-card b { word-break: keep-all; overflow-wrap: anywhere; }
-.pd-dash .banner-amount { font-size: clamp(30px, 11vw, 46px); overflow-wrap: anywhere; }
+.pd-dash .banner-amount { font-size: clamp(30px, 11vw, 46px); overflow-wrap: anywhere; line-height: 1.15; }
 .pd-dash .payday-banner > p { word-break: keep-all; overflow-wrap: anywhere; }
 .payday-content .payday-banner .banner-ask { margin: 8px 0 0; color: var(--pd-text-2); font-size: 14px; line-height: 1.5; }
 .pd-dash .payday-banner .existing-salary-check { justify-content: center; margin-top: 0; }
 .pd-dash .living-note { margin: 12px 0; color: var(--pd-text-2); font-size: 13px; line-height: 1.5; }
-.pd-dash .living-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; }
+.pd-dash .living-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; }
 .pd-dash .living-row > b, .pd-dash .history-val > b { text-align: right; overflow-wrap: anywhere; }
 .pd-dash .history-item summary strong { text-align: right; overflow-wrap: anywhere; min-width: 0; }
 .pd-dash .todo-btn.button { max-width: 44%; height: auto; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
