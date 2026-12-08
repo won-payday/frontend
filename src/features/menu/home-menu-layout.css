@@ -14,3 +14,15 @@
 .menu-search-page .menu-search-toolbar .search-form button { width: 44px; height: 44px; }
 .menu-search-page .search-result > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .menu-search-page .search-result-icon { flex: none; }
+
+/* Preserve bank chip artwork while giving each independent action a full touch target. */
+.menu-page .service-chip { max-width: 100%; }
+.menu-page .service-chip :is(.service-chip-pin, .service-chip-remove) { display: inline-grid; flex: 0 0 44px; width: 44px; min-height: 44px; height: 44px; padding: 0; place-items: center; border-radius: 8px; }
+.menu-page .service-chip .service-chip-label { min-width: 0; overflow-wrap: anywhere; }
+.menu-search-page .search-recent-chip button:last-child { width: 44px; min-height: 44px; }
+@media (hover: hover) and (pointer: fine) {
+  .menu-page .service-chip :is(.service-chip-pin, .service-chip-remove):hover, .menu-search-page .search-recent-chip button:last-child:hover { background: #e7edf3; color: #00568f; }
+}
+.menu-page .service-chip :is(.service-chip-pin, .service-chip-remove):active, .menu-search-page .search-recent-chip button:last-child:active { background: #d8e6f3; color: #00568f; }
+.menu-page .service-chip :is(button, a):focus-visible, .menu-search-page .search-recent-chip button:focus-visible { outline: 2px solid #0067ac; outline-offset: 1px; }
+.menu-page .toast-message { max-width: calc(100% - 32px); overflow-wrap: anywhere; word-break: keep-all; }
