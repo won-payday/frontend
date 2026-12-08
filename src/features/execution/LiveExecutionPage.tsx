@@ -1,3 +1,4 @@
+import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
