@@ -136,7 +136,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
       <OnboardingStep label="2 / 3 · 내 자산" step={2} />
       <h1 className="ob-title">자산 구성 한 눈에 보기</h1>
 
-      {assets.isPending && <QuerySkeleton label="자산 정보를 불러오는 중이에요." variant="page" />}
+      {assets.isPending && <QuerySkeleton label="자산 정보를 불러오는 중이에요." variant="assets" />}
       {assets.isError && (
         <div className="connect-alert" role="alert">
           {assets.error instanceof OnboardingApiError && assets.error.code === 'SYNC_CONFLICT' ? (
