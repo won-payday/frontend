@@ -1,0 +1,13 @@
+.revision-review .revision-matrix { gap:0; }
+.revision-review .revision-column-head > span { background:transparent; border-radius:0; border-bottom:2px solid var(--c-line); text-align:left; padding:9px 10px; }
+.revision-review .revision-column-head > span:last-child { color:var(--c-primary); border-color:var(--c-primary); }
+.revision-review .revision-line { padding:15px 0; }
+.revision-review .revision-line h4 { font-size:15px; }
+.revision-review .revision-value { background:transparent; padding:8px 10px; border-radius:0; gap:8px; }
+.revision-review .revision-value:last-child { background:var(--c-soft-blue); border-radius:10px; }
+.revision-review .revision-value strong { font-size:18px; letter-spacing:-.025em; }
+.revision-review .revision-date { display:grid; gap:3px; font-size:13px; }
+.revision-review .revision-caption { font-size:12px; margin:0; }
+.revision-review .revision-effect-section { border-top:1px solid var(--c-line); padding-top:16px; }
+.revision-review .revision-explanation p { margin:0; padding:0 0 0 10px; }
+@media(max-width:360px){.revision-review .revision-value{padding:8px 5px}.revision-review .revision-value strong{font-size:15px}}

@@ -5,6 +5,7 @@ import type { PlanLine } from '../../api/dashboard';
 import { formatWon } from '../../utils/format';
 import { LINE_LABEL } from '../dashboard/dashboardView';
 import './plan-product.css';
+import './revision-comparison.css';
 
 const names: Record<string, string> = { PUDDING: '푸딩', WIBEE: '위비', DOOJI: '두지' };
 const identities: Record<string, string> = { PUDDING: '안전', WIBEE: '효율', DOOJI: '성장' };
@@ -63,8 +64,8 @@ export function PlanChanges({ original, edited }: { original: PlanLine[]; edited
         <h4><i aria-hidden="true" style={{ background: colors[line.category] }} />{LINE_LABEL[line.category]}{line.targetLabel && <small>{line.targetLabel}</small>}</h4>
         <div className="revision-values">
           {([['원안', before], ['수정안', after]] as const).map(([label, value]) => <div key={label} className="revision-value" role="group" aria-label={label}>
-            <small>배분 금액</small><strong>{value ? formatWon(value.amountKrw) : '항목 없음'}</strong>
-            <small>실행일</small><span>{value ? value.executionDate ?? '—' : '항목 없음'}</span>
+            <strong>{value ? formatWon(value.amountKrw) : '항목 없음'}</strong>
+            <span className="revision-date"><small>실행일</small> {value ? value.executionDate ?? '—' : '항목 없음'}</span>
           </div>)}
         </div>
       </section>)}
