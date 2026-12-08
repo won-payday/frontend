@@ -1,8 +1,32 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 
-export type ExpensePickerKind = 'category' | 'date' | 'account';
+export type ExpensePickerKind = 'date' | 'account';
 export type ExpenseOption = { value: string; label: string; description?: string; icon?: ReactNode };
+/** 항상 표시되는 카드. 선택 상태만 갱신하며 별도 화면/확인 버튼은 사용하지 않는다. */
+export function ExpenseCategoryCards({ options, value, disabled = false, onChange }: {
+  options: ExpenseOption[];
+  value: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="ob-expense-picker">
+      <span className="ob-expense-label" id={id}>정기지출 항목</span>
+      <div aria-labelledby={id} className="ob-expense-options ob-expense-options--category" role="group">
+        {options.map(option => (
+          <button aria-pressed={option.value === value} className="ob-expense-option" disabled={disabled} key={option.value} onClick={() => onChange(option.value)} type="button">
+            {option.icon && <span className="ob-expense-option-icon" aria-hidden="true">{option.icon}</span>}
+            <span className="ob-expense-option-copy">{option.label}</span>
+            {option.value === value && <Check aria-hidden="true" className="ob-expense-option-check" size={14}/>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 type TriggerProps = {
   label: string;
   placeholder: string;
@@ -45,7 +69,7 @@ type SelectionProps = {
   onConfirm: (value: string) => void;
 };
 
-/** 하나의 BottomSheet에서 입력 폼 대신 표시한다. 카드 탭은 임시 선택만 바꾸고 확인 시에만 반영한다. */
+/** 출금일·계좌만 같은 BottomSheet에서 선택한다. 확인 시에만 반영한다. */
 export function ExpenseSelection({ label, layout, options, value, description, disabled = false, onCancel, onConfirm }: SelectionProps) {
   const [pending, setPending] = useState(value);
   const selected = options.some(option => option.value === pending);
@@ -58,7 +82,7 @@ export function ExpenseSelection({ label, layout, options, value, description, d
             <button aria-pressed={option.value === pending} className="ob-expense-option" disabled={disabled} key={option.value} onClick={() => setPending(option.value)} type="button">
               {option.icon && <span className="ob-expense-option-icon" aria-hidden="true">{option.icon}</span>}
               <span className="ob-expense-option-copy">{option.label}{option.description && <small>{option.description}</small>}</span>
-              {layout !== 'date' && option.value === pending && <Check aria-hidden="true" className="ob-expense-option-check" size={17}/>}
+              {layout === 'account' && option.value === pending && <Check aria-hidden="true" className="ob-expense-option-check" size={17}/>}
             </button>
           ))}
         </div>

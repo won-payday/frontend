@@ -1,9 +1,13 @@
-import { StrictMode, useEffect, useState, type CSSProperties } from 'react';
+import { StrictMode, Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import './styles/global.css';
 import './styles/payday.css';
 const previewPath = window.location.pathname.replace(/\/$/, '');
+// 운영 콘솔은 서버 인증/계약 합의 전 개발용 시안만 허용한다.
+const AdminPreview = import.meta.env.DEV && previewPath === '/preview/admin'
+  ? lazy(() => import('./features/admin/AdminConsolePreview'))
+  : null;
 const dashboardPreview = import.meta.env.DEV && previewPath === '/preview/dashboard';
 const teamPreview = import.meta.env.DEV && (previewPath === '/preview/salary' || dashboardPreview);
 const salaryOnly = teamPreview && new URLSearchParams(window.location.search).get('part') === 'salary';
@@ -30,7 +34,9 @@ function PhonePreview() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {window.self === window.top &&
+    {AdminPreview ? (
+      <Suspense fallback={<p role="status">운영 콘솔 시안을 불러오는 중이에요.</p>}><AdminPreview /></Suspense>
+    ) : window.self === window.top &&
     !window.matchMedia('(display-mode: standalone)').matches &&
     window.matchMedia('(min-width: 431px) and (pointer: fine)').matches ? (
       <PhonePreview />

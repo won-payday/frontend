@@ -1,5 +1,5 @@
 /* ExpenseSheet 전용: 기존 모션·색상 토큰을 사용하고 형제 순서 기반 정렬에 의존하지 않는다. */
-.ob-expense-sheet .ob-expense-form { gap: 14px; }
+.ob-expense-sheet .ob-expense-form { gap: 16px; margin-top: 14px; }
 .ob-expense-sheet .ob-expense-form.ob-form:has(.amount-input) .ob-field input { text-align: left; text-align-last: left; }
 .ob-expense-picker { display: grid; min-width: 0; gap: 6px; }
 .ob-expense-label { color: var(--pd-text-2); font-size: 13px; font-weight: 600; }
@@ -12,11 +12,14 @@
 .ob-expense-placeholder { color: var(--pd-text-3); font-weight: 500; }
 .ob-expense-trigger-icon, .ob-expense-option-icon { display: grid; flex-shrink: 0; place-items: center; color: var(--pd-primary); }
 .ob-expense-options { display: grid; gap: 8px; min-width: 0; padding: 3px; }
-.ob-expense-options--category { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ob-expense-options--category { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; gap: 6px; }
 .ob-expense-options--date { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .ob-expense-options--account { grid-template-columns: minmax(0, 1fr); }
 .ob-expense-option { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 7px 3px; border: 1px solid transparent; border-radius: 10px; background: var(--pd-fill); color: var(--pd-text); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; overflow-wrap: anywhere; word-break: keep-all; transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease), border-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease); }
-.ob-expense-options--category .ob-expense-option { flex-direction: column; min-height: 82px; }
+.ob-expense-options--category .ob-expense-option { flex-direction: column; gap: 5px; min-height: 58px; padding: 8px 3px; background: #fff; border-color: var(--pd-line-strong); border-radius: 12px; }
+.ob-expense-options--category .ob-expense-option[aria-pressed="true"] { background: var(--pd-soft-blue, #e8f4fc); border-color: var(--pd-primary); color: var(--pd-primary); }
+.ob-expense-options--category .ob-expense-option-copy { font-size: 12px; line-height: 1.25; }
+.ob-expense-option:disabled { cursor: not-allowed; opacity: .65; }
 .ob-expense-options--account .ob-expense-option { justify-content: flex-start; padding: 12px; text-align: left; min-height: 54px; }
 .ob-expense-options--account .ob-expense-option-copy { flex: 1; min-width: 0; }
 .ob-expense-option[aria-pressed="true"] { background: #e8f4fc; border-color: var(--pd-primary); color: var(--pd-primary); }
@@ -38,7 +41,7 @@
 .app-main .ob-expense-selection-description { color: var(--pd-text-2); font-size: 14px; line-height: 1.5; margin: 4px 0 14px; word-break: keep-all; }
 .ob-expense-options--category .ob-expense-option-icon { color: var(--pd-text-2); }
 .ob-expense-options--category .ob-expense-option[aria-pressed="true"] .ob-expense-option-icon { color: var(--pd-primary); }
-.ob-expense-options--category .ob-expense-option-check { position: absolute; top: 7px; right: 7px; color: var(--pd-primary); }
+.ob-expense-options--category .ob-expense-option-check { position: absolute; top: 5px; right: 5px; color: var(--pd-primary); }
 .ob-expense-options--account .ob-expense-option-check { flex-shrink: 0; color: var(--pd-primary); }
 .ob-expense-selection-actions { display: grid; flex-shrink: 0; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 14px; margin-top: 6px; border-top: 1px solid var(--pd-line-strong); }
 .ob-expense-selection-actions > button { min-height: 52px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; }
@@ -48,3 +51,21 @@
 .ob-expense-selection-actions > .pd-primary { margin: 0; background: var(--pd-primary); color: #fff; }
 .ob-expense-selection-actions > .pd-primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 @media (prefers-reduced-motion: reduce) { .ob-expense-option { transition: none; } }
+
+/* A안: 항목은 처음부터 보이고 금액/결제 정보가 같은 폼 안에서 이어진다. */
+.ob-expense-amount { display: grid; gap: 5px; min-width: 0; }
+.ob-expense-sheet .ob-expense-form .ob-expense-amount .amount-input { min-height: 60px; padding: 0 12px; background: #fff; }
+.ob-expense-sheet .ob-expense-form .ob-expense-amount .amount-input input,
+.ob-expense-sheet .ob-expense-form .ob-expense-amount .amount-input > span { font-size: clamp(18px, 5.6vw, 25px); font-weight: 750; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ob-expense-sheet .ob-expense-amount .amount-input input::placeholder { color: var(--pd-text-3); }
+.ob-expense-sheet .ob-expense-amount .ob-expense-hint { margin: 0; }
+.ob-expense-payment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; align-items: stretch; }
+.ob-expense-payment .ob-expense-trigger { min-height: 62px; gap: 4px; padding: 8px; font-size: 13px; align-self: stretch; }
+.ob-expense-payment .ob-expense-trigger > svg { width: 15px; }
+.ob-expense-payment .ob-expense-trigger-icon { display: none; }
+.ob-expense-payment .ob-expense-value { width: 100%; }
+.ob-expense-payment .ob-expense-value small { font-size: 11px; }
+.ob-expense-payment + .ob-expense-hint { margin-top: -10px; }
+.ob-expense-sheet .ob-expense-guide { padding: 6px 10px; background: transparent; border: 1px solid var(--pd-line-strong); }
+.ob-expense-sheet .ob-expense-form .ob-form-note { font-size: 12px; line-height: 1.5; }
+@media (max-width: 340px) { .ob-expense-payment { grid-template-columns: minmax(0, 1fr); } .ob-expense-options--category .ob-expense-option { min-height: 56px; } }
