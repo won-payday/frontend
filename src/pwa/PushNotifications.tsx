@@ -27,7 +27,7 @@ export function PushNavigation() {
   return null;
 }
 
-export function PushNotifications({ token, userId }: { token: string; userId: string }) {
+export function PushNotifications({ token, userId, settingsHost = null }: { token: string; userId: string; settingsHost?: HTMLElement | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -46,10 +46,6 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
   const action = useRef<AbortController | null>(null);
   const refresh = useRef<() => void>(() => undefined);
   const isDashboard = location.pathname === '/dashboard';
-  const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setSettingsHost(isDashboard ? document.getElementById('payday-device-settings') : null);
-  }, [isDashboard]);
 
   useEffect(() => {
     if (!pushEnvironment()) return;
