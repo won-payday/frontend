@@ -264,3 +264,22 @@ it('약관 상세를 확인하고 돌아오면 해당 링크에 포커스를 복
   expect(screen.getByRole('checkbox', { name: itemNames[1] })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: itemNames[2] })).not.toBeChecked();
 });
+
+
+it('개별 약관은 숨겨진 커스텀 표시가 아닌 독립 체크박스를 사용하고 원문 이동은 동의 상태를 바꾸지 않는다', async () => {
+  const user = userEvent.setup();
+  renderConsentList();
+  for (const name of itemNames) {
+    const control = screen.getByRole('checkbox', { name });
+    expect(control).toHaveClass('consent-item-control');
+    expect(control).toBeVisible();
+    expect(control.closest('label')).toHaveClass('consent-item-choice');
+    expect(control.parentElement?.querySelector('.custom-checkbox')).toBeNull();
+    expect(control).not.toBeChecked();
+  }
+  await user.click(screen.getByRole('checkbox', { name: itemNames[0] }));
+  await user.click(screen.getAllByRole('link', { name: /내용 확인$/ })[1]);
+  await user.click(screen.getByRole('link', { name: '확인' }));
+  expect(screen.getByRole('checkbox', { name: itemNames[0] })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: itemNames[1] })).not.toBeChecked();
+});
