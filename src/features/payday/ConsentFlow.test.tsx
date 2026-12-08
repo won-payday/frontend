@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/server';
@@ -10,9 +10,15 @@ import { SessionContext } from '../../app/SessionContext';
 import { useLocation } from 'react-router-dom';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from './ConsentFlow';
 
+function HistoryBack() {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => navigate(-1)}>테스트 뒤로가기</button>;
+}
+
 function renderConsentPage(initialEntry = '/payday/consent', basePath = '/payday/consent') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
+      <HistoryBack />
       <Routes>
         <Route path={basePath} element={<ConsentFlow />}>
           <Route index element={<ConsentListPage />} />
@@ -238,6 +244,12 @@ it('약관 상세를 확인하고 돌아오면 해당 링크에 포커스를 복
   await user.click(screen.getByRole('checkbox', { name: itemNames[1] }));
   const name = '우리카드 개인(신용)정보 제3자 제공 동의 내용 확인';
   await user.click(screen.getByRole('link', { name }));
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  await user.click(screen.getByRole('link', { name: '확인' }));
+  expect(screen.getByRole('link', { name })).toHaveFocus();
+  expect(screen.getByRole('checkbox', { name: itemNames[1] })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: itemNames[2] })).not.toBeChecked();
+  await user.click(screen.getByRole('button', { name: '테스트 뒤로가기' }));
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   await user.click(screen.getByRole('link', { name: '확인' }));
   expect(screen.getByRole('link', { name })).toHaveFocus();

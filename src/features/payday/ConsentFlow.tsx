@@ -242,14 +242,15 @@ export function ConsentListPage() {
 
 export function ConsentDetailPage() {
   const { consentId } = useParams();
-  const { catalog } = useConsent();
+  const { catalog, detailReturnRef } = useConsent();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (isConsentId(consentId)) {
+      detailReturnRef.current = consentId;
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       headingRef.current?.focus({ preventScroll: true });
     }
-  }, [consentId]);
+  }, [consentId, detailReturnRef]);
   if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
   const item = consentDocuments[consentId];
   const serverDoc = catalog?.enforced ? catalog.documents.find(doc => doc.documentId === documentIds[consentId]) : undefined;
