@@ -69,7 +69,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const attachCancelDialog = useCallback((dialog: HTMLDialogElement | null) => {
     cancelDialog.current = dialog;
     if (!dialog) setConfirmingCancel(false);
-  }, []);
+  }, [setConfirmingCancel]);
   const cancelDestination = useRef<string | null>(null);
   const [questionCancelOrigin, setQuestionCancelOrigin] = useState<string | null>(null);
   function openCancelDialog() {
