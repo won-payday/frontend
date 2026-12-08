@@ -368,7 +368,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       </fieldset>
       {executions.length > 0 && <section className="pd-card execution-receipt-list" aria-label="실행 내역 조회">
         <h2>실행 내역 조회</h2>
-        {executions.map(e => <button key={e.executionId} type="button" className="execution-receipt-link" aria-pressed={receiptId === e.executionId} disabled={action.pending} onClick={() => setReceiptId(e.executionId)}><span><b>{latest.find(line => line.lineId === e.lineId)?.targetLabel ?? (latest.find(line => line.lineId === e.lineId) ? LINE_LABEL[latest.find(line => line.lineId === e.lineId)!.category] : '실행 결과 조회')}</b><small>{RECEIPT_STATUS[e.status]} · 요청 {formatWon(e.requestedKrw)}</small></span><span aria-hidden="true">›</span></button>)}
+        {executions.map(e => <button key={e.executionId} type="button" className="execution-receipt-link" data-status={e.status} aria-pressed={receiptId === e.executionId} disabled={action.pending} onClick={() => setReceiptId(e.executionId)}><span><b>{latest.find(line => line.lineId === e.lineId)?.targetLabel ?? (latest.find(line => line.lineId === e.lineId) ? LINE_LABEL[latest.find(line => line.lineId === e.lineId)!.category] : '실행 결과 조회')}</b><small>{RECEIPT_STATUS[e.status]} · 요청 {formatWon(e.requestedKrw)}</small></span><span aria-hidden="true">›</span></button>)}
       </section>}
       {notice && <p className="live-notice" role="status">{notice}</p>}
       {unresolvedLine && (
