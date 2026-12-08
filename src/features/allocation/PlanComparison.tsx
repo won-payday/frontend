@@ -50,26 +50,29 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
 }
 export function PlanChanges({ original, edited }: { original: PlanLine[]; edited: PlanLine[] }) {
   const ids = [...new Set([...original, ...edited].map(line => line.lineId))];
-  const changes = ids.flatMap(id => {
-    const before = original.find(line => line.lineId === id), after = edited.find(line => line.lineId === id);
-    if (before && after && before.amountKrw === after.amountKrw && before.executionDate === after.executionDate) return [];
+  const rows = ids.flatMap(id => {
+    const before = original.find(line => line.lineId === id);
+    const after = edited.find(line => line.lineId === id);
     const line = after ?? before;
-    return line ? [{ id, line, before, after }] : [];
+    if (!line) return [];
+    return [{ id, line, before, after, amountChanged: !before || !after || before.amountKrw !== after.amountKrw, dateChanged: !before || !after || before.executionDate !== after.executionDate }];
   });
+  const changed = rows.filter(row => row.amountChanged || row.dateChanged);
+  const unchanged = rows.filter(row => !row.amountChanged && !row.dateChanged);
+  const renderRow = ({ id, line, before, after, amountChanged, dateChanged }: typeof rows[number]) => <section key={id} className="revision-line" aria-label={LINE_LABEL[line.category]}>
+    <h4><i aria-hidden="true" style={{ background: colors[line.category] }} />{LINE_LABEL[line.category]}{line.targetLabel && <small>{line.targetLabel}</small>}</h4>
+    <div className="revision-values">
+      {([['원안', before], ['수정안', after]] as const).map(([label, value]) => <div key={label} className="revision-value" role="group" aria-label={label}>
+        <strong className={amountChanged ? 'revision-changed-value' : undefined}>{value ? formatWon(value.amountKrw) : '항목 없음'}</strong>
+        <span className={'revision-date' + (dateChanged ? ' revision-changed-date' : '')}><small>실행일</small><span>{value ? value.executionDate ?? '—' : '항목 없음'}</span></span>
+      </div>)}
+    </div>
+  </section>;
+  const header = <div className="revision-column-head" aria-hidden="true"><span>원안</span><span>수정안</span></div>;
   return <section className="plan-product-changes" aria-label="원안과 수정안의 변경 금액">
-    <header className="revision-section-heading"><h3>달라진 배분 항목</h3><span>{changes.length}건</span></header>
-    {changes.length ? <div className="revision-matrix">
-      <div className="revision-column-head" aria-hidden="true"><span>원안</span><span>수정안</span></div>
-      {changes.map(({ id, line, before, after }) => <section key={id} className="revision-line" aria-label={LINE_LABEL[line.category]}>
-        <h4><i aria-hidden="true" style={{ background: colors[line.category] }} />{LINE_LABEL[line.category]}{line.targetLabel && <small>{line.targetLabel}</small>}</h4>
-        <div className="revision-values">
-          {([['원안', before], ['수정안', after]] as const).map(([label, value]) => <div key={label} className="revision-value" role="group" aria-label={label}>
-            <strong>{value ? formatWon(value.amountKrw) : '항목 없음'}</strong>
-            <span className="revision-date"><small>실행일</small> {value ? value.executionDate ?? '—' : '항목 없음'}</span>
-          </div>)}
-        </div>
-      </section>)}
-      <p className="revision-caption">— 는 실행일이 없는 항목이에요.</p>
-    </div> : <p className="revision-empty">금액과 실행일이 같아요.</p>}
+    <header className="revision-section-heading"><h3>달라진 배분 항목</h3><span>{changed.length}건</span></header>
+    {changed.length ? <div className="revision-matrix">{header}{changed.map(renderRow)}</div> : <p className="revision-empty">금액과 실행일이 같아요.</p>}
+    {unchanged.length > 0 && <details className="revision-unchanged"><summary>변경 없는 항목 <span>{unchanged.length}개</span></summary>{header}{unchanged.map(renderRow)}</details>}
+    {rows.length > 0 && <p className="revision-caption">— 실행일 없음</p>}
   </section>;
 }

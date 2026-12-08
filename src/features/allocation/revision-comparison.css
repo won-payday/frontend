@@ -11,3 +11,11 @@
 .revision-review .revision-effect-section { border-top:1px solid var(--c-line); padding-top:16px; }
 .revision-review .revision-explanation p { margin:0; padding:0 0 0 10px; }
 @media(max-width:360px){.revision-review .revision-value{padding:8px 5px}.revision-review .revision-value strong{font-size:15px}}
+
+.revision-review .revision-value:last-child { background:transparent; }
+.revision-review .revision-value:last-child strong { color:var(--c-text); }
+.revision-review .revision-value:last-child .revision-changed-value { background:var(--c-soft-blue); color:var(--c-primary); border-radius:6px; padding:4px; margin:-4px; }
+.revision-review .revision-value:last-child .revision-changed-date > span { color:var(--c-primary); font-weight:650; }
+.revision-unchanged { border-block:1px solid var(--c-line-light); }
+.revision-unchanged > summary { display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer; font-weight:600; font-size:14px; }
+.revision-unchanged > summary > span { color:var(--c-text-2); font-weight:400; font-size:12px; }
