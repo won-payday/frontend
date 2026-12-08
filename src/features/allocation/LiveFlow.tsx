@@ -1,5 +1,7 @@
 import './live-flow.css';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import '../analysis/analysis.css';
 import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -107,6 +109,18 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     void run.refetch();
   };
   const question = r.currentQuestion;
+  const blocked = r.mode !== 'USER_EDIT' && r.state === 'BLOCKED' && r.issues.find(issue => issue.code === 'INSUFFICIENT_FUNDS');
+  const asking = !blocked && r.isCurrent && r.state === 'NEEDS_INPUT' && Boolean(question);
+  const analyzing = r.mode !== 'USER_EDIT' && ['RUNNING', 'NEEDS_CALCULATION'].includes(r.state);
+  const busy = action.pending || action.needsRefresh || action.awaitingOutcome || (run.isFetching && !r.isCurrent);
+  function cancelRun(returnToAmount = false) {
+    void action.submit('cancel', async (opts) => {
+      await workflowApi.cancel(id, opts);
+      removeRunReference(userId, salaryId, id);
+      client.removeQueries({ queryKey: ['payday', 'active-run', salaryId], exact: true });
+      navigate(returnToAmount && salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard', { replace: true });
+    }, false);
+  }
   function answer(answerBody: QuestionAnswer) {
     if (!question) return;
     const body = {
@@ -152,23 +166,29 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   return (
     <>
     <section className="payday-scope pd-dash live-flow">
-      <h1>월급 배분 분석</h1>
-      {r.dataAsOf && <small>금융정보 기준 {r.dataAsOf.slice(0, 10)}</small>}
-      <fieldset disabled={action.pending || action.needsRefresh || action.awaitingOutcome || run.isFetching && !r.isCurrent}>
+      {!(asking || analyzing || blocked) && <h1>월급 배분 분석</h1>}
+      {!(asking || analyzing || blocked) && r.dataAsOf && <small>금융정보 기준 {r.dataAsOf.slice(0, 10)}</small>}
+      <fieldset disabled={busy}>
         {!r.isCurrent && (
           <p>
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
           </p>
         )}
-        {['RUNNING', 'NEEDS_CALCULATION'].includes(r.state) && (
-          <p role="status">분석하고 있어요…</p>
+        {(asking || analyzing) && <LiveAnalysisProgress personal={asking && question?.askedBy !== undefined && question.askedBy !== 'COMMON'} />}
+        {blocked && (
+          <section className="live-shortfall">
+            <h1>배분 금액을 다시 확인해 주세요</h1>
+            <p role="alert">{blocked.message}</p>
+            {typeof blocked.shortfallKrw === 'number' && Number.isSafeInteger(blocked.shortfallKrw) && blocked.shortfallKrw > 0 && <p>부족한 금액 <strong>{formatWon(blocked.shortfallKrw)}</strong></p>}
+            <Button onClick={() => cancelRun(true)}>금액 다시 입력하기</Button>
+          </section>
         )}
-        {r.issues.map((i) => (
+        {!blocked && r.issues.map((i) => (
           <p key={i.code} role="status">
             {i.message}
           </p>
         ))}
-        {['BLOCKED', 'FAILED', 'NEEDS_REANALYSIS'].includes(r.state) && (
+        {!blocked && ['BLOCKED', 'FAILED', 'NEEDS_REANALYSIS'].includes(r.state) && (
           <>
             <p>분석을 완료하지 못했어요.</p>
             {r.isCurrent && r.issues.some((i) => i.retryable) && (
@@ -192,53 +212,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             )}
           </>
         )}
-        {r.isCurrent && r.state === 'NEEDS_INPUT' && question && (
-          <section className="pd-card">
-            <h2>{question.text}</h2>
-            {question.choices.map((c) => (
-              <button
-                key={c.optionId}
-                onClick={() =>
-                  answer({ answerType: 'OPTION', optionId: c.optionId })
-                }
-              >
-                {c.label}
-              </button>
-            ))}
-            {question.allowDirectAmount && (
-              <label>
-                직접 입력할 금액
-                <input
-                  type="number"
-                  min="0"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-                <button
-                  disabled={
-                    !amount ||
-                    !Number.isSafeInteger(Number(amount)) ||
-                    Number(amount) < 0
-                  }
-                  onClick={() =>
-                    answer({
-                      answerType: 'DIRECT_AMOUNT',
-                      amountKrw: Number(amount),
-                    })
-                  }
-                >
-                  답변하기
-                </button>
-              </label>
-            )}
-            {question.allowSkip && (
-              <button onClick={() => answer({ answerType: 'SKIP' })}>
-                건너뛰기
-              </button>
-            )}
-          </section>
-        )}
-        {r.speeches.map((s) => (
+        {!asking && !analyzing && !blocked && r.speeches.map((s) => (
           <p key={s.messageId}>
             <b>{roleNames[s.role] ?? s.role}</b> {s.stage && <small>{speechStage[s.stage]}</small>} {s.message}
           </p>
@@ -379,11 +353,12 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 )}
             </section>
           )}
-        <button type="button" onClick={() => cancelDialog.current?.showModal()}>전체 분석 취소</button>
+        {!asking && !blocked && <button type="button" onClick={() => cancelDialog.current?.showModal()}>전체 분석 취소</button>}
       </fieldset>
-      {action.feedback}
-      <Link to="/dashboard">대시보드로</Link>
+      {!asking && action.feedback}
+      {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
+    {asking && question && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={() => cancelDialog.current?.showModal()} />}
     <dialog ref={cancelDialog} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
       <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
       <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
@@ -393,19 +368,58 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       <Button onClick={() => {
         if (!cancelDialog.current?.open) return;
         cancelDialog.current.close();
-        void action.submit('cancel', async (opts) => {
-          await workflowApi.cancel(id, opts);
-          removeRunReference(userId, salaryId, id);
-          client.removeQueries({
-            queryKey: ['payday', 'active-run', salaryId],
-            exact: true,
-          });
-          navigate('/dashboard', { replace: true });
-        }, false);
+        cancelRun();
       }}>분석 취소</Button>
     </dialog>
     </>
   );
+}
+
+function LiveAnalysisProgress({ personal }: { personal: boolean }) {
+  return <section className="analysis-stage-view live-analysis-progress">
+    {personal ? <div className="analysis-friends">
+      {Object.entries(roleNames).map(([role, name]) => <span key={role} className={'tone-' + role.toLowerCase()}><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{name}</b></span>)}
+    </div> : <img className="analysis-art" src="/payday/wibee-saving.png" alt="돼지저금통을 든 위비" />}
+    <h1>{personal ? '세 친구가 각자의 의견을 정리하고 있어요' : '내 금융정보를 살펴보고 있어요'}</h1>
+    <p role="status">금융정보와 배분 조건을 확인하고 있어요.</p>
+    <div className="analysis-dots wave-dots" aria-hidden="true"><i className="current" /><i className="current" /><i className="current" /></div>
+  </section>;
+}
+
+function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback, onCancel }: {
+  question: NonNullable<AnalysisRun['currentQuestion']>;
+  busy: boolean;
+  amount: string;
+  setAmount: (value: string) => void;
+  answer: (value: QuestionAnswer) => void;
+  feedback: ReactNode;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
+  const role = question.askedBy;
+  const personal = role && role !== 'COMMON' && roleNames[role];
+  return <section className="analysis-stage-view live-question-host has-question">
+    <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" onCancel={event => event.preventDefault()}>
+      {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
+      <h2 id="live-question-title">{question.text}</h2>
+      <fieldset disabled={busy}>
+        {question.choices.map(choice => <button type="button" key={choice.optionId} onClick={() => answer({ answerType: 'OPTION', optionId: choice.optionId })}>{choice.label}<ChevronRight size={16} aria-hidden="true" /></button>)}
+        {question.allowDirectAmount && <label>직접 입력할 금액
+          <input type="number" min="0" value={amount} onChange={event => setAmount(event.target.value)} />
+          <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => answer({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) })}>답변하기</button>
+        </label>}
+        {question.allowSkip && <Button variant="secondary" onClick={() => answer({ answerType: 'SKIP' })}>건너뛰기</Button>}
+        <Button variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
+      </fieldset>
+      {busy && !feedback && <small role="status">답변을 확인하고 있어요.</small>}
+      {feedback}
+    </dialog>
+  </section>;
 }
 
 const speechStage = { OPENING: '발표', CHALLENGE: '반박', REPLY: '재반박' };
