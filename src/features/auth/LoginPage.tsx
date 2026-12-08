@@ -272,7 +272,7 @@ export function LoginPage() {
             다른 방법으로 로그인
           </button>
         </form>
-        <p className="visually-hidden" role="status">{pending ? '로그인 중…' : ''}</p>
+        <p className="visually-hidden" role="status" aria-label="로그인 진행 상태">{pending ? '로그인 중…' : ''}</p>
         {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
       <ToastNotice message={loginNotice} className="login-alternative-notice" />
