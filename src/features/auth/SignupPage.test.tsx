@@ -73,15 +73,15 @@ it('4개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', 
   expect(fields.confirm()).toHaveAttribute('type', 'password');
   expect(fields.confirm()).toHaveAttribute('autocomplete', 'new-password');
   expect(screen.queryByRole('textbox', { name: '닉네임' })).not.toBeInTheDocument();
-  expect(fields.name()).toHaveAttribute('placeholder', '이름을 입력해 주세요');
+  expect(fields.name()).not.toHaveAttribute('placeholder');
   expect(screen.getByText('우리WON뱅킹')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: '로그인 정보' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: '사용자 정보' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '로그인 정보' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '사용자 정보' })).not.toBeInTheDocument();
   expect(screen.getByText('실제 금융 거래는 발생하지 않아요.')).toBeInTheDocument();
-  expect(screen.getByText('입력한 값은 저장하거나 전송하지 않아요.')).toBeInTheDocument();
+  expect(screen.queryByText('입력한 값은 저장하거나 전송하지 않아요.')).not.toBeInTheDocument();
   expect(screen.queryByText('체험에 사용할 계정을 만들어 주세요.')).not.toBeInTheDocument();
-  expect(screen.getByText('실제 계좌·이메일·전화번호는 입력하지 않아요.')).toBeInTheDocument();
-  expect(screen.getByText('아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.')).toBeInTheDocument();
+  expect(screen.queryByText('실제 계좌·이메일·전화번호는 입력하지 않아요.')).not.toBeInTheDocument();
+  expect(screen.queryByText('아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   expect(fields.submit()).toBeDisabled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -411,6 +411,9 @@ it('비밀번호와 확인을 하나의 입력 그룹으로 제공하고 중복 
   expect(group).toContainElement(fields.confirm());
   expect(group).not.toContainElement(fields.name());
   expect(fields.loginId()).toHaveAccessibleDescription('아이디 중복 확인 후 가입할 수 있어요.');
+  expect(fields.password()).not.toHaveAttribute('aria-describedby');
+  expect(screen.queryByText('8자 이상 · 최대 72바이트(영문 72자)')).not.toBeInTheDocument();
+  expect(fields.confirm()).not.toHaveAttribute('placeholder');
 });
 
 it('서버 가입에서는 입력값 미저장 안내를 표시하지 않는다', () => {
