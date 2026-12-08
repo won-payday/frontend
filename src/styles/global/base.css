@@ -40,7 +40,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-brand { gap: 8px; color: #1e3348; font-size: 15px; font-weight: 800; letter-spacing: -.4px; white-space: nowrap; }
 .woori-symbol { display: inline-grid; width: 29px; height: 29px; flex: none; place-items: center; border-radius: 10px; background: var(--woori-blue); color: #fff; font-size: 15px; font-weight: 800; font-style: italic; }
 .header-icon { display: inline-grid; width: 38px; height: 38px; flex: none; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #435264; font-size: 21px; text-decoration: none; cursor: pointer; }
-.header-icon:hover { background: #f3f6f8; }
+@media (hover: hover) and (pointer: fine) {
+  .header-icon:hover:not(:disabled):not([aria-disabled='true']) { background: #f3f6f8; }
+}
+.header-icon:active:not(:disabled):not([aria-disabled='true']) { background: #e7edf3; }
 .header-icon:disabled, .header-icon:disabled:hover { background: transparent; color: #aeb8c1; cursor: not-allowed; }
 .header-icon span { line-height: 1; }
 .app-main { flex: 1; padding: 19px 18px 28px; }
@@ -67,3 +70,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .button:disabled { background: #cbd2da; color: #fff; cursor: not-allowed; }
 .full-width { width: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+/* Feedback changes paint, not layout. Feature-specific controls keep their own colors. */
+:where(.button, .header-icon, .menu-shell-logout, .app-nav a, .app-nav button) {
+  transition: background-color var(--payday-motion-hover) var(--payday-motion-ease), color var(--payday-motion-hover) var(--payday-motion-ease), border-color var(--payday-motion-hover) var(--payday-motion-ease);
+}
+.menu-shell-logout:not(:disabled):not([aria-disabled='true']), .app-nav a:not([aria-disabled='true']), .app-nav button:enabled:not([aria-disabled='true']) { cursor: pointer; }
+.app-nav :is(a, button):not(:disabled):not([aria-disabled='true']) { border-radius: 10px; }
+@media (hover: hover) and (pointer: fine) {
+  .app-nav :is(a, button):not(:disabled):not([aria-disabled='true']):hover { background-color: #f3f6f8; }
+  .menu-shell-logout:not(:disabled):not([aria-disabled='true']):hover { background-color: #f3f6f8; }
+}
+.app-nav :is(a, button):not(:disabled):not([aria-disabled='true']):active, .menu-shell-logout:not(:disabled):not([aria-disabled='true']):active { background-color: #e7edf3; }

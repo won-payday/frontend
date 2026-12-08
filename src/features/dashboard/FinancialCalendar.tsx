@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CalendarEntry, DashboardService } from '../../api/dashboard';
-import { formatDayLabel, formatManWon, formatWon } from '../../utils/format';
+import { formatDayLabel, formatDirectedWon } from '../../utils/format';
 
 export const CALENDAR_KEY = ['dashboard', 'calendar'] as const;
 
@@ -55,9 +55,9 @@ function dayLines(entries: CalendarEntry[]) {
     if (items.length > 1) return [{ ...g, text: `${items.length}건`, spoken: `${items.length}건` }];
     const amount = items[0].amountKrw;
     // 미확인 금액은 0원으로 보이지 않게 '확인 중'으로 표시한다.
-    if (amount == null) return [{ ...g, text: '확인 중', spoken: '금액 확인 중' }];
-    const formatted = amount < 1000 ? formatWon(amount) : formatManWon(amount);
-    return [{ ...g, text: `${g.direction === 'IN' ? '+' : '-'}${formatted}`, spoken: formatted }];
+    const formatted = formatDirectedWon(amount, g.direction, true);
+    if (formatted === '금액 확인 중') return [{ ...g, text: '확인 중', spoken: formatted }];
+    return [{ ...g, text: formatted, spoken: formatted.slice(1) }];
   });
 }
 
@@ -136,7 +136,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
           selectedEntries.map((e) => (
             <div key={e.entryId} className="cal-tx">
               <span><b>{e.label}</b>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}{e.certainty === 'UNKNOWN' && <i className="tx-tag">확인 필요</i>}{e.certainty === 'CONDITIONAL' && <i className="tx-tag">조건부</i>}</span>
-              <strong className={e.direction === 'IN' ? 'in' : 'out'}>{e.amountKrw == null ? '금액 확인 중' : `${e.direction === 'IN' ? '+' : '-'}${formatWon(e.amountKrw)}`}</strong>
+              <strong className={e.direction === 'IN' ? 'in' : 'out'}>{formatDirectedWon(e.amountKrw, e.direction)}</strong>
             </div>
           ))
         ) : (

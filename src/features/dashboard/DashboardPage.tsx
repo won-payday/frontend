@@ -6,6 +6,7 @@ import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
+import { certaintyLabel, taxBasisLabel } from '../../utils/financialLabels';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
 import { nextPaydayInMonth, followingMonth } from './calendarQueries';
@@ -334,7 +335,7 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
       {!receipts.length && <small>실행 기록 없음</small>}
     </>}
     {effects.map((effect, index) => <div key={index}>
-      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'}{effect.certainty === 'CONDITIONAL' ? ' (조건부)' : effect.certainty === 'ESTIMATED' ? ' (추정)' : effect.certainty === 'CONFIRMED' ? ' (확인)' : ' (미확인)'} · {effect.taxBasis === 'PRE_TAX' ? '세전' : effect.taxBasis === 'AFTER_TAX' ? '세후' : '세금 기준 미확인'}</small>
+      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'} ({certaintyLabel(effect.certainty)}) · {taxBasisLabel(effect.taxBasis)}</small>
       <small>{typeof effect.comparisonEndDate === 'string' ? '비교 기준일 ' + effect.comparisonEndDate : '비교일 미확인'}</small>
       {typeof effect.evidenceSummary === 'string' && <small>{effect.evidenceSummary}</small>}
     </div>)}

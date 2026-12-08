@@ -19,11 +19,13 @@ export function validExpenseSchedules(value: unknown): value is Expense[] {
   if (!Array.isArray(value) || value.length > 100) return false;
   const ids = new Set<string>();
   for (const row of value) {
-    if (!isRecord(row) || !validEdit(row) || !row.scheduleId || !/^(P01-EXP-(RENT|TEL)|demo-expense-[\w-]+)$/.test(row.scheduleId) || ids.has(row.scheduleId)) return false;
-    if ((row.sourceType !== 'MOCK_SOURCE' && row.sourceType !== 'CUSTOMER_INPUT') ||
-        row.certainty !== (row.active ? 'CONFIRMED' : 'UNKNOWN') ||
-        row.expectedProcessingDate !== (row.active ? expenseDate(row.dueDay as number) : null) ||
-        row.sourceAmountKrw !== null || row.sourceExpectedProcessingDate !== null) return false;
+    if (!isRecord(row)) return false;
+    const fields: Record<string, unknown> = row;
+    if (!validEdit(row) || !row.scheduleId || !/^(P01-EXP-(RENT|TEL)|demo-expense-[\w-]+)$/.test(row.scheduleId) || ids.has(row.scheduleId)) return false;
+    if ((fields.sourceType !== 'MOCK_SOURCE' && row.sourceType !== 'CUSTOMER_INPUT') ||
+        fields.certainty !== (row.active ? 'CONFIRMED' : 'UNKNOWN') ||
+        fields.expectedProcessingDate !== (row.active ? expenseDate(row.dueDay as number) : null) ||
+        fields.sourceAmountKrw !== null || fields.sourceExpectedProcessingDate !== null) return false;
     ids.add(row.scheduleId);
   }
   return !!variantForSchedules(value as Expense[]);

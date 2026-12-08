@@ -1,4 +1,5 @@
 import { formatWon } from '../../utils/format';
+import { certaintyLabel, taxBasisLabel } from '../../utils/financialLabels';
 
 type Effect = {
   metric: string;
@@ -23,8 +24,6 @@ function validEffect(value: unknown): value is Effect {
         typeof e.amountKrw === 'number' && Number.isSafeInteger(e.amountKrw) && e.score === null);
 }
 const known = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 6;
-const taxText: Record<string, string> = { PRE_TAX: '세전', AFTER_TAX: '세후', UNKNOWN: '세금 기준 미확인' };
-const certaintyText: Record<string, string> = { CONFIRMED: '확인', CONDITIONAL: '조건부', ESTIMATED: '추정', UNKNOWN: '미확인' };
 function ScorePosition({ score }: { score?: number | null }) {
   if (!known(score)) return <span>확인 필요</span>;
   return <span style={{ display: 'grid', gap: 4 }}>
@@ -42,7 +41,7 @@ export function FinancialEffects({ effects }: { effects: unknown[] }) {
     {rows.map(e => <div key={e.metric} className="live-effect">
       <span>{e.label}</span>
       {e.metric === 'POST_DEPOSIT_SCORE' ? <ScorePosition score={e.score} /> : <strong>{formatWon(e.amountKrw)}</strong>}
-      <small>{certaintyText[e.certainty]}{e.metric !== 'POST_DEPOSIT_SCORE' && ` · ${taxText[e.taxBasis]}`} · {e.comparisonEndDate ? `${e.comparisonEndDate} 기준` : '비교일 미확인'}</small>
+      <small>{certaintyLabel(e.certainty)}{e.metric !== 'POST_DEPOSIT_SCORE' && ` · ${taxBasisLabel(e.taxBasis)}`} · {e.comparisonEndDate ? `${e.comparisonEndDate} 기준` : '비교일 미확인'}</small>
       {e.evidenceSummary && <details><summary>계산 조건</summary><p>{e.evidenceSummary}</p></details>}
     </div>)}
   </div>;
