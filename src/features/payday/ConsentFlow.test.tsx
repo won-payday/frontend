@@ -214,6 +214,7 @@ it('약관 변경 시 자동 재접수 없이 체크를 초기화하고 새로�
   await acceptAll();
   const all = await screen.findByRole('checkbox', { name: /전체 동의/ });
   expect(all).not.toBeChecked();
+  expect(screen.getByText('약관 내용이 변경되었어요. 변경된 약관을 확인하고 다시 동의해 주세요.')).toBeInTheDocument();
   expect(calls).toHaveLength(1);
   await acceptAll();
   expect(await screen.findByRole('heading', { name: '기관 연결' })).toBeInTheDocument();
@@ -227,5 +228,19 @@ it('접수 영수증이 성공해도 최종 상태에 비활성 기관이 있으
   await acceptAll();
   expect(await screen.findByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   expect(calls).toHaveLength(4);
+  expect(screen.getByText('동의 상태가 확인되지 않았어요. 약관을 다시 확인하고 동의해 주세요.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '기관 연결' })).not.toBeInTheDocument();
+});
+
+it('약관 상세를 확인하고 돌아오면 해당 링크에 포커스를 복원하고 선택 상태는 유지한다', async () => {
+  const user = userEvent.setup();
+  renderConsentList();
+  await user.click(screen.getByRole('checkbox', { name: itemNames[1] }));
+  const name = '우리카드 개인(신용)정보 제3자 제공 동의 내용 확인';
+  await user.click(screen.getByRole('link', { name }));
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  await user.click(screen.getByRole('link', { name: '확인' }));
+  expect(screen.getByRole('link', { name })).toHaveFocus();
+  expect(screen.getByRole('checkbox', { name: itemNames[1] })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: itemNames[2] })).not.toBeChecked();
 });
