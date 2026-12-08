@@ -2,7 +2,6 @@ import { SkeletonBlock } from '../../components/ui/Skeleton';
 import { ToastNotice } from '../../components/ui/ToastNotice';
 import { useTransientNotice } from '../../hooks/useTransientNotice';
 import { formatWon } from '../../utils/format';
-import './bank-home-feedback.css';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -226,7 +225,8 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
       </section>
 
       <section className="home-feature-carousel" data-event={activeEvent === 0 ? 'payday' : 'calendar'} aria-label="이벤트 및 추천 서비스"
-        onMouseEnter={() => setEventHovered(true)} onMouseLeave={() => setEventHovered(false)}
+        onPointerEnter={pointer => { if (pointer.pointerType === 'mouse') setEventHovered(true); }}
+        onPointerLeave={pointer => { if (pointer.pointerType === 'mouse') setEventHovered(false); }}
         onFocus={event => { if (event.target.matches(":focus-visible")) setEventFocused(true); }}
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setEventFocused(false); }}>
         <div className="home-feature-copy">
@@ -251,7 +251,10 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
           <button
             type="button"
             aria-label={eventPaused ? '이벤트 자동 넘김 재생' : '이벤트 자동 넘김 정지'}
-            onClick={() => setEventPaused((paused) => !paused)}
+            onClick={() => {
+              if (eventPaused) setEventFocused(false);
+              setEventPaused(!eventPaused);
+            }}
           >
             {eventPaused ? <Play size={15} fill="currentColor" /> : <Pause size={15} />}
           </button>

@@ -127,10 +127,10 @@ it('마우스 탐색 중에는 자동 전환을 일시정지한다', () => {
     read.mockResolvedValue({ accounts: [] });
     mount();
     const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
-    fireEvent.mouseEnter(banner);
+    fireEvent.pointerEnter(banner, { pointerType: 'mouse' });
     act(() => { vi.advanceTimersByTime(16000); });
     expect(banner).toHaveAttribute('data-event', 'payday');
-    fireEvent.mouseLeave(banner);
+    fireEvent.pointerLeave(banner, { pointerType: 'mouse' });
     act(() => { vi.advanceTimersByTime(8000); });
     expect(banner).toHaveAttribute('data-event', 'calendar');
   } finally { vi.useRealTimers(); }
@@ -150,8 +150,30 @@ it('모션 감소 설정에서는 자동 전환을 기본 정지한다', () => {
     expect(screen.getByRole('button', { name: '이벤트 자동 넘김 재생' })).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(16000); });
     expect(banner).toHaveAttribute('data-event', 'payday');
+    const play = screen.getByRole('button', { name: '이벤트 자동 넘김 재생' });
+    const matches = vi.spyOn(play, 'matches').mockReturnValue(true);
+    try {
+      act(() => play.focus());
+      fireEvent.click(play);
+      expect(play).toHaveFocus();
+      act(() => { vi.advanceTimersByTime(8000); });
+      expect(banner).toHaveAttribute('data-event', 'calendar');
+    } finally { matches.mockRestore(); }
   } finally {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   }
+});
+
+it('터치로 배너를 수동 이동해도 자동 전환을 유지한다', () => {
+  vi.useFakeTimers();
+  try {
+    read.mockResolvedValue({ accounts: [] });
+    mount();
+    const banner = screen.getByRole('region', { name: '이벤트 및 추천 서비스' });
+    fireEvent.pointerEnter(banner, { pointerType: 'touch' });
+    fireEvent.click(screen.getByRole('button', { name: '다음 이벤트' }));
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(banner).toHaveAttribute('data-event', 'payday');
+  } finally { vi.useRealTimers(); }
 });
