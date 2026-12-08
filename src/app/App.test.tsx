@@ -1,4 +1,4 @@
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { App } from './App';
 import { http, HttpResponse } from 'msw';
@@ -42,4 +42,23 @@ it.each(['/login', '/dashboard', '/payday/entry', '/allocation?runId=old'])('인
   await screen.findByRole('link', { name: '전체 메뉴' });
   expect(window.location.pathname).toBe('/');
   expect(window.location.search).toBe('');
+});
+
+
+it('기존 실제 로그인 세션의 전체 메뉴에는 공개 체험 관리 UI가 표시되지 않는다', async () => {
+  window.history.replaceState(null, '', '/');
+  server.use(
+    http.get('*/api/v1/auth/session', () => HttpResponse.json({
+      success: true, data: { userId: 'user_1' }, error: null,
+    })),
+    http.get('*/api/v1/auth/profile', () => HttpResponse.json({
+      success: true, data: { userId: 'user_1', name: '테스트' }, error: null,
+    })),
+  );
+  render(<App />);
+  fireEvent.click(await screen.findByRole('link', { name: '전체 메뉴' }));
+  expect(await screen.findByRole('region', { name: '최근 및 즐겨찾기' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: '체험 안내' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '체험 초기화' })).not.toBeInTheDocument();
 });

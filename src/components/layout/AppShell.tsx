@@ -3,6 +3,7 @@ import { Bell, Bot, ChartPie, ChevronLeft, House, IdCard, Menu, Search, Settings
 import { PaydayHomeLink } from './PaydayHomeLink';
 import { useSession } from '../../app/SessionContext';
 import { MenuUserLabel } from './MenuUserLabel';
+import { DemoExperienceSettings } from '../../app/DemoModeNotice';
 
 /** 하단 탭 '주식' 아이콘: 둥근 사각형 안의 상승 꺾은선 (lucide와 같은 24px·선 2px·currentColor) */
 function StockTabIcon() {
@@ -105,7 +106,10 @@ export function AppShell() {
           </>
         )}
       </header>}
-      <main className={pathname === '/' ? 'app-main app-main--home' : isMenuHome ? 'app-main app-main--menu' : isMenuSearch ? 'app-main app-main--search' : isBankArea ? 'app-main app-main--bank' : pathname === '/payday/intro' ? 'app-main app-main--brand' : 'app-main app-main--flow'}><Outlet /></main>
+      <main className={pathname === '/' ? 'app-main app-main--home' : isMenuHome ? 'app-main app-main--menu' : isMenuSearch ? 'app-main app-main--search' : isBankArea ? 'app-main app-main--bank' : pathname === '/payday/intro' ? 'app-main app-main--brand' : 'app-main app-main--flow'}>
+        <Outlet />
+        {isMenuHome && publicDemo && <DemoExperienceSettings onReset={signOut} />}
+      </main>
       {pathname === '/' && (
         <nav className="app-nav" aria-label="주 메뉴">
           <button disabled type="button"><ShoppingBag aria-hidden="true" size={24} strokeWidth={2} />상품</button>

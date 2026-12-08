@@ -37,7 +37,7 @@ import { createMockOnboardingService } from '../features/onboarding/mockOnboardi
 import { createMockSyncService } from '../features/payday/connect/mockSyncService';
 import { getDocumentMode, getRouterWindow } from './serviceMode';
 import { readDemoIdentity, resetDemoStorage } from './demoSession';
-import { DemoNotice, JudgeEntryPending, DemoAnalysisPending } from './DemoModeNotice';
+import { JudgeEntryPending, DemoAnalysisPending } from './DemoModeNotice';
 import {
   BrowserRouter,
   MemoryRouter,
@@ -376,7 +376,6 @@ function ServiceApp({
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, publicDemo, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: publicDemo ? demoIdentity : session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} basename={publicDemo ? '/demo' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
-          {publicDemo && <DemoNotice onReset={resetDemo} />}
           {!teamPreview && <PushNavigation />}
           {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
