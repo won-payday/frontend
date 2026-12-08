@@ -69,6 +69,8 @@ export function SalaryEntry({
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
+        aria-invalid={amount < MIN_ALLOCATION_KRW}
+        aria-describedby={amount < MIN_ALLOCATION_KRW ? "salary-minimum-error" : undefined}
         inputMode="numeric"
         type="text"
         autoComplete="off"
@@ -91,7 +93,7 @@ export function SalaryEntry({
         }}
         onBlur={() => setEditing(false)}
       />
-      <div className="salary-hint" aria-live="polite">
+      <div className={`salary-hint${amount < MIN_ALLOCATION_KRW ? " salary-hint--error" : ""}`} id="salary-minimum-error" aria-live="polite">
         {amount < MIN_ALLOCATION_KRW ? '최소 20만원부터 배분할 수 있어요.' : !remainingMode && showRemaining && amount <= salary.available
           ? '급여통장에 남길 월급 ' + formatWon(salary.amount - amount)
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.'}
