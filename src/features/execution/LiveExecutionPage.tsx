@@ -1,7 +1,7 @@
 import './execution-layout.css';
 import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Wallet } from 'lucide-react';
 import { useSession } from '../../app/SessionContext';
 import { DEMO_DATE } from '../demo/publicScenario';
@@ -64,13 +64,17 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
   });
   const [check, setCheck] = useState<Check | null>(null);
   const checkHeading = useRef<HTMLHeadingElement>(null);
-  const receiptHeading = useRef<HTMLHeadingElement>(null);
+  const focusedReceipt = useRef('');
   useEffect(() => { if (check) checkHeading.current?.focus(); }, [check]);
   const [notice, setNotice] = useState('');
   const [reapprovalRequired, setReapprovalRequired] = useState(false);
   const [unresolvedLine, setUnresolvedLine] = useState('');
   const [receiptId, setReceiptId] = useState('');
-  useEffect(() => { if (receiptId) receiptHeading.current?.focus(); }, [receiptId]);
+  const attachReceiptHeading = useCallback((heading: HTMLHeadingElement | null) => {
+    if (!heading || !receiptId || focusedReceipt.current === receiptId) return;
+    focusedReceipt.current = receiptId;
+    heading.focus();
+  }, [receiptId]);
   const action = useLiveAction(async () => {
     setCheck(null);
     await detail.refetch({ throwOnError: true });
@@ -378,7 +382,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           />
         ) : (
           <section className="execution-result-panel" aria-labelledby="execution-result-title">
-            <h2 id="execution-result-title" ref={receiptHeading} tabIndex={-1}>실행 결과</h2>
+            <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
             <p role="status">
             {receipt.data
               ? {
