@@ -78,3 +78,12 @@
 .execution-result-values .execution-actual strong { text-align:left; font-size:27px; line-height:1.35; }
 .live-execution .live-primary-action { min-height:54px; }
 @media(max-width:360px){.live-execution .execution-product-summary {padding:14px;} .live-execution .execution-check-panel {padding:12px;} }
+
+/* Review: one amount hierarchy, quotes adjacent to their product. */
+.live-execution .execution-product-summary {background:transparent;border:0;border-bottom:1px solid var(--c-line);border-radius:0;padding:4px 0 20px;margin-bottom:20px;}
+.live-execution .execution-product-summary > svg {display:none;}
+.live-execution .execution-product-summary > strong {color:var(--c-text);}
+.live-execution .execution-items-title {font-size:17px;margin:0 0 4px;}
+.live-execution .execution-product-line .execution-quote {margin:6px 0;background:var(--c-surface-sub);border:0;border-radius:12px;}
+.live-execution .execution-approval-note {font-size:13px;color:var(--c-text-2);line-height:1.6;margin:16px 0 10px;}
+.live-execution fieldset {min-width:0;}
