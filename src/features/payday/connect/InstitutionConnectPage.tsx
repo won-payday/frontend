@@ -1,4 +1,5 @@
 import { QuerySkeleton } from '../../../components/ui/Skeleton';
+import { useSession } from '../../../app/SessionContext';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiOnboardingService, assetsKey } from '../../../api/onboarding';
@@ -29,6 +30,7 @@ function readConsentIds(state: LocationState): string[] | null {
 }
 
 export function InstitutionConnectPage({ service, requireConsent = false, pollMs = 800, revealMs = 540 }: Props) {
+  const { publicDemo } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const consentIds = readConsentIds(location.state as LocationState) ?? (requireConsent ? null : DEMO_CONSENT_IDS);
@@ -208,7 +210,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
             open={opened.includes(view.code)}
             state={rowState(view.code)}
             retrying={starting || (isRunning && !error)}
-            assetSyncId={requireConsent ? sync?.syncId : undefined}
+            assetSyncId={requireConsent || publicDemo ? sync?.syncId : undefined}
             view={view}
           />
         ))}

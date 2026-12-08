@@ -10,3 +10,11 @@
 .ob-salary-note > span { overflow-wrap: anywhere; }
 .ob-section-head .ob-section-title { min-width: 0; word-break: keep-all; }
 .ob-section-head .ob-edit-link { flex-shrink: 0; }
+
+/* 공개 체험의 고정 설정: 작동하지 않는 버튼 대신 읽기 전용 상태와 이유를 표시한다. */
+.ob-demo-readonly { flex: 0 0 auto; padding: 4px 8px; border-radius: 6px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.app-main .ob-demo-inline-note { margin: 8px 0 0; color: var(--pd-text-2); font-size: 12px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.ob-demo-bill-note { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; padding: 13px 14px; border-radius: 12px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 13px; line-height: 1.6; }
+.ob-demo-bill-note > svg { flex: 0 0 auto; margin-top: 2px; color: var(--pd-primary); }
+.ob-demo-bill-note b { color: var(--pd-text); font-size: 13px; font-weight: 600; }
+.app-main .ob-demo-bill-note p { margin: 2px 0 0; color: inherit; font-size: 12px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }

@@ -22,12 +22,15 @@ export function SalaryEntry({
   showRemaining = true,
   remainingMode = false,
   disabled = false,
+  supportedAmounts,
 }: {
   salary: SalaryNotice;
   onStart: (value: number) => void;
   showRemaining?: boolean;
   remainingMode?: boolean;
   disabled?: boolean;
+  /** 검산된 고정 체험에서만 제공. 일반 서비스의 원금 입력은 유지한다. */
+  supportedAmounts?: readonly number[];
 }) {
   usePaydayLabel(remainingMode ? '남은 돈 나누기' : '월급 입금');
   const [amount, setAmount] = useState(salary.available);
@@ -44,7 +47,9 @@ export function SalaryEntry({
         ? '필수 배정 예상액을 확인하지 못했어요.'
         : reserveKnown && amount < reserve
           ? `필수 배정을 위해 최소 ${formatWon(reserve)}이 필요해요.`
-          : null;
+          : supportedAmounts && !supportedAmounts.includes(amount)
+            ? '체험에서는 아래의 준비된 금액을 선택해 주세요.'
+            : null;
   const minimum = reserveKnown ? Math.max(MIN_ALLOCATION_KRW, reserve) : MIN_ALLOCATION_KRW;
   const hasRange = (reserve === undefined || reserveKnown) && minimum <= salary.available;
   const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
@@ -107,7 +112,7 @@ export function SalaryEntry({
         className="salary-amount"
         aria-label="나눌 금액"
         aria-invalid={amountError !== null}
-        aria-describedby={hasRange ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
+        aria-describedby={hasRange || supportedAmounts ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
         inputMode="numeric"
         type="text"
         autoComplete="off"
@@ -130,7 +135,7 @@ export function SalaryEntry({
         onBlur={() => setEditing(false)}
       />
       <div className="salary-entry-feedback">
-      {hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
+      {supportedAmounts ? <p id="salary-input-range" className="salary-entry-minimum">시연용 선택 금액 · {supportedAmounts.map(value => formatWon(value)).join(' / ')}</p> : hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
       <div className={`salary-hint${amountError ? ' salary-hint--error' : ''}`} id="salary-minimum-error" aria-live="polite">
         {amountError ?? (showRemaining
           ? '급여통장에 남길 월급 ' + formatWon(salary.available - amount)
@@ -139,7 +144,7 @@ export function SalaryEntry({
       </div>
       <div className="salary-pad">
         <div className="salary-quick">
-          {[-100000, -50000, 50000, 100000].map((step) => (
+          {supportedAmounts ? supportedAmounts.map(value => <button key={value} type="button" aria-pressed={amount === value} onClick={() => { setAmount(value); setFresh(true); }}>{formatWon(value)}</button>) : [-100000, -50000, 50000, 100000].map((step) => (
             <button
               key={step}
               disabled={amount + step < 0 || (step > 0 && amount + step > salary.available)}

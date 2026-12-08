@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { PaydayActions } from '../../components/layout/PaydayActions';
 import { formatWon } from '../../utils/format';
 import { SalaryEntry } from './SalaryEntry';
+import { supportedAmountsForReserve } from '../demo/publicScenario';
 import { useSession } from '../../app/SessionContext';
 import { readRunReference, saveRunReference, removeRunReference, readSelectionReference } from '../allocation/runReference';
 
@@ -62,7 +63,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const navigate = useNavigate();
   const salary = useSalaryDetails(id);
   const client = useQueryClient();
-  const { userId } = useSession();
+  const { userId, publicDemo } = useSession();
   const activeKey = ['payday', 'active-run', id];
   const [storedRunId, setStoredRunId] = useState(() => readRunReference(userId, id) ?? client.getQueryData<AnalysisSession>(activeKey)?.runId ?? null);
   const active = useQuery({
@@ -264,6 +265,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
             available: salary.data.selectableMaxKrw,
             requiredReserve: reserve,
           }}
+          supportedAmounts={publicDemo ? supportedAmountsForReserve(reserve) : undefined}
           onStart={(principal) => void start(principal)}
           disabled={recommendationBlocked || salary.isFetching || salary.isError}
           remainingMode={remainingMode}

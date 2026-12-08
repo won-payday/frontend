@@ -41,7 +41,7 @@ export function LiveRunPage() {
 }
 function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const client = useQueryClient();
-  const { userId } = useSession();
+  const { userId, publicDemo } = useSession();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const key = ['payday', 'run', id];
@@ -407,6 +407,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     );
                   }}
                 />
+              ) : publicDemo ? (
+                <p className="live-notice">체험에서는 준비된 원안만 적용할 수 있어요.</p>
               ) : (
                 <button onClick={() => setEditing(true)}>
                   금액·실행일 수정

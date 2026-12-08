@@ -7,10 +7,12 @@ import type { OnboardingService } from '../../api/onboarding';
 import { createMockOnboardingService, MOCK_SALARY_ACCOUNT, type OnboardingMockScenario } from './mockOnboardingService';
 import type { PayrollLookup, SavedPayroll } from './payrollDraft';
 import { PayrollSetupPage } from './PayrollSetupPage';
+import { SessionContext } from '../../app/SessionContext';
 
-function renderPage(service: OnboardingService & Partial<PayrollLookup>) {
+function renderPage(service: OnboardingService & Partial<PayrollLookup>, publicDemo = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
+    <SessionContext.Provider value={{isAuthenticated: true, publicDemo, signIn: () => undefined, signOut: () => undefined}}>
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/onboarding/setup']}>
         <Routes>
@@ -18,7 +20,8 @@ function renderPage(service: OnboardingService & Partial<PayrollLookup>) {
           <Route path="/dashboard" element={<h1>대시보드</h1>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
+    </SessionContext.Provider>,
   );
 }
 
@@ -361,4 +364,49 @@ it('알림 미확인 상태에서 선택한 뒤 다시 꺼도 이용 안내는 �
   expect(toggle).not.toBeChecked();
   expect(screen.getByText(/알림을 끄더라도 월급 배분은 이용할 수 있어요/)).toBeInTheDocument();
   expect(screen.queryByText(/기존 알림 설정을 확인할 수 없어요/)).not.toBeInTheDocument();
+});
+
+
+it('공개 체험에서 급여 정보만 조회 전용이며 정기지출 추가·수정·제외를 체험한다', async () => {
+  const service = mock();
+  const save = vi.spyOn(service, 'saveExpenses');
+  const user = userEvent.setup();
+  renderPage(service, true);
+  const salary = await screen.findByRole('region', { name: '급여 정보' });
+  const bills = await screen.findByRole('region', { name: '매달 나가는 돈' });
+  expect(within(salary).getByText('조회 전용')).toBeInTheDocument();
+  expect(within(salary).queryByRole('button', { name: '수정' })).not.toBeInTheDocument();
+  expect(within(bills).queryByText('조회 전용')).not.toBeInTheDocument();
+  expect(within(bills).getByRole('note')).toHaveTextContent('1만 원 단위');
+  expect(within(bills).getByText('2건')).toBeInTheDocument();
+  await user.click(within(bills).getByRole('button', {name:'＋ 정기지출 추가'}));
+  let sheet=screen.getByRole('dialog',{name:'정기지출 추가'});
+  await user.selectOptions(within(sheet).getByRole('combobox',{name:'정기지출 항목'}),'관리비');
+  await user.type(within(sheet).getByRole('textbox',{name:'금액'}),'155000');
+  const day=within(sheet).getByRole('combobox',{name:'매월 출금일'});
+  expect(within(day).queryByRole('option',{name:'10일'})).not.toBeInTheDocument();
+  await user.selectOptions(day,'15');
+  expect(within(sheet).getByRole('button',{name:'저장하기'})).toBeDisabled();
+  const amount=within(sheet).getByRole('textbox',{name:'금액'});
+  await user.clear(amount);await user.type(amount,'150000');
+  await user.click(within(sheet).getByRole('button',{name:'저장하기'}));
+  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(within(bills).getByText('3건')).toBeInTheDocument();
+  await user.click(within(bills).getByRole('button',{name:/관리비/}));
+  sheet=screen.getByRole('dialog',{name:'정기지출 수정'});
+  const edit=within(sheet).getByRole('textbox',{name:'금액'});
+  await user.clear(edit);await user.type(edit,'200000');
+  await user.click(within(sheet).getByRole('button',{name:'저장하기'}));
+  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(within(bills).getByRole('button',{name:/관리비/})).toHaveTextContent('200,000원');
+  await user.click(within(bills).getByRole('button',{name:/관리비/}));
+  await user.click(within(screen.getByRole('dialog',{name:'정기지출 수정'})).getByRole('button',{name:'목록에서 빼기'}));
+  await waitFor(()=>expect(within(bills).getByText('2건')).toBeInTheDocument());
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(save.mock.calls[2][0][0].active).toBe(false);
+  const toggle=within(salary).getByRole('switch',{name:'월급 입금 알림 받기'});
+  await waitFor(()=>expect(toggle).toBeEnabled());
+  await user.click(toggle);expect(toggle).not.toBeChecked();
+  await user.click(screen.getByRole('button',{name:'내 대시보드 보기'}));
+  expect(await screen.findByRole('heading',{name:'대시보드'})).toBeInTheDocument();
 });

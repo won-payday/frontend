@@ -7,6 +7,7 @@ import { LIVING_ITEMS, LIVING_OTHER, LIVING_CODES } from './onboardingView';
 import { AccountSelect, DAYS } from './SetupSheetFields';
 
 type ExpenseSheetProps = {
+  publicDemo?: boolean;
   expense: Expense | null;
   accounts: Account[];
   defaultAccountRef: string;
@@ -17,7 +18,7 @@ type ExpenseSheetProps = {
 };
 
 /** 생활비 정기지출 추가·수정·빼기 (기획 F07, API-09). 실제 자동이체를 바꾸지 않는다. */
-export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, error, onSave, onClose }: ExpenseSheetProps) {
+export function ExpenseSheet({ publicDemo = false, expense, accounts, defaultAccountRef, saving, error, onSave, onClose }: ExpenseSheetProps) {
   const purpose = expense?.purpose ?? 'LIVING';
   const method = expense ? expense.paymentMethod : 'BANK';
   const paymentMethod = method === 'BANK' || method === 'CARD' ? method : null;
@@ -39,7 +40,9 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
   const validAmount = (value: number) => Number.isSafeInteger(value) && value >= 0;
   const validDay = (value: number) => Number.isInteger(value) && value >= 1 && value <= 31;
   const canRemove = Boolean(expense && expense.amountKrw != null && validAmount(expense.amountKrw) && validDay(expense.dueDay) && expense.paymentAccountRef && paymentMethod);
-  const valid = editable && paymentMethod !== null && item !== '' && label.length > 0
+  const demoAmountValid = !publicDemo || (Number(amount) >= 10000 && Number(amount) <= 1600000 && Number(amount) % 10000 === 0);
+  const demoDayValid = !publicDemo || (Number(dueDay) >= 11 || (Number(dueDay) >= 1 && Number(dueDay) <= 7));
+  const valid = editable && paymentMethod !== null && item !== '' && label.length > 0 && demoAmountValid && demoDayValid
     && amount.trim() !== '' && validAmount(Number(amount)) && validDay(Number(dueDay)) && validPayrollAccount(accountRef, accounts);
 
   function remove() {
@@ -90,6 +93,7 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
   return (
     <BottomSheet onClose={onClose} title={expense ? '정기지출 수정' : '정기지출 추가'}>
       <form className="ob-form" onSubmit={submit}>
+        {publicDemo && <p className="ob-form-note">가상 정보로 체험해 주세요. 금액은 1만 원 단위, 출금일은 11~31일 또는 1~7일, 출금 계좌는 준비된 급여통장만 지원해요. 생활비 정기지출 합계는 160만 원까지 가능해요.</p>}
         <label className="ob-field">정기지출 항목
           <select onChange={(event) => setItem(event.target.value)} value={item}>
             <option value="">항목 선택</option>
@@ -107,12 +111,13 @@ export function ExpenseSheet({ expense, accounts, defaultAccountRef, saving, err
           <label className="ob-field">매월 출금일
             <select onChange={(event) => setDueDay(event.target.value)} value={dueDay}>
               <option value="">선택</option>
-              {DAYS.map((day) => <option key={day} value={day}>{day}일</option>)}
+              {DAYS.filter(day => !publicDemo || day <= 7 || day >= 11).map((day) => <option key={day} value={day}>{day}일</option>)}
             </select>
           </label>
         </div>
         <AccountSelect accounts={accounts} label="출금 계좌" onChange={setAccountRef} value={accountRef} />
         <p className="ob-form-note">실제 자동이체는 바뀌지 않아요. 날짜가 없는 달은 말일로 계산해요.</p>
+        {publicDemo && amount !== '' && !demoAmountValid && <p className="ob-sheet-error" role="status">1만 원 이상 160만 원 이하의 1만 원 단위 금액을 입력해 주세요.</p>}
         {error && <p className="ob-sheet-error" role="alert">{error}</p>}
         <button className="button button--primary pd-primary" disabled={!valid || saving} type="submit">{saving ? '저장하는 중…' : '저장하기'}</button>
         {expense && <button className="ob-danger" disabled={saving || !canRemove} onClick={remove} type="button">목록에서 빼기</button>}

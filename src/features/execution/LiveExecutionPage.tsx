@@ -2,6 +2,8 @@ import './execution-layout.css';
 import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
+import { useSession } from '../../app/SessionContext';
+import { DEMO_DATE } from '../demo/publicScenario';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiDashboardService, type PlanLine, type ExecutionReceipt } from '../../api/dashboard';
@@ -46,6 +48,7 @@ export function LiveExecutionPage() {
   );
 }
 function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
+  const { publicDemo } = useSession();
   const client = useQueryClient();
   const detail = useQuery({
     queryKey: ['dashboard', 'plan', id],
@@ -117,7 +120,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       receipt.data.status === 'PENDING' ||
       receipt.data.status === 'UNKNOWN' ||
       receipt.isError);
-  const today = toKstDate(new Date());
+  const today = publicDemo ? DEMO_DATE : toKstDate(new Date());
   function verify(line: PlanLine) {
     if (line.executionDate !== today) return;
     if (!plan.approvalId || line.executionTotalKrw == null) return;

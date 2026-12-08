@@ -43,7 +43,7 @@ function firstResult(scope: string, scenario: MockScenario): ScopeResult {
 
 type Job = { startedAt: number; scopes: ScopeResult[] };
 
-export function createMockSyncService({ scenario = 'success', delayMs = 1400, now = () => Date.now() }: { scenario?: MockScenario; delayMs?: number; now?: () => number } = {}): SyncService {
+export function createMockSyncService({ scenario = 'success', delayMs = 1400, now = () => Date.now(), successScopes }: { scenario?: MockScenario; delayMs?: number; now?: () => number; successScopes?: ScopeResult[] } = {}): SyncService {
   const jobs = new Map<string, Job>();
   let count = 0;
 
@@ -61,7 +61,7 @@ export function createMockSyncService({ scenario = 'success', delayMs = 1400, no
         const retry = new Set(input.retryScopes);
         scopes = parent.scopes.map((item) => (retry.has(item.scope) ? result(item.scope, 'SUCCESS') : item));
       } else {
-        scopes = MOCK_SCOPES.map((scope) => firstResult(scope, scenario));
+        scopes = successScopes && scenario === 'success' ? structuredClone(successScopes) : MOCK_SCOPES.map((scope) => firstResult(scope, scenario));
       }
       jobs.set(syncId, { startedAt: now(), scopes });
       return { syncId, state: 'QUEUED', scopes: [] };

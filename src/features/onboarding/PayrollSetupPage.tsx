@@ -1,5 +1,6 @@
 import './payroll-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
+import { useSession } from '../../app/SessionContext';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
@@ -28,6 +29,7 @@ type EditingExpense = { expense: Expense | null } | null;
 
 /** 최초 설정 3/3 · 급여와 정기지출 (기획 F06·F07, API-07·08·09·11) */
 export function PayrollSetupPage({ service, onComplete }: { service?: OnboardingService & Partial<PayrollLookup>; onComplete?: (settings: PayrollSettings, schedules: Expense[]) => void }) {
+  const { publicDemo } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -93,6 +95,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       setUncertainExpense(null);
       finishAttempt.current = null;
       queryClient.setQueryData(EXPENSES_KEY, result);
+      if (publicDemo) void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setEditing(null);
     } catch (cause) {
       if (request.signal.aborted) return;
@@ -113,7 +116,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
     if (draft.notifications === null) { setFinishError('월급 입금 알림을 직접 선택해 주세요.'); return; }
     if (!canSavePayrollDraft(draft, bankAccounts, lookupState) || draft.payday === null || draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY') {
       setFinishError(invalidAccount ? '급여·생활비 계좌를 다시 선택해 주세요.' : '급여 정보를 모두 확인해 주세요.');
-      setPayrollOpen(true);
+      if (publicDemo) {
+        setFinishError('체험용 급여 정보를 확인할 수 없어요. 전체 메뉴에서 체험을 초기화해 주세요.');
+      } else {
+        setPayrollOpen(true);
+      }
       return;
     }
     const request = new AbortController();
@@ -166,7 +173,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       <h1 className="ob-title">매달 들어오고 나가는 돈을<br />확인해 주세요</h1>
 
       <div className="ob-guide">
-        <p><b><RefreshCw aria-hidden="true" size={17} /> Payday가 먼저 찾은 급여와 정기지출이에요!</b>잘못된 정보가 있다면 수정하고,<br />빠진 지출은 추가해 주세요.</p>
+        <p><b><RefreshCw aria-hidden="true" size={17} /> Payday가 먼저 찾은 급여와 정기지출이에요!</b>{publicDemo ? '준비된 급여 정보를 확인하고 생활비 정기지출을 추가하거나 수정해 보세요.' : <>잘못된 정보가 있다면 수정하고,<br />빠진 지출은 추가해 주세요.</>}</p>
       </div>
 
       {loading && !draft && <QuerySkeleton label="급여와 정기지출을 불러오는 중이에요." variant="payroll" />}
@@ -182,7 +189,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
         <section className="ob-section is-first" aria-labelledby="ob-salary-title">
           <div className="ob-section-head">
             <h2 className="ob-section-title" id="ob-salary-title">급여 정보</h2>
-            <button aria-haspopup="dialog" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
+            {publicDemo ? (
+              <span className="ob-demo-readonly">조회 전용</span>
+            ) : (
+              <button aria-haspopup="dialog" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
+            )}
           </div>
           <dl className="ob-salary-card">
             <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
@@ -191,6 +202,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
             <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
           <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
+          {publicDemo && <p className="ob-demo-inline-note">체험에서는 준비된 급여 정보로 진행해요. 알림 여부는 선택할 수 있어요.</p>}
           {(invalidAccount || draft.paydayShiftRule !== 'PREVIOUS_BUSINESS_DAY') && (
             <div className="ob-payroll-warning" role="status">
               <Info aria-hidden="true" size={16} />
@@ -208,7 +220,7 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                 <span aria-hidden="true" />
               </span>
             </label>
-            <p id="ob-notify-description" className="ob-notify-description">월급이 입금되면 알려드려요. 알림을 끄더라도 월급 배분은 이용할 수 있어요.</p>
+            <p id="ob-notify-description" className="ob-notify-description">{publicDemo ? '알림 설정도 체험할 수 있어요. 실제 알림은 발송되지 않아요.' : '월급이 입금되면 알려드려요. 알림을 끄더라도 월급 배분은 이용할 수 있어요.'}</p>
             {draft.notifications === null && (
               <div className="ob-notify-choice">
                 <p>기존 알림 설정을 확인할 수 없어요. 직접 선택해 주세요.</p>
@@ -253,9 +265,9 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
             </div>
             {living.length === 0 ? <p className="ob-empty">등록된 정기지출이 없어요.</p> : (
               <ul className="ob-bill-list">
-                {living.map((expense) => (
-                  <li key={expense.scheduleId}>
-                    <button aria-haspopup="dialog" className="ob-bill" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
+                {living.map((expense) => {
+                  const details = (
+                    <>
                       <span className="ob-bill-icon" aria-hidden="true"><Receipt size={20} /></span>
                       <span className="ob-bill-name">
                         <b>{expense.itemName}</b>
@@ -263,13 +275,29 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                         <small className="ob-schedule-basis">{scheduleBasis(expense)}</small>
                       </span>
                       <strong>{formatWon(expense.amountKrw)}</strong>
-                      <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
-                    </button>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={expense.scheduleId}>
+                      <button aria-haspopup="dialog" className="ob-bill" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
+                        {details}
+                        <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <button aria-haspopup="dialog" className="ob-bill-add" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense: null }); }} type="button">＋ 정기지출 추가</button>
+            {publicDemo && (
+              <div className="ob-demo-bill-note" role="note">
+                <Info aria-hidden="true" size={17} />
+                <div>
+                  <b>정기지출 체험 안내</b>
+                  <p>생활비를 추가하거나 수정·제외하면 배분 예상액과 캘린더에도 반영돼요. 1만 원 단위, 생활비 정기지출 합계 160만 원까지 체험할 수 있어요. 가상 정보만 입력해 주세요.</p>
+                </div>
+              </div>
+            )}
           </section>
         </>
       )}
@@ -294,7 +322,8 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
       )}
       {editing && !uncertainExpense && (
         <ExpenseSheet
-          accounts={bankAccounts}
+          publicDemo={publicDemo}
+          accounts={publicDemo ? bankAccounts.filter(account => account.accountRef === draft?.livingAccountRef) : bankAccounts}
           defaultAccountRef={lookupState.status === 'ready' ? draft?.livingAccountRef ?? '' : ''}
           error={expenseError}
           expense={editing.expense}
