@@ -142,6 +142,7 @@ function ServiceApp({
 }: AppProps & { publicDemo: boolean; routerWindow: Window }) {
   const teamPreview = publicDemo || developerPreview;
   const Router = developerPreview && !publicDemo ? MemoryRouter : BrowserRouter;
+  const [pushSettingsHost, setPushSettingsHost] = useState<HTMLDivElement | null>(null);
   const [queryClient] = useState(createQueryClient);
   const [demoIdentity] = useState(() => publicDemo ? readDemoIdentity() : undefined);
   // 공개 체험은 개발용 전역 Mock 상태를 공유하지 않고 이 App에서만 사용한다.
@@ -377,7 +378,7 @@ function ServiceApp({
         <Router window={routerWindow} basename={publicDemo ? '/demo' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {publicDemo && <DemoNotice onReset={resetDemo} />}
           {!teamPreview && <PushNavigation />}
-          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} />}
+          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
             <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <LoginRoute />} />
             <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage />} />
@@ -423,7 +424,7 @@ function ServiceApp({
                   element={<PlaceholderPage title="페이지를 찾을 수 없어요" />}
                 />
               </Route>
-              <Route element={<PaydayShell />}>
+              <Route element={<PaydayShell pushSettingsRef={setPushSettingsHost} />}>
                 <Route
                   path="dashboard"
                   element={

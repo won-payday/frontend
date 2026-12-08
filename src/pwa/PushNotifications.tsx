@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, X } from 'lucide-react';
@@ -26,7 +27,7 @@ export function PushNavigation() {
   return null;
 }
 
-export function PushNotifications({ token, userId }: { token: string; userId: string }) {
+export function PushNotifications({ token, userId, settingsHost = null }: { token: string; userId: string; settingsHost?: HTMLElement | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -197,15 +198,16 @@ export function PushNotifications({ token, userId }: { token: string; userId: st
     }
   }
 
-  if (!config) return configError && isDashboard ? <aside className="payday-push-settings" role="status"><button type="button" onClick={() => { setConfigError(false); setConfigAttempt(value => value + 1); }}>알림 설정 다시 확인</button></aside> : null;
+  if (!config) return configError && isDashboard && settingsHost ? createPortal(<aside className="payday-push-settings" role="status"><span>기기 알림 설정을 확인하지 못했어요.</span><button type="button" onClick={() => { setConfigError(false); setConfigAttempt(value => value + 1); }}>다시 확인</button></aside>, settingsHost) : null;
   const showSettings = location.pathname === '/dashboard' && supportsSystemPush() && !!config.vapidPublicKey && (notificationsEnabled || subscribed);
   return <>
-    {showSettings && <aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">
+    {showSettings && settingsHost && createPortal(<aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">
+      <span className="payday-push-label"><Bell size={17} aria-hidden="true" />기기 푸시 알림</span>
       <button type="button" disabled={busy} onClick={() => void changeSubscription()}>
-        <Bell size={15} aria-hidden="true" />{busy ? '알림 설정 중…' : subscribed ? '이 기기 푸시 끄기' : '이 기기 푸시 켜기'}
+        {busy ? '알림 설정 중…' : subscribed ? '이 기기 푸시 끄기' : '이 기기 푸시 켜기'}
       </button>
       {error && <p role="status">{error}</p>}
-    </aside>}
+    </aside>, settingsHost)}
     {isDashboard && toast && <aside className="payday-push-toast" role="status">
       <button className="payday-push-message" type="button" onClick={() => {
         setToast(null);
