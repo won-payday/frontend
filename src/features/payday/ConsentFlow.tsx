@@ -81,9 +81,8 @@ function ConsentRow({ id }: { id: ConsentId }) {
   return (
     <article className="consent-row">
       <div className="consent-row-main">
-        <label className="consent-checkbox">
-          <input checked={consents[id]} onChange={() => toggleConsent(id)} type="checkbox" />
-          <span className="custom-checkbox" aria-hidden="true" />
+        <label className="consent-item-choice">
+          <input className="consent-item-control" checked={consents[id]} onChange={() => toggleConsent(id)} type="checkbox" />
           <span className="consent-label">
             <strong>{serverDoc?.title ?? `${item.institution} ${item.title}`}</strong>
             {serverDoc && !serverDoc.title.includes(item.institution) && <small>{item.institution}</small>}
