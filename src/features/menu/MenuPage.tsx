@@ -25,6 +25,8 @@ import {
 import { Link } from 'react-router-dom';
 import { useSession } from '../../app/SessionContext';
 import { DEMO_STORAGE_PREFIX } from '../../app/demoSession';
+import { useTransientNotice } from '../../hooks/useTransientNotice';
+import { ToastNotice } from '../../components/ui/ToastNotice';
 
 const paydayService = '우리WON 페이데이';
 const paydayPath = '/payday/intro';
@@ -123,9 +125,7 @@ export function MenuPage() {
   }
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [showCategoryBar, setShowCategoryBar] = useState(false);
-  const [notice, setNotice] = useState('');
-  const noticeTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
+  const { notice, show: showNotice } = useTransientNotice();
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const searchRef = useRef<HTMLDivElement | null>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -189,12 +189,6 @@ export function MenuPage() {
       return;
     }
     showNotice(`${label} 서비스는 시연 화면에서 제공되지 않아요.`);
-  }
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.clearTimeout(noticeTimer.current);
-    noticeTimer.current = window.setTimeout(() => setNotice(''), 2400);
   }
 
   function selectCategory(id: string) {
@@ -322,7 +316,7 @@ export function MenuPage() {
         ))}
       </div>
       {/* 화면 낭독기가 안내를 놓치지 않도록 알림 영역은 항상 두고 내용만 바꾼다. */}
-      <div role="status">{notice && <div className="toast-message">{notice}</div>}</div>
+      <ToastNotice message={notice} />
     </section>
   );
 }
