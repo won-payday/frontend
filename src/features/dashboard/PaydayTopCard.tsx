@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { canAllocateSalary, canRecommendSalary, type Salary } from '../../api/dashboard';
+import { canAllocateSalary, canRecommendSalary, MIN_ALLOCATION_KRW, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
 
 /** 월급 입금 전: 다음 월급날까지 남은 날 */
@@ -29,6 +29,7 @@ export function salaryAllocationMessage(salary: Salary): string | null {
   if (salary.eligibility === 'UNCONFIRMED') return '배분 가능 여부를 아직 확인하지 못했어요.';
   if (salary.selectableMaxKrw === 0) return '이번에 배분할 수 있는 금액은 0원이에요.';
   if (salary.selectableMaxKrw === null) return '배분 한도를 아직 확인하지 못했어요.';
+  if (salary.selectableMaxKrw > 0 && salary.selectableMaxKrw < MIN_ALLOCATION_KRW) return '배분 가능한 금액이 20만원 미만이에요.';
   return canAllocateSalary(salary) ? null : '이번 월급은 배분할 수 없어요.';
 }
 
@@ -67,7 +68,7 @@ export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggl
   const status = salary.allocationRecommendationStatus;
   if (checking) return <div className="existing-salary-check" role="status">배분 가능 여부를 확인하는 중이에요…</div>;
   // 정상적인 미권장 결과에는 배분 유도 카드나 재시도 버튼을 표시하지 않는다.
-  if (!planned && salary.eligibility !== 'UNCONFIRMED' && status !== 'UNCONFIRMED' && (salary.selectableMaxKrw === 0 || salary.eligibility === 'UNAVAILABLE' || status === 'INSUFFICIENT' || status === 'BELOW_THRESHOLD' || status === 'INELIGIBLE')) return null;
+  if (!planned && salary.eligibility !== 'UNCONFIRMED' && status !== 'UNCONFIRMED' && ((salary.selectableMaxKrw !== null && salary.selectableMaxKrw < MIN_ALLOCATION_KRW) || salary.eligibility === 'UNAVAILABLE' || status === 'INSUFFICIENT' || status === 'BELOW_THRESHOLD' || status === 'INELIGIBLE')) return null;
   if (!planned && !eligible) return (
     <div className="existing-salary-check">
       <span role="status">{salaryAllocationMessage(salary) ?? '배분 권장 여부를 아직 확인하지 못했어요.'}</span>
