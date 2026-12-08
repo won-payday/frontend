@@ -25,3 +25,11 @@
 
 .app-loading-state--screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .app-loading-state--screen .app-loading-brand { width: 112px; height: 112px; margin: 0; }
+
+/* Route checks fill the available app body without adding a second viewport. */
+.app-main:has(> .app-loading-state--transition) { display: flex; flex-direction: column; padding-bottom: 24px; }
+.app-loading-state--transition { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; gap: 14px; }
+.app-loading-transition-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #0067ac; opacity: 0; }
+.app-loading-transition-brand.is-visible { opacity: 1; }
+.app-loading-transition-brand .won-icon { width: 72px; height: 72px; margin: 0; }
+.app-loading-transition-brand strong { font-size: 16px; font-weight: 700; }
