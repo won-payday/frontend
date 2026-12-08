@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiAnalysisService, WorkflowConflict, WorkflowRejected, type AnalysisSession } from '../../api/analysis';
-import { apiDashboardService, canAllocateSalary, isValidAllocationAmount, MIN_ALLOCATION_KRW } from '../../api/dashboard';
+import { apiDashboardService, canAllocateSalary, isValidAllocationAmount } from '../../api/dashboard';
 import { newIdempotencyKey } from '../../api/onboarding';
 import { StatusPanel } from '../../components/ui/StatusPanel';
 import { formatWon } from '../../utils/format';
@@ -159,9 +159,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
           ? '이번에 배분할 수 있는 금액은 0원이에요.'
           : selectableMaxKrw === null
             ? '배분할 수 있는 금액을 확인하지 못했어요.'
-            : selectableMaxKrw < MIN_ALLOCATION_KRW
-              ? '배분 가능한 금액이 20만원 미만이에요.'
-              : '이번 월급은 배분할 수 없어요.';
+            : '이번 월급은 배분할 수 없어요.';
     return (
       <section className="salary-input">
         <h1>월급 입금 내역</h1>
