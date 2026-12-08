@@ -6,12 +6,10 @@ import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
 import { ConfirmationDialog } from '../../components/ui/ConfirmationDialog';
-import { useTransientNotice } from '../../hooks/useTransientNotice';
-import { ToastNotice } from '../../components/ui/ToastNotice';
 import './signup.css';
-import './login-product.css';
 import { AuthHeading } from './AuthHeading';
 import './auth-product.css';
+import './login-product.css';
 
 const SPLASH_DURATION_MS = 1500;
 const USER_ID_MAX_LENGTH = 10;
@@ -36,7 +34,6 @@ export function LoginPage() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof authFailure> | null>(null);
   const [pending, setPending] = useState(false);
-  const { notice: loginNotice, show: showLoginNotice, clear: clearLoginNotice } = useTransientNotice(1000);
   const requestRef = useRef<AbortController | null>(null);
   const loginFailed = failure === 'credentials';
   const userIdRef = useRef<HTMLInputElement>(null);
@@ -107,16 +104,11 @@ export function LoginPage() {
     }
   }
 
-  function showAlternativeLoginNotice() {
-    showLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.');
-  }
-
   function handleLoginBack() {
     requestRef.current?.abort();
     requestRef.current = null;
     setPasswordVisible(false);
     setPending(false);
-    clearLoginNotice();
     setShowSplash(true);
   }
 
@@ -168,7 +160,6 @@ export function LoginPage() {
                 setUserIdInputRevision((revision) => revision + 1);
                 setFailure(null);
               }}
-              placeholder="영문·숫자 최대 10자"
             />
             </div>
           {invalidUserId && (
@@ -211,11 +202,9 @@ export function LoginPage() {
                   if (!event.target.value) setPasswordVisible(false);
                   setFailure(null);
                 }}
-                placeholder="비밀번호 입력"
               />
               {password.length > 0 && (
                 <div className="login-password-tools">
-                  <span aria-label="비밀번호 글자 수">{password.length}자</span>
                   <button aria-label="비밀번호 표시" aria-pressed={passwordVisible && Boolean(password)} aria-controls="login-password" disabled={pending} type="button" onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.closest('.login-password-entry')?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
                     {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                   </button>
@@ -244,7 +233,7 @@ export function LoginPage() {
           )}
           {loginFailed && (
             <p className="login-field-error" id="login-credentials-error" role="alert">
-              아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
+              아이디 또는 비밀번호가 올바르지 않습니다.
             </p>
           )}
           </div>
@@ -252,9 +241,8 @@ export function LoginPage() {
           <button className="button button--primary" disabled={!canSubmit} aria-label="로그인" aria-busy={pending} type="submit">
             {pending ? '로그인 중…' : '로그인'}
           </button>
-          <p className="login-signup-link">
-            처음이신가요?
-            <Link
+          <Link
+              className="login-signup-action"
               to={{ pathname: '/signup', search: location.search }}
               aria-disabled={pending || undefined}
               tabIndex={pending ? -1 : undefined}
@@ -264,24 +252,10 @@ export function LoginPage() {
             >
               회원가입
             </Link>
-          </p>
-          </div>
-          <div className="login-secondary-actions auth-secondary-actions">
-          <button
-            className="button login-alternative"
-            type="button"
-            disabled={pending}
-            onClick={showAlternativeLoginNotice}
-          >
-            다른 방법으로 로그인
-          </button>
-          <p className="auth-recovery-note">현재 아이디·비밀번호 찾기는 지원하지 않아요.</p>
           </div>
         </form>
         <p className="visually-hidden" role="status" aria-label="로그인 진행 상태">{pending ? '로그인 중…' : ''}</p>
-        {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
-      <ToastNotice message={loginNotice} className="login-alternative-notice" />
       <ConfirmationDialog
         aria-labelledby="login-dialog-message"
         ref={missingIdDialogRef}

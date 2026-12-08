@@ -70,7 +70,7 @@ test('로그인 후 홈, 전체 메뉴, 페이데이 동의 화면으로 이동�
   await userId.fill('페이데이pay-day1234');
   await expect(userId).toHaveValue('PAYDAY1234');
   await password.fill('Abcd!');
-  await expect(page.getByLabel('비밀번호 글자 수')).toBeVisible();
+  await expect(page.getByLabel('비밀번호 글자 수')).toHaveCount(0);
   await page.getByRole('button', { name: '비밀번호 전체 삭제' }).click();
   await expect(password).toBeEmpty();
   await password.fill('wrong-password');

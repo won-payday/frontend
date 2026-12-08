@@ -1,89 +1,95 @@
-/* Login-specific composition; shared signup styles remain untouched. */
-.login-page.login-product-page {
-  padding-inline: clamp(20px, 6vw, 24px);
+/* Login only: retain the shared authentication controls and brand language. */
+.login-page.login-product-page.auth-product--login {
+  padding-top: calc(clamp(56px, 12dvh, 104px) + env(safe-area-inset-top));
+  padding-inline: clamp(18px, 6vw, 28px);
 }
-.login-product-page .login-content { width: 100%; }
-.login-product-page .login-product-heading {
-  margin-top: 12px;
+.login-page.login-product-page .auth-brand {
+  margin-bottom: 8px;
 }
-.login-page.login-product-page .login-content h1 {
-  text-align: left;
-  color: #1d2938;
-  font-size: 26px;
-  line-height: 1.35;
-  letter-spacing: -.035em;
+.login-page.login-product-page .auth-brand img {
+  width: 30px;
+  height: 30px;
 }
-.login-product-page .login-product-heading .body-copy {
-  display: block;
-  margin: 8px 0 0;
-  color: #59636e;
-  font-size: 14px;
-  line-height: 1.5;
-  word-break: keep-all;
+.login-page.login-product-page .auth-heading h1 {
+  color: #172b4d;
 }
-.login-product-page .login-form { margin-top: 24px; flex: 0 0 auto; }
-.login-product-page .login-credential-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.login-page.login-product-page .login-form {
+  margin-top: 32px;
+  gap: 28px;
+}
+.login-page.login-product-page .login-credential-fields {
+  display: grid;
+  gap: 20px;
   min-width: 0;
 }
-.login-product-page .login-credential-fields .form-field {
+.login-page.login-product-page .auth-field {
+  gap: 8px;
+}
+.login-page.login-product-page .auth-field-label {
+  font-size: 15px;
+}
+.login-page.login-product-page .login-user-id:focus:not(:placeholder-shown) {
+  text-decoration: none;
+}
+.login-page.login-product-page .login-password-entry {
+  min-height: 44px;
+}
+.login-page.login-product-page .login-password-tools {
+  flex: none;
+}
+.login-page.login-product-page .login-password-tools button {
+  flex: 0 0 44px;
+}
+.login-page.login-product-page .login-credential-fields > .login-field-error {
   margin: 0;
-  min-height: 72px;
-  padding: 8px 14px;
-  grid-template-rows: auto minmax(44px, auto);
-  align-content: center;
-  gap: 0;
-  border-radius: 12px;
-  border-color: #dfe4ea;
-}
-.login-product-page .login-credential-fields .form-field:focus-within { border-color: var(--woori-blue); }
-.login-product-page .login-credential-fields .form-field:has(input[aria-invalid="true"]) { border-color: #b42318; }
-.login-product-page .form-field > :is(label, span) { font-weight: 600; }
-.login-page.login-product-page .form-field input { height: 44px; font-size: 16px; }
-.login-product-page .form-field input::placeholder { font-size: 15px; font-weight: 400; }
-.login-product-page .login-user-id:focus:not(:placeholder-shown) { text-decoration: none; }
-.login-product-page .login-password-entry { min-height: 44px; }
-.login-product-page .login-password-tools { height: 44px; gap: 0; }
-.login-product-page .login-password-tools > span {
-  position: static;
-  font-size: 12px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.login-product-page .login-password-tools button { flex: 0 0 44px; }
-.login-product-page .login-credential-fields > .login-field-error {
-  margin: -4px 0 0;
   padding-inline: 2px;
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
-.login-product-page .login-primary-actions { margin-top: 20px; }
-.login-product-page .login-primary-actions > .button { width: 100%; min-height: 54px; }
-.login-product-page .login-signup-link { margin-top: 8px; }
-.login-product-page .login-secondary-actions {
+.login-page.login-product-page .login-primary-actions {
+  display: grid;
+  gap: 12px;
+}
+.login-signup-action {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
-  border-top: 1px solid #e7eaee;
-  padding-top: 16px;
-  padding-bottom: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid #d5dce4;
+  border-radius: 12px;
+  color: var(--auth-primary);
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
 }
-.login-product-page .login-help { margin: 0; padding: 0; }
-.login-product-page .login-help button:disabled { text-decoration: none; color: #737a80; }
-.login-product-page .login-alternative { min-height: 44px; width: 100%; border-radius: 12px; font-size: 14px; }
+.login-signup-action[aria-disabled="true"] {
+  color: #737a80;
+  cursor: not-allowed;
+}
+@media (hover: hover) and (pointer: fine) {
+  .login-signup-action:not([aria-disabled="true"]):hover {
+    background: #eaf4fc;
+  }
+}
 @media (max-height: 700px) {
-  .login-product-page .login-product-heading { margin-top: 8px; }
-  .login-product-page .login-form { margin-top: 20px; }
-  .login-product-page .login-secondary-actions { margin-top: 12px; padding-top: 8px; }
-}
-@media (max-width: 360px) {
-  .login-product-page .login-password-entry { grid-template-columns: minmax(0, 1fr) auto; }
-  .login-product-page .login-password-tools > span { position: static; }
+  .login-page.login-product-page.auth-product--login {
+    padding-top: calc(52px + env(safe-area-inset-top));
+  }
+  .login-page.login-product-page .login-form {
+    margin-top: 24px;
+    gap: 24px;
+  }
 }
 
-.login-product-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: #0067ac; font-size: 15px; font-weight: 700; }
-.login-product-brand img { width: 28px; height: 28px; object-fit: contain; flex: none; }
-@media (max-height: 700px) { .login-product-brand { margin-bottom: 12px; } }
+/* Existing application mark, consistent with signup. */
+.login-page.login-product-page .auth-brand { min-height: 30px; }
+.login-page.login-product-page .auth-brand span { color: #0067ac; font-size: 20px; line-height: 1.4; font-weight: 750; letter-spacing: -.035em; }
+.login-page.login-product-page .auth-heading h1 { font-weight: 700; letter-spacing: -.04em; }
+.login-page.login-product-page .auth-primary-actions > .button--primary:disabled { background: #e9edf2; color: #566373; }
+
+/* Match signup without changing the shared authentication stylesheet on this branch. */
+.login-page.login-product-page { --auth-ink: #182b45; --auth-muted: #465b73; --auth-border: #dfe8f2; --auth-surface: #f5f8fc; padding-inline: 20px; }
+.login-page.login-product-page .auth-heading h1 { color: var(--auth-ink); font-size: 26px; }
+.login-page.login-product-page .auth-input input::placeholder { color: #63758a; }
+.login-page.login-product-page .login-signup-action { border-color: #dfe8f2; min-height: 48px; }
+@media (max-height: 640px) { .login-page.login-product-page.auth-product--login { padding-top: calc(36px + env(safe-area-inset-top)); } }
