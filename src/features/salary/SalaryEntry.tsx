@@ -78,12 +78,14 @@ export function SalaryEntry({
       }}
     >
       <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
-      <p>
-        {salary.employer} · {salary.creditedDate} 입금 · <b>{formatWon(salary.amount)}</b>
-      </p>
-      <p>배분 가능한 금액 <b>{formatWon(salary.available)}</b></p>
-      {reserve !== undefined && <p>필수 배정 예상액 <b>{reserveKnown ? formatWon(reserve) : '확인 필요'}</b></p>}
-      {hasRange && <p id="salary-input-range">입력 범위: {formatWon(minimum)} ~ {formatWon(salary.available)}</p>}
+      <p className="salary-deposit-caption">{salary.employer} · {salary.creditedDate} 입금 · <b>{formatWon(salary.amount)}</b></p>
+      <div className="salary-summary">
+        <dl>
+          <div><dt>배분 가능한 금액</dt><dd>{formatWon(salary.available)}</dd></div>
+          {reserve !== undefined && <div><dt>필수 배정 예상액</dt><dd>{reserveKnown ? formatWon(reserve) : '확인 필요'}</dd></div>}
+        </dl>
+        {hasRange && <p id="salary-input-range">입력 범위: {formatWon(minimum)} ~ {formatWon(salary.available)}</p>}
+      </div>
       <input
         ref={amountField}
         className="salary-amount"
