@@ -219,11 +219,6 @@ export function ConsentListPage() {
         <p className="consent-required-label">필수 약관 {consentOrder.length}개</p>
         {consentOrder.map(id => <ConsentRow id={id} key={id} />)}
       </div>
-      {!catalog?.enforced && (
-        <div className="consent-disclosures">
-          <p className="consent-legal-disclosure">약관은 예시이며 정식 동의서가 아니에요.</p>
-        </div>
-      )}
       <div className="consent-action" ref={actionRef}>
         <span className="consent-submit-status" role="status">{sending ? '동의 내역을 확인하고 있어요.' : ''}</span>
         {error && <p role="alert">{error}</p>}
