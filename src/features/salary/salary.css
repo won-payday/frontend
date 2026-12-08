@@ -85,7 +85,7 @@
   width: 100%;
 }
 .salary-input {
-  min-height: calc(100dvh - 86px - env(safe-area-inset-bottom));
+  min-height: max(0px, calc(100dvh - 50px - var(--payday-header-top) - var(--gap) - var(--gutter) - env(safe-area-inset-bottom)));
 }
 .salary-input .salary-amount {
   width: 100%;
