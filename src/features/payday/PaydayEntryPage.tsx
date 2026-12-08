@@ -12,13 +12,14 @@ const destinations: Record<ServiceEntry['next'], string> = {
 
 export function PaydayEntryPage({ introduction }: { introduction?: ReactNode } = {}) {
   const entry = useQuery({
-    queryKey: ['payday', 'entry'],
+    queryKey: ['payday', 'entry', introduction ? 'introduction' : 'redirect'],
     queryFn: ({ signal }) => getServiceEntry(signal),
     staleTime: 0,
     gcTime: 0,
   });
   const failure = entry.isError ? authFailure(entry.error) : null;
 
+  if (entry.isFetching && introduction && entry.data?.next === 'CONNECT') return <>{introduction}</>;
   if (entry.isPending || entry.isFetching) {
     return <StatusPanel state="loading" message="서비스 이용 상태를 확인하고 있어요." />;
   }
