@@ -27,6 +27,11 @@ for (const path of ['/login', '/preview/salary']) {
     expect(await root.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     expect(await root.evaluate(el => el.scrollWidth)).toBe(390);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.setViewportSize({ width: 420, height: 800 });
+    await expect.poll(async () => (await page.locator('iframe').boundingBox())?.height).toBeCloseTo(768, 0);
+    expect((await page.locator('iframe').boundingBox())?.width).toBeCloseTo(390 * scale, 0);
+    expect(await frame.locator('html').evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([390, 844]);
+    await expect(frame.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 1000 });
     await expect.poll(async () => (await page.locator('iframe').boundingBox())?.height).toBeCloseTo(844, 0);
     expect(await frame.locator('html').evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([390, 844]);
