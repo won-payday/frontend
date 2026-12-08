@@ -1,0 +1,12 @@
+.live-edit-item { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--c-line); border-radius: 12px; min-width: 0; }
+.live-edit-item > b { font-size: 14px; overflow-wrap: anywhere; }
+.live-edit-form .live-edit-field { min-width: 0; font-size: 13px; color: var(--c-text-2); }
+.live-edit-field > span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.live-edit-field small { color: var(--c-text-3); }
+.live-edit-form .live-edit-field input { min-width: 0; color: var(--c-text); }
+.live-edit-form .live-edit-field input:read-only { color: var(--c-text-2); }
+.live-edit-form .live-edit-total { margin: 0; }
+.live-question-sheet fieldset > button > span { min-width: 0; text-align: left; overflow-wrap: anywhere; word-break: keep-all; }
+.live-question-sheet .live-question-direct { display: grid; gap: 8px; min-width: 0; }
+.live-question-direct label { display: grid; gap: 6px; font-size: 14px; }
+.live-question-direct button { min-height: 44px; }
