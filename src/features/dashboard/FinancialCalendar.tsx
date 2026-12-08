@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CalendarEntry, DashboardService } from '../../api/dashboard';
 import { formatDayLabel, formatDirectedWon } from '../../utils/format';
+import './calendar-layout.css';
 
 export const CALENDAR_KEY = ['dashboard', 'calendar'] as const;
 
@@ -86,7 +87,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
   );
 
   return (
-    <section className="pd-card cal-card" aria-labelledby="calendarTitle">
+    <section className="pd-card cal-card cal-refined" aria-labelledby="calendarTitle">
       <div className="cal-section-head"><h2 id="calendarTitle">금융 캘린더</h2><button className="cal-today-reset" type="button" aria-disabled={month === today.slice(0, 7) && selected === today} onClick={() => { if (month === today.slice(0, 7) && selected === today) return; setMonth(today.slice(0, 7)); setSelected(today); }}>오늘</button></div>
       <div className="cal-month-panel">
       <div className="calhead">
@@ -131,13 +132,13 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
 
       </div>
       <div className="cal-list" aria-live="polite">
-        <div className="cal-list-head"><div className="cal-list-date"><span>선택한 날짜</span><b>{formatDayLabel(selected)}</b></div>{selected === today && <small>오늘</small>}{!isPending && !isError && <span className="cal-entry-count">{selectedEntries.length}건</span>}</div>
+        <div className="cal-list-head"><div className="cal-list-date"><b>{formatDayLabel(selected)}</b></div>{selected === today && <small>오늘</small>}{!isPending && !isError && <span className="cal-entry-count">{selectedEntries.length}건</span>}</div>
         {isPending ? (
           <QuerySkeleton label="거래 내역을 불러오는 중이에요." />
         ) : isError ? null : selectedEntries.length ? (
           selectedEntries.map((e) => (
             <div key={e.entryId} className="cal-tx">
-              <span><b>{e.label}</b><span className="cal-direction-label">{e.direction === 'IN' ? '수입' : '지출'}</span>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}{e.certainty === 'UNKNOWN' && <i className="tx-tag">확인 필요</i>}{e.certainty === 'CONDITIONAL' && <i className="tx-tag">조건부</i>}</span>
+              <span><b>{e.label}</b><span className="cal-tx-meta"><span className="cal-direction-label">{e.direction === 'IN' ? '수입' : '지출'}</span>{STATE_TAG[e.state].tag && <i className={`tx-tag${STATE_TAG[e.state].cls}`}>{STATE_TAG[e.state].tag}</i>}{e.certainty === 'UNKNOWN' && <i className="tx-tag">확인 필요</i>}{e.certainty === 'CONDITIONAL' && <i className="tx-tag">조건부</i>}</span></span>
               <strong className={e.direction === 'IN' ? 'in' : 'out'}>{formatDirectedWon(e.amountKrw, e.direction)}</strong>
             </div>
           ))
