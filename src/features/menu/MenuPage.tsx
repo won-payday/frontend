@@ -94,6 +94,14 @@ export function MenuPage() {
   const searchRef = useRef<HTMLDivElement | null>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
+  const favoritePinRef = useRef<HTMLButtonElement>(null);
+  const focusFavoriteAfterAdd = useRef(false);
+  useLayoutEffect(() => {
+    if (isFavorite && focusFavoriteAfterAdd.current) {
+      focusFavoriteAfterAdd.current = false;
+      favoritePinRef.current?.focus();
+    }
+  }, [isFavorite]);
   const visibleServices = [...new Set([...recentServices, ...(isFavorite ? [paydayService] : [])])];
 
   useLayoutEffect(() => {
@@ -185,6 +193,7 @@ export function MenuPage() {
             <span className="service-chip" key={service}>
               {service === paydayService && (
                 <button
+                  ref={favoritePinRef}
                   aria-label={isFavorite ? `${service} 즐겨찾기 해제` : `${service} 즐겨찾기 추가`}
                   className={isFavorite ? 'service-chip-pin is-favorite' : 'service-chip-pin'}
                   onClick={() => setIsFavorite((favorite) => !favorite)}
@@ -211,7 +220,14 @@ export function MenuPage() {
               </button>
             </span>
           ))}
-          {!visibleServices.length && <p className="empty-favorites">등록된 서비스가 없어요.</p>}
+          {!visibleServices.length && (
+            <div>
+              <p className="empty-favorites">등록된 서비스가 없어요.</p>
+              <button className="service-chip-label" type="button" onClick={() => { focusFavoriteAfterAdd.current = true; setIsFavorite(true); }}>
+                <Pin aria-hidden="true" size={15} /> 우리WON 페이데이 즐겨찾기 추가
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
