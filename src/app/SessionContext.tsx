@@ -5,6 +5,8 @@ type SessionContextValue = {
   isAuthenticated: boolean;
   liveAuth?: boolean;
   sessionExpired?: boolean;
+  expiryNoticeAcknowledged?: boolean;
+  acknowledgeExpiryNotice?: () => void;
   userId?: string;
   expiredUserId?: string;
   signIn: (session?: LoginData) => void;

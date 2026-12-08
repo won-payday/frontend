@@ -159,6 +159,8 @@ export function App({
   const startAtSalary = import.meta.env.DEV && teamPreview && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(startAtSalary ? true : null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [expiryNoticeAcknowledged, setExpiryNoticeAcknowledged] = useState(false);
+  const acknowledgeExpiryNotice = useCallback(() => setExpiryNoticeAcknowledged(true), []);
   const sessionOwner = useRef<string | undefined>(undefined);
   const [expiredUserId, setExpiredUserId] = useState<string>();
   const [restoring, setRestoring] = useState(!teamPreview);
@@ -181,13 +183,16 @@ export function App({
       onPreviewSave={setPlan}
     />
   );
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback((preserveExpiryNotice = false) => {
     clearDevBearerSession();
     setApiSession(null);
     sessionOwner.current = undefined;
     setExpiredUserId(undefined);
     setSession(null);
-    setSessionExpired(false);
+    if (!preserveExpiryNotice) {
+      setSessionExpired(false);
+      setExpiryNoticeAcknowledged(false);
+    }
     setEvent(null);
     setPlan(null);
     setSettings(null);
@@ -207,6 +212,7 @@ export function App({
     sessionOwner.current = next?.user.id;
     setSession(next ?? true);
     setSessionExpired(false);
+    setExpiryNoticeAcknowledged(false);
     setExpiredUserId(undefined);
   }, [expireSession]);
 
@@ -288,8 +294,13 @@ export function App({
       if (event.key !== SESSION_CHANGE_KEY || !event.newValue || isLogoutPending()) return;
       // Bearer 인증은 탭별 독립 세션이다.
       if (session && session !== true && session.tokenType === 'Bearer') return;
+      const hadOwner = Boolean(sessionOwner.current);
       clearRunReferences();
-      clearSession();
+      clearSession(true);
+      if (hadOwner) {
+        setSessionExpired(true);
+        setExpiryNoticeAcknowledged(false);
+      }
       setRestoreError(false);
       setRestoring(true);
       setRestoreAttempt(value => value + 1);
@@ -325,7 +336,7 @@ export function App({
   );
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
