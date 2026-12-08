@@ -185,7 +185,52 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         <h1>배분 계획 확인</h1>
         <p>{needsApproval ? '배분 금액과 실행 조건을 확인한 뒤 승인해 주세요.' : '항목별 실행 일정과 처리 결과를 확인해 주세요.'}</p>
       </header>
-      <div className="execution-product-summary"><Wallet size={20} aria-hidden="true" /><span>선택한 배분 원금</span><strong>{formatWon(plan.principalKrw)}</strong><div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div></div>
+      {receiptId &&
+        (receipt.isError ? (
+          <StatusPanel
+            state="error"
+            message={receipt.error.message}
+            onRetry={() => void receipt.refetch()}
+          />
+        ) : (
+          <section className="execution-result-panel" data-status={receipt.data?.status ?? 'PENDING'} aria-labelledby="execution-result-title">
+            <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
+            {receipt.data && <p className="execution-result-target">{latest.find(line => line.lineId === receipt.data?.lineId)?.targetLabel ?? (latest.find(line => line.lineId === receipt.data?.lineId) ? LINE_LABEL[latest.find(line => line.lineId === receipt.data?.lineId)!.category] : '거래 항목 확인 필요')}</p>}
+            <div className="execution-result-status" role="status" aria-atomic="true">
+            <div className="execution-result-emblem" aria-hidden="true">{receipt.data?.status === 'SUCCEEDED' ? '✓' : receipt.data?.status === 'FAILED' ? '×' : receipt.data?.status === 'PARTIALLY_SUCCEEDED' ? '◐' : receipt.data?.status === 'PENDING' || !receipt.data ? '…' : '!'}</div>
+            <p>
+            {receipt.data
+              ? {
+                  PENDING: '접수되어 결과를 확인하고 있어요.',
+                  SUCCEEDED: '실행 완료',
+                  PARTIALLY_SUCCEEDED: '일부 실행 완료',
+                  FAILED: '실행 실패',
+                  DEFERRED: '실행 보류',
+                  UNKNOWN: '결과 확인 필요',
+                }[receipt.data.status]
+              : '실행 결과 조회 중…'}{' '}
+            </p>
+            {receipt.data && <div className="execution-result-values">
+              <div className="execution-outcome-grid">
+                <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
+                <div className="live-money-row execution-remaining"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
+              </div>
+              <div className="execution-result-meta">
+                <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(receipt.data.requestedKrw)}</strong></div>
+                <p>조회 기준 · {formatKoreanDateTime(receipt.data.asOf)}</p>
+              </div>
+              {receipt.data.reason && <p>{receipt.data.reason}</p>}
+            </div>}
+            </div>
+          </section>
+        ))}
+      {receipt.data?.status === 'UNKNOWN' && (
+        <button onClick={() => void receipt.refetch()}>
+          실행 결과 다시 조회
+        </button>
+      )}
+      {receipt.data && !receipt.isError && <h2 className="execution-detail-heading">배분 계획 및 상품별 내역</h2>}
+      <div className={receipt.data && !receipt.isError ? "execution-product-summary execution-summary-secondary" : "execution-product-summary"}><Wallet size={20} aria-hidden="true" /><span>선택한 배분 원금</span><strong>{formatWon(plan.principalKrw)}</strong><div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div></div>
       {initialLine && <Link to={'/execution?planId=' + encodeURIComponent(id)}>전체 배분 계획 보기</Link>}
       <fieldset
         disabled={
@@ -213,7 +258,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
                 <div key={e.executionId}>
                   <div className="execution-receipt-row" data-status={e.status}>
                     <span className="execution-status-label"><span aria-hidden="true" className="execution-state-dot" />{RECEIPT_STATUS[e.status]}</span>
-                    <div className="execution-inline-actual"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
+                    <div className="live-money-row execution-inline-actual"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
                     <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(e.requestedKrw)}</strong></div>
                     {e.reason && <small>{e.reason}</small>}
                   </div>
@@ -380,49 +425,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
         </>
       )}
       {action.feedback}
-      {receiptId &&
-        (receipt.isError ? (
-          <StatusPanel
-            state="error"
-            message={receipt.error.message}
-            onRetry={() => void receipt.refetch()}
-          />
-        ) : (
-          <section className="execution-result-panel" data-status={receipt.data?.status ?? 'PENDING'} aria-labelledby="execution-result-title">
-            <h2 id="execution-result-title" ref={attachReceiptHeading} tabIndex={-1}>실행 결과</h2>
-            <div className="execution-result-status" role="status" aria-atomic="true">
-            <div className="execution-result-emblem" aria-hidden="true">{receipt.data?.status === 'SUCCEEDED' ? '✓' : receipt.data?.status === 'FAILED' ? '×' : receipt.data?.status === 'PARTIALLY_SUCCEEDED' ? '◐' : receipt.data?.status === 'PENDING' || !receipt.data ? '…' : '!'}</div>
-            <p>
-            {receipt.data
-              ? {
-                  PENDING: '접수되어 결과를 확인하고 있어요.',
-                  SUCCEEDED: '실행 완료',
-                  PARTIALLY_SUCCEEDED: '일부 실행 완료',
-                  FAILED: '실행 실패',
-                  DEFERRED: '실행 보류',
-                  UNKNOWN: '결과 확인 필요',
-                }[receipt.data.status]
-              : '실행 결과 조회 중…'}{' '}
-            </p>
-            {receipt.data && <div className="execution-result-values">
-              <div className="execution-outcome-grid">
-                <div className="live-money-row execution-actual"><span>실제 실행액</span><strong>{formatWon(receipt.data.executedKrw)}</strong></div>
-                <div className="live-money-row execution-remaining"><span>현재 미실행 잔여액</span><strong>{formatWon(receipt.data.remainingKrw)}</strong></div>
-              </div>
-              <div className="execution-result-meta">
-                <div className="live-money-row"><span>요청 출금액</span><strong>{formatWon(receipt.data.requestedKrw)}</strong></div>
-                <p>조회 기준 · {formatKoreanDateTime(receipt.data.asOf)}</p>
-              </div>
-              {receipt.data.reason && <p>{receipt.data.reason}</p>}
-            </div>}
-            </div>
-          </section>
-        ))}
-      {receipt.data?.status === 'UNKNOWN' && (
-        <button onClick={() => void receipt.refetch()}>
-          실행 결과 다시 조회
-        </button>
-      )}
+
     </section>
   );
 }
