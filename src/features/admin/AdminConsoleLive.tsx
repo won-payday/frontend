@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { adminApi, AdminApiError, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope } from '../../api/admin';
 import { AdminInfoTip } from './AdminInfoTip';
+import { AdminResetPanel } from './AdminResetPanel';
 import './admin-console.css';
 
 const groups = { JUDGE:'심사위원', PRESENTER:'발표자', RESERVE:'예비', MEMBER:'승인 일반 가입', STUDENT:'학생' };
@@ -74,12 +75,15 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const [history,setHistory]=useState<AdminResult[]>([]);
   const [message,setMessage]=useState('');
   const [uncertain,setUncertain]=useState(false);
+  const [resetOpen,setResetOpen]=useState(false);
+  const [resetBusy,setResetBusy]=useState(false);
+  const [resetUnknown,setResetUnknown]=useState(false);
   const query=useQuery({
     queryKey:['admin-users'], queryFn:({signal})=>adminApi.users(token,signal),
     enabled:!expired&&!paused,
-    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!q.state.error?5000:false,
+    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error?5000:false,
     refetchIntervalInBackground:false,
-    refetchOnWindowFocus:q=>!paused&&!expired&&!busy&&!review&&!q.state.error,
+    refetchOnWindowFocus:q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error,
     refetchOnReconnect:false,
   });
   useEffect(()=>{
@@ -88,11 +92,11 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     return ()=>window.clearTimeout(timer);
   },[session.expiresAtEpochSeconds]);
   useEffect(()=>{
-    if(busy!=='confirm')return;
+    if(busy!=='confirm'&&!resetBusy)return;
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
     window.addEventListener('beforeunload',warn);
     return ()=>window.removeEventListener('beforeunload',warn);
-  },[busy]);
+  },[busy,resetBusy]);
   const error=query.error;
   const fatal=authorizationLost(error);
   const data=expired||fatal?undefined:query.data;
@@ -104,7 +108,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     && (filter==='all'||(filter==='online'&&r.presence==='ONLINE')||(filter==='check'&&r.payrollStatus==='CHECK_REQUIRED')||(filter==='paid'&&r.payrollStatus==='PAID_RECORDED')||(filter==='consent'&&r.salaryNotifications===true))
     && [r.displayName,r.userId,r.persona,groups[r.role]].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   const currentSelection=selected.filter(id=>rows.some(r=>r.userId===id));
-  const blocked=expired||paused||Boolean(error)||!data||query.isFetching||Boolean(busy)||Boolean(review)||uncertain;
+  const blocked=expired||paused||Boolean(error)||!data||query.isFetching||Boolean(busy)||Boolean(review)||uncertain||resetOpen||resetUnknown;
   const scroll=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
   const toggle=(id:string)=>setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
   function selectVisible(){
@@ -153,7 +157,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     <h1>관리자 인증을 다시 확인해 주세요</h1>
     <p role="alert">{fatal?errorText(error):'운영 인증 또는 행사 시간이 만료됐어요.'}</p>
     {(uncertain||busy==='confirm'||history.length>0)&&<p>이전 지급 응답과 실제 원장을 대조하기 전 다시 지급하지 마세요.</p>}
-    <button className="ac-primary full" disabled={!!busy} onClick={logout}>운영자 재인증</button>
+    <button className="ac-primary full" disabled={!!busy||resetBusy} onClick={logout}>운영자 재인증</button>
   </main></div>;
   return <div className="ac-console">
     <aside className="ac-side" aria-label="관리자 메뉴">
@@ -168,7 +172,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       <div className="ac-side-foot"><ShieldCheck size={19}/><div><b>실제 서버 연동</b><small>승인된 운영자 전용</small></div></div>
     </aside>
     <main className="ac-main" id="ac-top">
-      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className="ac-preview">{unknownDisplay?'자동 조회 중지':busy||review?'작업 중':'5초 자동 조회'}</span><AdminInfoTip label="데이터 갱신" description="활성 탭에서 5초마다 조회합니다. 오류, 확인창, 지급 중에는 멈춥니다. 실패 시 마지막 성공 자료를 유지하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={query.isFetching||expired||fatal||!!busy||!!review} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy} onClick={logout}><LogOut size={17}/></button></div></header>
+      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className="ac-preview">{unknownDisplay?'자동 조회 중지':busy||review||resetOpen?'작업 중':'5초 자동 조회'}</span><AdminInfoTip label="데이터 갱신" description="활성 탭에서 5초마다 조회합니다. 오류, 확인창, 지급 중에는 멈춥니다. 실패 시 마지막 성공 자료를 유지하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={query.isFetching||expired||fatal||!!busy||!!review||resetOpen} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
       <div className="ac-page-heading"><div><h1>시연 운영 콘솔</h1><p>실제 모의 DB의 승인 고객과 월급 지급을 관리합니다.</p></div><div className="ac-heading-meta"><Clock3 size={14}/>{data?'마지막 성공 · '+time(data.observedAt):'조회 전'}</div></div>
       {(expired||error||paused||uncertain)&&<div className="ac-live-warning" role="alert">{expired?'행사 인증이 만료됐어요. 다시 인증해 주세요.':error?errorText(error):paused?'자동 조회가 중지됐어요. 수동 갱신으로 확인해 주세요.':''} {data?'표시된 값은 마지막 성공 자료입니다.':''} {uncertain?'미확인 지급 건은 원장·운영 결과를 대조하기 전 재지급하지 마세요.':''}</div>}
       {message&&<p className="ac-live-warning" role="status">{message}</p>}
@@ -179,7 +183,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
         <Stat icon={<Bell size={19}/>} label="알림 동의" value={data?rows.filter(r=>r.salaryNotifications===true).length:'—'} note="승인 상세 계정 기준" tip="승인 상세의 수신 동의만 집계합니다. 미동의와 미설정을 구분하며, 실제 알림 전달 결과와는 다릅니다."/>
       </div>
       <section className="ac-hero"><div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2>시연 준비 현황</h2><p>검산 필요 {data?check.length:'—'}명 · 지급 기록 {data?paid.length:'—'}명 · 원천 없음 {data?rows.length-check.length-paid.length:'—'}명</p></div><div className="ac-safe"><ShieldCheck size={16}/> 승인 대상 전체를 서버가 검산한 후 확인권을 발급합니다.</div><button className="ac-primary ac-hero-btn" disabled={blocked||!check.length} onClick={all}>전체 월급 지급 <ArrowRight size={17}/></button></section>
-      <div className="ac-workspace">
+      <div className="ac-workspace ac-live-no-aside">
         <section className="ac-panel ac-users" id="ac-users">
           <div className="ac-panel-head"><div><h2 className="ac-title-with-tip">사용자 관리 <AdminInfoTip label="사용자 관리" description="서버가 승인한 활성 계정만 상세를 제공합니다. 학생도 개별 DB 고객입니다. 일반 미승인 고객의 개인정보는 조회하지 않습니다."/></h2><p>승인 계정 · 학생 · 접속 · 급여 · 알림</p></div><span className="ac-time">{data?rows.length+'개 상세 대상':'미확인'}</span></div>
           <div className="ac-tabs" role="group" aria-label="사용자 유형">{(['all','real','student'] as const).map(v=><button key={v} className={audience===v?'active':''} aria-pressed={audience===v} onClick={()=>{setAudience(v);setSelected([]);setFilter('all');}}>{v==='all'?'전체 승인 계정':v==='real'?'심사·발표 등':'학생 가입자'} {data?(v==='all'?rows.length:v==='student'?students.length:rows.length-students.length):'—'}</button>)}</div>
@@ -189,10 +193,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
           </tbody></table>{!visible.length&&<div className="ac-empty">{query.isPending?'서버 조회 중…':data?'조건에 맞는 승인 계정이 없어요.':'조회된 데이터가 없어요.'}</div>}</div>
           <div className="ac-table-footer"><span>{visible.length}개 표시 · {currentSelection.length}개 선택</span><div className="ac-selection-actions"><button className="ac-secondary" disabled={blocked||!currentSelection.length} onClick={()=>setSelected([])}>선택 해제</button><button className="ac-primary" disabled={selectedButton} onClick={()=>void prepare({scope:'SELECTED',userIds:currentSelection})}>선택 월급 지급</button></div></div>
         </section>
-        <aside className="ac-actions">
-          <section id="ac-reset" className="ac-panel ac-action-card"><div className="ac-action-heading"><div className="ac-action-icon danger"><Database size={19}/></div><h2>시연 초기화</h2></div><p>고객별 원장 복원 API 및 승인 검증 후 연결합니다.</p><div className="ac-safe"><ShieldCheck size={16}/> 전체 DB 삭제 기능 없음</div><button className="ac-danger full" disabled>선택 계정 초기화 · 미연동</button></section>
-        </aside>
       </div>
+      <AdminResetPanel token={token} expiresAt={session.expiresAtEpochSeconds} open={resetOpen} disabled={!!busy||!!review||uncertain||expired} locked={resetUnknown}
+        onOpen={()=>setResetOpen(true)} onClose={()=>{setResetOpen(false);void query.refetch();}} onBusy={setResetBusy}
+        onSuccess={value=>{setMessage(value.results.length+'명 초기화 완료. 각 고객은 다시 로그인해야 해요.');setSelected([]);void query.refetch();}}
+        onUnknown={id=>{setResetUnknown(true);setMessage('초기화 결과 미확인 · '+id+' · 관리자 저널 확인 전 재실행하지 마세요.');}}
+        onAuthLost={()=>setExpired(true)}/>
       <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2>운영 내역</h2><p>현재 관리자 세션이 받은 서버 지급 응답입니다. 전체 감사 이력은 아닙니다.</p></div><span>{history.length}건</span></div>{history.length?history.map(h=><div className="ac-live-result" key={h.operationId}><strong>{h.demoDate} · 월급 지급</strong>{h.results.map(r=><div key={r.userId}><span>{rows.find(u=>u.userId===r.userId)?.displayName??r.userId}</span><span>{payments[r.state]} · {amount(r.amountKrw)}{r.reason?' · '+(reasons[r.reason]??r.reason):''} · {notifications[r.notificationStatus]}</span></div>)}</div>):<p className="ac-empty">현재 세션의 지급 응답이 없어요.</p>}</section>
       {uncertain&&<section className="ac-panel ac-action-card"><h2>미확인 지급 처리</h2><p>수동 갱신과 원장 확인을 마친 운영자만 지급 잠금을 해제하세요. 이 버튼은 지급 요청을 하지 않습니다.</p><button className="ac-secondary" disabled={!!error||paused||expired||query.isFetching} onClick={()=>{setUncertain(false);setMessage('운영자 확인 후 지급 잠금을 해제했어요. 다시 검산부터 진행합니다.');}}>원장 확인 완료 · 잠금 해제</button></section>}
     </main>

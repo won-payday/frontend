@@ -42,7 +42,7 @@ it('shows real server students and unknown presence, not preview records; previe
   expect(adminApi.confirm).toHaveBeenCalledTimes(1);
   expect(adminApi.users).toHaveBeenCalledTimes(2);
   expect(screen.queryByText('실시간 공지')).not.toBeInTheDocument();
-  expect(screen.getByRole('button',{name:'선택 계정 초기화 · 미연동'})).toBeDisabled();
+  expect(screen.getByRole('button',{name:'초기화 대상 조회'})).toBeInTheDocument();
 });
 it('keeps a last successful snapshot on a 429 and stops writes',async()=>{
   await login();

@@ -298,3 +298,10 @@ body:has(.ac-console) { padding: 0; }
 .ac-live-warning { padding:12px 16px; background:#fff; border:1px solid #d9c6a3; border-radius:8px; margin-bottom:14px !important; color:#715526; overflow-wrap:anywhere; }
 .ac-live-result { padding:15px 20px; border-top:1px solid var(--ac-line); }
 .ac-live-result>div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:8px 0; color:var(--ac-muted); font-size:12px; }
+
+.ac-workspace.ac-live-no-aside {grid-template-columns:minmax(0,1fr);}
+.ac-reset-note {padding:0 20px 16px;}
+.ac-reset-note p {margin:8px 0;color:var(--ac-muted);font-size:12px;overflow-wrap:anywhere;}
+.ac-reset-note>button {margin-right:8px;}
+.ac-reset-body .ac-table-footer {flex-wrap:wrap;}
+.ac-reset-body .ac-table-scroll table {min-width:560px;}

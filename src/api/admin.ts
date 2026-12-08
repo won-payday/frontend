@@ -26,6 +26,15 @@ const payment = z.object({ userId, state: z.enum(['PAID','ALREADY_PAID','BLOCKED
   amountKrw: money, salaryId: z.string().nullable(), creditedAt: z.string().nullable(), notificationStatus: notification });
 const result = z.object({ operationId: z.string().uuid(), demoDate: z.string(), results: z.array(payment).max(50) });
 
+const resetRow = z.object({userId,displayName:z.string(),status:z.enum(['READY','NO_ACCOUNT','NO_BASELINE','IDENTITY_CHANGED','INACTIVE_ACCOUNT','BASELINE_DATE_MISMATCH','SCHEMA_CHANGED','WORK_UNRESOLVED']),baselineDate:z.string().nullable(),generation:count.nullable()});
+const resetRoster = z.object({registeredUsers:count,businessDate:z.string(),nextCursor:userId.nullable(),users:z.array(resetRow).max(50)});
+const resetPreview = z.object({operationId:z.string().uuid(),businessDate:z.string(),expiresAtEpochSeconds:count,candidates:z.array(resetRow).max(100),eligibleCount:count.max(100),ticket:z.string().min(1).max(24000).nullable()});
+const resetResult = z.object({operationId:z.string().uuid(),businessDate:z.string(),results:z.array(z.object({userId,generation:count.min(1),state:z.literal('RESET')})).min(1).max(100)});
+export type ResetRow=z.infer<typeof resetRow>;
+export type ResetRoster=z.infer<typeof resetRoster>;
+export type ResetPreview=z.infer<typeof resetPreview>;
+export type ResetResult=z.infer<typeof resetResult>;
+
 export type AdminUser = z.infer<typeof row>;
 export type AdminPage = z.infer<typeof page>;
 export type AdminSession = z.infer<typeof session>;
@@ -46,7 +55,7 @@ export class AdminApiError extends Error {
 
 // 고객 JWT 인터셉터, 쿠키, 환경별 외부 API 주소와 분리한다.
 // 토큰/ticket을 URL, 스토리지, 오류, 로그, Query key에 넣지 않는다.
-async function request<T>(token: string, path: string, schema: z.ZodType<T>, signal?: AbortSignal, body?: object): Promise<T> {
+async function request<T>(token: string, path: string, schema: z.ZodType<T>, signal?: AbortSignal, body?: object, timeoutMillis=20000): Promise<T> {
   assertRealApiAllowed();
   if (window.location.protocol !== 'https:' || window.top !== window.self || !/^[A-Za-z0-9_-]{43}$/.test(token))
     throw new AdminApiError(403);
@@ -54,7 +63,7 @@ async function request<T>(token: string, path: string, schema: z.ZodType<T>, sig
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener('abort',cancel,{once:true});
-  const timeout = window.setTimeout(cancel,20000);
+  const timeout = window.setTimeout(cancel,timeoutMillis);
   try {
     const response = await fetch(new URL('/api/v1/internal/admin' + path, window.location.origin), {
       method: body ? 'POST' : 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error',
@@ -115,6 +124,33 @@ export const adminApi = {
     if (value.operationId !== confirmed.operationId || value.demoDate !== confirmed.demoDate
       || value.results.length !== ready.length || new Set(value.results.map(r => r.userId)).size !== ready.length
       || value.results.some(r => !ready.some(c => c.userId === r.userId))) throw new AdminApiError(0);
+    return value;
+  },
+  async resetUsers(token:string,cursor:string|null,signal?:AbortSignal):Promise<ResetRoster>{
+    if(cursor!==null&&!userId.safeParse(cursor).success)throw new AdminApiError(400);
+    const value=await request(token,'/reset/users?size=50'+(cursor?'&cursor='+encodeURIComponent(cursor):''),resetRoster,signal);
+    if(new Set(value.users.map(u=>u.userId)).size!==value.users.length||value.users.length>value.registeredUsers
+      ||(value.nextCursor!==null&&(value.nextCursor===cursor||value.nextCursor!==value.users.at(-1)?.userId)))throw new AdminApiError(0);
+    return value;
+  },
+  async resetPreview(token:string,input:PayrollScope,signal?:AbortSignal):Promise<ResetPreview>{
+    if((input.scope==='ALL'&&input.userIds.length!==0)||(input.scope==='SELECTED'&&(!input.userIds.length
+      ||input.userIds.length>50||new Set(input.userIds).size!==input.userIds.length
+      ||input.userIds.some(id=>!userId.safeParse(id).success))))throw new AdminApiError(400);
+    const value=await request(token,'/reset/preview',resetPreview,signal,input);
+    const ready=value.candidates.filter(c=>c.status==='READY'&&c.generation!==null);
+    if(ready.length!==value.eligibleCount||Boolean(value.ticket)!==(ready.length>0&&ready.length===value.candidates.length)
+      ||new Set(value.candidates.map(c=>c.userId)).size!==value.candidates.length
+      ||(input.scope==='SELECTED'&&(value.candidates.length!==input.userIds.length||value.candidates.some(c=>!input.userIds.includes(c.userId)))))throw new AdminApiError(0);
+    return value;
+  },
+  async resetConfirm(token:string,confirmed:ResetPreview,confirmation:string):Promise<ResetResult>{
+    if(confirmation!=='초기화'||!confirmed.ticket||confirmed.expiresAtEpochSeconds<=Date.now()/1000
+      ||!confirmed.candidates.length||confirmed.candidates.some(c=>c.status!=='READY'||c.generation===null))throw new AdminApiError(400);
+    const value=await request(token,'/reset/confirm',resetResult,undefined,{ticket:confirmed.ticket,confirmation},120000);
+    if(value.operationId!==confirmed.operationId||value.businessDate!==confirmed.businessDate
+      ||value.results.length!==confirmed.candidates.length||new Set(value.results.map(r=>r.userId)).size!==value.results.length
+      ||value.results.some(r=>!confirmed.candidates.some(c=>c.userId===r.userId&&c.generation!==null&&r.generation===c.generation+1)))throw new AdminApiError(0);
     return value;
   },
 };
