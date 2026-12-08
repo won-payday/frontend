@@ -372,7 +372,7 @@ test('분석 폴링 오류 화면에서 상단 뒤로가기를 막지 않는다'
   failed = true;
   await expect(page.getByRole('link', { name: '대시보드에서 월급 확인하기' })).toBeVisible({ timeout: 20000 });
   await page.getByRole('link', { name: '뒤로가기' }).click();
-  await expect(page).toHaveURL(/\\/payday\\?/);
+  await expect(page).toHaveURL(/\/payday\?/);
   expect(cancelled).toBe(0);
 });
 
@@ -396,6 +396,6 @@ test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화
   completed = true;
   await expect(page.getByRole('heading', { name: '위비의 배분안', includeHidden: true })).toBeAttached({ timeout: 20000 });
   await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
-  await expect(page).toHaveURL(/\\/payday\\?salaryId=/);
+  await expect(page).toHaveURL(/\/payday\?salaryId=/);
   expect(cancelled).toBe(0);
 });
