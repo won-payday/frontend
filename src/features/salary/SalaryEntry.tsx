@@ -45,8 +45,8 @@ export function SalaryEntry({
         : reserveKnown && amount < reserve
           ? `필수 배정을 위해 최소 ${formatWon(reserve)}이 필요해요.`
           : null;
-  const minimum = reserveKnown ? Math.max(MIN_ALLOCATION_KRW, reserve) : null;
-  const hasRange = minimum !== null && minimum <= salary.available;
+  const minimum = reserveKnown ? Math.max(MIN_ALLOCATION_KRW, reserve) : MIN_ALLOCATION_KRW;
+  const hasRange = (reserve === undefined || reserveKnown) && minimum <= salary.available;
   const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
   const amountField = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -63,7 +63,7 @@ export function SalaryEntry({
   }
   return (
     <section
-      className="salary-input"
+      className="salary-input salary-entry"
       onKeyDown={(e) => {
         if (
           e.target instanceof HTMLInputElement ||
@@ -79,15 +79,30 @@ export function SalaryEntry({
       }}
     >
       <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
-      <p className="salary-deposit-caption">{salary.employer} · {salary.creditedDate} 입금 · <b>{formatWon(salary.amount)}</b></p>
+      <p className="salary-deposit-caption">{salary.employer} · {salary.creditedDate} 입금</p>
       <div className="salary-summary">
         <dl>
+          <div className="salary-deposit-total"><dt>이번 월급</dt><dd>{formatWon(salary.amount)}</dd></div>
           <div><dt>배분 가능한 금액</dt><dd>{formatWon(salary.available)}</dd></div>
           {reserve !== undefined && <div><dt>필수 배정 예상액</dt><dd>{reserveKnown ? formatWon(reserve) : '확인 필요'}</dd></div>}
         </dl>
-        {hasRange && <p id="salary-input-range">입력 범위: {formatWon(minimum)} ~ {formatWon(salary.available)}</p>}
+      </div>
+      <div className="salary-entry-heading">
+        <label htmlFor="salary-entry-amount">나눌 금액</label>
+      <button
+        className="salary-full"
+        disabled={amount === salary.available}
+        onClick={() => {
+          setAmount(salary.available);
+          setFresh(true);
+        }}
+      >
+        전액 입력
+      </button>
       </div>
       <input
+        id="salary-entry-amount"
+        style={{ fontSize: `clamp(24px, ${Math.min(38, 440 / Math.max(1, (editing ? digits : formatWon(amount)).length))}px, 10vw)` }}
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
@@ -114,21 +129,14 @@ export function SalaryEntry({
         }}
         onBlur={() => setEditing(false)}
       />
+      <div className="salary-entry-feedback">
+      {hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
       <div className={`salary-hint${amountError ? ' salary-hint--error' : ''}`} id="salary-minimum-error" aria-live="polite">
         {amountError ?? (showRemaining
           ? '급여통장에 남길 월급 ' + formatWon(salary.available - amount)
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.')}
       </div>
-      <button
-        className="salary-full"
-        disabled={amount === salary.available}
-        onClick={() => {
-          setAmount(salary.available);
-          setFresh(true);
-        }}
-      >
-        전액 입력
-      </button>
+      </div>
       <div className="salary-pad">
         <div className="salary-quick">
           {[-100000, -50000, 50000, 100000].map((step) => (
