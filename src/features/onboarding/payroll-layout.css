@@ -1,0 +1,12 @@
+.ob-salary-card > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: baseline; }
+.ob-salary-card dt, .ob-salary-card dd { min-width: 0; overflow-wrap: anywhere; }
+.ob-salary-card dd { font-variant-numeric: tabular-nums; }
+.ob-bill-name b, .ob-bill-name small { white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
+.ob-bill strong { max-width: 40%; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.ob-bill.is-readonly { color: var(--pd-text-2); }
+.ob-bill.is-readonly strong { color: var(--pd-text); }
+.ob-bill:not(.is-readonly) .ob-choice-chevron { color: var(--pd-primary); }
+.ob-bills-summary > div { min-width: 0; overflow-wrap: anywhere; }
+.ob-salary-note > span { overflow-wrap: anywhere; }
+.ob-section-head .ob-section-title { min-width: 0; word-break: keep-all; }
+.ob-section-head .ob-edit-link { flex-shrink: 0; }
