@@ -14,6 +14,7 @@
 .consent-page .consent-detail-link { min-width: 44px; min-height: 44px; justify-content: center; border-radius: 8px; }
 .consent-page .consent-label strong { overflow-wrap: anywhere; }
 .consent-page :is(.consent-checkbox, .consent-all) .custom-checkbox { border-color: #737f8c; }
+.consent-page .consent-row .consent-checkbox input:not(:checked) + .custom-checkbox::after { border-color: #737f8c; }
 .consent-page :is(.consent-checkbox, .consent-all) input:checked + .custom-checkbox { border-color: var(--woori-blue); background: var(--woori-blue); }
 @media (hover: hover) and (pointer: fine) {
   .consent-page .consent-detail-link:hover { background: #eff5f9; color: #00568f; }

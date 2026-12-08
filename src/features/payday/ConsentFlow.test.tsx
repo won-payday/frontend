@@ -85,7 +85,11 @@ it('필수/선택 구분 배지를 표시하지 않는다', () => {
 it('동의 상세 링크 네 개를 현재 목록 경로 아래에 만든다', () => {
   renderConsentPage('/setup/consents', '/setup/consents');
   const links = screen.getAllByRole('link', { name: /내용 확인$/ });
-  expect(new Set(links.map(link => link.getAttribute('aria-label'))).size).toBe(4);
+  expect(links).toHaveLength(4);
+  expect(links[0]).toHaveAccessibleName('우리은행 페이데이 서비스 이용약관 내용 확인');
+  expect(links[1]).toHaveAccessibleName('우리은행 개인(신용)정보 수집·이용 동의 내용 확인');
+  expect(links[2]).toHaveAccessibleName('우리카드 개인(신용)정보 제3자 제공 동의 내용 확인');
+  expect(links[3]).toHaveAccessibleName('우리투자증권 개인(신용)정보 제3자 제공 동의 내용 확인');
   expect(links.map(link => link.getAttribute('href'))).toEqual(
     ['terms', 'bank', 'card', 'investment'].map(id => '/setup/consents/' + id),
   );
@@ -156,6 +160,19 @@ function termsFixture(options: { failCard?: boolean; change?: boolean; invalidFi
   );
   return { calls, docs };
 }
+it('서버 약관 제목과 기관명을 상세 링크 이름에 반영한다', async () => {
+  termsFixture();
+  liveConsentPage();
+  for (const name of [
+    '우리은행 SERVICE_TERMS 서버 약관 내용 확인',
+    '우리은행 BANK 서버 약관 내용 확인',
+    '우리카드 CARD 서버 약관 내용 확인',
+    '우리투자증권 SECURITIES 서버 약관 내용 확인',
+  ]) {
+    expect(await screen.findByRole('link', { name, exact: true })).toBeInTheDocument();
+  }
+});
+
 async function acceptAll() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole('checkbox', { name: /전체 동의/ }));
