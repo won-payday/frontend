@@ -48,3 +48,5 @@
   .pd-product-dashboard .dday-card, .pd-product-dashboard .living-card { padding: 14px; }
   .pd-product-dashboard .cal-card { padding-inline: 6px; }
 }
+
+.cal-today-reset[aria-disabled="true"] { color: var(--pd-text-3); cursor: default; }

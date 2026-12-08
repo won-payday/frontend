@@ -98,5 +98,6 @@ it('다른 날짜나 월을 선택한 후 오늘로 돌아갈 수 있다', async
   await waitFor(() => expect(load).toHaveBeenCalledWith('2027-01', expect.any(AbortSignal)));
   await user.click(screen.getByRole('button', { name: '오늘' }));
   expect(await screen.findByRole('button', { name: /12월 7일 월요일.*오늘/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.queryByRole('button', { name: '오늘', exact: true })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '오늘', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('button', { name: '오늘', exact: true })).toHaveFocus();
 });
