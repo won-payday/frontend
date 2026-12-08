@@ -284,3 +284,4 @@ body:has(.ac-console) { padding: 0; }
   .ac-console .ac-info-trigger { width: 30px; height: 30px; }
   .ac-stat-heading { align-items: flex-start; }
 }
+.ac-row-note { color: var(--ac-muted); font-size: 11px; white-space: normal; }

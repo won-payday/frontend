@@ -42,7 +42,7 @@ it('두 번째 설명을 열거나 바깥을 누르면 이전 설명을 닫는�
 it('관리자 화면의 도움말은 실제 처리 없이 설명만 제공한다', async () => {
   const user = userEvent.setup();
   render(<AdminConsolePreview/>);
-  const labels = ['DB 등록 사용자', '현재 접속', '지급·체험 가능', '알림 동의', '시연 준비 현황', '사용자 관리', '실시간 공지', '학생 체험 시작', '시연 초기화', '운영 내역'];
+  const labels = ['데이터 갱신', 'DB 등록 사용자', '현재 접속', '월급 지급 가능', '알림 동의', '시연 준비 현황', '사용자 관리', '실시간 공지', '학생 체험 시작', '시연 초기화', '운영 내역'];
   for (const label of labels) {
     const trigger = screen.getByRole('button', { name: label + ' 도움말' });
     await user.click(trigger);
@@ -52,4 +52,6 @@ it('관리자 화면의 도움말은 실제 처리 없이 설명만 제공한다
   }
   expect(screen.getByText('아직 운영 내역이 없어요')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('마지막 시안 작업 · 시안 초기 상태')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '시안 갱신' })).not.toBeInTheDocument();
 });

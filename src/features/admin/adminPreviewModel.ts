@@ -23,6 +23,8 @@ export const SALARY = { ready: '지급 가능', waiting: '설정 대기', paid: 
 export const formatKrw = (value: number) => new Intl.NumberFormat('ko-KR').format(value) + '원';
 export const isStudent = (entry: Entry) => entry.group === 'student';
 export const isReady = (entry: Entry) => entry.setup && entry.salary === 'ready';
+export const isPayrollReady = (entry: Entry) => !isStudent(entry) && entry.group !== 'member' && isReady(entry);
+export const isStudentReady = (entry: Entry) => isStudent(entry) && isReady(entry);
 export const matchesAudience = (entry: Entry, audience: Audience) =>
   audience === 'all' || (audience === 'student' ? isStudent(entry) : !isStudent(entry));
 
