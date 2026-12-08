@@ -304,10 +304,13 @@ it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유�
   renderPage(mock('partial'));
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then((h) => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
-  expect(await within(history).findByText('일부 성공')).toBeInTheDocument();
+  expect(await within(history).findByText('일부 성공', { selector: '.status-chip' })).toBeInTheDocument();
   const row = (label: string) => within(history).getByText(label, { selector: 'b' }).closest('.history-row') as HTMLElement;
   expect(within(row('생활비')).getByText('통장에 유지')).toBeInTheDocument();
-  expect(within(row('저축')).getByText('완료')).toBeInTheDocument();
+  expect(within(row('저축')).getByText('완료', { selector: '.status-chip' })).toBeInTheDocument();
+  expect(within(row('저축')).getByText('완료', { selector: 'small' })).toBeInTheDocument();
+  expect(within(row('투자')).getByText('일부 성공', { selector: 'small' })).toBeInTheDocument();
+  expect(within(row('투자')).getByText('조회 기준 · 2026년 11월 25일 10:30:00')).toBeInTheDocument();
   expect(within(row('대출 추가 상환')).getByText('미실행')).toBeInTheDocument();
   expect(row('추가 여유금').closest('.history-extra')).not.toBeNull();
   expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원');
@@ -453,9 +456,14 @@ it('배분 기록 금융효과의 세전 세후 및 비교일을 서버 값대�
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then(h => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
   await user.click(await within(history).findByText('금융 효과 확인'));
-  expect(await within(history).findByText(/계약 기본이자.*세전/)).toBeInTheDocument();
-  expect(within(history).getByText(/세후 예상액.*확인.*세후/)).toBeInTheDocument();
-  expect(within(history).getByText('비교일 미확인')).toBeInTheDocument();
+  const first = (await within(history).findByText('계약 기본이자')).closest('.history-effect-item') as HTMLElement;
+  expect(within(first).getByText('12,345원')).toBeInTheDocument();
+  expect(within(first).getByText('추정 · 세전')).toBeInTheDocument();
+  expect(within(first).getByText('비교 기준일 2027-01-01')).toBeInTheDocument();
+  const second = within(history).getByText('세후 예상액').closest('.history-effect-item') as HTMLElement;
+  expect(within(second).getByText('10,000원')).toBeInTheDocument();
+  expect(within(second).getByText('확인 · 세후')).toBeInTheDocument();
+  expect(within(second).getByText('비교일 미확인')).toBeInTheDocument();
 });
 
 

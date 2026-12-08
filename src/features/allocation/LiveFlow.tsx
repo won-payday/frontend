@@ -543,6 +543,8 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
   </section>;
 }
 
+
+
 export function opinionButton(opinion?: AnalysisRun['opinions'][number]) {
   if (!opinion) return { label: '의견 듣기', disabled: false };
   if (opinion.status === 'COMPLETED') return { label: '의견 완료', disabled: true };

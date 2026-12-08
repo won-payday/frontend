@@ -37,7 +37,7 @@ export const HISTORY_STATUS: Record<PlanStatus, string> = {
   CANCELLED: '취소된 배분이에요.',
 };
 
-const RECEIPT_STATUS: Record<ExecutionReceipt['status'], StatusView> = {
+export const RECEIPT_STATUS: Record<ExecutionReceipt['status'], StatusView> = {
   SUCCEEDED: { label: '완료', tone: 'is-done' },
   PARTIALLY_SUCCEEDED: { label: '일부 성공', tone: 'is-warn' },
   PENDING: { label: '진행 중', tone: 'is-todo' },
