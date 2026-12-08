@@ -70,3 +70,30 @@ it('API-14 응답의 세션 참조는 시작 응답 유실 전에도 보존한�
   expect(readRunReference('user_1', 'salary')).toBe('run-ref');
   expect(readRunReference('user_2', 'salary')).toBeNull();
 });
+
+it('배분 가능액이 최소 20만원보다 적어도 입력 화면을 유지하고 제출만 막는다', async () => {
+  renderSalary({ selectableMaxKrw: 199999 });
+  expect(await screen.findByText('최소 20만원부터 배분할 수 있어요.')).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: '나눌 금액' })).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByRole('button', { name: '내 월급 나눠 보기' })).toBeDisabled();
+});
+
+it('500원과 199999원은 차단하고 200000원부터 요청할 수 있다', async () => {
+  const create = vi.spyOn(apiAnalysisService, 'create').mockRejectedValue(new Error('통신 오류'));
+  renderSalary({});
+  const input = await screen.findByRole('textbox', { name: '나눌 금액' });
+  const button = screen.getByRole('button', { name: '내 월급 나눠 보기' });
+  fireEvent.focus(input);
+  for (const amount of ['500', '199999']) {
+    fireEvent.change(input, { target: { value: amount } });
+    expect(button).toBeDisabled();
+    expect(screen.getByText('최소 20만원부터 배분할 수 있어요.')).toHaveClass('salary-hint--error');
+    fireEvent.click(button);
+  }
+  expect(create).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: '200000' } });
+  expect(button).toBeEnabled();
+  expect(screen.queryByText('최소 20만원부터 배분할 수 있어요.')).not.toBeInTheDocument();
+  fireEvent.click(button);
+  await waitFor(() => expect(create).toHaveBeenCalledWith('salary', 200000, expect.any(String), expect.any(AbortSignal)));
+});

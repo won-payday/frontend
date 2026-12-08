@@ -38,12 +38,35 @@ export function shouldUseDevBearerAuth(enabled: boolean, protocol: string, secur
   return enabled && protocol === 'http:' && !secure && sameOrigin;
 }
 
-function authRequestHeaders() {
+function isDevBearerContext() {
   const base = apiClient.defaults.baseURL || '/api/v1';
   const sameOrigin = new URL(base, window.location.href).origin === window.location.origin;
-  return shouldUseDevBearerAuth(import.meta.env.VITE_ALLOW_HTTP_DEV_AUTH === 'true', window.location.protocol, window.isSecureContext === true, sameOrigin)
-    ? { 'X-Payday-Browser': null }
-    : undefined;
+  return shouldUseDevBearerAuth(import.meta.env.VITE_ALLOW_HTTP_DEV_AUTH === 'true', window.location.protocol, window.isSecureContext === true, sameOrigin);
+}
+
+function authRequestHeaders() {
+  return isDevBearerContext() ? { 'X-Payday-Browser': null } : undefined;
+}
+
+// 격리된 HTTP DEV 시연 전용. 운영 환경 및 다른 출처에서는 저장·복원하지 않는다.
+const DEV_SESSION_KEY = 'payday-dev-bearer';
+
+export function clearDevBearerSession() {
+  try { sessionStorage.removeItem(DEV_SESSION_KEY); } catch { /* storage unavailable */ }
+}
+
+export function rememberDevBearerSession(session?: LoginData) {
+  clearDevBearerSession();
+  if (!isDevBearerContext() || session?.tokenType !== 'Bearer' || !session.accessToken) return;
+  try { sessionStorage.setItem(DEV_SESSION_KEY, session.accessToken); } catch { /* memory-only fallback */ }
+}
+
+function readDevBearerToken() {
+  if (!isDevBearerContext()) {
+    clearDevBearerSession();
+    return null;
+  }
+  try { return sessionStorage.getItem(DEV_SESSION_KEY); } catch { return null; }
 }
 
 export async function login(loginId: string, password: string, signal: AbortSignal) {
@@ -52,12 +75,19 @@ export async function login(loginId: string, password: string, signal: AbortSign
 }
 
 export async function restoreBrowserSession(signal: AbortSignal): Promise<LoginData | null> {
+  const token = readDevBearerToken();
   try {
-    const { data } = await apiClient.get<ApiResponse<{ userId: string }>>('/auth/session', { signal });
+    const { data } = await apiClient.get<ApiResponse<{ userId: string }>>('/auth/session', {
+      signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'X-Payday-Browser': null } : undefined,
+    });
     if (data?.success !== true || typeof data.data?.userId !== 'string' || !data.data.userId) throw new Error('Invalid session response');
-    return { accessToken: '', tokenType: 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' } };
+    return { accessToken: token ?? '', tokenType: token ? 'Bearer' : 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' } };
   } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 401) return null;
+    if (isAxiosError(error) && error.response?.status === 401) {
+      if (!signal.aborted && token && readDevBearerToken() === token) clearDevBearerSession();
+      return null;
+    }
     throw error;
   }
 }

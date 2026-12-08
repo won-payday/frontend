@@ -21,9 +21,34 @@ import {
   X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useSession } from '../../app/SessionContext';
 
 const paydayService = '우리WON 페이데이';
 const paydayPath = '/payday/intro';
+
+type MenuHistory = { recentServices: string[]; isFavorite: boolean };
+const defaultMenuHistory = (): MenuHistory => ({ recentServices: [paydayService], isFavorite: true });
+
+function menuHistoryKey(userId?: string) {
+  return 'payday-menu-history:' + (userId ?? 'preview');
+}
+
+function readMenuHistory(key: string): MenuHistory {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const value = JSON.parse(raw) as Partial<MenuHistory>;
+      if (Array.isArray(value.recentServices) && typeof value.isFavorite === 'boolean') {
+        return { recentServices: value.recentServices.filter(item => item === paydayService), isFavorite: value.isFavorite };
+      }
+    }
+  } catch { /* 저장소 접근 제한 시 기존 초기값 사용 */ }
+  return defaultMenuHistory();
+}
+
+function saveMenuHistory(key: string, value: MenuHistory) {
+  try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* 현재 화면 상태는 유지 */ }
+}
 
 const quickLinks = [
   { icon: <ShieldCheck size={21} strokeWidth={1.8} />, label: '인증/보안' },
@@ -85,8 +110,14 @@ function MenuLink({ label, onSelect }: { label: string; onSelect: (label: string
 
 export function MenuPage() {
   const [activeCategory, setActiveCategory] = useState('transfer');
-  const [recentServices, setRecentServices] = useState([paydayService]);
-  const [isFavorite, setIsFavorite] = useState(true);
+  const { userId } = useSession();
+  const historyKey = menuHistoryKey(userId);
+  const [menuHistory, setMenuHistory] = useState(() => readMenuHistory(historyKey));
+  const { recentServices, isFavorite } = menuHistory;
+  function updateMenuHistory(next: MenuHistory) {
+    saveMenuHistory(historyKey, next);
+    setMenuHistory(next);
+  }
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [showCategoryBar, setShowCategoryBar] = useState(false);
   const [notice, setNotice] = useState('');
@@ -149,7 +180,7 @@ export function MenuPage() {
   function handleSelect(label: string) {
     if (label === paydayService) {
       // 이동은 Link가 처리하고, 여기서는 최근 이용만 갱신한다.
-      setRecentServices((recent) => [label, ...recent.filter((service) => service !== label)].slice(0, 4));
+      updateMenuHistory({ isFavorite, recentServices: [label, ...recentServices.filter((service) => service !== label)].slice(0, 4) });
       return;
     }
     showNotice(`${label} 서비스는 시연 화면에서 제공되지 않아요.`);
@@ -187,7 +218,7 @@ export function MenuPage() {
                 <button
                   aria-label={isFavorite ? `${service} 즐겨찾기 해제` : `${service} 즐겨찾기 추가`}
                   className={isFavorite ? 'service-chip-pin is-favorite' : 'service-chip-pin'}
-                  onClick={() => setIsFavorite((favorite) => !favorite)}
+                  onClick={() => updateMenuHistory({ isFavorite: !isFavorite, recentServices })}
                   type="button"
                 >
                   <Pin aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} size={15} />
@@ -202,8 +233,7 @@ export function MenuPage() {
                 aria-label={`최근/즐겨찾기 ${service} 삭제`}
                 className="service-chip-remove"
                 onClick={() => {
-                  setRecentServices((recent) => recent.filter((item) => item !== service));
-                  if (service === paydayService) setIsFavorite(false);
+                  updateMenuHistory({ recentServices: recentServices.filter((item) => item !== service), isFavorite: service === paydayService ? false : isFavorite });
                 }}
                 type="button"
               >
@@ -291,6 +321,7 @@ export function MenuPage() {
 }
 
 export function MenuSearchPage() {
+  const { userId } = useSession();
   const [query, setQuery] = useState('');
   const normalized = query.trim().toLocaleLowerCase('ko-KR');
   const results = useMemo(() => {
@@ -324,7 +355,11 @@ export function MenuSearchPage() {
         <div className="search-results" aria-live="polite">
           <p className="result-count">검색 결과 <strong>{results.length}</strong>건</p>
           {results.map((item) => (
-            <Link className="search-result" key={item.title} to={paydayPath}>
+            <Link className="search-result" key={item.title} to={paydayPath} onClick={() => {
+              const key = menuHistoryKey(userId);
+              const current = readMenuHistory(key);
+              saveMenuHistory(key, { ...current, recentServices: [paydayService] });
+            }}>
               <span className="search-result-icon" aria-hidden="true"><Wallet size={19} /></span>
               <span><strong>{item.title}</strong><small>{item.path}</small></span>
               <ChevronRight aria-hidden="true" size={17} />

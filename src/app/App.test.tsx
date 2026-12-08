@@ -32,3 +32,14 @@ it('다른 탭의 인증 변경 신호를 받으면 서버 세션을 다시 조�
   await screen.findByRole('heading', { name: '회원가입' });
   expect(calls).toBe(2);
 });
+
+it.each(['/login', '/dashboard', '/payday/entry', '/allocation?runId=old'])('인증된 최초 문서 접근 %s는 홈으로 이동한다', async (url) => {
+  window.history.replaceState(null, '', url);
+  server.use(http.get('*/api/v1/auth/session', () => HttpResponse.json({
+    success: true, data: { userId: 'user_1' }, error: null,
+  })));
+  render(<App />);
+  await screen.findByRole('link', { name: '전체 메뉴' });
+  expect(window.location.pathname).toBe('/');
+  expect(window.location.search).toBe('');
+});

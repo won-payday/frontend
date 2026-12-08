@@ -14,16 +14,30 @@ function renderMenuPage() {
 describe('MenuPage', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    sessionStorage.removeItem('payday-menu-history:preview');
   });
 
   it('X를 누르면 메뉴를 최근 이용 및 즐겨찾기 목록에서 제거한다', () => {
-    renderMenuPage();
+    const view = renderMenuPage();
     const recentAndFavorites = screen.getByRole('region', { name: '최근 및 즐겨찾기' });
 
     fireEvent.click(screen.getByRole('button', { name: '최근/즐겨찾기 우리WON 페이데이 삭제' }));
 
     expect(within(recentAndFavorites).queryByRole('link', { name: '우리WON 페이데이' })).not.toBeInTheDocument();
     expect(within(recentAndFavorites).getByText('등록된 서비스가 없어요.')).toBeInTheDocument();
+    expect(within(recentAndFavorites).getByRole('heading', { name: '최근/즐겨찾기' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: '편의 서비스' })).getByRole('link', { name: '우리WON 페이데이' })).toBeInTheDocument();
+    view.unmount();
+    const reopened = renderMenuPage();
+    const emptyRegion = screen.getByRole('region', { name: '최근 및 즐겨찾기' });
+    expect(within(emptyRegion).getByText('등록된 서비스가 없어요.')).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('region', { name: '편의 서비스' })).getByRole('link', { name: '우리WON 페이데이' }));
+    reopened.unmount();
+    renderMenuPage();
+    const restored = screen.getByRole('region', { name: '최근 및 즐겨찾기' });
+    expect(within(restored).getByRole('link', { name: '우리WON 페이데이' })).toBeInTheDocument();
+    fireEvent.click(within(restored).getByRole('button', { name: '우리WON 페이데이 즐겨찾기 추가' }));
+    expect(within(restored).getByRole('button', { name: '우리WON 페이데이 즐겨찾기 해제' })).toBeInTheDocument();
   });
 
   it('메뉴에 처음 들어오면 편의 서비스 섹션으로 즉시 이동한다', () => {

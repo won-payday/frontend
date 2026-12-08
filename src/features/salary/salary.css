@@ -156,3 +156,8 @@
   .salary-input:has(.salary-amount:focus) { min-height: auto; }
   .salary-input:has(.salary-amount:focus) .salary-quick { margin-bottom: var(--gap); }
 }
+
+.salary-input .salary-hint--error {
+  color: #c62828;
+  font-weight: 500;
+}
