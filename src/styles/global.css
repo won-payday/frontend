@@ -23,12 +23,12 @@
 html, body { scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 html { min-width: 320px; background: #eef2f6; }
-body { min-width: 320px; min-height: 100vh; margin: 0; }
+body { min-width: 320px; min-height: 100vh; min-height: 100dvh; margin: 0; }
 button, input { font: inherit; }
 button { color: inherit; }
 a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #5aa9e6; outline-offset: 3px; }
-.app-shell { position: relative; display: flex; flex-direction: column; width: min(100%, 480px); min-height: 100dvh; margin: 0 auto; padding-bottom: calc(66px + env(safe-area-inset-bottom)); background: var(--page); box-shadow: 0 0 40px #182d4210; }
+.app-shell { position: relative; display: flex; flex-direction: column; width: min(100%, 480px); min-height: 100dvh; margin: 0 auto; padding-bottom: 0; background: var(--page); box-shadow: 0 0 40px #182d4210; }
 .app-header { position: sticky; z-index: 10; top: 0; display: flex; min-height: 58px; align-items: center; justify-content: space-between; padding: 0 15px; background: #fff; border-bottom: 1px solid #eef1f4; }
 .header-leading, .header-actions, .app-brand { display: flex; align-items: center; }
 .header-leading { min-width: 0; gap: 8px; }
@@ -201,7 +201,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .app-header--home .header-actions > .header-icon:nth-child(1)::before { background-image: url("/payday/wallet.png"); }
 .app-header--home .header-actions > .header-icon:nth-child(2)::before { width: 27px; height: 27px; background-image: url("/payday/ai.png"); }
 .app-main--home { background: #fff; }
-.app-shell:has(> .app-main--home) { background: #fff; }
+.app-shell:has(> .app-main--home) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); background: #fff; }
 .bank-home-page { padding: 0 14px 32px; word-break: keep-all; background: linear-gradient(180deg, #f3f5f7 0, #eff4f8 70px, #e2effb 250px, #e7f5fd 320px, #f2fafe 390px, #fff 450px); }
 .bank-home-page .home-campaign-area { margin: 0 -14px; padding: 4px 14px 0; background: transparent; }
 .bank-home-page .home-event-notice { display: none; }
@@ -429,7 +429,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   --woori-blue: #0067ac;
   --woori-blue-dark: #00568f;
   --ink: #111827;
-  min-height: calc(100dvh - 58px - 66px);
+  min-height: calc(100dvh - 50px - var(--payday-header-top));
   margin: -20px -18px -108px;
   padding: 20px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right)) 132px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-left));
   background: #fff;
@@ -467,14 +467,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
    고정 버튼 영역(74px + 안전 영역)은 앱 셸의 하단 패딩(66px + 안전 영역)이 이미 대부분 확보하므로,
    본문 하단 패딩은 132px → 20px. 회색 박스 아래 8px + 20px + 66px − 74px = 버튼 위 20px만 보인다. */
 .consent-page > .legal-demo-note { display: none; }
-.consent-page { padding-bottom: 20px; }
+.consent-page { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 .consent-action { position: fixed; z-index: 8; bottom: 0; left: 50%; width: min(100%, 480px); padding: 10px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-left)); transform: translateX(-50%); border-top: 1px solid #e5e7eb; background: #fffffff2; }
 /* 동의·연결·자산·급여 설정 하단 주요 버튼: 높이 54px, 모서리 12px, 15px/750. 비활성은 #F2F4F6 바탕에 #6B7280 글자. */
 .consent-action .button { min-height: 54px; border-radius: 12px; font-size: 15px; font-weight: 750; }
 .consent-action .button:disabled { background: #f2f4f6; color: #6b7280; }
 .consent-detail-page > h1 { margin: 4px 0 10px; font-size: 22px; font-weight: 700; line-height: 1.45; }
 /* 약관 상세: 하단 안내 문구를 뺀 뒤 남는 빈 공간 정리. 고정 버튼 자리는 앱 셸 하단 패딩(66px + 안전 영역)이 대부분 확보하므로 132px → 20px. */
-.consent-detail-page { padding-bottom: 20px; }
+.consent-detail-page { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .legal-document { margin: 15px 0 10px; border-top: 1px solid #e8edf1; }
 .document-section { padding: 13px 0; border-bottom: 1px solid #e8edf1; }
 .document-section h2 { margin: 0 0 6px; font-size: 14px; }
