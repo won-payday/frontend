@@ -301,16 +301,16 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
           ) : (
             (candidates.data ? <PlanComparison candidates={candidates.data.candidates} renderDetail={(c) => (
               <section className="pd-card plan-product-detail plan-detail-flat" key={c.candidateId}>
-                <h2>{roleNames[c.role]}의 배분안</h2>
+                <header className="candidate-detail-heading"><img src={'/payday/' + c.role.toLowerCase() + '.svg'} alt="" /><h2>{roleNames[c.role]}의 배분안</h2></header>
                 <PlanDistribution lines={c.lines} principal={c.totalNewAllocationKrw} />
-                <details className="plan-line-disclosure"><summary>항목별 실행 조건 및 금융정보</summary>
+                <section className="candidate-product-section"><h3>상품별 배분 및 실행 조건</h3>
                 {c.lines.map((l) => (
-                  <div key={l.lineId} className="live-plan-line">
+                  <article key={l.lineId} className="live-plan-line candidate-product-card">
                     <PlanLineDetails line={l} />
-                    {l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}
-                  </div>
+                    {l.effects.length > 0 && <FinancialEffects effects={l.effects} />}
+                  </article>
                 ))}
-                </details>
+                </section>
                 <div className="plan-reason-block"><h3>배분 이유와 주의점</h3><CandidateReason candidate={c} /></div>
                 <div className="plan-opinion-block" role="group" aria-label="다른 캐릭터 의견"><h3>다른 친구의 의견</h3><div className="plan-opinion-actions">
                 {Object.keys(roleNames)

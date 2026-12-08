@@ -22,3 +22,26 @@
 .plan-product-comparison .plan-matrix-row.is-distinct .plan-matrix-category span { font-weight:700; color:var(--c-text); }
 .plan-product-comparison .candidate-unavailable { font-size:11px; line-height:1.4; color:var(--c-text-2); word-break:keep-all; }
 .candidate-selection-notice { margin:0 0 8px; padding:10px 12px; background:var(--c-surface-sub); border-radius:8px; color:var(--c-text-2); font-size:13px; line-height:1.5; }
+
+/* Comparison and individual plan are separate financial surfaces. */
+.live-flow .plan-product-comparison { gap:16px; }
+.plan-product-comparison .plan-comparison-matrix { padding:12px 10px; border:1px solid var(--c-line-light); border-radius:16px; background:var(--c-surface-sub); }
+.plan-product-comparison .plan-matrix-row { border-top:1px solid var(--c-line); }
+.plan-product-comparison .plan-matrix-values > .is-current { background:var(--c-soft-blue); }
+.live-flow .candidate-selected-detail .plan-detail-flat { border:0; padding:12px 0 0; gap:20px; }
+.candidate-detail-heading { display:flex; align-items:center; gap:10px; }
+.candidate-detail-heading img { width:44px; height:44px; object-fit:contain; }
+.candidate-detail-heading h2 { margin:0; }
+.live-flow .candidate-selected-detail .plan-distribution { padding:18px 14px; background:var(--c-soft-blue); border-radius:16px; gap:14px; }
+.candidate-selected-detail .plan-principal strong { font-size:30px; }
+.candidate-selected-detail .plan-distribution-legend { border-top:1px solid var(--c-line); padding-top:12px; row-gap:10px; }
+.candidate-product-section { display:grid; gap:10px; min-width:0; }
+.candidate-product-section h3 { margin:0; font-size:17px; }
+.candidate-product-card { padding:14px; border:1px solid var(--c-line-light); border-radius:14px; background:var(--c-surface); }
+.candidate-product-card .live-money-row { display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.candidate-product-card .live-money-row strong { font-size:19px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.candidate-product-card .live-effects { margin-top:6px; background:var(--c-soft-blue); padding:12px; }
+.candidate-product-card .live-effect strong { font-size:21px; font-weight:750; font-variant-numeric:tabular-nums; }
+.candidate-product-card .live-effect + .live-effect { border-top:1px solid var(--c-line); padding-top:10px; }
+.candidate-selected-detail .plan-reason-block { background:var(--c-surface-sub); padding:14px; border-radius:14px; }
+@media(max-width:360px){.candidate-selected-detail .plan-principal strong{font-size:26px}.candidate-product-card{padding:12px}}
