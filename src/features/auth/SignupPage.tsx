@@ -185,7 +185,7 @@ export function SignupPage() {
           <li>실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.</li>
           <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
         </ul>
-        <form className="login-form signup-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+        <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
           <div className="signup-field-group">
             <div className="signup-id-row">
               <label className="form-field">
@@ -261,7 +261,7 @@ export function SignupPage() {
                 }}
                 placeholder="8자 이상"
               />
-                <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }} onClick={() => setPasswordVisible(value => !value)}>
+                <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
                   {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                 </button>
               </div>
@@ -296,7 +296,7 @@ export function SignupPage() {
                 }}
                 placeholder="비밀번호를 한 번 더 입력"
               />
-                <button className="signup-password-toggle" type="button" aria-label="비밀번호 확인 표시" aria-controls="signup-password-confirm" aria-pressed={confirmVisible} disabled={pending || !passwordConfirm} onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }} onClick={() => setConfirmVisible(value => !value)}>
+                <button className="signup-password-toggle" type="button" aria-label="비밀번호 확인 표시" aria-controls="signup-password-confirm" aria-pressed={confirmVisible} disabled={pending || !passwordConfirm} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setConfirmVisible(value => !value); }}>
                   {confirmVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                 </button>
               </div>
@@ -324,7 +324,7 @@ export function SignupPage() {
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
             )}
-            {pending && <p className="signup-pending" role="status">가입 중…</p>}
+            <p className={pending ? "signup-pending" : "visually-hidden"} role="status" aria-label="회원가입 진행 상태">{pending ? "가입 중…" : ""}</p>
             <button className="button button--primary signup-submit" disabled={!canSubmit} type="submit">
               가입하기
             </button>

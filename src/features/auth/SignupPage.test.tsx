@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -182,7 +183,9 @@ describe('시연 모드', () => {
     fillForm();
     fireEvent.click(fields.submit());
 
-    expect(screen.getByRole('status')).toHaveTextContent('가입 중…');
+    const status = screen.getByRole('status', { name: '회원가입 진행 상태' });
+    expect(status).toHaveTextContent('가입 중…');
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
     expect(fields.submit()).toBeDisabled();
     expect(fields.loginId()).toHaveAttribute('readonly');
     expect(fields.password()).toHaveAttribute('readonly');
@@ -268,7 +271,7 @@ describe('실서버 모드', () => {
     ));
     fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
     await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
-    expect(screen.getByRole('status')).toHaveTextContent('사용할 수 있는 아이디예요.');
+    expect(screen.getByText('사용할 수 있는 아이디예요.')).toHaveAttribute('role', 'status');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -376,6 +379,21 @@ it('회원가입 비밀번호를 모두 지우면 표시 상태가 초기화된�
     expect(field()).toHaveAttribute('type', 'password');
     expect(field()).toHaveAttribute('autocapitalize', 'none');
     fireEvent.change(field(), { target: { value: 'secret-pass' } });
+    expect(field()).toHaveAttribute('type', 'password');
+  }
+});
+
+it('다른 입력칸에서 비밀번호 표시 버튼을 누른 뒤 영역을 벗어나면 다시 숨긴다', async () => {
+  const user = userEvent.setup();
+  renderSignup();
+  fillForm();
+  for (const [field, label] of [[fields.password, '비밀번호 표시'], [fields.confirm, '비밀번호 확인 표시']] as const) {
+    await user.click(fields.name());
+    const toggle = screen.getByRole('button', { name: label });
+    await user.click(toggle);
+    expect(toggle).toHaveFocus();
+    expect(field()).toHaveAttribute('type', 'text');
+    await user.click(fields.name());
     expect(field()).toHaveAttribute('type', 'password');
   }
 });

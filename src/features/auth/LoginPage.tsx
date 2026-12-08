@@ -214,7 +214,7 @@ export function LoginPage() {
               {password.length > 0 && (
                 <div className="login-password-tools">
                   <span aria-label="비밀번호 글자 수">{password.length}자</span>
-                  <button aria-label="비밀번호 표시" aria-pressed={passwordVisible && Boolean(password)} aria-controls="login-password" disabled={pending} type="button" onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }} onClick={() => setPasswordVisible(value => !value)}>
+                  <button aria-label="비밀번호 표시" aria-pressed={passwordVisible && Boolean(password)} aria-controls="login-password" disabled={pending} type="button" onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.closest('.login-password-entry')?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
                     {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                   </button>
                   <button
@@ -272,6 +272,7 @@ export function LoginPage() {
             다른 방법으로 로그인
           </button>
         </form>
+        <p className="visually-hidden" role="status">{pending ? '로그인 중…' : ''}</p>
         {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
       <ToastNotice message={loginNotice} className="login-alternative-notice" />

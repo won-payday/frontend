@@ -193,6 +193,9 @@ it('로그인 요청 중에는 회원가입 링크를 비활성으로 표시하�
     fireEvent.submit(password.closest('form') as HTMLFormElement);
 
     expect(password.closest('form')).toHaveAttribute('aria-busy', 'true');
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('로그인 중…');
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
     expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
     const link = screen.getByRole('link', { name: '회원가입' });
     expect(link).toHaveAttribute('aria-disabled', 'true');
