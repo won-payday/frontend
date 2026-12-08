@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../app/SessionContext';
+import { DEMO_STORAGE_PREFIX } from '../../app/demoSession';
 
 const paydayService = '우리WON 페이데이';
 const paydayPath = '/payday/intro';
@@ -111,8 +112,8 @@ function MenuLink({ label, onSelect }: { label: string; onSelect: (label: string
 
 export function MenuPage() {
   const [activeCategory, setActiveCategory] = useState('transfer');
-  const { userId } = useSession();
-  const historyKey = menuHistoryKey(userId);
+  const { userId, publicDemo } = useSession();
+  const historyKey = publicDemo ? DEMO_STORAGE_PREFIX + 'menu-history' : menuHistoryKey(userId);
   const [menuHistory, setMenuHistory] = useState(() => readMenuHistory(historyKey));
   const { recentServices, isFavorite } = menuHistory;
   function updateMenuHistory(next: MenuHistory) {
@@ -333,8 +334,8 @@ function readRecentSearches(key: string): string[] {
 }
 
 export function MenuSearchPage() {
-  const { userId } = useSession();
-  const historyKey = 'payday-menu-search:' + (userId ?? 'preview');
+  const { userId, publicDemo } = useSession();
+  const historyKey = publicDemo ? DEMO_STORAGE_PREFIX + 'menu-search' : 'payday-menu-search:' + (userId ?? 'preview');
   const [recent, setRecent] = useState(() => readRecentSearches(historyKey));
   const [historyNotice, setHistoryNotice] = useState('');
   const [query, setQuery] = useState('');

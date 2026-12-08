@@ -30,7 +30,7 @@ function BenefitTabIcon() {
 }
 
 export function AppShell() {
-  const { signOut } = useSession();
+  const { signOut, publicDemo } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname;
@@ -75,7 +75,7 @@ export function AppShell() {
             <div className="header-leading">
               <Link className="header-icon" aria-label="홈으로" to="/"><ChevronLeft aria-hidden="true" size={23} /></Link>
               <MenuUserLabel />
-              <button className="menu-shell-logout" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button">로그아웃</button>
+              {!publicDemo && <button className="menu-shell-logout" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button">로그아웃</button>}
             </div>
             <div className="header-actions">
               <button className="header-icon" aria-label="설정" disabled type="button"><Settings aria-hidden="true" size={20} /></button>
@@ -98,7 +98,7 @@ export function AppShell() {
               {!isBankArea && isPaydayArea && (
                 <PaydayHomeLink />
               )}
-              {!isBankArea && !isPaydayArea && (
+              {!publicDemo && !isBankArea && !isPaydayArea && (
                 <button className="header-icon" aria-label="로그아웃" onClick={() => { signOut(); navigate('/login', { replace: true }); }} type="button"><span aria-hidden="true">↪</span></button>
               )}
             </div>

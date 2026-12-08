@@ -1,0 +1,18 @@
+.demo-mode-notice {
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #124477;
+  background: #e8f3ff;
+  border-bottom: 1px solid #c0d9f1;
+  font-size: 13px;
+}
+.demo-mode-notice small { display: block; font-size: 11px; }
+.demo-mode-notice button { min-height: 40px; padding: 4px 8px; border: 1px solid #3274a9; border-radius: 6px; background: #fff; color: #124477; font: inherit; }
+.demo-mode-panel { width: min(100%, 480px); margin: 0 auto; padding: 24px; background: #fff; }
+.demo-mode-panel h1 { font-size: 22px; }
+.demo-mode-panel p { line-height: 1.6; }

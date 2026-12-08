@@ -1,0 +1,25 @@
+{
+  "id": "/judge/",
+  "name": "페이데이 심사위원",
+  "short_name": "페이데이 심사위원",
+  "lang": "ko",
+  "start_url": "/judge",
+  "scope": "/judge",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1769aa",
+  "icons": [
+    {
+      "src": "/icons/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
