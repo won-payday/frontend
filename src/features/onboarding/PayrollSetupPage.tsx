@@ -1,3 +1,4 @@
+import './payroll-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
