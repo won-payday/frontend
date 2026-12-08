@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useSession } from '../../app/SessionContext';
+import { getHomeAccounts } from '../../api/home';
 import {
   Building2,
   CalendarDays,
@@ -65,6 +68,15 @@ function HomeImageSlot({
 }
 
 export function BankHomePage() {
+  const { liveAuth, userId } = useSession();
+  const accounts = useQuery({
+    queryKey: ['home', 'accounts', userId],
+    queryFn: ({ signal }) => getHomeAccounts(signal),
+    enabled: liveAuth === true && Boolean(userId),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+  const account = accounts.data?.accounts[0];
   const [showNotice, setShowNotice] = useState(true);
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [activeEvent, setActiveEvent] = useState(0);
@@ -137,29 +149,40 @@ export function BankHomePage() {
           <button type="button" onClick={() => showFeatureNotice('홈 계좌 설정')}>
             <Landmark size={16} /> 홈계좌설정
           </button>
-          <button type="button" onClick={() => setBalanceVisible((visible) => !visible)}>
+          <button type="button" disabled={!account || accounts.isError} onClick={() => setBalanceVisible((visible) => !visible)}>
             {balanceVisible ? <Eye size={16} /> : <EyeOff size={16} />}
             {balanceVisible ? '잔액숨김' : '잔액보기'}
           </button>
         </div>
 
-        <article className="home-account-card">
+        {liveAuth !== true || !userId ? (
+          <article className="home-account-card"><p>계좌 정보를 확인할 수 없어요.</p></article>
+        ) : accounts.isPending ? (
+          <article className="home-account-card" aria-live="polite"><p>계좌 정보를 불러오는 중이에요.</p></article>
+        ) : accounts.isError ? (
+          <article className="home-account-card" role="alert">
+            <p>계좌 정보를 불러오지 못했어요.</p>
+            <button className="button button--secondary" type="button" onClick={() => void accounts.refetch()}>다시 시도</button>
+          </article>
+        ) : !account ? (
+          <article className="home-account-card"><p>보유한 입출금 계좌가 없어요.</p></article>
+        ) : <article className="home-account-card">
           <div className="home-account-card-heading">
             <span className="home-account-icon"><Landmark size={22} strokeWidth={1.8} /></span>
             <div className="home-account-identity">
               <p>우리은행</p>
-              <h2>저축예금</h2>
-              <span className="home-account-number">우리 1002-****-****</span>
+              <h2>{account.productName ?? '계좌명 미확인'}</h2>
+              <span className="home-account-number">{account.maskedNumber ? `우리 ${account.maskedNumber}` : '계좌번호 미확인'}</span>
             </div>
             <button className="home-account-settings" type="button" aria-label="계좌 설정" onClick={() => showFeatureNotice('계좌 설정')}>
               <span aria-hidden="true">···</span>
             </button>
           </div>
           <div className="home-account-balance">
-            <span>계좌 잔액 <em className="demo-amount-badge">시연용 예시 금액</em></span>
-            <strong>{balanceVisible ? '3,450,000원' : '•••••••원'}</strong>
+            <span>계좌 잔액</span>
+            <strong>{!balanceVisible ? '•••••••원' : account.balanceKrw === null ? '잔액 미확인' : `${account.balanceKrw.toLocaleString('ko-KR')}원`}</strong>
           </div>
-        </article>
+        </article>}
         <button className="home-all-accounts" type="button" onClick={() => showFeatureNotice('전체 계좌 보기')}>
           전체계좌보기 <ChevronRight size={17} />
         </button>
@@ -189,7 +212,7 @@ export function BankHomePage() {
             aria-label={eventPaused ? '이벤트 자동 넘김 재생' : '이벤트 자동 넘김 정지'}
             onClick={() => setEventPaused((paused) => !paused)}
           >
-            {eventPaused ? <Play size={15} /> : <Pause size={15} />}
+            {eventPaused ? <Play size={15} fill="currentColor" /> : <Pause size={15} />}
           </button>
         </div>
       </section>
