@@ -43,7 +43,13 @@ test('Cookie 인증은 새로고침 후 복원되고 로그아웃 후 복원되�
 test('보호 API 인증 실패로 이동한 로그인 화면에서만 종료 팝업을 한 번 표시한다', async ({ page }) => {
   await page.route('**/api/v1/auth/session', route => route.fulfill({ json: { success: true, data: { userId: 'user_test' }, error: null } }));
   await page.route('**/api/v1/entry', route => route.fulfill({ status: 401, json: { success: false, data: null, error: { code: 'COMMON_401' } } }));
-  await page.goto('/payday/entry');
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: '전체 메뉴' })).toBeVisible();
+  // 인증 복원 후 주소 직접 진입은 홈으로 이동하므로 SPA 내부 이동으로 보호 API를 호출한다.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/payday/entry');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
   await expect(page).toHaveURL('/login');
   const notice = page.getByRole('dialog', { name: '로그인이 만료되었거나 종료되었어요. 다시 로그인해 주세요.' });
   await expect(notice).toBeVisible();
