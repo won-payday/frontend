@@ -306,7 +306,9 @@ for (const execution of [
       await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 총출금액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await button('이 계획 승인하기').click();
       await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
-      await expect(page.getByText(/수수료 10원/)).toBeVisible();
+      const feeRow = page.getByRole('region', { name: '상환 견적' }).locator('dl > div').filter({ has: page.getByText('수수료', { exact: true }) });
+      await expect(feeRow.getByText('수수료', { exact: true })).toBeVisible();
+      await expect(feeRow.getByText('10원', { exact: true })).toBeVisible();
       await button('이 계획 승인하기').click();
       await expect.poll(() => keys.length).toBe(2);
       expect(keys[0]).toBeTruthy();
