@@ -72,7 +72,7 @@ it('4개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', 
   expect(fields.confirm()).toHaveAttribute('type', 'password');
   expect(fields.confirm()).toHaveAttribute('autocomplete', 'new-password');
   expect(screen.queryByRole('textbox', { name: '닉네임' })).not.toBeInTheDocument();
-  expect(fields.name()).toBeInTheDocument();
+  expect(fields.name()).toHaveAttribute('placeholder', '이름을 입력해 주세요');
   expect(screen.getByText('가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.')).toBeInTheDocument();
   expect(screen.getByText('실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.')).toBeInTheDocument();
   expect(screen.getByText('아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.')).toBeInTheDocument();
@@ -109,6 +109,24 @@ it('모든 값이 맞으면 가입 버튼을 활성화한다', () => {
   renderSignup();
   fillForm();
   expect(fields.submit()).toBeEnabled();
+});
+
+it.each(['김', '홍길동', 'Alex Kim', '사용자1', 'A-B_2!', '가'.repeat(100)])('서버가 허용하는 이름 %s는 가입을 막지 않는다', name => {
+  renderSignup();
+  fillForm({ name });
+  expect(fields.submit()).toBeEnabled();
+  expect(fields.name()).toHaveAttribute('aria-invalid', 'false');
+});
+
+it.each([
+  ['   ', '이름을 입력해 주세요.'],
+  ['가'.repeat(101), '이름은 100자까지 입력할 수 있어요.'],
+  ['A' + String.fromCharCode(127), '이름에 입력할 수 없는 문자가 있어요.'],
+])('허용하지 않는 이름은 입력 안내를 표시하고 가입을 막는다', (name, message) => {
+  renderSignup();
+  fillForm({ name });
+  expect(screen.getByRole('alert')).toHaveTextContent(message);
+  expect(fields.submit()).toBeDisabled();
 });
 
 it('뒤로가기를 누르면 로그인 화면으로 이동한다', () => {
