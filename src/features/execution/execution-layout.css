@@ -1,0 +1,12 @@
+.live-execution .execution-quote { min-width: 0; padding: 14px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-surface); }
+.live-execution .execution-quote h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+.execution-quote dl { display: grid; gap: 8px; margin: 0; }
+.execution-quote dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 10px; align-items: baseline; font-size: 13px; }
+.execution-quote dt { color: var(--c-text-2); overflow-wrap: anywhere; }
+.execution-quote dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.execution-quote .execution-quote-total { padding-top: 8px; border-top: 1px solid var(--c-line); font-size: 15px; font-weight: 700; }
+.execution-quote-total dd { color: var(--c-primary); }
+.execution-receipt-row { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--c-surface-sub); }
+.execution-receipt-row > span { font-size: 13px; color: var(--c-text-2); overflow-wrap: anywhere; }
+.live-execution .execution-receipt-list button { text-align: left; overflow-wrap: anywhere; word-break: keep-all; }
+.live-execution .live-meta { overflow-wrap: anywhere; }
