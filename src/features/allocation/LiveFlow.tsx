@@ -111,7 +111,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const question = r.currentQuestion;
   const blocked = r.mode !== 'USER_EDIT' && r.state === 'BLOCKED' && r.issues.find(issue => issue.code === 'INSUFFICIENT_FUNDS');
   const asking = !blocked && r.isCurrent && r.state === 'NEEDS_INPUT' && Boolean(question);
-  const analyzing = r.mode !== 'USER_EDIT' && ['RUNNING', 'NEEDS_CALCULATION'].includes(r.state);
+  const analyzing = r.isCurrent && r.mode !== 'USER_EDIT' && ['RUNNING', 'NEEDS_CALCULATION'].includes(r.state);
   const busy = action.pending || action.needsRefresh || action.awaitingOutcome || (run.isFetching && !r.isCurrent);
   function cancelRun(returnToAmount = false) {
     void action.submit('cancel', async (opts) => {
@@ -174,7 +174,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             이 분석은 최신 상태가 아니에요. 대시보드에서 다시 확인해 주세요.
           </p>
         )}
-        {(asking || analyzing) && <LiveAnalysisProgress personal={asking && question?.askedBy !== undefined && question.askedBy !== 'COMMON'} />}
+        {(asking || analyzing) && <LiveAnalysisProgress personal={asking ? question?.askedBy !== undefined && question.askedBy !== 'COMMON' : r.phase === 'PREPARE'} />}
         {blocked && (
           <section className="live-shortfall">
             <h1>배분 금액을 다시 확인해 주세요</h1>
@@ -353,7 +353,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 )}
             </section>
           )}
-        {!asking && !blocked && <button type="button" onClick={() => cancelDialog.current?.showModal()}>전체 분석 취소</button>}
+        {!asking && !blocked && <Button variant="secondary" onClick={() => cancelDialog.current?.showModal()}>전체 분석 취소</Button>}
       </fieldset>
       {!asking && action.feedback}
       {!asking && <Link to="/dashboard">대시보드로</Link>}
@@ -401,8 +401,8 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
     if (dialog && !dialog.open) dialog.showModal();
     return () => { if (dialog?.open) dialog.close(); };
   }, []);
-  const role = question.askedBy;
-  const personal = role && role !== 'COMMON' && roleNames[role];
+  const role = question.askedBy ?? 'COMMON';
+  const personal = role !== 'COMMON' && Boolean(roleNames[role]);
   return <section className="analysis-stage-view live-question-host has-question">
     <dialog ref={ref} className={'analysis-question live-question-sheet tone-' + (personal ? role.toLowerCase() : 'wibee')} aria-labelledby="live-question-title" onCancel={event => event.preventDefault()}>
       {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
