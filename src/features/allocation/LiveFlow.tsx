@@ -142,7 +142,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const analyzing = r.isCurrent && r.mode !== 'USER_EDIT' && ['RUNNING', 'NEEDS_CALCULATION'].includes(r.state);
   const busy = action.pending || action.needsRefresh || action.awaitingOutcome || (run.isFetching && !r.isCurrent);
   function cancelRun(returnToAmount = false) {
-    if (!r.isCurrent || busy) return;
+    if (!r?.isCurrent || busy) return;
     const destination = returnToAmount && salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard';
     void action.submit('cancel', async (opts) => {
       cancelDestination.current = destination;
