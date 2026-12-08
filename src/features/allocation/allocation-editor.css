@@ -19,3 +19,17 @@
 .editor-locked-row > div:last-child { text-align:right; }
 .editor-locked-row small { font-size:12px; color:var(--c-text-2); }
 .editor-group-heading { font-size:15px; margin:12px 0 0; }
+
+.live-flow .selected-allocation-review { gap:20px; }
+.live-flow .selected-allocation-review .plan-distribution { background:var(--c-soft-blue); border-radius:16px; padding:18px 14px; gap:12px; }
+.selected-allocation-review .plan-principal strong { font-size:30px; }
+.selected-allocation-items { display:grid; gap:10px; min-width:0; }
+.selected-allocation-items h3 { margin:0; font-size:17px; }
+.selected-allocation-item { padding:14px; border:1px solid var(--c-line-light); border-radius:14px; background:var(--c-surface); }
+.selected-allocation-item.is-required { background:var(--c-surface-sub); border-left:3px solid var(--c-primary); }
+.selected-allocation-item .live-money-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.selected-allocation-item .live-money-row strong { font-size:20px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.selected-allocation-item .live-effects { margin-top:6px; background:var(--c-soft-blue); }
+.plan-product-editor .editor-locked-group { background:var(--c-surface-sub); padding:8px 14px; border:0; border-radius:14px; }
+.plan-product-editor .editor-locked-row strong { font-size:18px; font-variant-numeric:tabular-nums; }
+@media(max-width:360px){.selected-allocation-review .plan-principal strong{font-size:26px}.selected-allocation-item{padding:12px}}

@@ -372,10 +372,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {r.isCurrent &&
           selected &&
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
-            <section className="pd-card plan-product-detail plan-detail-flat">
+            <section className={'pd-card plan-product-detail plan-detail-flat' + (!editing && !r.impact ? ' selected-allocation-review' : '')}>
               <h2>{editing ? '금액과 실행일 수정' : r.impact ? '원안과 수정안 비교' : roleNames[selected.role] + '의 선택한 배분안'}</h2>
               {!editing && !r.impact && <PlanDistribution lines={selected.lines} principal={selected.totalNewAllocationKrw} />}
-              {!editing && !r.impact && <details className="plan-line-disclosure"><summary>항목별 실행 조건 및 금융정보</summary>{selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} />{l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 확인</summary><FinancialEffects effects={l.effects} /></details>}</div>)}</details>}
+              {!editing && !r.impact && <section className="selected-allocation-items"><h3>배분 항목 및 실행 조건</h3>{selected.lines.map(l => <article key={l.lineId} className={'live-plan-line selected-allocation-item' + (l.purpose === 'REQUIRED_PAYMENT' || l.purpose === 'LIVING_RESERVE' ? ' is-required' : '')}><PlanLineDetails line={l} />{l.effects.length > 0 && <FinancialEffects effects={l.effects} />}</article>)}</section>}
               {!editing && !r.impact && <CandidateReason candidate={selected} />}
               {!editing && r.impact && (
                 <div className="revision-review">
