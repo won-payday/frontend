@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { authFailure, getServiceEntry, type ServiceEntry } from '../../api/auth';
@@ -9,7 +10,7 @@ const destinations: Record<ServiceEntry['next'], string> = {
   DASHBOARD: '/dashboard',
 };
 
-export function PaydayEntryPage() {
+export function PaydayEntryPage({ introduction }: { introduction?: ReactNode } = {}) {
   const entry = useQuery({
     queryKey: ['payday', 'entry'],
     queryFn: ({ signal }) => getServiceEntry(signal),
@@ -18,11 +19,12 @@ export function PaydayEntryPage() {
   });
   const failure = entry.isError ? authFailure(entry.error) : null;
 
-  if (entry.isPending || (entry.isFetching && !entry.data)) {
+  if (entry.isPending || entry.isFetching) {
     return <StatusPanel state="loading" message="서비스 이용 상태를 확인하고 있어요." />;
   }
   const next = entry.data?.next;
   if (!failure && next && Object.hasOwn(destinations, next)) {
+    if (introduction && next === 'CONNECT') return <>{introduction}</>;
     return <Navigate replace to={destinations[next]} />;
   }
   return (
