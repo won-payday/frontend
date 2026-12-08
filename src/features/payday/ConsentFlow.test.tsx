@@ -90,7 +90,7 @@ it('네 약관 모두 필수임을 표시하고 선택 약관을 만들지 않�
   for (const name of itemNames) expect(group).toContainElement(screen.getByRole('checkbox', { name }));
   expect(screen.queryByText('선택')).not.toBeInTheDocument();
   expect(screen.queryByText('실제 금융기관 연결이나 금융 거래는 이루어지지 않아요.')).not.toBeInTheDocument();
-  expect(screen.getByText('약관은 예시이며 정식 동의서가 아니에요.')).toBeInTheDocument();
+  expect(screen.queryByText('약관은 예시이며 정식 동의서가 아니에요.')).not.toBeInTheDocument();
   expect(screen.queryByText('페이데이 이용에 필요한 약관을 확인해 주세요.')).not.toBeInTheDocument();
   expect(screen.queryByText('모든 약관에 동의해야 금융정보를 연결할 수 있어요.')).not.toBeInTheDocument();
 });
