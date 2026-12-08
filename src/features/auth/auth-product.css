@@ -19,7 +19,7 @@
 .login-page.auth-product :is(.login-credential-fields,.signup-credentials) { display:grid; gap:16px; min-width:0; }
 .auth-product .auth-field { display:grid; gap:7px; margin:0; min-width:0; }
 .auth-field-label { display:block; font-size:14px; font-weight:650; color:var(--auth-ink); line-height:1.4; }
-.login-page.auth-product .login-form .auth-input { display:flex; align-items:center; min-width:0; min-height:56px; margin:0; padding:0 14px; border:1px solid var(--auth-border); border-radius:12px; background:#fff; box-shadow:none; }
+.login-page.auth-product .login-form .auth-input { display:flex; align-items:center; min-width:0; min-height:56px; margin:0; padding:0 14px; border:1px solid var(--auth-border); border-radius:12px; background:#f4f7fb; }
 .login-page.auth-product .login-form .auth-input:focus-within { border-color:var(--auth-primary); box-shadow:0 0 0 1px var(--auth-primary); }
 .login-page.auth-product .login-form .auth-input:has(input[aria-invalid="true"]) { border-color:#b42318; }
 .login-page.auth-product .login-form .auth-input:has(input[aria-invalid="true"]):focus-within { box-shadow:0 0 0 1px #b42318; }
@@ -110,6 +110,9 @@
   gap: 12px;
 }
 .signup-disclosure {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f4f7fb;
   display: flex;
   align-items: flex-start;
   gap: 8px;
