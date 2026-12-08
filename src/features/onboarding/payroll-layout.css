@@ -82,13 +82,13 @@
 .app-main .ob-payroll-page .ob-payroll-intro .ob-title { color: #172b4d; margin-bottom: 28px; font-weight: 750; }
 .ob-payroll-page > .ob-section > .ob-section-head { margin-bottom: 16px; }
 .ob-payroll-page > .ob-section { padding: 0; border-top: 0; }
-.ob-payroll-page > .ob-section + .ob-section { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--pd-line); }
+.ob-payroll-page > .ob-section + .ob-section { margin-top: 28px; padding-top: 0; border-top: 0; }
 .ob-payroll-page > .ob-section.is-first { padding-top: 0; }
-.ob-payroll-page .ob-salary-overview > .ob-payday-hero { padding: 14px 16px; margin-bottom: 10px; background: var(--pd-soft-blue); border-radius: 12px; border: 0; }
+.ob-payroll-page .ob-salary-overview > .ob-payday-hero { padding: 16px 18px; margin-bottom: 10px; background: #f0f7ff; border-radius: 18px; border: 0; }
 .ob-payroll-page .ob-payday-hero dd { color: var(--pd-primary); }
 .ob-payroll-page .ob-salary-overview > :not(.ob-payday-hero) { padding: 10px 2px; }
 .ob-payroll-page .ob-salary-overview > div { border-color: var(--pd-line-light); }
-.ob-payroll-page .ob-notify-panel { margin-top: 24px; padding: 12px 16px 16px; border: 0; border-radius: 14px; background: var(--pd-fill); }
+.ob-payroll-page .ob-notify-panel { margin-top: 28px; padding: 20px 0 0; border: 0; border-top: 1px solid #dfe8f2; border-radius: 0; background: transparent; }
 .ob-payroll-page .ob-notify-panel .ob-notify { min-height: 44px; }
 .app-main .ob-payroll-page .ob-notify-description { margin-top: 4px; }
 .ob-payroll-page .ob-notify-panel:has(.ob-notify-choice) .ob-notify-choice { padding: 12px; border: 0; border-radius: 12px; background: var(--pd-fill); }
@@ -128,3 +128,7 @@
 .ob-payroll-page > .ob-section > .ob-bill-add { margin-top: 18px; }
 .ob-payroll-page > .ob-section > .ob-salary-note { margin-top: 12px; }
 .ob-payroll-page .ob-notify-panel:has(.ob-notify-choice) .ob-notify-choice { background: #fff; margin-top: 12px; }
+
+.app-main .ob-payroll-page .ob-payroll-intro .ob-title { color: #182b45; }
+.ob-payroll-page > .ob-section[aria-labelledby="ob-auto-title"], .ob-payroll-page > .ob-section[aria-labelledby="ob-bills-title"] { border-top: 1px solid #dfe8f2; padding-top: 16px; }
+.ob-payroll-page .ob-payroll-action > .button--primary { min-height: 54px; }
