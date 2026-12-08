@@ -1,5 +1,3 @@
-import type { PlanLine } from '../../api/dashboard';
-import { LINE_LABEL } from '../dashboard/dashboardView';
 import { formatWon } from '../../utils/format';
 import { certaintyLabel, taxBasisLabel } from '../../utils/financialLabels';
 
@@ -56,40 +54,5 @@ export function ScoreComparison({ original, edited }: { original?: number | null
     <div>수정안 <ScorePosition score={edited} /></div>
     {known(original) && known(edited) && <p>{edited > original ? '공격적인 구성 방향으로 이동' : edited < original ? '안정적인 구성 방향으로 이동' : '구성 위치 유지'}</p>}
     <small>예수금 입금만 가정 · 실제 매수 및 다른 거래 미반영</small>
-  </div>;
-}
-
-/** Display validated server effects separately, without computing or implying a comparable delta. */
-export function RevisionEffectComparison({ original, edited }: { original: PlanLine[]; edited: PlanLine[] }) {
-  const ids = [...new Set([...original, ...edited].map(line => line.lineId))];
-  const groups = ids.flatMap(id => {
-    const before = original.find(line => line.lineId === id);
-    const after = edited.find(line => line.lineId === id);
-    const line = after ?? before;
-    if (!line) return [];
-    const oldEffects = (before?.effects ?? []).filter(validEffect).filter(effect => effect.metric !== 'POST_DEPOSIT_SCORE');
-    const newEffects = (after?.effects ?? []).filter(validEffect).filter(effect => effect.metric !== 'POST_DEPOSIT_SCORE');
-    const keys = [...new Set([...oldEffects, ...newEffects].map(effect => effect.metric))];
-    return keys.length ? [{ id, line, keys, oldEffects, newEffects }] : [];
-  });
-  if (!groups.length) return <p className="revision-empty">비교할 수 있는 금융효과 금액이 없어요.</p>;
-  return <div className="revision-matrix revision-effect-matrix">
-    <div className="revision-column-head" aria-hidden="true"><span>원안</span><span>수정안</span></div>
-    {groups.map(({ id, line, keys, oldEffects, newEffects }) => <section className="revision-line" key={id}>
-      <h4>{LINE_LABEL[line.category]}{line.targetLabel && <small>{line.targetLabel}</small>}</h4>
-      {keys.map(metric => {
-        const before = oldEffects.find(effect => effect.metric === metric);
-        const after = newEffects.find(effect => effect.metric === metric);
-        return <div className="revision-effect-row" key={metric}>
-          <b>{after?.label ?? before?.label}</b>
-          <div className="revision-values">
-            {([['원안', before], ['수정안', after]] as const).map(([label, effect]) => <div className="revision-value" key={label} role="group" aria-label={label}>
-              <strong>{effect ? formatWon(effect.amountKrw) : '확인 필요'}</strong>
-              {effect && <><small>{certaintyLabel(effect.certainty)} · {taxBasisLabel(effect.taxBasis)}</small><small>{effect.comparisonEndDate ? effect.comparisonEndDate + ' 기준' : '비교일 미확인'}</small>{effect.evidenceSummary && <details><summary>계산 조건</summary><p>{effect.evidenceSummary}</p></details>}</>}
-            </div>)}
-          </div>
-        </div>;
-      })}
-    </section>)}
   </div>;
 }

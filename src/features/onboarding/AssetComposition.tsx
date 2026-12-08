@@ -33,8 +33,6 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
     <div className="ob-asset-composition" onKeyDown={event => {
       if (event.key === 'Escape') { setSelected(null); setHovered(null); setFocused(null); }
     }}>
-      <div className="ob-chart-section">
-        <div className="ob-chart-heading"><h2>자산·대출 구성</h2></div>
       <div className="ob-donut" role="img" aria-label={label}>
         <svg aria-hidden="true" viewBox="0 0 160 160">
           <g transform="rotate(-90 80 80)">
@@ -56,22 +54,11 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
           </g>
         </svg>
         <div className="ob-donut-center" aria-hidden="true">
-          {active ? <div className="ob-donut-tooltip" data-testid="asset-chart-tooltip">
-            <small>{GROUP_VIEWS[active.kind].label}</small>
-            <strong>{formatWon(active.amountKrw)}</strong>
-            <span>{formatRatio(active.ratio)}</span>
-          </div> : <>
-            <small>순금융자산</small>
-            <strong className="ob-net-center-amount">{formatWon(assets.netAssetsKrw)}</strong>
-            {!drawable && <span className="ob-ratio-unavailable">비중 확인 필요</span>}
-          </>}
+          <small>순금융자산</small><strong>{formatWon(assets.netAssetsKrw)}</strong>
         </div>
-      </div>
-      <div className="ob-net-summary">
-        <dl>
-          <div><dt>금융자산</dt><dd>{formatWon(assets.financialAssetsKrw)}</dd></div>
-          <div><dt>총 대출</dt><dd>{formatWon(assets.debtKrw)}</dd></div>
-        </dl>
+        {active && <div className="ob-donut-tooltip" data-testid="asset-chart-tooltip" aria-hidden="true">
+          <small>{GROUP_VIEWS[active.kind].label}</small><strong>{formatWon(active.amountKrw)}</strong><span>{formatRatio(active.ratio)}</span>
+        </div>}
       </div>
       <div className="ob-legend">
         {groups.map(group => (
@@ -90,7 +77,6 @@ export function AssetComposition({ assets, groups }: { assets: Assets; groups: A
             <em>{formatRatio(group.ratio)}</em>
           </button>
         ))}
-      </div>
       </div>
     </div>
   );
