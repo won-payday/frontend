@@ -299,10 +299,13 @@ it('배분 기록을 펼치면 항목별 결과를 보여주고, 통장에 유�
   renderPage(mock('partial'));
   const history = await screen.findByRole('heading', { name: '월급 배분 기록' }).then((h) => h.closest('section') as HTMLElement);
   await user.click(await within(history).findByText('11월 25일 월급'));
-  expect(await within(history).findByText('일부 성공')).toBeInTheDocument();
+  expect(await within(history).findByText('일부 성공', { selector: '.status-chip' })).toBeInTheDocument();
   const row = (label: string) => within(history).getByText(label, { selector: 'b' }).closest('.history-row') as HTMLElement;
   expect(within(row('생활비')).getByText('통장에 유지')).toBeInTheDocument();
-  expect(within(row('저축')).getByText('완료')).toBeInTheDocument();
+  expect(within(row('저축')).getByText('완료', { selector: '.status-chip' })).toBeInTheDocument();
+  expect(within(row('저축')).getByText('완료', { selector: 'small' })).toBeInTheDocument();
+  expect(within(row('투자')).getByText('일부 성공', { selector: 'small' })).toBeInTheDocument();
+  expect(within(row('투자')).getByText('조회 기준 · 2026년 11월 25일 10:30:00')).toBeInTheDocument();
   expect(within(row('대출 추가 상환')).getByText('미실행')).toBeInTheDocument();
   expect(row('추가 여유금').closest('.history-extra')).not.toBeNull();
   expect(within(history).getByText('실제 실행 금액').parentElement!).toHaveTextContent('550,000원');
