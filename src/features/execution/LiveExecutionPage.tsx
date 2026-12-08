@@ -1,3 +1,4 @@
+import './execution-layout.css';
 import '../allocation/plan-visuals.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
@@ -21,7 +22,17 @@ export function recoverPendingReceipt(executions: ExecutionReceipt[], lineId: st
 }
 
 function QuoteDetails({ quote }: { quote: Quote }) {
-  return <p>상환 원금 {formatWon(quote.principalKrw)} · 수수료 {formatWon(quote.feeKrw)} · 정산 이자 {formatWon(quote.settlementInterestKrw)} · 기타 비용 {formatWon(quote.otherCostKrw)} · 총 출금 {formatWon(quote.totalDebitKrw)} · 유효기한 {quote.validUntil ?? '확인 필요'}</p>;
+  return <section className="execution-quote" aria-label="상환 견적">
+    <h3>상환 견적</h3>
+    <dl>
+      <div><dt>상환 원금</dt><dd>{formatWon(quote.principalKrw)}</dd></div>
+      <div><dt>수수료</dt><dd>{formatWon(quote.feeKrw)}</dd></div>
+      <div><dt>정산 이자</dt><dd>{formatWon(quote.settlementInterestKrw)}</dd></div>
+      <div><dt>기타 비용</dt><dd>{formatWon(quote.otherCostKrw)}</dd></div>
+      <div className="execution-quote-total"><dt>총 출금</dt><dd>{formatWon(quote.totalDebitKrw)}</dd></div>
+      <div><dt>유효기한</dt><dd>{quote.validUntil ?? '확인 필요'}</dd></div>
+    </dl>
+  </section>;
 }
 
 export function LiveExecutionPage() {
@@ -150,7 +161,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     );
   }
   return (
-    <section className="payday-scope pd-dash live-flow">
+    <section className="payday-scope pd-dash live-flow live-execution">
       <h1>배분 계획 확인</h1>
       <div className="live-summary"><div className="live-money-row"><span>선택한 배분 원금</span><strong>{formatWon(plan.principalKrw)}</strong></div><div className="live-money-row"><span>미배분 급여</span><strong>{formatWon(plan.unallocatedKrw)}</strong></div></div>
       <fieldset
@@ -178,9 +189,10 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
             {receiptsForLine(executions, l.lineId)
               .map((e) => (
                 <div key={e.executionId}>
-                  <p>
-                    {RECEIPT_STATUS[e.status]} · 실제 실행액 {formatWon(e.executedKrw)}
-                  </p>
+                  <div className="execution-receipt-row">
+                    <span>{RECEIPT_STATUS[e.status]}</span>
+                    <div className="live-money-row"><span>실제 실행액</span><strong>{formatWon(e.executedKrw)}</strong></div>
+                  </div>
 
                 </div>
               ))}
@@ -331,7 +343,8 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           </section>
         )}
       </fieldset>
-      {executions.length > 0 && <section className="pd-card" aria-label="실행 내역 조회">
+      {executions.length > 0 && <section className="pd-card execution-receipt-list" aria-label="실행 내역 조회">
+        <h2>실행 내역 조회</h2>
         {executions.map(e => <button key={e.executionId} type="button" disabled={action.pending} onClick={() => setReceiptId(e.executionId)}>실행 결과 조회 · {RECEIPT_STATUS[e.status]} · {formatWon(e.requestedKrw)}</button>)}
       </section>}
       {notice && <p className="live-notice" role="status">{notice}</p>}
