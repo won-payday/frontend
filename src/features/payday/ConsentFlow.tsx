@@ -1,3 +1,4 @@
+import './consent-reading.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom';
@@ -285,7 +286,7 @@ export function ConsentDetailPage() {
       <p className="eyebrow">금융정보 활용 동의</p>
       <h1 id="consent-detail-title">{serverDoc ? serverDoc.title : <>{item.institution}<br />{item.title}</>}</h1>
       <div className={consentId === 'terms' ? 'legal-document legal-document--terms' : 'legal-document'}>
-        {serverDoc ? <><p className="legal-document-title">{serverDoc.title}</p><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{serverDoc.body}</p></> : <>
+        {serverDoc ? <><p className="legal-document-title">{serverDoc.title}</p><p className="legal-document-body">{serverDoc.body}</p></> : <>
         <p className="legal-document-title">&lt; {item.title} &gt;</p>
         <DocumentSection title="정보를 제공하는 기관">{item.institution}</DocumentSection>
         <DocumentSection title="정보를 제공받는 기관">{item.recipient}</DocumentSection>
