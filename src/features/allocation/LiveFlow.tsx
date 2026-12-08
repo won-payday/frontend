@@ -245,7 +245,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
           </section>
         )}
         {!blocked && r.issues.map((i) => (
-          <p key={i.code} role="status">
+          <p className="live-notice" key={i.code} role="status">
             {i.message}
           </p>
         ))}
@@ -325,7 +325,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                       {roleNames[role]} {button.label}
                     </button>;
                   })}
-                <button
+                <button className="live-primary-action"
                   disabled={!c.selectable}
                   onClick={() => {
                     const body = { ...version, candidateId: c.candidateId };
@@ -355,7 +355,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   이 배분안 선택
                 </button>
               </section>
-            )) ?? <p>배분안을 불러오고 있어요…</p>)
+            )) ?? <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
           ))}
         {r.isCurrent &&
           selected &&
@@ -366,7 +366,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
               {!r.impact && <CandidateReason candidate={selected} />}
               {r.impact && (
                 <>
-                  {r.impact.executable !== true && <p role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
+                  {r.impact.executable !== true && <p className="live-notice" role="status">수정 요청값 · 실행 가능 여부 미확인</p>}
                   {r.impact.edited.map((l) => (
                     <div key={l.lineId} className="live-plan-line">
                       <PlanLineDetails line={l} />
@@ -407,11 +407,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              <button onClick={() => apply(false)}>원안 최종 적용</button>
+              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>
               {r.state === 'READY' &&
                 r.impact?.executable &&
                 r.impact.previewId && (
-                  <button onClick={() => apply(true)}>수정안 최종 적용</button>
+                  <button className="live-primary-action" onClick={() => apply(true)}>수정안 최종 적용</button>
                 )}
             </section>
           )}
@@ -508,7 +508,7 @@ export function changeLabel(delta?: number) {
 export function PlanLineDetails({ line }: { line: PlanLine }) {
   const direct = line.timing !== 'KEEP';
   return <>
-    <p>{LINE_LABEL[line.category]} {formatWon(line.amountKrw)}</p>
+    <div className="live-money-row"><span>{LINE_LABEL[line.category]}</span><strong>{formatWon(line.amountKrw)}</strong></div>
     {line.targetLabel && <small>{line.targetLabel}</small>}
     <small>{direct ? '직접 실행' : line.executionDate ? '기관 자동처리 예정' : '계좌에 유지'}{line.executionDate ? ' · ' + line.executionDate : direct ? ' · 실행일 확인 필요' : ''}</small>
     {line.deadline && <small>기한 {line.deadline}</small>}
@@ -521,9 +521,9 @@ function CandidateReason({ candidate }: { candidate: Candidate }) {
   return <>
     {candidate.finalReason && <p>{candidate.finalReason}</p>}
     {!!candidate.premises?.length && <details><summary>배분 전제</summary>{candidate.premises.map((p, i) => <p key={i}>{p}</p>)}</details>}
-    {candidate.advantages.map((t, i) => <p key={'adv-' + i}>장점 · {t}</p>)}
-    {candidate.drawbacks.map((t, i) => <p key={'draw-' + i}>주의점 · {t}</p>)}
-    {candidate.issues.map((issue, i) => <p key={'issue-' + i}>{issue.message}</p>)}
+    {candidate.advantages.map((t, i) => <div className="live-tradeoff is-good" key={'adv-' + i}><b>장점</b><p>{t}</p></div>)}
+    {candidate.drawbacks.map((t, i) => <div className="live-tradeoff is-caution" key={'draw-' + i}><b>주의점</b><p>{t}</p></div>)}
+    {candidate.issues.map((issue, i) => <p className="live-notice" key={'issue-' + i}>{issue.message}</p>)}
   </>;
 }
 
@@ -587,9 +587,9 @@ function EditForm({
         </label>
       ))}
       <p className="live-edit-total">배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'} · 입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</p>
-      {!validPrincipal && <p role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
-      {missingEditableDate && <p role="status">직접 실행할 배분 항목의 실행일을 입력해 주세요.</p>}
-      {validPrincipal && validAmounts && !totalMatches && <p role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
+      {!validPrincipal && <p className="live-notice is-error" role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
+      {missingEditableDate && <p className="live-notice" role="status">직접 실행할 배분 항목의 실행일을 입력해 주세요.</p>}
+      {validPrincipal && validAmounts && !totalMatches && <p className="live-notice" role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
       <button
         disabled={!validAmounts || !totalMatches || missingEditableDate}
         onClick={() => onSubmit(items)}
