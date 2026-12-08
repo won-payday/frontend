@@ -36,6 +36,7 @@ function renderSignup({ liveAuth = false, isAuthenticated = false, path = '/sign
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/student/signup" element={<SignupPage student />} />
           <Route path="/login" element={<LoginProbe />} />
           <Route path="/" element={<p>홈 화면</p>} />
         </Routes>
@@ -408,4 +409,64 @@ it('비밀번호와 확인을 하나의 입력 그룹으로 제공하고 중복 
   expect(group).toContainElement(fields.confirm());
   expect(group).not.toContainElement(fields.name());
   expect(fields.loginId()).toHaveAccessibleDescription('아이디 중복 확인 후 가입할 수 있어요.');
+});
+
+
+describe('학생 QR의 DB 회원가입 후보', () => {
+  beforeEach(() => { apiClient.defaults.baseURL = base; });
+  afterEach(() => { apiClient.defaults.baseURL = originalBaseURL; });
+
+  it('학생 가입은 예약 형식으로 실제 중복 확인과 회원가입을 요청하며 별도 모드 헤더를 보낸다', async () => {
+    const observed: Array<{ path: string; student: string | null; body: unknown }> = [];
+    const cookieSession = { ...loginData, tokenType: 'Cookie', accessToken: '' };
+    server.use(
+      http.post(base + '/auth/signup/availability', async ({ request }) => {
+        observed.push({ path: 'check', student: request.headers.get('X-Payday-Student'), body: await request.json() });
+        return HttpResponse.json({ success: true, data: { available: true }, error: null });
+      }),
+      http.post(base + '/auth/signup', async ({ request }) => {
+        observed.push({ path: 'signup', student: request.headers.get('X-Payday-Student'), body: await request.json() });
+        return HttpResponse.json({ success: true, data: cookieSession, error: null });
+      }),
+    );
+    const { signIn } = renderSignup({ liveAuth: true, path: '/student/signup' });
+    expect(screen.getByRole('heading', { name: '학생 체험 회원가입' })).toBeInTheDocument();
+    fillForm({ loginId: 'NEWUSER1' });
+    expect(screen.getByRole('button', { name: '아이디 중복 확인' })).toBeDisabled();
+    fillForm({ loginId: 'STUCLASS1' });
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
+    fireEvent.click(fields.submit());
+    await vi.waitFor(() => expect(signIn).toHaveBeenCalledWith(cookieSession));
+    expect(observed).toEqual([
+      { path: 'check', student: '1', body: { loginId: 'STUCLASS1' } },
+      { path: 'signup', student: '1', body: { loginId: 'STUCLASS1', password: 'secret-pass', name: '새회원' } },
+    ]);
+    expect(await screen.findByText('홈 화면')).toBeInTheDocument();
+  });
+
+  it('서버 OFF나 기존 인증은 로컬 가입으로 대체하지 않는다', async () => {
+    server.use(http.post(base + '/auth/signup/availability', () =>
+      HttpResponse.json({ success: false, data: null, error: { code: 'PAYDAY_TEMPORARILY_UNAVAILABLE' } }, { status: 503 }),
+    ));
+    const { signIn } = renderSignup({ liveAuth: true, path: '/student/signup' });
+    fillForm({ loginId: 'STUCLASS2' });
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('지금은 아이디 중복 확인을 이용할 수 없어요.');
+    expect(fields.submit()).toBeDisabled();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('기존 로그인 중에는 계정을 덮어쓰지 않는다', () => {
+    const { signIn } = renderSignup({ liveAuth: true, isAuthenticated: true, path: '/student/signup' });
+    expect(screen.getByRole('heading', { name: '이미 로그인되어 있어요' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '가입하기' })).not.toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('시안 모드에서 학생 계정을 임의로 생성하지 않는다', () => {
+    const { signIn } = renderSignup({ liveAuth: false, path: '/student/signup' });
+    expect(screen.getByRole('heading', { name: '학생 체험 준비 중' })).toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
+  });
 });

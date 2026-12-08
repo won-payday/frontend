@@ -394,7 +394,8 @@ function ServiceApp({
           {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
             <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <LoginRoute />} />
-            <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage />} />
+            <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage key="regular" />} />
+            <Route path="/student/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage key="student" student />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage mockAccounts={mockHomeAccounts} />} />

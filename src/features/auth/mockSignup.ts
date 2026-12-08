@@ -22,7 +22,7 @@ const SCENARIOS: SignupMockScenario[] = ['ok', 'invalid', 'taken', 'limit', 'rat
 
 // 서버 예약 아이디 중 시연에 쓰이는 값. 실제 판단은 서버가 한다.
 export function isReservedSignupLoginId(loginId: string): boolean {
-  return /^(PAYDAY[0-9]*|P0[1-5])$/.test(loginId);
+  return /^(PAYDAY[0-9]*|P0[1-5])$/.test(loginId) || loginId.startsWith('STU');
 }
 
 const FAILURES: Record<Exclude<SignupMockScenario, 'ok'>, { status: number; code: string }> = {
