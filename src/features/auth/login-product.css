@@ -86,3 +86,10 @@
 .login-page.login-product-page .auth-brand span { color: #0067ac; font-size: 20px; line-height: 1.4; font-weight: 750; letter-spacing: -.035em; }
 .login-page.login-product-page .auth-heading h1 { font-weight: 700; letter-spacing: -.04em; }
 .login-page.login-product-page .auth-primary-actions > .button--primary:disabled { background: #e9edf2; color: #566373; }
+
+/* Match signup without changing the shared authentication stylesheet on this branch. */
+.login-page.login-product-page { --auth-ink: #182b45; --auth-muted: #465b73; --auth-border: #dfe8f2; --auth-surface: #f5f8fc; padding-inline: 20px; }
+.login-page.login-product-page .auth-heading h1 { color: var(--auth-ink); font-size: 26px; }
+.login-page.login-product-page .auth-input input::placeholder { color: #63758a; }
+.login-page.login-product-page .login-signup-action { border-color: #dfe8f2; min-height: 48px; }
+@media (max-height: 640px) { .login-page.login-product-page.auth-product--login { padding-top: calc(36px + env(safe-area-inset-top)); } }
