@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { canAllocateSalary, canRecommendSalary, type Salary } from '../../api/dashboard';
+import { canAllocateSalary, canRecommendSalary, MIN_ALLOCATION_KRW, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
 
 /** 월급 입금 전: 다음 월급날까지 남은 날 */
@@ -29,12 +29,25 @@ export function salaryAllocationMessage(salary: Salary): string | null {
   if (salary.eligibility === 'UNCONFIRMED') return '배분 가능 여부를 아직 확인하지 못했어요.';
   if (salary.selectableMaxKrw === 0) return '이번에 배분할 수 있는 금액은 0원이에요.';
   if (salary.selectableMaxKrw === null) return '배분 한도를 아직 확인하지 못했어요.';
-  return canAllocateSalary(salary) ? null : '이번 월급은 배분할 수 없어요.';
+  if (!canAllocateSalary(salary)) return '이번 월급은 배분할 수 없어요.';
+  if (salary.selectableMaxKrw < MIN_ALLOCATION_KRW || salary.allocationRecommendationStatus === 'BELOW_THRESHOLD') return '최소 20만원부터 배분할 수 있어요.';
+  if (salary.allocationRecommendationStatus === 'INSUFFICIENT') return '필수 생활비와 금융 배정액을 확보하기에 월급이 부족해요.';
+  if (salary.allocationRecommendationStatus === 'INELIGIBLE') return '이번 월급은 배분할 수 없어요.';
+  return canRecommendSalary(salary) ? null : '배분 권장 여부를 아직 확인하지 못했어요.';
 }
 
+function canRetryAllocation(salary: Salary) {
+  return !salary.existingPlanId && salary.eligibility !== 'ALREADY_PLANNED' &&
+    (salary.eligibility === 'UNCONFIRMED' || salary.selectableMaxKrw === null ||
+      (canAllocateSalary(salary) && salary.selectableMaxKrw >= MIN_ALLOCATION_KRW &&
+        !canRecommendSalary(salary) && !['INSUFFICIENT', 'BELOW_THRESHOLD', 'INELIGIBLE'].includes(salary.allocationRecommendationStatus ?? '')));
+}
+
+type ArrivalActions = { salary: Salary; onSplit: () => void; onPlan?: () => void; checking?: boolean; onRetry?: () => void };
+
 /** 월급 입금 후 아직 나누지 않았을 때: 큰 배너 */
-export function PaydayBanner({ salary, today, onSplit, onClose, onPlan }: { salary: Salary; today: string; onSplit: () => void; onClose: () => void; onPlan?: () => void }) {
-  const allocationMessage = salaryAllocationMessage(salary);
+export function PaydayBanner({ salary, today, onSplit, onClose, onPlan, checking = false, onRetry }: ArrivalActions & { today: string; onClose: () => void }) {
+  const allocationMessage = checking && !onPlan ? '배분 가능 여부를 확인하는 중이에요…' : salaryAllocationMessage(salary);
   return (
     <section className="payday-banner" aria-labelledby="paydayTitle">
       {sparkles.map((n) => <span key={n} className={`sparkle s${n}`} aria-hidden="true" />)}
@@ -43,18 +56,19 @@ export function PaydayBanner({ salary, today, onSplit, onClose, onPlan }: { sala
       <h2 id="paydayTitle">이번 달도 수고했어요</h2>
       <p>{salary.employerLabel}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">{formatWon(salary.amountKrw).replace(/원$/, '')}<span>원</span></strong>
-      <p className="banner-ask">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
+      <p className="banner-ask" role="status">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
+      {!checking && onRetry && canRetryAllocation(salary) && <div className="existing-salary-check"><button type="button" onClick={onRetry}>다시 확인</button></div>}
       <button className="button button--primary pd-primary banner-split" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누러 가기'}</button>
     </section>
   );
 }
 
 /** 배너를 닫은 뒤: 작은 카드로 다시 열 수 있게 */
-export function PaydayMini({ salary, onSplit, onPlan }: { salary: Salary; onSplit: () => void; onPlan?: () => void }) {
-  const allocationMessage = salaryAllocationMessage(salary);
+export function PaydayMini({ salary, onSplit, onPlan, checking = false, onRetry }: ArrivalActions) {
+  const allocationMessage = checking && !onPlan ? '배분 가능 여부를 확인하는 중이에요…' : salaryAllocationMessage(salary);
   return (
     <section className="payday-mini">
-      <div><small>{salary.employerLabel} · 월급 입금</small><b>{formatWon(salary.amountKrw)}</b>{allocationMessage && <small>{allocationMessage}</small>}</div>
+      <div><small>{salary.employerLabel} · 월급 입금</small><b>{formatWon(salary.amountKrw)}</b>{allocationMessage && <small role="status">{allocationMessage}</small>}{!checking && onRetry && canRetryAllocation(salary) && <div className="existing-salary-check"><button type="button" onClick={onRetry}>다시 확인</button></div>}</div>
       <button className="button button--primary pd-primary" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누기'}</button>
     </section>
   );
@@ -67,7 +81,7 @@ export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggl
   const status = salary.allocationRecommendationStatus;
   if (checking) return <div className="existing-salary-check" role="status">배분 가능 여부를 확인하는 중이에요…</div>;
   // 정상적인 미권장 결과에는 배분 유도 카드나 재시도 버튼을 표시하지 않는다.
-  if (!planned && salary.eligibility !== 'UNCONFIRMED' && status !== 'UNCONFIRMED' && (salary.selectableMaxKrw === 0 || salary.eligibility === 'UNAVAILABLE' || status === 'INSUFFICIENT' || status === 'BELOW_THRESHOLD' || status === 'INELIGIBLE')) return null;
+  if (!planned && salary.eligibility !== 'UNCONFIRMED' && status !== 'UNCONFIRMED' && ((typeof salary.selectableMaxKrw === 'number' && salary.selectableMaxKrw < MIN_ALLOCATION_KRW) || salary.eligibility === 'UNAVAILABLE' || status === 'INSUFFICIENT' || status === 'BELOW_THRESHOLD' || status === 'INELIGIBLE')) return null;
   if (!planned && !eligible) return (
     <div className="existing-salary-check">
       <span role="status">{salaryAllocationMessage(salary) ?? '배분 권장 여부를 아직 확인하지 못했어요.'}</span>

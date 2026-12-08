@@ -42,7 +42,7 @@ export type Salary = {
   currency: 'KRW';
   existingPlanId: string | null;
   eligibility: SalaryEligibility;
-  // BE #158: 기존 급여 권장 조회에서만 사용. 누락된 응답도 미확인으로 처리한다.
+  // BE #193: 신규·기존 급여 공통 사전 진단. 누락된 응답도 미확인으로 처리한다.
   requiredReserveKrw?: number | null;
   allocatableSurplusKrw?: number | null;
   allocationRecommended?: boolean;
@@ -61,7 +61,7 @@ export function canAllocateSalary(salary: Salary): salary is Salary & { selectab
 }
 
 export function canRecommendSalary(salary: Salary): boolean {
-  return canAllocateSalary(salary) && salary.allocationRecommended === true && salary.allocationRecommendationStatus === 'RECOMMENDED';
+  return canAllocateSalary(salary) && salary.selectableMaxKrw >= MIN_ALLOCATION_KRW && salary.allocationRecommended === true && salary.allocationRecommendationStatus === 'RECOMMENDED';
 }
 
 export type CalendarEntry = {
