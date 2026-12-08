@@ -280,7 +280,7 @@ export function LoginPage() {
         }}
       >
         <p id="login-dialog-message">{forcedNotice ? '로그인이 만료되었거나 종료되었어요. 다시 로그인해 주세요.' : '아이디를 입력해주세요.'}</p>
-        <form method="dialog">
+        <form method="dialog" onSubmit={() => { if (forcedNotice) acknowledgeExpiryNotice?.(); }}>
           <button className="button button--primary" type="submit">확인</button>
         </form>
       </dialog>

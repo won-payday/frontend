@@ -43,3 +43,18 @@
 .live-effects summary { cursor: pointer; font-size: 12px; }
 .live-edit-form { display: grid; gap: 12px; }
 .live-edit-total { font-size: 13px; font-weight: 600; }
+
+/* Live questions use the existing analysis sheet and the shared Payday tokens. */
+.live-flow .live-analysis-progress { min-height: calc(100dvh - 170px); }
+.live-question-host { min-height: 0; padding: 0; }
+.live-question-sheet { font-family: var(--font); background: var(--c-surface); }
+.live-question-sheet fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.live-question-sheet h2 { font-size: var(--fs-heading); line-height: 1.55; overflow-wrap: anywhere; }
+.live-question-sheet button svg { flex-shrink: 0; }
+.live-question-sheet input { display: block; width: 100%; min-height: var(--h-input); border: 1px solid var(--c-line); border-radius: var(--r-input); padding: 8px 12px; font: inherit; }
+.live-question-sheet button:disabled { opacity: .5; cursor: default; }
+.analysis-stage-view .live-question-sheet .button--secondary { justify-content: center; background: var(--c-soft-blue); color: var(--c-primary); border: 0; }
+.live-question-sheet > small { display: block; margin-top: var(--gap); }
+.live-flow .live-shortfall { display: grid; gap: var(--gap); padding: var(--card-pad); border-radius: var(--r-card); background: var(--c-surface-sub); }
+.live-shortfall strong { color: var(--c-danger); }
+.live-flow .live-shortfall .button--primary { background: var(--c-primary); color: var(--c-on-primary); min-height: var(--h-btn); }

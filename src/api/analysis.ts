@@ -12,7 +12,7 @@ export type AnalysisSession = {
   expiresAt: string;
 };
 
-type Issue = { code: string; message: string; retryable: boolean };
+type Issue = { code: string; message: string; retryable: boolean; shortfallKrw?: number | null };
 export type AnalysisRun = {
   runId: string;
   revision: number;
@@ -26,6 +26,7 @@ export type AnalysisRun = {
   issues: Issue[];
   currentQuestion: null | {
     questionId: string;
+    askedBy?: 'COMMON' | 'PUDDING' | 'WIBEE' | 'DOOJI';
     text: string;
     allowSkip: boolean;
     allowDirectAmount: boolean;
