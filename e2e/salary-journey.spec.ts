@@ -71,6 +71,10 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
   }
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole('button', { name: '내 월급 나눠 보기' })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 844 });
   const amount = page.getByRole('textbox', { name: '나눌 금액' });
   await amount.tap();
   await expect(amount).toBeFocused();
