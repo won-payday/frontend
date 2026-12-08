@@ -206,10 +206,14 @@
 }
 .phone-preview-stage iframe {
   display: block;
-  width: min(390px, 100%, 56.25dvh);
+  width: min(390px, calc(100% - 32px), calc((100dvh - 32px) * 390 / 693));
   height: auto;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 390 / 693;
   border: 0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 12px 40px #193b5a20;
+  overflow: hidden;
 }
 
 /* 겨울 WON 아이콘(won_bank.png). 원본 1024px 이미지 바깥에 체크무늬가 픽셀로 그려져 있어,
