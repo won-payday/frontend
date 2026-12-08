@@ -126,6 +126,7 @@ export function App({
     ? window.parent
     : window;
   const Router = teamPreview ? MemoryRouter : BrowserRouter;
+  const [pushSettingsHost, setPushSettingsHost] = useState<HTMLDivElement | null>(null);
   const directDashboard = import.meta.env.DEV && teamPreview && dashboardPreview;
   const previewScenario = new URLSearchParams(window.location.search).get('mock');
   const [event, setEvent] = useState<SalaryEvent | null>(null);
@@ -340,7 +341,7 @@ export function App({
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
-          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} />}
+          {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             <Route path="/signup" element={<SignupPage />} />
@@ -386,7 +387,7 @@ export function App({
                   element={<PlaceholderPage title="페이지를 찾을 수 없어요" />}
                 />
               </Route>
-              <Route element={<PaydayShell />}>
+              <Route element={<PaydayShell pushSettingsRef={setPushSettingsHost} />}>
                 <Route
                   path="dashboard"
                   element={
