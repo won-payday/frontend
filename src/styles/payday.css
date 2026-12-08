@@ -154,7 +154,7 @@
   color: var(--c-text-2);
 }
 .payday-header strong { color: #333D4B; font-size: 15px; font-weight: 600; }
-/* 회색 화면 라벨은 숨긴다(마크업과 setLabel 로직은 PaydayShell에 그대로). 홈 아이콘은 오른쪽 끝에 둔다. */
+/* 홈 아이콘은 오른쪽 끝에 둔다. */
 .payday-header span { display: none; }
 .payday-header .payday-home-link { margin-left: auto; }
 .payday-content { padding: var(--gap) var(--pad-right) calc(var(--gutter) + env(safe-area-inset-bottom)) var(--pad-left); }
@@ -284,3 +284,17 @@
   line-height: 1.4;
   border-radius: 10px;
 }
+
+/* Shared header and secondary action feedback. Specific feature styles take precedence. */
+:where(.payday-header, .app-header--payday) :where(a, button) {
+  transition: background-color var(--payday-motion-hover) var(--payday-motion-ease), color var(--payday-motion-hover) var(--payday-motion-ease);
+}
+.payday-header :is(a, button) { border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) {
+  .payday-header :is(a, button):not(:disabled):not([aria-disabled='true']):hover,
+  .app-header--payday .payday-home-link:hover { background-color: var(--payday-token-fill); }
+  .payday-content :where(.button--secondary):not(:disabled):not([aria-disabled='true']):hover { background-color: #d8ecfc; }
+}
+.payday-header :is(a, button):not(:disabled):not([aria-disabled='true']):active,
+.app-header--payday .payday-home-link:active { background-color: #e7edf3; }
+.payday-content :where(.button--secondary):not(:disabled):not([aria-disabled='true']):active { background-color: #c8e2f7; }
