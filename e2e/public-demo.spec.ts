@@ -29,11 +29,18 @@ test('공개 체험은 로그인 없이 시작하고 직접 링크, 새로고침
   await expect(page.getByRole('region', { name: '체험 안내' })).toHaveCount(0);
   await expect(page.getByText('학생용 MOCK 체험', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '체험 초기화' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
+  const account = page.getByRole('region', { name: '대표 계좌' });
+  await expect(account.getByText('우리 급여통장', { exact: true })).toBeVisible();
+  await expect(account.getByText('우리 ****4821', { exact: true })).toBeVisible();
+  await account.getByRole('button', { name: '잔액숨김' }).click();
+  await expect(account.getByText('•••••••원', { exact: true })).toBeVisible();
+  await account.getByRole('button', { name: '잔액보기' }).click();
+  await expect(account.getByText('350,000원', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: '전체 메뉴' }).click();
   await expect(page).toHaveURL(/\/demo\/menu$/);
   await page.goBack();
-  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/\/demo\/menu$/);
   await page.reload();
@@ -61,7 +68,7 @@ test('공개 체험은 로그인 없이 시작하고 직접 링크, 새로고침
   await settings.getByRole('button', { name: '체험 초기화' }).click();
   await dialog.getByRole('button', { name: '초기화하기' }).click();
   await expect(page).toHaveURL(/\/demo\/?$/);
-  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('payday-demo:identity'))).not.toBe(before);
   expect(await page.evaluate(() => sessionStorage.getItem('payday-test-real-session-marker'))).toBe('unchanged');
   await page.goto('/demo/dashboard');
@@ -71,7 +78,7 @@ test('공개 체험은 로그인 없이 시작하고 직접 링크, 새로고침
   await expect(page.getByRole('heading', { name: '학생용 월급 분석 체험 준비 중' })).toBeVisible();
   await page.goto('/demo/signup');
   await expect(page).toHaveURL(/\/demo\/?$/);
-  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
   verify();
 });
 
@@ -109,8 +116,8 @@ test('PC와 독립 브라우저 세션은 공개 체험을 유지한다', async 
     const [verifyA, verifyB] = await Promise.all([observeDemo(a), observeDemo(b)]);
     await Promise.all([a.goto('/demo'), b.goto('/demo')]);
     const frame = a.frameLocator('[data-payday-phone-frame]');
-    await expect(frame.getByRole('region', { name: '대표 계좌' })).toBeVisible();
-    await expect(b.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+    await expect(frame.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
+    await expect(b.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
     await expect(frame.getByRole('region', { name: '체험 안내' })).toHaveCount(0);
     await expect(b.getByRole('region', { name: '체험 안내' })).toHaveCount(0);
     const id = (page: Page) => page.evaluate(() => sessionStorage.getItem('payday-demo:identity'));
@@ -126,7 +133,7 @@ test('PC와 독립 브라우저 세션은 공개 체험을 유지한다', async 
     await frame.getByRole('button', { name: '체험 초기화' }).click();
     await frame.getByRole('dialog', { name: '처음부터 다시 체험할까요?' }).getByRole('button', { name: '초기화하기' }).click();
     await expect(a).toHaveURL(/\/demo\/?$/);
-    await expect(frame.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+    await expect(frame.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
     expect(await id(a)).not.toBe(beforeA);
     expect(await id(b)).toBe(beforeB);
     verifyA();
@@ -142,7 +149,7 @@ test('모드별 설치 시작 주소와 scope가 일치하고 일반 설치 주�
   await page.goto('/demo');
   await expect(page).toHaveURL(/\/demo\/$/);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-demo.webmanifest');
-  await expect(page.getByRole('region', { name: '대표 계좌' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('350,000원', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '체험 안내' })).toHaveCount(0);
   await page.goto('/judge');
   await expect(page).toHaveURL(/\/judge\/$/);

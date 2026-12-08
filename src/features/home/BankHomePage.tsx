@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../app/SessionContext';
-import { getHomeAccounts } from '../../api/home';
+import { getHomeAccounts, type HomeAccount } from '../../api/home';
 import {
   Building2,
   CalendarDays,
@@ -68,12 +68,22 @@ function HomeImageSlot({
   );
 }
 
-export function BankHomePage() {
-  const { liveAuth, userId } = useSession();
+type HomeAccountService = (signal?: AbortSignal) => Promise<{ accounts: HomeAccount[] }>;
+
+export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountService } = {}) {
+  const { liveAuth, userId, publicDemo } = useSession();
+  // 공개 체험에서 실제 계좌 API로 자동 대체하지 않는다.
+  const canRead = publicDemo ? Boolean(mockAccounts && userId) : liveAuth === true && Boolean(userId);
   const accounts = useQuery({
-    queryKey: ['home', 'accounts', userId],
-    queryFn: ({ signal }) => getHomeAccounts(signal),
-    enabled: liveAuth === true && Boolean(userId),
+    queryKey: ['home', 'accounts', publicDemo ? 'demo' : 'real', userId],
+    queryFn: ({ signal }) => {
+      if (publicDemo) {
+        if (!mockAccounts) throw new Error('체험 계좌 정보가 준비되지 않았어요.');
+        return mockAccounts(signal);
+      }
+      return getHomeAccounts(signal);
+    },
+    enabled: canRead,
     staleTime: 0,
     refetchOnMount: 'always',
   });
@@ -156,7 +166,7 @@ export function BankHomePage() {
           </button>
         </div>
 
-        {liveAuth !== true || !userId ? (
+        {!canRead ? (
           <article className="home-account-card"><p>계좌 정보를 확인할 수 없어요.</p></article>
         ) : accounts.isPending ? (
           <article className="home-account-card home-account-card--skeleton" role="status" aria-label="계좌 정보를 불러오는 중이에요.">

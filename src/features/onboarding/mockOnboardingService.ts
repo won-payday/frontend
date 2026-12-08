@@ -1,4 +1,5 @@
 import type { PayrollLookup, SavedPayroll } from './payrollDraft';
+import type { HomeAccount } from '../../api/home';
 import { demoMaturity } from './demoMaturity';
 import {
   OnboardingApiError,
@@ -68,6 +69,22 @@ function baseAssets(): Assets {
       { scope: 'SECURITIES:ACCOUNT', status: 'SUCCESS', asOf: AS_OF, itemCount: 2, allPagesFetched: true, warning: null },
     ],
     asOf: AS_OF,
+  };
+}
+
+/** 은행 홈도 동일한 기존 합성 자산에서 입출금 계좌만 읽는다. 실제 API는 호출하지 않는다. */
+export function createMockHomeAccounts(service: Pick<OnboardingService, 'getAssets'>) {
+  return async (signal?: AbortSignal): Promise<{ accounts: HomeAccount[] }> => {
+    const assets = await service.getAssets(signal);
+    signal?.throwIfAborted();
+    return {
+      accounts: assets.accounts.filter(account => account.institution === 'BANK' && account.kind === 'BANK').map(account => ({
+        productName: account.label,
+        maskedNumber: account.maskedNumber && /^\d{4}$/.test(account.maskedNumber) ? '****' + account.maskedNumber : account.maskedNumber,
+        balanceKrw: account.balanceKrw,
+        asOf: account.asOf,
+      })),
+    };
   };
 }
 
