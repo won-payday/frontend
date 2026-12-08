@@ -6,6 +6,8 @@ import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isDemoAccount } from './demoAccount';
 import { ConfirmationDialog } from '../../components/ui/ConfirmationDialog';
+import { useTransientNotice } from '../../hooks/useTransientNotice';
+import { ToastNotice } from '../../components/ui/ToastNotice';
 import './signup.css';
 
 const SPLASH_DURATION_MS = 1500;
@@ -30,9 +32,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [failure, setFailure] = useState<ReturnType<typeof authFailure> | null>(null);
   const [pending, setPending] = useState(false);
-  const [loginNotice, setLoginNotice] = useState('');
+  const { notice: loginNotice, show: showLoginNotice, clear: clearLoginNotice } = useTransientNotice(1000);
   const requestRef = useRef<AbortController | null>(null);
-  const loginNoticeTimerRef = useRef<number | null>(null);
   const loginFailed = failure === 'credentials';
   const userIdRef = useRef<HTMLInputElement>(null);
   const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
@@ -62,10 +63,6 @@ export function LoginPage() {
     const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [showSplash]);
-
-  useEffect(() => () => {
-    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
-  }, []);
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
@@ -104,20 +101,13 @@ export function LoginPage() {
   }
 
   function showAlternativeLoginNotice() {
-    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
-    setLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.');
-    loginNoticeTimerRef.current = window.setTimeout(() => {
-      setLoginNotice('');
-      loginNoticeTimerRef.current = null;
-    }, 1000);
+    showLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.');
   }
 
   function handleLoginBack() {
     requestRef.current?.abort();
     setPending(false);
-    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
-    loginNoticeTimerRef.current = null;
-    setLoginNotice('');
+    clearLoginNotice();
     setShowSplash(true);
   }
 
@@ -263,7 +253,7 @@ export function LoginPage() {
         </form>
         {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
-      {loginNotice && <div className="toast-message login-alternative-notice" role="status">{loginNotice}</div>}
+      <ToastNotice message={loginNotice} className="login-alternative-notice" />
       <ConfirmationDialog
         aria-labelledby="login-dialog-message"
         ref={missingIdDialogRef}

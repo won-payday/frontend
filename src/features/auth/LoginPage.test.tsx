@@ -204,3 +204,21 @@ it('로그인 요청 중에는 회원가입 링크를 비활성으로 표시하�
     apiClient.defaults.baseURL = originalBaseURL;
   }
 });
+
+it('다른 로그인 방법 안내는 다시 누르면 만료 시간이 초기화되고 뒤로가기 시 제거된다', () => {
+  renderLoginForm();
+  const message = '현재 다른 로그인 방법을 제공하지 않습니다.';
+  const button = screen.getByRole('button', { name: '다른 방법으로 로그인' });
+  fireEvent.click(button);
+  expect(screen.getByText(message)).toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(800); });
+  fireEvent.click(button);
+  act(() => { vi.advanceTimersByTime(200); });
+  expect(screen.getByText(message)).toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(800); });
+  expect(screen.queryByText(message)).not.toBeInTheDocument();
+  fireEvent.click(button);
+  fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
+  act(() => { vi.advanceTimersByTime(1500); });
+  expect(screen.queryByText(message)).not.toBeInTheDocument();
+});
