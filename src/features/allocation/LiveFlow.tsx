@@ -1,5 +1,4 @@
 import './plan-visuals.css';
-import './allocation-editor.css';
 import { PlanComparison, PlanDistribution, PlanChanges } from './PlanComparison';
 import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
@@ -8,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { Check, ChevronRight, Clock3 } from 'lucide-react';
 import '../analysis/analysis.css';
 import './analysis-product.css';
+import './allocation-editor.css';
 import { Button } from '../../components/ui/Button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
