@@ -182,7 +182,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
       <section className="connect-institutions" aria-label="연결 대상 금융기관">
       <div className="connect-section-heading">
         <h2>연결할 금융기관</h2>
-        <span aria-hidden="true">{completedCount} / {INSTITUTIONS.length} 완료</span>
+        <span role="status" aria-atomic="true">{completedCount} / {INSTITUTIONS.length}개 기관 완료</span>
       </div>
       {(!allLinked || checkingAll) ? (
         <button className="button connect-all" disabled={connecting || checkingAll} onClick={() => link(INSTITUTIONS)} type="button">
