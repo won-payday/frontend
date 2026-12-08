@@ -31,8 +31,23 @@ export function readLoginData(data: ApiResponse<LoginData> | undefined, message:
   return { ...value, accessToken: value.tokenType === 'Cookie' ? '' : value.accessToken };
 }
 
+/** HTTP DEV의 합성 데이터 시연에만 명시적으로 허용하는 기존 Bearer 계약.
+ * HTTPS 및 보안 컨텍스트에서는 플래그와 무관하게 Cookie 인증을 유지한다.
+ * API는 동일 출처여야 하며 운영 이미지에서는 빌드 플래그를 활성화하지 않는다. */
+export function useDevBearerAuth(enabled: boolean, protocol: string, secure: boolean, sameOrigin: boolean) {
+  return enabled && protocol === 'http:' && !secure && sameOrigin;
+}
+
+function authRequestHeaders() {
+  const base = apiClient.defaults.baseURL || '/api/v1';
+  const sameOrigin = new URL(base, window.location.href).origin === window.location.origin;
+  return useDevBearerAuth(import.meta.env.VITE_ALLOW_HTTP_DEV_AUTH === 'true', window.location.protocol, window.isSecureContext === true, sameOrigin)
+    ? { 'X-Payday-Browser': null }
+    : undefined;
+}
+
 export async function login(loginId: string, password: string, signal: AbortSignal) {
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/login', { loginId, password }, { signal });
+  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/login', { loginId, password }, { signal, headers: authRequestHeaders() });
   return readLoginData(data, 'Invalid login response');
 }
 
@@ -57,7 +72,7 @@ export type SignupInput = { loginId: string; password: string; name: string };
 // 비밀번호 확인 값은 화면에서만 비교하고 서버로 보내지 않는다.
 export async function signup(input: SignupInput, signal: AbortSignal): Promise<LoginData> {
   const body: SignupInput = { loginId: input.loginId, password: input.password, name: input.name.trim() };
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/signup', body, { signal });
+  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/signup', body, { signal, headers: authRequestHeaders() });
   return readLoginData(data, 'Invalid signup response');
 }
 
