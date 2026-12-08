@@ -7,6 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   apiAnalysisService,
+  WorkflowRejected,
+  type AnalysisSession,
   workflowApi,
   type AnalysisRun,
   type QuestionAnswer,
@@ -63,13 +65,39 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     (c) => c.candidateId === params.get('candidateId'),
   );
   const cancelDialog = useRef<HTMLDialogElement>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const cancelDestination = useRef<string | null>(null);
+  function openCancelDialog() {
+    setConfirmingCancel(true);
+    cancelDialog.current?.showModal();
+  }
+  function finishCancel(destination: string) {
+    removeRunReference(userId, salaryId, id);
+    const activeKey = ['payday', 'active-run', salaryId];
+    if (client.getQueryData<AnalysisSession>(activeKey)?.runId === id) {
+      client.removeQueries({ queryKey: activeKey, exact: true });
+    }
+    cancelDestination.current = null;
+    navigate(destination, { replace: true });
+  }
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
     await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
-    await run.refetch({ throwOnError: true });
+    try {
+      const refreshed = await run.refetch({ throwOnError: true });
+      if (cancelDestination.current && refreshed.data && !refreshed.data.isCurrent) {
+        finishCancel(cancelDestination.current);
+      }
+    } catch (error) {
+      if (cancelDestination.current && error instanceof WorkflowRejected && error.code === 'RUN_NOT_AVAILABLE') {
+        finishCancel(cancelDestination.current);
+        return;
+      }
+      throw error;
+    }
   });
   // API-30 응답 유실로 run이 삭제되었더라도 원래 적용 요청을 재전송할 수 있어야 한다.
   if (run.isError)
@@ -114,11 +142,20 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const analyzing = r.isCurrent && r.mode !== 'USER_EDIT' && ['RUNNING', 'NEEDS_CALCULATION'].includes(r.state);
   const busy = action.pending || action.needsRefresh || action.awaitingOutcome || (run.isFetching && !r.isCurrent);
   function cancelRun(returnToAmount = false) {
+    if (!r.isCurrent || busy) return;
+    const destination = returnToAmount && salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard';
     void action.submit('cancel', async (opts) => {
-      await workflowApi.cancel(id, opts);
-      removeRunReference(userId, salaryId, id);
-      client.removeQueries({ queryKey: ['payday', 'active-run', salaryId], exact: true });
-      navigate(returnToAmount && salaryId ? '/payday?' + new URLSearchParams({ salaryId, ...(params.get('mode') === 'remaining' ? { mode: 'remaining' } : {}) }) : '/dashboard', { replace: true });
+      cancelDestination.current = destination;
+      try {
+        await workflowApi.cancel(id, opts);
+        finishCancel(destination);
+      } catch (error) {
+        if (error instanceof WorkflowRejected) {
+          if (error.code === 'RUN_NOT_AVAILABLE') { finishCancel(destination); return; }
+          cancelDestination.current = null;
+        }
+        throw error;
+      }
     }, false);
   }
   function answer(answerBody: QuestionAnswer) {
@@ -180,7 +217,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             <h1>배분 금액을 다시 확인해 주세요</h1>
             <p role="alert">{blocked.message}</p>
             {typeof blocked.shortfallKrw === 'number' && Number.isSafeInteger(blocked.shortfallKrw) && blocked.shortfallKrw > 0 && <p>부족한 금액 <strong>{formatWon(blocked.shortfallKrw)}</strong></p>}
-            <Button onClick={() => cancelRun(true)}>금액 다시 입력하기</Button>
+            {r.isCurrent && <Button onClick={() => cancelRun(true)}>금액 다시 입력하기</Button>}
           </section>
         )}
         {!blocked && r.issues.map((i) => (
@@ -353,13 +390,13 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 )}
             </section>
           )}
-        {!asking && !blocked && <Button variant="secondary" onClick={() => cancelDialog.current?.showModal()}>전체 분석 취소</Button>}
+        {!asking && !blocked && r.isCurrent && <Button variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
       </fieldset>
       {!asking && action.feedback}
       {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
-    {asking && question && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={() => cancelDialog.current?.showModal()} />}
-    <dialog ref={cancelDialog} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
+    {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} />}
+    <dialog ref={cancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">
       <h2 id="cancel-analysis-title">분석을 취소할까요?</h2>
       <p id="cancel-analysis-description">현재 진행 중인 분석 내용이 삭제돼요.</p>
       <form method="dialog">
