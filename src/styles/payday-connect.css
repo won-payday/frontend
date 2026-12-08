@@ -15,7 +15,8 @@
 .connect-hero img { width: 62px; height: auto; flex-shrink: 0; }
 
 .connect-all { width: 100%; min-height: 50px; margin-top: 14px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 15px; font-weight: 700; }
-.connect-all:hover { background: #e9ecef; }
+.connect-all-summary { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 50px; margin-top: 14px; padding: 8px 12px; border-radius: 13px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 15px; font-weight: 700; text-align: center; }
+.connect-all:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 
 .connect-alert { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #fff4f2; }
 .app-main .connect-alert p { margin: 0 0 10px; color: #a1332a; font-size: 14px; }
@@ -32,7 +33,14 @@
 .connect-name strong { font-size: 16px; font-weight: 700; }
 .connect-check { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
 .connect-button { min-width: 72px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--pd-soft-blue); color: var(--pd-primary); cursor: pointer; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.connect-button:hover { background: #d9ecfc; }
+@media (hover: hover) and (pointer: fine) {
+  .connect-all:hover:not(:disabled) { background: #e9ecef; color: var(--pd-text-2); }
+  .connect-button:hover:not(:disabled), .connect-alert .button:hover:not(:disabled) { background: #d9ecfc; color: var(--pd-primary); }
+}
+.connect-all:active:not(:disabled) { background: var(--pd-line-strong); color: var(--pd-text); }
+.connect-button:active:not(:disabled), .connect-alert .button:active:not(:disabled) { background: #c8e2f7; color: var(--pd-primary); }
+.connect-button:disabled, .connect-alert .button:disabled { background: var(--pd-fill); color: var(--pd-text-3); cursor: not-allowed; }
+.connect-page :is(button, a):focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
 
 .app-main .connect-state { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 58px; color: var(--pd-text-3); font-size: 13px; }
 .connect-row--partial .connect-state, .connect-row--failed .connect-state, .connect-row--not_connected .connect-state { color: #c2410c; }
@@ -40,7 +48,8 @@
 
 .connect-detail { margin: 6px 0 0 58px; }
 .connect-detail-toggle { display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between; padding: 0; border: 0; background: none; color: var(--pd-text-2); cursor: pointer; font-size: 14px; }
-.connect-detail-toggle svg { color: var(--pd-text-3); transition: transform .2s; }
+.connect-detail-toggle:active { color: var(--pd-primary); }
+.connect-detail-toggle svg { flex-shrink: 0; color: var(--pd-text-3); transition: transform .2s; }
 .connect-detail-toggle svg.is-open { transform: rotate(180deg); }
 .connect-detail-panel dl { margin: 4px 0 0; }
 .connect-detail-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--pd-line-light); }
@@ -52,7 +61,8 @@
 
 .connect-action-note { margin: 0 0 8px; color: #c2410c; font-size: 13px; text-align: center; }
 .connect-action .button--primary { min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 15px; font-weight: 750; }
-.connect-action .button--primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+@media (hover: hover) and (pointer: fine) { .connect-action .button--primary:hover:not(:disabled) { background: var(--pd-primary-press); color: #fff; } }
+.connect-action .button--primary:active:not(:disabled) { background: var(--pd-primary-press); color: #fff; }
 .connect-action .button--primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 
 @keyframes connectSpin { to { transform: rotate(360deg); } }
@@ -78,3 +88,7 @@
 @media (max-width: 360px) {
   .connect-detail-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+.connect-account-error { display: grid; gap: 8px; padding-block: 8px; }
+.app-main .connect-account-error p { margin: 0; font-size: 13px; color: #a1332a; overflow-wrap: anywhere; }
+.connect-account-error .connect-button { justify-self: start; max-width: 100%; white-space: normal; }
