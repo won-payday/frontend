@@ -9,6 +9,7 @@ import { ConfirmationDialog } from '../../components/ui/ConfirmationDialog';
 import { useTransientNotice } from '../../hooks/useTransientNotice';
 import { ToastNotice } from '../../components/ui/ToastNotice';
 import './signup.css';
+import './login-product.css';
 
 const SPLASH_DURATION_MS = 1500;
 const USER_ID_MAX_LENGTH = 10;
@@ -128,7 +129,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="login-page">
+    <main className="login-page login-product-page">
       <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleLoginBack}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
@@ -137,9 +138,12 @@ export function LoginPage() {
         <span>우리WON뱅킹</span>
       </div>
       <section className="login-content" aria-labelledby="login-title">
-        <h1 id="login-title">아이디 로그인</h1>
-        <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
+        <header className="login-product-heading">
+          <h1 id="login-title">아이디 로그인</h1>
+          <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
+        </header>
         <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+          <div className="login-credential-fields" role="group" aria-label="로그인 정보">
           <label className="form-field">
             <span>아이디</span>
             <input
@@ -244,6 +248,8 @@ export function LoginPage() {
               아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
             </p>
           )}
+          </div>
+          <div className="login-primary-actions">
           <button className="button button--primary" disabled={!canSubmit} aria-label="로그인" aria-busy={pending} type="submit">
             {pending ? '로그인 중…' : '로그인'}
           </button>
@@ -260,6 +266,8 @@ export function LoginPage() {
               회원가입
             </Link>
           </p>
+          </div>
+          <div className="login-secondary-actions">
           <div className="login-help" aria-label="로그인 도움말">
             <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
           </div>
@@ -271,6 +279,7 @@ export function LoginPage() {
           >
             다른 방법으로 로그인
           </button>
+          </div>
         </form>
         <p className="visually-hidden" role="status" aria-label="로그인 진행 상태">{pending ? '로그인 중…' : ''}</p>
         {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
