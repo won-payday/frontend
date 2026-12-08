@@ -34,46 +34,55 @@ test.beforeEach(async ({ page }) => {
   await stubLogin(page);
 });
 
-for (const type of ['OPTION', 'DIRECT_AMOUNT', 'SKIP'] as const) {
-  test('질문 응답 키와 값 ' + type, async ({ page }) => {
-    const initial = structuredClone(question);
-    initial.data.currentQuestion.allowDirectAmount = true;
-    let answered = false;
-    await page.route('**' + run, (route) =>
-      route.fulfill({ json: answered ? flow.meeting : initial }),
-    );
-    await page.route('**' + run + '/candidates', (route) =>
-      route.fulfill({ json: flow.candidates }),
-    );
-    await page.route('**' + run + '/questions/*/answers', (route) => {
-      expect(route.request().postDataJSON()).toEqual({
-        revision: 1,
-        factPackVersion: null,
-        globalApplicationConfirmed: type !== 'SKIP',
-        answerType: type,
-        ...(type === 'OPTION' ? { optionId: 'cash-choice-a' } : {}),
-        ...(type === 'DIRECT_AMOUNT' ? { amountKrw: 200 } : {}),
+for (const global of [true, false]) {
+  for (const type of ['OPTION', 'DIRECT_AMOUNT', 'SKIP'] as const) {
+    test('질문 응답 키와 값 ' + (global ? '공통 ' : '개인 ') + type, async ({ page }) => {
+      const initial = structuredClone(question);
+      initial.data.currentQuestion.allowDirectAmount = true;
+      initial.data.currentQuestion.requiresGlobalConfirmation = global;
+      if (!global) {
+        initial.data.currentQuestion.askedBy = 'DOOJI';
+        initial.data.currentQuestion.scope = 'LOCAL_PREFERENCE';
+      }
+      let answered = false;
+      await page.route('**' + run, (route) =>
+        route.fulfill({ json: answered ? flow.meeting : initial }),
+      );
+      await page.route('**' + run + '/candidates', (route) =>
+        route.fulfill({ json: flow.candidates }),
+      );
+      await page.route('**' + run + '/questions/*/answers', (route) => {
+        expect(route.request().postDataJSON()).toEqual({
+          revision: 1,
+          factPackVersion: null,
+          globalApplicationConfirmed: type !== 'SKIP' && global,
+          answerType: type,
+          ...(type === 'OPTION' ? { optionId: 'cash-choice-a' } : {}),
+          ...(type === 'DIRECT_AMOUNT' ? { amountKrw: 200 } : {}),
+        });
+        answered = true;
+        return route.fulfill({ json: flow.meeting });
       });
-      answered = true;
-      return route.fulfill({ json: flow.meeting });
+      await enterAllocation(page);
+      await expect(page.getByRole('heading', { name: initial.data.currentQuestion.text })).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: '모든 배분안에 적용' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '추가 현금 200,000원 확보' })).toBeEnabled();
+      if (type === 'DIRECT_AMOUNT')
+        await page.getByRole('spinbutton').fill('200');
+      await page
+        .getByRole('button', {
+          name: {
+            SKIP: '건너뛰기',
+            OPTION: '추가 현금 200,000원 확보',
+            DIRECT_AMOUNT: '답변하기',
+          }[type],
+        })
+        .click();
+      await expect(
+        page.getByRole('heading', { name: '위비의 배분안' }),
+      ).toBeVisible();
     });
-    await enterAllocation(page);
-    if (type !== 'SKIP') await page.getByRole('checkbox').check();
-    if (type === 'DIRECT_AMOUNT')
-      await page.getByRole('spinbutton').fill('200');
-    await page
-      .getByRole('button', {
-        name: {
-          SKIP: '건너뛰기',
-          OPTION: '추가 현금 200,000원 확보',
-          DIRECT_AMOUNT: '답변하기',
-        }[type],
-      })
-      .click();
-    await expect(
-      page.getByRole('heading', { name: '위비의 배분안' }),
-    ).toBeVisible();
-  });
+  }
 }
 
 for (const execution of [
