@@ -1,6 +1,6 @@
 import './consent-reading.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
@@ -277,6 +277,9 @@ export function ConsentListPage() {
 export function ConsentDetailPage() {
   const { consentId } = useParams();
   const { catalog } = useConsent();
+  useLayoutEffect(() => {
+    if (isConsentId(consentId) && document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  }, [consentId]);
   if (!isConsentId(consentId)) return <Navigate to="/payday/consent" replace />;
   const item = consentDocuments[consentId];
   const serverDoc = catalog?.enforced ? catalog.documents.find(doc => doc.documentId === documentIds[consentId]) : undefined;

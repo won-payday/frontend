@@ -11,10 +11,12 @@ for (const path of ['/login', '/preview/salary']) {
     await page.goto(path);
     const frame = page.frameLocator('iframe[data-payday-phone-frame]');
     const bounds = await page.locator('iframe').boundingBox();
-    expect(bounds?.width).toBe(390);
-    expect(bounds?.height).toBeCloseTo(390 * 16 / 9, 0);
-    expect(bounds?.x).toBe(445);
-    expect(bounds?.y).toBeCloseTo((800 - 390 * 16 / 9) / 2, 0);
+    const scale = 768 / 844;
+    expect(bounds?.width).toBeCloseTo(390 * scale, 0);
+    expect(bounds?.height).toBeCloseTo(768, 0);
+    expect(bounds?.x).toBeCloseTo((1280 - 390 * scale) / 2, 0);
+    expect(bounds?.y).toBeCloseTo(16, 0);
+    expect(await frame.locator('html').evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([390, 844]);
     await frame.getByRole('textbox', { name: '아이디' }).fill('payday');
     await frame.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
     await frame.getByRole('button', { name: '로그인', exact: true }).click();
@@ -25,6 +27,15 @@ for (const path of ['/login', '/preview/salary']) {
     expect(await root.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     expect(await root.evaluate(el => el.scrollWidth)).toBe(390);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.setViewportSize({ width: 420, height: 800 });
+    await expect.poll(async () => (await page.locator('iframe').boundingBox())?.height).toBeCloseTo(768, 0);
+    expect((await page.locator('iframe').boundingBox())?.width).toBeCloseTo(390 * scale, 0);
+    expect(await frame.locator('html').evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([390, 844]);
+    await expect(frame.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await expect.poll(async () => (await page.locator('iframe').boundingBox())?.height).toBeCloseTo(844, 0);
+    expect(await frame.locator('html').evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([390, 844]);
+    await expect(frame.getByRole('region', { name: '전체 메뉴' })).toBeVisible();
     if (path === '/login') {
       await expect(page).toHaveURL('/menu');
       await page.goBack();

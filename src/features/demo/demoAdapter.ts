@@ -3,22 +3,22 @@ import type { AnalysisRun, AnalysisSession, Check } from '../../api/analysis';
 import type { ExecutionReceipt, Home, PlanDetail } from '../../api/dashboard';
 import { isDemoDocument } from '../../app/serviceMode';
 import { DEMO_STORAGE_PREFIX } from '../../app/demoSession';
-import { AS_OF, DEMO_DATE, SALARY_ID, PLAN_ID, PRINCIPAL, SURPLUS, ROLES, isRole, type Role, assets, expenses, payroll, salary, candidate, candidateId, calendar, opening } from './publicScenario';
+import { AS_OF, EXEC_AS_OF, DEMO_DATE, SALARY_ID, PLAN_ID, SURPLUS, ROLES, isRole, type Role, presetFor, LIVING_FIXED, LIVING_VARIABLE, assets, expenses, payroll, salary, candidate, candidateId, calendar, opening } from './publicScenario';
 
 type Phase = 'draft' | 'question' | 'ready';
 type Opinion = { role: Role; opponent: Role };
-type State = { schema: 1; notifications: boolean|null; completed: boolean; run: { id: string; phase: Phase; revision: number; selected: Role|null; opinions: Opinion[] }|null; applied: Role|null; appliedRun: string|null; approved: boolean; executed: boolean };
-const KEY = DEMO_STORAGE_PREFIX + 'flow-v1';
-const fresh = ():State => ({schema:1, notifications:null, completed:false, run:null, applied:null, appliedRun:null, approved:false, executed:false});
+type State = { schema: 2; notifications: boolean|null; completed: boolean; run: { id: string; principalKrw: number; phase: Phase; revision: number; selected: Role|null; opinions: Opinion[] }|null; applied: Role|null; appliedPrincipal: number|null; appliedRun: string|null; approved: boolean; executed: boolean };
+const KEY = DEMO_STORAGE_PREFIX + 'flow-v2';
+const fresh = ():State => ({schema:2, notifications:null, completed:false, run:null, applied:null, appliedPrincipal:null, appliedRun:null, approved:false, executed:false});
 function restore():State {
   try {
     const s=JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as State|null;
-    if (!s || s.schema!==1 || typeof s.completed!=='boolean' || (s.notifications!==null && typeof s.notifications!=='boolean') ||
-      (s.applied!==null&&!isRole(s.applied)) || (s.appliedRun!==null&&typeof s.appliedRun!=='string') ||
-      typeof s.approved!=='boolean' || typeof s.executed!=='boolean' || (s.executed&&(!s.approved||s.applied!=='DOOJI')) ||
+    if (!s || s.schema!==2 || typeof s.completed!=='boolean' || (s.notifications!==null && typeof s.notifications!=='boolean') ||
+      (s.applied!==null&&(!isRole(s.applied)||!presetFor(s.appliedPrincipal))) || (!s.applied&&s.appliedPrincipal!==null) || (s.appliedRun!==null&&typeof s.appliedRun!=='string') ||
+      typeof s.approved!=='boolean' || typeof s.executed!=='boolean' || (s.executed&&(!s.approved||s.applied!=='DOOJI'||!presetFor(s.appliedPrincipal)?.direct)) ||
       (s.approved&&!s.applied) || (Boolean(s.applied)!==Boolean(s.appliedRun)) || (s.completed&&s.notifications===null) ||
       ((s.run||s.applied)&&!s.completed) || (s.run&&s.applied) ||
-      (s.run&&(typeof s.run.id!=='string'||!['draft','question','ready'].includes(s.run.phase)||![1,2].includes(s.run.revision)||
+      (s.run&&(typeof s.run.id!=='string'||!presetFor(s.run.principalKrw)||!['draft','question','ready'].includes(s.run.phase)||![1,2].includes(s.run.revision)||
       (s.run.selected!==null&&!isRole(s.run.selected))||!Array.isArray(s.run.opinions)||s.run.opinions.length>6||
       !s.run.opinions.every(o=>o&&isRole(o.role)&&isRole(o.opponent)&&o.role!==o.opponent)))) return fresh();
     return s;
@@ -35,19 +35,21 @@ function requireThat(condition:unknown, message:string, code='INVALID_INPUT', st
   if(!condition) throw new Rejection(status,code,message);
 }
 const missing=()=>new Rejection(404,'RUN_NOT_AVAILABLE','이 분석을 찾을 수 없어요. 대시보드에서 다시 시작해 주세요.');
-const unsupported='이번 체험에서는 준비된 310만원 원금과 기본 금융 설정으로만 분석할 수 있어요.';
+const unsupported='이번 체험에서는 준비된 205만·300만·310만 원과 기본 금융 설정으로만 분석할 수 있어요.';
 const now=()=>new Date().toISOString();
 const expires=()=>new Date(Date.now()+5*60_000).toISOString();
 const uuid=()=>globalThis.crypto?.randomUUID?.() ?? 'demo-'+Date.now()+'-'+Math.random().toString(16).slice(2);
 function session(run:NonNullable<State['run']>):AnalysisSession {
-  return {runId:run.id,salaryId:SALARY_ID,principalKrw:PRINCIPAL,unallocatedKrw:0,planVersion:0,revision:run.revision,expiresAt:expires()};
+  const preset = presetFor(run.principalKrw)!;
+  return {runId:run.id,salaryId:SALARY_ID,principalKrw:preset.principalKrw,unallocatedKrw:preset.unallocatedKrw,planVersion:0,revision:run.revision,expiresAt:expires()};
 }
 function runView(run:NonNullable<State['run']>):AnalysisRun {
   const ready=run.phase==='ready';
-  const speeches:AnalysisRun['speeches']=ready?ROLES.map((role,i)=>({messageId:'demo-open-'+role,role,message:opening[role],stage:'OPENING',seq:i+1})):[];
+  const preset = presetFor(run.principalKrw)!;
+  const speeches:AnalysisRun['speeches']=ready?ROLES.map((role,i)=>({messageId:'demo-open-'+role,role,message:opening(role,preset),stage:'OPENING',seq:i+1})):[];
   for(const o of run.opinions){
-    const challenge=o.role==='DOOJI'?'증권계좌에 입금한 뒤에도 생활비와 약정 납부 금액은 남겨 두어야 해요.':'현금으로 유지하는 대신 추가 저축이나 투자를 하지 않는 이유가 궁금해요.';
-    const reply=o.role==='DOOJI'?'필수 205만 원을 먼저 확보했고, 나머지 105만 원만 예수금으로 입금해요.':'미확인 상품 조건과 상환 견적은 제외하고 필요한 지출과 현금을 확보하는 안이에요.';
+    const challenge=o.role==='DOOJI'&&preset.direct?'증권계좌에 입금한 뒤에도 생활비와 약정 납부 금액은 남겨 두어야 해요.':'현금으로 유지하는 대신 추가 저축이나 투자를 하지 않는 이유가 궁금해요.';
+    const reply=opening(o.role,preset);
     speeches.push({messageId:'demo-challenge-'+o.role+'-'+o.opponent,role:o.opponent,message:challenge,stage:'CHALLENGE',seq:speeches.length+1},{messageId:'demo-reply-'+o.role+'-'+o.opponent,role:o.role,message:reply,stage:'REPLY',seq:speeches.length+2});
   }
   return {...session(run),mode:'INITIAL',isCurrent:true,phase:ready?'COMPLETE':'ANALYZE',
@@ -57,18 +59,19 @@ function runView(run:NonNullable<State['run']>):AnalysisRun {
 }
 function plan(s:State):PlanDetail {
   requireThat(s.applied,'적용된 배분 계획을 찾을 수 없어요.','PLAN_NOT_AVAILABLE',404);
-  return {plan:{planId:PLAN_ID,salaryId:SALARY_ID,principalKrw:PRINCIPAL,unallocatedKrw:0,version:1,
+  const preset = presetFor(s.appliedPrincipal)!;
+  return {plan:{planId:PLAN_ID,salaryId:SALARY_ID,principalKrw:preset.principalKrw,unallocatedKrw:preset.unallocatedKrw,version:1,
     status:s.executed?'COMPLETED':s.approved?'APPROVED':'READY_FOR_CONFIRMATION',approvalId:s.approved?'demo-approval':null},
-    selectedRole:s.applied,latest:candidate(s.applied).lines,executions:s.executed?[receipt()]:[],approvalQuotes:[]};
+    selectedRole:s.applied,latest:candidate(s.applied,preset).lines,executions:s.executed?[receipt()]:[],approvalQuotes:[]};
 }
 function receipt():ExecutionReceipt {
-  return {executionId:'demo-execution',lineId:candidateId('DOOJI')+'-investment',status:'SUCCEEDED',requestedKrw:SURPLUS,executedKrw:SURPLUS,remainingKrw:0,asOf:DEMO_DATE+'T06:05:00+09:00',reason:null,investmentFollowupAvailable:false};
+  return {executionId:'demo-execution',lineId:candidateId('DOOJI')+'-investment',status:'SUCCEEDED',requestedKrw:SURPLUS,executedKrw:SURPLUS,remainingKrw:0,asOf:EXEC_AS_OF,reason:null,investmentFollowupAvailable:false};
 }
 function dashboard(s:State):Home {
   const hasPlan=!!s.applied;
-  return {hasPlan,asOf:AS_OF,currentSalaryId:s.completed&&!hasPlan?SALARY_ID:null,availableSalaryId:s.completed&&!hasPlan?SALARY_ID:null,
-    reservedKrw:hasPlan?1050000:null,remainingLivingKrw:hasPlan?200000:null,spentKrw:hasPlan?0:null,
-    pending:s.applied==='DOOJI'&&!s.executed?[{lineId:candidateId('DOOJI')+'-investment',planId:PLAN_ID,label:'증권계좌에 넣기',dueDate:DEMO_DATE,amountKrw:SURPLUS,remainingKrw:SURPLUS,status:'PENDING'}]:[]};
+  return {hasPlan,asOf:s.executed?EXEC_AS_OF:AS_OF,currentSalaryId:null,availableSalaryId:s.completed&&!hasPlan?SALARY_ID:null,
+    reservedKrw:hasPlan?LIVING_FIXED:null,remainingLivingKrw:hasPlan?LIVING_VARIABLE:null,spentKrw:hasPlan?0:null,
+    pending:s.applied==='DOOJI'&&presetFor(s.appliedPrincipal)?.direct&&!s.executed?[{lineId:candidateId('DOOJI')+'-investment',planId:PLAN_ID,label:'증권계좌에 넣기',dueDate:DEMO_DATE,amountKrw:SURPLUS,remainingKrw:SURPLUS,status:'PENDING'}]:[]};
 }
 function bodyOf(data:unknown):Record<string,unknown>{
   if(data==null||data==='')return {};
@@ -83,7 +86,7 @@ function dispatch(method:string,url:URL,b:Record<string,unknown>):unknown{
   const s=getState(),p=url.pathname;
   const get=method==='get',post=method==='post',put=method==='put';
   if(get&&p==='/entry')return {completed:s.completed,next:s.completed?'DASHBOARD':'CONNECT'};
-  if(get&&p==='/assets')return assets(s.executed);
+  if(get&&p==='/assets')return assets(s.executed,s.notifications!==null);
   if(get&&p==='/expenses')return expenses();
   if(p==='/expenses'&&method==='patch')throw new Rejection(422,'INVALID_INPUT',unsupported);
   if(p==='/settings/payroll'&&get)return s.notifications===null?{configured:false,salaryAccountRef:null,livingAccountRef:null,employer:null,payday:null,notifications:null,paydayShiftRule:null}:{configured:true,...payroll(s.notifications)};
@@ -95,14 +98,16 @@ function dispatch(method:string,url:URL,b:Record<string,unknown>):unknown{
   }
   if(p==='/onboarding/complete'&&post){requireThat(s.notifications!==null,'먼저 기본 급여 설정을 저장해 주세요.','SETUP_INCOMPLETE');s.completed=true;save();return {completed:true,next:'DASHBOARD'};}
   if(get&&p==='/dashboard')return dashboard(s);
-  if(get&&p==='/calendar'){const month=url.searchParams.get('month');requireThat(month&&/^\d{4}-\d{2}$/.test(month),'조회할 월을 확인해 주세요.');return calendar(month,s.executed);}
-  if(get&&p==='/plans')return {items:s.applied?[{planId:PLAN_ID,salaryId:SALARY_ID,selectedRole:s.applied,principalKrw:PRINCIPAL,actualExecutedKrw:s.executed?SURPLUS:0,status:plan(s).plan.status,salaryDate:salary(false,false).creditedDate}]:[],nextCursor:null};
+  if(get&&p==='/calendar'){const month=url.searchParams.get('month');requireThat(month&&/^\d{4}-\d{2}$/.test(month),'조회할 월을 확인해 주세요.');return calendar(month,s.executed,s.applied==='DOOJI'&&presetFor(s.appliedPrincipal)?.direct===true&&!s.executed);}
+  if(get&&p==='/plans')return {items:s.applied?[{planId:PLAN_ID,salaryId:SALARY_ID,selectedRole:s.applied,principalKrw:presetFor(s.appliedPrincipal)!.principalKrw,actualExecutedKrw:s.executed?SURPLUS:0,status:plan(s).plan.status,salaryDate:salary(false,false).creditedDate}]:[],nextCursor:null};
   if(get&&p==='/salaries/'+SALARY_ID)return salary(!!s.applied,url.searchParams.get('includeRecommendation')==='true');
   if(post&&p==='/runs'){
     requireThat(s.completed,'최초 설정을 완료해 주세요.','SETUP_INCOMPLETE');
     requireThat(!s.applied,'이미 배분 계획을 적용한 월급이에요.','SALARY_ALREADY_PLANNED',409);
-    requireThat(b.salaryId===SALARY_ID&&b.principalKrw===PRINCIPAL,unsupported);
-    if(!s.run||s.run.phase==='ready')s.run={id:'demo-run-'+uuid(),phase:'draft',revision:1,selected:null,opinions:[]};
+    const preset = presetFor(b.principalKrw);
+    requireThat(b.salaryId===SALARY_ID&&preset,unsupported);
+    if(s.run&&s.run.phase!=='ready')requireThat(s.run.principalKrw===preset.principalKrw,'진행 중인 분석을 먼저 취소해 주세요.','STALE_VERSION',409);
+    if(!s.run||s.run.phase==='ready')s.run={id:'demo-run-'+uuid(),principalKrw:preset.principalKrw,phase:'draft',revision:1,selected:null,opinions:[]};
     save();return session(s.run);
   }
   const m=/^\/runs\/([^/]+)(.*)$/.exec(p);
@@ -112,7 +117,7 @@ function dispatch(method:string,url:URL,b:Record<string,unknown>):unknown{
     const r=s.run;if(!r||r.id!==id)throw missing();
     if(get&&!suffix)return runView(r);
     if(method==='delete'&&!suffix){s.run=null;save();return {cancelled:true};}
-    if(post&&suffix==='/start'){requireThat(b.revision===r.revision&&b.planVersion===0,'최신 분석을 확인해 주세요.','STALE_VERSION',409);if(r.phase==='draft')r.phase='question';save();return runView(r);}
+    if(post&&suffix==='/start'){requireThat(b.revision===r.revision&&b.planVersion===0,'최신 분석을 확인해 주세요.','STALE_VERSION',409);if(r.phase==='draft')r.phase=presetFor(r.principalKrw)!.question?'question':'ready';save();return runView(r);}
     if(post&&suffix==='/questions/demo-variable-question/answers'){
       if(r.phase==='ready')return runView(r);
       requireThat(r.phase==='question','질문을 먼저 확인해 주세요.');
@@ -122,7 +127,7 @@ function dispatch(method:string,url:URL,b:Record<string,unknown>):unknown{
       r.phase='ready';save();return runView(r);
     }
     requireThat(r.phase==='ready','분석이 아직 준비되지 않았어요.','RUN_NOT_READY',409);
-    if(get&&suffix==='/candidates')return {runId:r.id,revision:r.revision,factPackVersion:1,candidates:ROLES.map(candidate)};
+    if(get&&suffix==='/candidates')return {runId:r.id,revision:r.revision,factPackVersion:1,candidates:ROLES.map(role=>candidate(role,presetFor(r.principalKrw)!))};
     if(suffix==='/revisions'&&post)throw new Rejection(422,'INVALID_EDIT','학생 체험에서는 준비된 원안만 적용할 수 있어요. 금액·실행일 변경은 지원하지 않아요.');
     validVersion(b,r,1);
     const role=ROLES.find(x=>candidateId(x)===b.candidateId);
@@ -136,7 +141,7 @@ function dispatch(method:string,url:URL,b:Record<string,unknown>):unknown{
     if(suffix==='/selection'&&put){r.selected=role;save();return session(r);}
     if(suffix==='/apply'&&post){
       requireThat(r.selected===role&&b.source==='CANDIDATE'&&b.salaryId===SALARY_ID&&b.expectedPlanVersion===0,'선택한 원안을 다시 확인해 주세요.','APPLY_CONFLICT',409);
-      s.applied=role;s.appliedRun=id;s.run=null;save();return plan(s).plan;
+      s.applied=role;s.appliedPrincipal=r.principalKrw;s.appliedRun=id;s.run=null;save();return plan(s).plan;
     }
   }
   if(get&&p==='/plans/'+PLAN_ID)return plan(s);

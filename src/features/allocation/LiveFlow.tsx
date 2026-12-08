@@ -1,7 +1,8 @@
 import './plan-visuals.css';
+import './edit-question-layout.css';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import '../analysis/analysis.css';
 import { Button } from '../../components/ui/Button';
@@ -40,7 +41,7 @@ export function LiveRunPage() {
 }
 function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const client = useQueryClient();
-  const { userId } = useSession();
+  const { userId, publicDemo } = useSession();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const key = ['payday', 'run', id];
@@ -405,6 +406,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                     );
                   }}
                 />
+              ) : publicDemo ? (
+                <p className="live-notice">체험에서는 준비된 원안만 적용할 수 있어요.</p>
               ) : (
                 <button onClick={() => setEditing(true)}>
                   금액·실행일 수정
@@ -482,11 +485,11 @@ function LiveQuestionSheet({ question, busy, amount, setAmount, answer, feedback
       {personal ? <div className="question-author"><img src={'/payday/' + role.toLowerCase() + '.svg'} alt="" /><b>{roleNames[role]}의 질문</b></div> : <b>금융정보 확인</b>}
       <h2 id="live-question-title">{question.text}</h2>
       <fieldset disabled={busy}>
-        {question.choices.map(choice => <button type="button" key={choice.optionId} onClick={() => answer({ answerType: 'OPTION', optionId: choice.optionId })}>{choice.label}<ChevronRight size={16} aria-hidden="true" /></button>)}
-        {question.allowDirectAmount && <label>직접 입력할 금액
-          <input type="number" min="0" value={amount} onChange={event => setAmount(event.target.value)} />
+        {question.choices.map(choice => <button type="button" key={choice.optionId} onClick={() => answer({ answerType: 'OPTION', optionId: choice.optionId })}><span>{choice.label}</span><ChevronRight size={16} aria-hidden="true" /></button>)}
+        {question.allowDirectAmount && <div className="live-question-direct"><label>직접 입력할 금액
+          <input type="number" min="0" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} /></label>
           <button type="button" disabled={!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) < 0} onClick={() => answer({ answerType: 'DIRECT_AMOUNT', amountKrw: Number(amount) })}>답변하기</button>
-        </label>}
+        </div>}
         {question.allowSkip && <Button variant="secondary" onClick={() => answer({ answerType: 'SKIP' })}>건너뛰기</Button>}
         <Button data-analysis-cancel="true" variant="secondary" onClick={onCancel}>전체 분석 취소</Button>
       </fieldset>
@@ -549,7 +552,9 @@ function EditForm({
     })),
   );
   const total = items.reduce((sum, item) => sum + item.amountKrw, 0);
-  const validAmounts = items.every(item => Number.isSafeInteger(item.amountKrw) && item.amountKrw >= 0) && Number.isSafeInteger(total);
+  const amountErrorId = useId();
+  const validAmount = (amount: number) => Number.isSafeInteger(amount) && amount >= 0;
+  const validAmounts = items.every(item => validAmount(item.amountKrw)) && Number.isSafeInteger(total);
   const validPrincipal = typeof principal === 'number' && Number.isSafeInteger(principal) && principal >= 0;
   const totalMatches = validPrincipal && total === principal;
   const fixedAmount = (line: PlanLine) => (line.timing === 'KEEP' && line.executionDate !== null) || line.purpose === 'REQUIRED_PAYMENT';
@@ -558,10 +563,13 @@ function EditForm({
   return (
     <div className="live-edit-form">
       {items.map((item, index) => (
-        <label key={item.lineId}>
-          {LINE_LABEL[initialLines[index].category]}
+        <div className="live-edit-item" key={item.lineId}>
+          <b>{LINE_LABEL[initialLines[index].category]}</b>
+          <label className="live-edit-field"><span>배분 금액 {fixedAmount(initialLines[index]) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
+            aria-invalid={!validAmount(item.amountKrw)}
+            aria-describedby={!validAmount(item.amountKrw) || (!validAmounts && !Number.isSafeInteger(total) && items.every(i => validAmount(i.amountKrw))) ? amountErrorId : undefined}
             readOnly={fixedAmount(initialLines[index])}
             type="number"
             min="0"
@@ -574,6 +582,8 @@ function EditForm({
               )
             }
           />
+          </label>
+          <label className="live-edit-field"><span>실행일 {fixedDate(initialLines[index]) && <small>수정 불가</small>}</span>
           <input
             aria-label="실행일"
             readOnly={fixedDate(initialLines[index])}
@@ -589,13 +599,19 @@ function EditForm({
               )
             }
           />
-        </label>
+          </label>
+        </div>
       ))}
-      <p className="live-edit-total">배분 원금 {validPrincipal ? formatWon(principal) : '확인 필요'} · 입력 합계 {validAmounts ? formatWon(total) : '확인 필요'}</p>
+      <div className="live-summary live-edit-total">
+        <div className="live-money-row"><span>배분 원금</span><strong>{validPrincipal ? formatWon(principal) : '확인 필요'}</strong></div>
+        <div className="live-money-row"><span>입력 합계</span><strong>{validAmounts ? formatWon(total) : '확인 필요'}</strong></div>
+      </div>
+      {!validAmounts && <p id={amountErrorId} className="live-notice is-error" role="alert">배분 금액을 0원 이상의 정수로 입력해 주세요.</p>}
       {!validPrincipal && <p className="live-notice is-error" role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
       {missingEditableDate && <p className="live-notice" role="status">직접 실행할 배분 항목의 실행일을 입력해 주세요.</p>}
       {validPrincipal && validAmounts && !totalMatches && <p className="live-notice" role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
       <button
+        className="live-primary-action"
         disabled={!validAmounts || !totalMatches || missingEditableDate}
         onClick={() => onSubmit(items)}
       >

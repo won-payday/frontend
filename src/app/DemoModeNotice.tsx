@@ -21,7 +21,7 @@ export function DemoExperienceSettings({ onReset }: { onReset: () => void }) {
         <span className="demo-experience-icon"><Info size={20} aria-hidden="true" /></span>
         <div>
           <h2 id={titleId}>체험 안내</h2>
-          <p>시연용 가상 금융정보와 미리 준비된 AI 응답을 사용해요. 실제 금융거래는 발생하지 않아요.</p>
+          <p>12월 10일 기준 시연용 가상 금융정보와 미리 준비된 AI 응답을 사용해요. 실제 금융거래는 발생하지 않아요.</p>
         </div>
       </div>
       <button className="demo-experience-reset" type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>

@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { PaydayActions } from '../../components/layout/PaydayActions';
 import { formatWon } from '../../utils/format';
 import { SalaryEntry } from './SalaryEntry';
+import { SUPPORTED_PRINCIPALS } from '../demo/publicScenario';
 import { useSession } from '../../app/SessionContext';
 import { readRunReference, saveRunReference, removeRunReference, readSelectionReference } from '../allocation/runReference';
 
@@ -255,7 +256,6 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
   const recommendationBlocked = !canRecommendSalary(salary.data);
   return (
     <>
-      {publicDemo && <p className="pd-status" role="note">준비된 체험 배분 금액은 310만 원이에요. 전액으로 나눠 보세요.</p>}
       <div inert={starting || uncertain || salary.isFetching || salary.isError || Boolean(storedRunId && (active.isFetching || (active.isError && !expired)))}>
         <SalaryEntry
           salary={{
@@ -265,6 +265,7 @@ function SalaryDetails({ id, remainingMode }: { id: string; remainingMode: boole
             available: salary.data.selectableMaxKrw,
             requiredReserve: reserve,
           }}
+          supportedAmounts={publicDemo ? SUPPORTED_PRINCIPALS : undefined}
           onStart={(principal) => void start(principal)}
           disabled={recommendationBlocked || salary.isFetching || salary.isError}
           remainingMode={remainingMode}

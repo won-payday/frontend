@@ -16,11 +16,11 @@ async function request(method: string, url: string, data?: unknown) {
   return response.data.data;
 }
 
-async function start() {
+async function start(principal?: number) {
   const { payroll, SALARY_ID, PRINCIPAL } = await import('./publicScenario');
   await request('put', '/settings/payroll', payroll(false));
   await request('post', '/onboarding/complete');
-  const run = await request('post', '/runs', { salaryId: SALARY_ID, principalKrw: PRINCIPAL });
+  const run = await request('post', '/runs', { salaryId: SALARY_ID, principalKrw: principal ?? PRINCIPAL });
   await request('post', '/runs/'+run.runId+'/start', { revision: run.revision, planVersion: 0 });
   return run.runId as string;
 }
@@ -92,4 +92,65 @@ describe('고정 공개 체험 어댑터', () => {
     expect(sessionStorage.getItem('real-session-marker')).toBe('keep');
     expect((await request('get', '/plans')).items).toHaveLength(0);
   });
+});
+
+
+it('발표일 12/10 실제 합성 Seed의 자산 합계·위험등급·점수와 지급일을 보존한다', async () => {
+  const { assets, DEMO_DATE, calendar } = await import('./publicScenario');
+  expect(DEMO_DATE).toBe('2026-12-10');
+  const before=assets(false), after=assets(true,true);
+  expect(before.groups.map(g=>[g.kind,g.amountKrw])).toEqual([['CASH',9800000],['SAVING',5400000],['INVESTMENT',8000000],['DEBT',85000000]]);
+  expect(before.financialAssetsKrw).toBe(23200000);
+  expect(before.netAssetsKrw).toBe(-61800000);
+  expect(before.groups.reduce((n,g)=>n+(g.ratio??0),0)).toBeCloseTo(1,9);
+  expect(before.holdings.map(h=>[h.riskGrade,h.internalScore,h.gradeSource])).toEqual([[5,2,'OFFICIAL'],[1,6,'OFFICIAL']]);
+  expect(before.currentScore).toBeCloseTo(3.22222222,8);
+  expect(before.classifiedKrw).toBe(14400000);
+  expect(before.excludedKrw).toBe(8800000);
+  expect(after.financialAssetsKrw).toBe(before.financialAssetsKrw);
+  expect(after.netAssetsKrw).toBe(before.netAssetsKrw);
+  expect(after.groups).toEqual(before.groups);
+  expect(after.classifiedKrw).toBe(15450000);
+  expect(after.excludedKrw).toBe(7750000);
+  expect(after.currentScore).toBeCloseTo(47450000/15450000,8);
+  expect(after.accounts.find(a=>a.accountRef==='P01-B001')).toMatchObject({balanceKrw:2400000,isLivingAccount:true});
+  expect(after.accounts.find(a=>a.accountRef==='P01-SEC001')).toMatchObject({balanceKrw:2050000});
+  expect(before.accounts.find(a=>a.accountRef==='P01-S-FREE')?.maturity?.date).toBe('2027-01-21');
+  expect(calendar('2026-12',false).entries).toEqual(expect.arrayContaining([
+    expect.objectContaining({date:'2026-12-10',label:'급여 입금',amountKrw:3200000,state:'POSTED'}),
+    expect.objectContaining({date:'2026-12-21',label:'자동이체 예정',amountKrw:300000,state:'ESTIMATED'}),
+    expect.objectContaining({date:'2026-12-30',label:'대출 상환 예정',amountKrw:500000}),
+  ]));
+  expect(calendar('2027-01',false).entries).toEqual(expect.arrayContaining([expect.objectContaining({date:'2027-01-04',amountKrw:300000}),expect.objectContaining({date:'2027-01-08',label:'급여 입금 예정'})]));
+  expect(calendar('2026-12',true).entries.filter(e=>e.entryId==='demo-investment')).toEqual([expect.objectContaining({amountKrw:1050000,state:'POSTED'})]);
+});
+
+it.each([[2050000,1050000,0],[3000000,100000,950000]])('부분 원금 %i의 원안·미배분액·KEEP 승인 상태를 복원한다',async(principal,unallocated,surplus)=>{
+  const id=await start(principal);
+  const path='/runs/'+id;
+  const state=await request('get',path);
+  expect(state).toMatchObject({state:'READY',principalKrw:principal,unallocatedKrw:unallocated,currentQuestion:null});
+  const cards=await request('get',path+'/candidates');
+  for(const card of cards.candidates){
+    expect(card.totalNewAllocationKrw).toBe(principal);
+    expect(card.lines.reduce((sum:number,l:{amountKrw:number})=>sum+l.amountKrw,0)).toBe(principal);
+    expect(card.lines.filter((l:{timing:string})=>l.timing!=='KEEP')).toHaveLength(0);
+    expect(card.lines.filter((l:{category:string})=>l.category==='EXTRA_CASH').map((l:{amountKrw:number})=>l.amountKrw)).toEqual(surplus?[surplus]:[]);
+  }
+  const select={revision:1,factPackVersion:1,planVersion:0,candidateId:'demo-candidate-PUDDING'};
+  await request('put',path+'/selection',select);
+  const plan=await request('post',path+'/apply',{...select,expectedPlanVersion:0,salaryId:'demo-p01-salary',source:'CANDIDATE'});
+  expect(plan).toMatchObject({principalKrw:principal,unallocatedKrw:unallocated});
+  await request('post','/plans/demo-p01-plan/approvals',{planVersion:1,confirmed:true,confirmedQuotes:[]});
+  vi.resetModules();
+  expect((await request('get','/plans/demo-p01-plan')).plan).toMatchObject({principalKrw:principal,unallocatedKrw:unallocated,status:'APPROVED'});
+  expect((await request('get','/dashboard')).pending).toEqual([]);
+  expect((await request('get','/plans')).items[0]).toMatchObject({principalKrw:principal,actualExecutedKrw:0});
+});
+
+it('205만~310만 사이 미지원 조합도 명시적으로 거절하고 금액을 바꾸지 않는다',async()=>{
+  const {payroll,SALARY_ID}=await import('./publicScenario');
+  await request('put','/settings/payroll',payroll(false));await request('post','/onboarding/complete');
+  for(const amount of [430000,2049999,2500000,3100001])await expect(request('post','/runs',{salaryId:SALARY_ID,principalKrw:amount})).rejects.toMatchObject({response:{status:422}});
+  expect((await request('get','/dashboard')).availableSalaryId).toBe(SALARY_ID);
 });

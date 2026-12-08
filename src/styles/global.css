@@ -1,9 +1,4 @@
-@font-face {
-  font-family: 'Pretendard Variable';
-  src: url('/fonts/PretendardVariable.woff2') format('woff2');
-  font-weight: 45 920;
-  font-display: swap;
-}
+@import "./design-tokens.css";
 
 :root {
   font-family: Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -426,9 +421,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* 페이데이 공통 규격(docs/payday-ui.md)에 맞춘다. 이 화면은 .payday-shell·.payday-scope 밖이라 같은 값을 이 범위에서 직접 지정한다.
    전역 변수는 이 화면 안에서만 페이데이 값으로 바꿔 쓴다(로그인·홈 영향 없음). */
 .consent-page, .consent-detail-page {
-  --woori-blue: #0067ac;
-  --woori-blue-dark: #00568f;
-  --ink: #111827;
+  --woori-blue: var(--payday-token-primary);
+  --woori-blue-dark: var(--payday-token-primary-press);
+  --ink: var(--payday-token-text);
   min-height: calc(100dvh - 50px - var(--payday-header-top));
   margin: -20px -18px -108px;
   padding: 20px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right)) 132px max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-left));
