@@ -25,7 +25,7 @@ Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8
 docker build --build-arg VITE_ALLOW_HTTP_DEV_AUTH=true -t payday-web-dev .
 ```
 
-DEV Jenkins 이미지 빌드에만 위 build arg를 추가합니다. PRD 빌드는 기본값 false를 유지합니다. HTTPS·localhost 보안 컨텍스트에서는 옵션과 무관하게 Cookie 인증을 사용합니다. HTTP DEV는 기존 Bearer 계약을 사용하며 토큰은 메모리에만 유지하므로 새로고침 시 재로그인이 필요합니다. HTTP는 전송 암호화가 없으므로 승인된 격리 시연 환경의 합성 데이터에만 사용하고 실제 고객 정보는 사용하지 않습니다. 가능하면 DEV도 HTTPS 또는 SSH 터널 localhost로 접속합니다.
+DEV Jenkins 이미지 빌드에만 위 build arg를 추가합니다. PRD 빌드는 기본값 false를 유지합니다. HTTPS·localhost 보안 컨텍스트에서는 옵션과 무관하게 Cookie 인증을 사용합니다. HTTP DEV는 기존 Bearer 계약을 사용하며 탭의 sessionStorage에 토큰을 임시 보관합니다. 새로고침과 주소창 직접 이동 시 서버의 /auth/session 검증을 거쳐 복원하며, 로그아웃·401 시 제거합니다. 브라우저 스크립트에서 접근할 수 있고 탭 복제 시 복사될 수 있으므로 실제 고객 정보나 운영 환경에는 절대 사용하지 않습니다. 로그아웃은 이미 발급된 JWT의 서버 폐기를 보장하지 않습니다. HTTP는 전송 암호화가 없으므로 승인된 격리 시연 환경의 합성 데이터에만 사용하고 실제 고객 정보는 사용하지 않습니다. 가능하면 DEV도 HTTPS 또는 SSH 터널 localhost로 접속합니다.
 
 ## 추가 라이브러리
 - lucide-react, date-fns, react-hook-form, zod, @hookform/resolvers: 아이콘, 날짜, 폼/입력 검증

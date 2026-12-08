@@ -28,7 +28,7 @@ import { AssetOverviewPage } from '../features/onboarding/AssetOverviewPage';
 import { PayrollSetupPage } from '../features/onboarding/PayrollSetupPage';
 import { InstitutionConnectPage } from '../features/payday/connect/InstitutionConnectPage';
 import { apiActivity, setApiSession } from '../api/client';
-import { logoutBrowserSession, restoreBrowserSession, type LoginData } from '../api/auth';
+import { clearDevBearerSession, logoutBrowserSession, rememberDevBearerSession, restoreBrowserSession, type LoginData } from '../api/auth';
 import { PaydayEntryPage } from '../features/payday/PaydayEntryPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
 import { PaydayTourPage } from '../features/payday/PaydayTourPage';
@@ -164,6 +164,7 @@ export function App({
   const [restoring, setRestoring] = useState(!teamPreview);
   const [restoreError, setRestoreError] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const initialRouteChecked = useRef(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const isAuthenticated = session !== null;
   const liveEvent = useSalaryEvent(
@@ -181,6 +182,7 @@ export function App({
     />
   );
   const clearSession = useCallback(() => {
+    clearDevBearerSession();
     setApiSession(null);
     sessionOwner.current = undefined;
     setExpiredUserId(undefined);
@@ -213,6 +215,7 @@ export function App({
       clearRunReferences();
       clearSession();
     }
+    if (!teamPreview) rememberDevBearerSession(next);
     restoreSession(next);
     if (!teamPreview && next?.tokenType === 'Cookie') announceSessionChange();
   }, [clearSession, restoreSession, teamPreview]);
@@ -261,6 +264,13 @@ export function App({
       : restoreBrowserSession(controller.signal);
     void restore.then((next) => {
       if (controller.signal.aborted) return;
+      if (!initialRouteChecked.current) {
+        initialRouteChecked.current = true;
+        // 최초 문서 진입은 홈을 경유한다. 이미 열린 SPA의 화면 이동 및 재인증은 건드리지 않는다.
+        if (next && routerWindow.location.pathname !== '/') {
+          routerWindow.history.replaceState(null, '', '/');
+        }
+      }
       if (next) restoreSession(next);
       setRestoring(false);
     }).catch(() => {
@@ -270,7 +280,7 @@ export function App({
       setRestoring(false);
     });
     return () => controller.abort();
-  }, [teamPreview, restoreSession, restoreAttempt]);
+  }, [teamPreview, restoreSession, restoreAttempt, routerWindow]);
 
   useEffect(() => {
     if (teamPreview) return;

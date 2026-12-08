@@ -241,7 +241,14 @@ for (const execution of [
       await button('수정안 비교 요청').click();
       await expect(button('수정안 최종 적용')).toBeVisible();
       await page.route('**/api/v1/auth/session', route => route.fulfill({ json: { success: true, data: { userId: 'user_test' }, error: null } }));
+      const resumeUrl = new URL(page.url());
       await page.reload();
+      await expect(page).toHaveURL('/');
+      // 새 문서 진입은 홈으로 보내되, 앱 내부 이동으로 기존 분석 복구를 검증한다.
+      await page.evaluate(path => {
+        history.pushState({}, '', path);
+        dispatchEvent(new PopStateEvent('popstate'));
+      }, resumeUrl.pathname + resumeUrl.search);
       await button('수정안 최종 적용').click();
       await expect(page.getByText('선택한 배분 원금 100,000원', { exact: true })).toBeVisible();
       await expect(page.getByText('미배분 급여 0원', { exact: true })).toBeVisible();
