@@ -1,3 +1,4 @@
+import { QuerySkeleton } from '../../components/ui/Skeleton';
 import './live-flow.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -148,7 +149,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   }
   if (!r)
     return (
-      <StatusPanel state="loading" message="분석 상태를 확인하고 있어요." />
+      <QuerySkeleton label="분석 상태를 확인하고 있어요." variant="page" />
     );
   const version = {
     revision: r.revision,
@@ -417,7 +418,6 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {!asking && !blocked && r.isCurrent && <Button variant="secondary" onClick={openCancelDialog}>전체 분석 취소</Button>}
       </fieldset>
       {!asking && action.feedback}
-      {!asking && <Link to="/dashboard">대시보드로</Link>}
     </section>
     {asking && question && !confirmingCancel && <LiveQuestionSheet key={question.questionId} question={question} busy={busy} amount={amount} setAmount={setAmount} answer={answer} feedback={action.feedback} onCancel={openCancelDialog} restoreCancelFocus={questionCancelOrigin === question.questionId} />}
     <dialog ref={attachCancelDialog} onClose={() => setConfirmingCancel(false)} className="login-id-dialog" aria-labelledby="cancel-analysis-title" aria-describedby="cancel-analysis-description">

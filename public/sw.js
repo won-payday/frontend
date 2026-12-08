@@ -11,7 +11,7 @@ self.addEventListener('fetch', (event) => {
       url.pathname === '/api' || url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/preview/')) return;
   event.respondWith(fetch(request, { cache: 'no-store' }).catch(() =>
-    new Response(/^\/demo(?:\/|$)/i.test(url.pathname) ? offline.replace('href="/"', 'href="/demo/"') : /^\/judge(?:\/|$)/i.test(url.pathname) ? offline.replace('href="/"', 'href="/judge"') : offline, {
+    new Response(/^\/demo(?:\/|$)/i.test(url.pathname) ? offline.replace('href="/"', 'href="/demo/"') : /^\/judge(?:\/|$)/i.test(url.pathname) ? offline.replace('href="/"', 'href="/judge/"') : offline, {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
     }),

@@ -27,3 +27,5 @@ Node 24에서 `npm ci`, `npm run build`, `npm run preview -- --host 127.0.0.1` �
 - 일반 설치는 기존 manifest 및 / 시작 경로를 유지한다. /demo 및 /judge 진입은 별도 manifest ID와 시작 주소를 사용한다. 실제 설치 및 업데이트는 HTTPS PC/Android/iOS에서 추가 확인해야 한다.
 - 학생 체험에는 실제 알림 구독이나 heartbeat를 시작하지 않는다. 기존 실제 세션의 OS 알림은 남을 수 있으나 알림 클릭으로 /demo 또는 /judge 창을 실제 서비스로 바꾸지 않는다.
 - 기존 서비스 워커의 네트워크 우선 및 no-store 정책을 유지한다. 오프라인 안내는 해당 모드로 복귀하며 인증 토큰을 포함하지 않는다.
+
+- 모드별 manifest의 ID, scope, start_url은 /demo/ 및 /judge/로 일치시킨다. 슬래시 없는 공개 진입 주소는 문서 로딩 시 정규화하며 기존 검색·fragment를 보존한다. 초대 교환 및 fragment 제거는 #150에서 처리한다.

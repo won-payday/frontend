@@ -108,13 +108,14 @@ it('기존 앱 창의 세션 복원 여부와 관계없이 알림 클릭 경로�
 it.each(['demo', 'judge'])('별도 설치 manifest %s에는 초대 정보 없이 시작 경로만 지정한다', mode => {
   const manifest = JSON.parse(read('public/manifest-' + mode + '.webmanifest').toString());
   expect(manifest.id).toBe('/' + mode + '/');
-  expect(manifest.scope).toBe('/' + mode);
-  expect(manifest.start_url).toBe(mode === 'demo' ? '/demo/' : '/judge');
+  expect(manifest.scope).toBe('/' + mode + '/');
+  expect(manifest.start_url).toBe(manifest.scope);
+  expect(new URL(manifest.start_url, origin).pathname.startsWith(manifest.scope)).toBe(true);
 });
 
 it.each(['/demo/dashboard', '/judge'])('오프라인 안내 %s는 동일 모드로 돌아간다', async path => {
   const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error('offline'));
   const respond = worker(fetcher)(path);
   const response: Response = await respond.mock.calls[0][0];
-  expect(await response.text()).toContain(path.startsWith('/demo') ? 'href="/demo/"' : 'href="/judge"');
+  expect(await response.text()).toContain(path.startsWith('/demo') ? 'href="/demo/"' : 'href="/judge/"');
 });

@@ -262,3 +262,28 @@
 .legal-document:not(.legal-document--terms) .document-section p::before { content: "• "; }
 /* 글머리 본문이 두 줄 이상이면 둘째 줄을 글머리 다음 글자 위치에 맞춘다(내어쓰기). */
 .legal-document:not(.legal-document--terms) .document-section p { padding-left: 0.9em; text-indent: -0.9em; }
+
+
+/* Shared centered confirmation dialogs: compact actions independent of page CTA sizing. */
+.login-id-dialog {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  color: #111827;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
+}
+.login-id-dialog h2 { margin: 0 0 10px; font-size: 18px; line-height: 1.4; }
+.login-id-dialog p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.login-id-dialog form { margin: 0; }
+.login-id-dialog form + .button,
+.login-id-dialog > .button + .button { margin-top: 8px; }
+.login-id-dialog .button,
+.payday-content .login-id-dialog .button {
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  border-radius: 10px;
+}

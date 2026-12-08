@@ -4,7 +4,7 @@
   "short_name": "페이데이 학생 체험",
   "lang": "ko",
   "start_url": "/demo/",
-  "scope": "/demo",
+  "scope": "/demo/",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#1769aa",

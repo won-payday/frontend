@@ -1,3 +1,4 @@
+import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -91,7 +92,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
     );
   if (!detail.data)
     return (
-      <StatusPanel state="loading" message="배분 계획을 확인하고 있어요." />
+      <QuerySkeleton label="배분 계획을 확인하고 있어요." variant="page" />
     );
   const { plan, latest, approvalQuotes, executions } = detail.data;
   const entries = initialLine
@@ -372,7 +373,6 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           실행 결과 다시 조회
         </button>
       )}
-      <Link to="/dashboard">대시보드로</Link>
     </section>
   );
 }

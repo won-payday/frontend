@@ -151,13 +151,6 @@ export function ConsentListPage() {
   const { consents, grants, toggleAll, catalog, reloadCatalog } = useConsent();
   const navigate = useNavigate();
   const allChecked = consentOrder.every((id) => consents[id]);
-  const someChecked = consentOrder.some((id) => consents[id]);
-  const allCheckboxRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    // 일부만 동의한 경우 전체 동의 체크박스를 부분 선택 상태로 표시한다.
-    if (allCheckboxRef.current) allCheckboxRef.current.indeterminate = someChecked && !allChecked;
-  }, [someChecked, allChecked]);
 
   const { liveAuth } = useSession();
   const grantRequest = useRef<AbortController | null>(null);
@@ -248,7 +241,7 @@ export function ConsentListPage() {
       <h1 id="consent-title">금융정보 활용에<br />동의해 주세요</h1>
       <p className="body-copy">우리은행·우리카드·우리투자증권 정보를 모두 연결해야 페이데이를 시작할 수 있어요.</p>
       <label className="consent-all" inert={sending}>
-        <input checked={allChecked} onChange={(event) => toggleAll(event.target.checked)} ref={allCheckboxRef} type="checkbox" />
+        <input checked={allChecked} onChange={(event) => toggleAll(event.target.checked)} type="checkbox" />
         <span className="custom-checkbox" aria-hidden="true" />
         <span><strong>전체 동의하기</strong><small>아래 항목을 모두 확인하고 동의합니다.</small></span>
       </label>

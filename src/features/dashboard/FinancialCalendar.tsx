@@ -1,3 +1,4 @@
+import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -130,7 +131,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
       <div className="cal-list" aria-live="polite">
         <div className="cal-list-head"><b>{formatDayLabel(selected)}</b>{selected === today && <small>오늘</small>}</div>
         {isPending ? (
-          <p className="cal-empty">불러오는 중이에요…</p>
+          <QuerySkeleton label="거래 내역을 불러오는 중이에요." />
         ) : isError ? null : selectedEntries.length ? (
           selectedEntries.map((e) => (
             <div key={e.entryId} className="cal-tx">

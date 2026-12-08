@@ -347,3 +347,18 @@ it('정기지출 처리 예정일과 확실성을 서버 값대로 구분한다'
   expect(within(bills.closest('section')!).getAllByText('처리 예정일 미확인 · 미확인').length).toBeGreaterThan(0);
   expect(within(section('자동 이체 혹은 상환 일정')).getAllByText('처리 예정일 12/23 · 추정').length).toBeGreaterThan(0);
 });
+
+it('알림 미확인 상태에서 선택한 뒤 다시 꺼도 이용 안내는 유지한다', async () => {
+  const user = userEvent.setup();
+  renderPage(createMockOnboardingService({ delayMs: 0, savedPayroll: { ...existingPayroll, notifications: null } }));
+  await screen.findByText(/기존 알림 설정을 확인할 수 없어요/);
+  const toggle = screen.getByRole('switch', { name: '월급 입금 알림 받기' });
+  await waitFor(() => expect(toggle).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: /^받기$/ }));
+  expect(toggle).toBeChecked();
+  expect(screen.getByText(/알림을 끄더라도 월급 배분은 이용할 수 있어요/)).toBeInTheDocument();
+  await user.click(toggle);
+  expect(toggle).not.toBeChecked();
+  expect(screen.getByText(/알림을 끄더라도 월급 배분은 이용할 수 있어요/)).toBeInTheDocument();
+  expect(screen.queryByText(/기존 알림 설정을 확인할 수 없어요/)).not.toBeInTheDocument();
+});
