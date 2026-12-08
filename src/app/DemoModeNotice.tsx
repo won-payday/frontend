@@ -1,6 +1,5 @@
 import { useId, useRef } from 'react';
 import { Info, RotateCcw } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import './demo-mode.css';
 
 /** 공개 체험만의 설정을 전체 메뉴 하단에 배치해 주요 화면은 공통 UI를 유지한다. */
@@ -37,16 +36,6 @@ export function DemoExperienceSettings({ onReset }: { onReset: () => void }) {
           <button className="button button--primary" type="button" onClick={reset}>초기화하기</button>
         </div>
       </dialog>
-    </section>
-  );
-}
-
-export function DemoAnalysisPending() {
-  return (
-    <section className="demo-mode-panel">
-      <h1>학생용 월급 분석 체험 준비 중</h1>
-      <p>현재 가상 자산과 설정을 둘러볼 수 있어요. 세 친구의 최신 분석·모의 실행 예시는 준비 중이에요.</p>
-      <Link className="button button--primary" to="/dashboard">대시보드로 돌아가기</Link>
     </section>
   );
 }

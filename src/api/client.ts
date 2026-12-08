@@ -27,6 +27,11 @@ function updatePendingRequests(delta: number) {
 
 apiClient.defaults.adapter = async (config) => {
   // 실제 토큰/쿠키를 운반하는 전송 어댑터에 도달하기 전에 차단한다.
+  if (isDemoDocument()) {
+    // Local-only dispatcher. No fallback to the real transport, including unsupported requests.
+    const { demoAdapter } = await import('../features/demo/demoAdapter');
+    return demoAdapter(config);
+  }
   assertRealApiAllowed();
   const execution = config.method?.toLowerCase() === 'post' && /\/plans\/[^/]+\/items\/[^/]+\/executions$/.test(config.url ?? '');
   if (execution) { pendingExecutionWrites += 1; activityListeners.forEach(listener => listener()); }

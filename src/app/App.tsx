@@ -33,11 +33,11 @@ import { PaydayEntryPage } from '../features/payday/PaydayEntryPage';
 import { PaydayIntroPage } from '../features/payday/PaydayIntroPage';
 import { PaydayTourPage } from '../features/payday/PaydayTourPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMockHomeAccounts, createMockOnboardingService } from '../features/onboarding/mockOnboardingService';
+import { createMockHomeAccounts } from '../features/onboarding/mockOnboardingService';
 import { createMockSyncService } from '../features/payday/connect/mockSyncService';
 import { getDocumentMode, getRouterWindow } from './serviceMode';
 import { readDemoIdentity, resetDemoStorage } from './demoSession';
-import { JudgeEntryPending, DemoAnalysisPending } from './DemoModeNotice';
+import { JudgeEntryPending } from './DemoModeNotice';
 import {
   BrowserRouter,
   MemoryRouter,
@@ -146,7 +146,7 @@ function ServiceApp({
   const [queryClient] = useState(createQueryClient);
   const [demoIdentity] = useState(() => publicDemo ? readDemoIdentity() : undefined);
   // 공개 체험은 개발용 전역 Mock 상태를 공유하지 않고 이 App에서만 사용한다.
-  const mockOnboarding = useMemo(() => publicDemo ? createMockOnboardingService() : undefined, [publicDemo]);
+  const mockOnboarding = publicDemo ? apiOnboardingService : undefined;
   const mockSync = useMemo(() => publicDemo ? createMockSyncService() : undefined, [publicDemo]);
   const mockHomeAccounts = useMemo(() => mockOnboarding ? createMockHomeAccounts(mockOnboarding) : undefined, [mockOnboarding]);
   const directDashboard = import.meta.env.DEV && developerPreview && !publicDemo && dashboardPreview;
@@ -398,11 +398,11 @@ function ServiceApp({
                 />
                 <Route path="menu" element={<MenuPage />} />
                 <Route path="menu/search" element={<MenuSearchPage />} />
-                <Route path="payday/intro" element={teamPreview ? <PaydayIntroPage /> : <PaydayEntryPage key="intro" introduction={<PaydayIntroPage />} />} />
-                <Route path="payday/tour" element={teamPreview ? <PaydayTourPage /> : <PaydayEntryPage key="tour" introduction={<PaydayTourPage entryPath="/payday/entry" />} />} />
+                <Route path="payday/intro" element={teamPreview && !publicDemo ? <PaydayIntroPage /> : <PaydayEntryPage key="intro" introduction={<PaydayIntroPage />} />} />
+                <Route path="payday/tour" element={teamPreview && !publicDemo ? <PaydayTourPage /> : <PaydayEntryPage key="tour" introduction={<PaydayTourPage entryPath="/payday/entry" />} />} />
                 <Route
                   path="payday/entry"
-                  element={session && session !== true
+                  element={publicDemo || (session && session !== true)
                     ? <PaydayEntryPage />
                     : <Navigate to="/payday/intro" replace />}
                 />
@@ -430,6 +430,8 @@ function ServiceApp({
                   element={
                     directDashboard ? (
                       plan ? <SalaryDashboard event={event} plan={plan} nextPayday={nextDemoPayday('2026-11-25', settings?.payday ?? 25)} /> : <DashboardPage preview service={directService} />
+                    ) : publicDemo ? (
+                      <DashboardPage service={configuredDashboard} />
                     ) : teamPreview ? (
                       <PreviewDashboard
                         event={event}
@@ -453,7 +455,7 @@ function ServiceApp({
                   'allocation/plan',
                   'execution',
                 ].map((path) => (
-                  <Route key={path} path={path} element={publicDemo ? <DemoAnalysisPending /> : teamPreview ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
+                  <Route key={path} path={path} element={teamPreview && !publicDemo ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
                 ))}
               </Route>
             </Route>
