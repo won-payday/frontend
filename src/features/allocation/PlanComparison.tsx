@@ -38,29 +38,40 @@ export function PlanComparison({ candidates, renderDetail }: { candidates: Candi
     const values = candidates.map(candidate => amountFor(candidate.lines, category));
     return values[0] !== null && values.every(value => value === values[0]);
   });
-  const renderRow = (category: PlanLine['category']) => (
-    <div className={"plan-matrix-row" + (common.includes(category) ? " is-common" : " is-distinct")} role="group" aria-label={LINE_LABEL[category]} key={category}>
-      <div className="plan-matrix-category"><span><i aria-hidden="true" style={{ background: colors[category] }} />{LINE_LABEL[category]}</span></div>
-      <div className="plan-matrix-values">{candidates.map(candidate => {
-        const value = amountFor(candidate.lines, category);
-        const absent = !candidate.lines.some(line => line.category === category);
-        return <div role="group" key={candidate.candidateId} className={current.candidateId === candidate.candidateId ? 'is-current' : undefined} aria-label={LINE_LABEL[category] + ' · ' + (names[candidate.role] ?? candidate.role) + ' · ' + (absent ? '해당 항목 없음' : formatWon(value))}>{absent ? '—' : value === null ? '확인 필요' : new Intl.NumberFormat('ko-KR').format(value)}</div>;
-      })}</div>
-    </div>
-  );
+  const principal = candidates[0].totalNewAllocationKrw;
+  const samePrincipal = typeof principal === 'number' && Number.isSafeInteger(principal) && principal >= 0 && candidates.every(candidate => candidate.totalNewAllocationKrw === principal);
+  // Only exact, valid and identical required amounts are presented as common.
+  const required = (candidate: Candidate, category: PlanLine['category']) => amountFor(candidate.lines.filter(line => line.purpose === 'LIVING_RESERVE' || line.purpose === 'REQUIRED_PAYMENT'), category);
+  const commonRequired = rows.flatMap(category => {
+    const value = required(candidates[0], category);
+    return value !== null && candidates.every(candidate => required(candidate, category) === value) ? [{ category, value }] : [];
+  });
   return <section className="plan-product-comparison" aria-label="배분안 비교">
-    <header className="candidate-comparison-heading"><h2>어떤 배분안이 좋을까요?</h2><p>단위: 원</p></header>
-    <div className="plan-comparison-matrix" role="region" aria-label="항목별 배분 금액 비교">
-      <div className="plan-character-switch plan-matrix-columns" role="group" aria-label="상세 확인할 배분안">
-        {candidates.map(candidate => <button key={candidate.candidateId} type="button" aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>
-          {identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}
-          <b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small>
-          {!candidate.selectable && <small className="candidate-unavailable">상세만 조회 가능</small>}
+    <header className="candidate-comparison-heading"><h2>어떤 배분안이 좋을까요?</h2><p>세 친구의 배분 금액과 조건을 비교해 보세요.</p></header>
+    {(samePrincipal || commonRequired.length > 0) && <section className="candidate-common-summary" aria-label="공통 배분 정보">
+      {samePrincipal && <div className="candidate-total"><span>이번 배분 금액</span><strong>{formatWon(principal)}</strong></div>}
+      {commonRequired.length > 0 && <div className="candidate-required"><h3>공통 필수 배정</h3>{commonRequired.map(({category,value}) => <div key={category}><span>{LINE_LABEL[category]}</span><b>{formatWon(value)}</b></div>)}</div>}
+    </section>}
+    <section className="candidate-table-section" aria-label="세 친구 배분안">
+      <div className="candidate-table-heading"><h3>배분안 비교</h3><small>단위: 원</small></div>
+      <div className="plan-comparison-matrix candidate-column-matrix" role="region" aria-label="항목별 배분 금액 비교" style={{gridTemplateColumns: 'minmax(0,.85fr) repeat(' + candidates.length + ',minmax(0,1fr))', gridTemplateRows: 'auto repeat(' + rows.length + ',auto)'}}>
+        <div className="candidate-label-column" style={{gridColumn:1,gridRow:'1 / -1'}}><span className="candidate-label-head">배분 항목</span>{rows.map(category => <div key={category} role="group" aria-label={LINE_LABEL[category]} className={'candidate-label-cell ' + (common.includes(category) ? 'is-common' : 'is-distinct')}>{LINE_LABEL[category]}</div>)}</div>
+        {candidates.map((candidate,index) => <button key={candidate.candidateId} type="button" className="candidate-full-column" style={{gridColumn:index+2,gridRow:'1 / -1'}} aria-label={(names[candidate.role] ?? candidate.role) + ' ' + (identities[candidate.role] ?? '') + (candidate.selectable ? '' : ' 상세만 조회 가능')} aria-pressed={current.candidateId === candidate.candidateId} onClick={() => setActive(candidate.candidateId)}>
+          <span className="candidate-column-head">
+            <span className="candidate-check" aria-hidden="true">{current.candidateId === candidate.candidateId ? '✓' : ''}</span>
+            {identities[candidate.role] && <img src={'/payday/' + candidate.role.toLowerCase() + '.svg'} alt="" />}
+            <b>{names[candidate.role] ?? candidate.role}</b><small>{identities[candidate.role]}</small>
+            {!candidate.selectable && <small className="candidate-unavailable">상세만 조회 가능</small>}
+          </span>
+          {rows.map(category => {
+            const value = amountFor(candidate.lines, category);
+            const absent = !candidate.lines.some(line => line.category === category);
+            return <span role="group" key={category} className={'candidate-amount-cell ' + (common.includes(category) ? 'is-common' : 'is-distinct')} aria-label={LINE_LABEL[category] + ' · ' + (names[candidate.role] ?? candidate.role) + ' · ' + (absent ? '해당 항목 없음' : formatWon(value))}>{absent ? '—' : value === null ? '확인 필요' : new Intl.NumberFormat('ko-KR').format(value)}</span>;
+          })}
         </button>)}
       </div>
-      {rows.map(renderRow)}
-    </div>
-    <p className="plan-comparison-caption">— 해당 항목 없음</p>
+      <p className="plan-comparison-caption">— 해당 항목 없음</p>
+    </section>
     <div key={current.candidateId} className="plan-comparison-detail candidate-selected-detail">
       {!current.selectable && <p className="candidate-selection-notice" role="status">이 배분안은 상세 내용을 확인할 수 있지만 최종 선택할 수 없어요.</p>}
       {renderDetail(current)}
