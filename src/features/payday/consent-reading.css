@@ -48,25 +48,25 @@
   box-sizing: border-box;
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border: 1.5px solid #737f8c;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 2px solid #64748b;
+  border-radius: 6px;
   background: #fff;
 }
 .consent-page :is(.consent-all, .consent-checkbox) input:not(:checked) + .custom-checkbox::after {
   content: none;
 }
 .consent-page :is(.consent-all, .consent-checkbox) input:checked + .custom-checkbox {
-  border: 1.5px solid var(--woori-blue);
-  border-radius: 7px;
+  border: 2px solid var(--woori-blue);
+  border-radius: 6px;
   background: var(--woori-blue);
 }
 .consent-page :is(.consent-all, .consent-checkbox) input:checked + .custom-checkbox::after {
   content: '';
-  width: 6px;
-  height: 10px;
+  width: 7px;
+  height: 12px;
   border: solid #fff;
   border-width: 0 2px 2px 0;
   border-radius: 0;
@@ -168,3 +168,9 @@
   .consent-page .consent-all { padding-inline: 12px; gap: 8px; }
   .consent-page .consent-checkbox { gap: 8px; }
 }
+
+/* Preserve the checkbox footprint even when a long document title wraps. */
+.consent-page .consent-checkbox { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; cursor: pointer; }
+.consent-page .consent-checkbox .custom-checkbox { grid-column: 1; justify-self: start; opacity: 1; visibility: visible; }
+.consent-page .consent-checkbox .consent-label { grid-column: 2; }
+.consent-page :is(.consent-all, .consent-checkbox) input:focus-visible + .custom-checkbox { outline: 2px solid #0067ac; outline-offset: 3px; }
