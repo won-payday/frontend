@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { isValidAllocationAmount, MIN_ALLOCATION_KRW } from '../../api/dashboard';
 import { formatWon } from '../../utils/format';
 import './salary.css';
+import './salary-summary.css';
 
 export interface SalaryNotice {
   employer: string;
