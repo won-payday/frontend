@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { PlanLine } from '../../api/dashboard';
 import type { Candidate } from '../../api/analysis';
-import { PlanComparison, PlanDistribution } from './PlanComparison';
+import { PlanComparison, PlanDistribution, PlanChanges } from './PlanComparison';
 const candidate = (role: string): Candidate => ({ candidateId: role, role, selectable: true, lines: [], advantages: [], drawbacks: [], issues: [] });
 it('비교 영역에서 상세 확인 대상을 전환하고 다른 안의 상세를 반복 표시하지 않는다', () => {
   render(<PlanComparison candidates={['PUDDING','WIBEE','DOOJI'].map(candidate)} renderDetail={c => <p>{c.role} 상세</p>} />);
@@ -37,4 +37,14 @@ it('확인 필요는 0원이나 누락 항목과 구별한다', () => {
   expect(screen.getByRole('group',{name:'생활비 · 푸딩 · 0원'})).toHaveTextContent(/^0$/);
   expect(screen.getByRole('group',{name:'생활비 · 위비 · 해당 항목 없음'})).toHaveTextContent(/^—$/);
   expect(screen.getByRole('group',{name:/생활비 · 두지 · 확인 필요/})).toHaveTextContent(/^확인 필요$/);
+});
+
+it('수정 전후 금액과 실행일을 같은 항목에서 구분하고 삭제된 항목을 0원으로 바꾸지 않는다', () => {
+  const before = {lineId:'a',category:'LIVING',amountKrw:200000,executionDate:null} as PlanLine;
+  const removed = {lineId:'b',category:'SAVING',amountKrw:10000,executionDate:'2026-12-09'} as PlanLine;
+  render(<PlanChanges original={[before,removed]} edited={[{...before,amountKrw:210000,executionDate:'2026-12-10'}]} />);
+  expect(screen.getByText('200,000원')).toBeInTheDocument();
+  expect(screen.getByText('210,000원')).toBeInTheDocument();
+  expect(screen.getByText('2026-12-10')).toBeInTheDocument();
+  expect(screen.getAllByText('항목 없음')).toHaveLength(2);
 });

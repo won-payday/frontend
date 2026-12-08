@@ -53,11 +53,22 @@ export function PlanChanges({ original, edited }: { original: PlanLine[]; edited
     const before = original.find(line => line.lineId === id), after = edited.find(line => line.lineId === id);
     if (before && after && before.amountKrw === after.amountKrw && before.executionDate === after.executionDate) return [];
     const line = after ?? before;
-    if (!line) return [];
-    return [{ id, line, before, after }];
+    return line ? [{ id, line, before, after }] : [];
   });
   return <section className="plan-product-changes" aria-label="원안과 수정안의 변경 금액">
-    <h3>달라진 배분 항목</h3>
-    {changes.length ? changes.map(({ id, line, before, after }) => <div key={id} className="plan-change-row"><b>{LINE_LABEL[line.category]}{line.targetLabel && <small>{line.targetLabel}</small>}</b><div><span>원안 <strong>{before ? formatWon(before.amountKrw) : '항목 없음'}</strong></span><span>수정안 <strong>{after ? formatWon(after.amountKrw) : '항목 없음'}</strong></span></div>{before?.executionDate !== after?.executionDate && <small>실행일 {before?.executionDate ?? '—'} → {after?.executionDate ?? '—'}</small>}</div>) : <p>금액과 실행일이 같아요.</p>}
+    <header className="revision-section-heading"><h3>달라진 배분 항목</h3><span>{changes.length}건</span></header>
+    {changes.length ? <div className="revision-matrix">
+      <div className="revision-column-head" aria-hidden="true"><span>원안</span><span>수정안</span></div>
+      {changes.map(({ id, line, before, after }) => <section key={id} className="revision-line" aria-label={LINE_LABEL[line.category]}>
+        <h4><i aria-hidden="true" style={{ background: colors[line.category] }} />{LINE_LABEL[line.category]}{line.targetLabel && <small>{line.targetLabel}</small>}</h4>
+        <div className="revision-values">
+          {([['원안', before], ['수정안', after]] as const).map(([label, value]) => <div key={label} className="revision-value" role="group" aria-label={label}>
+            <small>배분 금액</small><strong>{value ? formatWon(value.amountKrw) : '항목 없음'}</strong>
+            <small>실행일</small><span>{value ? value.executionDate ?? '—' : '항목 없음'}</span>
+          </div>)}
+        </div>
+      </section>)}
+      <p className="revision-caption">— 는 실행일이 없는 항목이에요.</p>
+    </div> : <p className="revision-empty">금액과 실행일이 같아요.</p>}
   </section>;
 }
