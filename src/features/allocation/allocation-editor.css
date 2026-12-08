@@ -60,3 +60,18 @@
 .editor-readonly-date { min-height:44px; display:flex; align-items:center; padding:8px 10px; background:#E9EDF2; color:#566373; border-radius:9px; font-size:14px; overflow-wrap:anywhere; }
 .live-edit-item[data-required=true] .edit-fixed-label { color:var(--c-primary); }
 @media(max-width:360px){.live-flow .plan-product-editor .plan-edit-balance{padding:14px}.selected-allocation-review .plan-principal strong{font-size:28px}}
+
+/* Keep mandatory constraints near their amounts, not in repeated callout cards. */
+.selected-allocation-review .selected-allocation-item { position:relative; gap:6px; padding:14px 0; }
+.selected-allocation-review .selected-allocation-kind { width:max-content; font-size:12px; line-height:1.4; }
+.selected-allocation-review .selected-allocation-item .live-money-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:baseline; column-gap:12px; }
+.selected-allocation-review .selected-allocation-item .live-money-row strong { text-align:right; max-width:100%; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.selected-allocation-review .selected-allocation-item .selected-limit { background:transparent; padding:0; border-radius:0; color:#465B73; font-size:13px; line-height:1.5; }
+.selected-allocation-review .selected-allocation-item.is-required .selected-limit:not(.is-locked) { color:var(--c-primary); font-weight:600; }
+.selected-allocation-review .selected-allocation-item .is-locked { color:#63758A; }
+.selected-allocation-review .selected-allocation-item details > summary { display:flex; align-items:center; gap:6px; min-height:44px; font-size:13px; color:var(--c-primary); font-weight:600; cursor:pointer; }
+.selected-allocation-review .selected-allocation-item details > summary::before { content:'＋'; margin:0; }
+.selected-allocation-review .selected-allocation-item details[open] > summary::before { content:'−'; }
+.selected-allocation-review .selected-allocation-item details > summary:focus-visible { outline:2px solid var(--c-primary); outline-offset:2px; }
+.selected-allocation-review .selected-allocation-item .live-effects { background:#F5F8FC; padding:12px; border-radius:12px; }
+@media(max-width:360px){.selected-allocation-review .selected-allocation-item .live-money-row strong{font-size:18px}}

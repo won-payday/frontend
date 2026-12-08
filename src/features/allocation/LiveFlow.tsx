@@ -381,7 +381,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   <div className="selected-allocation-kind">{required ? '필수 배정' : '선택 배정'}</div>
                   <PlanLineDetails line={l} />
                   {l.purpose === 'LIVING_RESERVE' && <small className="selected-limit">수정 시 최소 {formatWon(l.amountKrw)} 확보</small>}
-                  {(l.purpose === 'REQUIRED_PAYMENT' || (l.timing === 'KEEP' && l.executionDate !== null)) && <small className="selected-limit">금액 및 실행일 변경 불가</small>}
+                  {(l.purpose === 'REQUIRED_PAYMENT' || (l.timing === 'KEEP' && l.executionDate !== null)) && <small className="selected-limit is-locked">금액 및 실행일 변경 불가</small>}
                   {l.effects.length > 0 && <details className="plan-product-effects"><summary>금융 효과 및 계산 조건</summary><FinancialEffects effects={l.effects} /></details>}
                 </article>;
               })}</section>}
