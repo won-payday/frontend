@@ -1,0 +1,49 @@
+/* Preserve the bank artwork; only extend the actual controls and fallback states. */
+.bank-home-page .home-section-heading button { width: 44px; height: 44px; }
+.bank-home-page .home-all-accounts { min-height: 44px; }
+.bank-home-page .home-account-controls button { position: relative; }
+.bank-home-page .home-account-controls button::after { pointer-events: none; }
+/* Expand the compact pills vertically without moving the existing hero/account boundary. */
+.bank-home-page .home-account-controls button::before { pointer-events: none; }
+.bank-home-page .home-account-controls { padding-bottom: 18px; }
+.bank-home-page .home-account-controls button { min-height: 44px; }
+.bank-home-page .home-feature-carousel { padding-bottom: 59px; }
+.bank-home-page .home-carousel-controls button,
+.bank-home-page .home-carousel-controls > button:nth-of-type(1),
+.bank-home-page .home-carousel-controls > button:nth-of-type(2) { width: 44px; height: 44px; }
+.bank-home-page .home-carousel-controls > span { height: 26px; }
+.bank-home-page .home-feature-copy { overflow-wrap: anywhere; word-break: keep-all; }
+.bank-home-page .home-account-balance strong { overflow-wrap: anywhere; }
+.bank-home-page .home-stack-copy { overflow-wrap: anywhere; word-break: keep-all; }
+.bank-home-page .home-account-card > .button { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .bank-home-page .home-account-controls > button::after { transition: none; }
+}
+
+/* Actual hit boxes remain 44px; the compact background is painted separately.
+   Keep selector specificity above the original bank stylesheet. */
+.bank-home-page .home-account-controls > button {
+  background: transparent;
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(#ffffffd9, #ffffffd9);
+  background-size: 100% 30px;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.bank-home-page .home-carousel-controls > button:nth-of-type(n) {
+  background: transparent;
+  position: relative;
+  isolation: isolate;
+}
+.bank-home-page .home-carousel-controls > button:nth-of-type(n)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 9px 0;
+  background: #fff;
+  pointer-events: none;
+}
+.bank-home-page .home-carousel-controls > button:nth-of-type(1)::before { border-radius: 13px 0 0 13px; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(2)::before { border-radius: 0 13px 13px 0; }
+.bank-home-page .home-carousel-controls > button:nth-of-type(3)::before { inset-inline: 9px; border-radius: 50%; }

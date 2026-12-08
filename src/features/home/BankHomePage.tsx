@@ -1,4 +1,7 @@
 import { SkeletonBlock } from '../../components/ui/Skeleton';
+import { ToastNotice } from '../../components/ui/ToastNotice';
+import { useTransientNotice } from '../../hooks/useTransientNotice';
+import { formatWon } from '../../utils/format';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -91,8 +94,11 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
   const [showNotice, setShowNotice] = useState(true);
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [activeEvent, setActiveEvent] = useState(0);
-  const [eventPaused, setEventPaused] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [eventPaused, setEventPaused] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  const [eventHovered, setEventHovered] = useState(false);
+  const [eventFocused, setEventFocused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
+  const { notice, show: showNoticeMessage } = useTransientNotice(2200);
   const event = homeEvents[activeEvent];
   const groupListRef = useRef<HTMLDivElement>(null);
 
@@ -107,20 +113,31 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
   }, []);
 
   useEffect(() => {
-    if (eventPaused) return undefined;
-    const timer = window.setInterval(() => {
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const onMotion = (event: MediaQueryListEvent) => { if (event.matches) setEventPaused(true); };
+    motion?.addEventListener?.('change', onMotion);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      motion?.removeEventListener?.('change', onMotion);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (eventPaused || eventHovered || eventFocused || !pageVisible) return undefined;
+    const timer = window.setTimeout(() => {
       setActiveEvent((current) => (current + 1) % homeEvents.length);
     }, 8000);
-    return () => window.clearInterval(timer);
-  }, [eventPaused]);
+    return () => window.clearTimeout(timer);
+  }, [eventPaused, eventHovered, eventFocused, pageVisible, activeEvent]);
 
   const moveEvent = (direction: number) => {
     setActiveEvent((current) => (current + direction + homeEvents.length) % homeEvents.length);
   };
 
   const showFeatureNotice = (feature: string) => {
-    setNotice(`${feature} 기능은 이 화면에서 제공하지 않아요.`);
-    window.setTimeout(() => setNotice(''), 2200);
+    showNoticeMessage(`${feature} 기능은 이 화면에서 제공하지 않아요.`);
   };
 
   return (
@@ -181,7 +198,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         ) : accounts.isError ? (
           <article className="home-account-card" role="alert">
             <p>계좌 정보를 불러오지 못했어요.</p>
-            <button className="button button--secondary" type="button" onClick={() => void accounts.refetch()}>다시 시도</button>
+            <button className="button button--secondary" type="button" disabled={accounts.isFetching} aria-busy={accounts.isFetching} onClick={() => void accounts.refetch()}>{accounts.isFetching ? '다시 불러오는 중…' : '다시 시도'}</button>
           </article>
         ) : !account ? (
           <article className="home-account-card"><p>보유한 입출금 계좌가 없어요.</p></article>
@@ -199,7 +216,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
           </div>
           <div className="home-account-balance">
             <span>계좌 잔액</span>
-            <strong>{!balanceVisible ? '•••••••원' : account.balanceKrw === null ? '잔액 미확인' : `${account.balanceKrw.toLocaleString('ko-KR')}원`}</strong>
+            <strong>{!balanceVisible ? '•••••••원' : account.balanceKrw === null ? '잔액 미확인' : formatWon(account.balanceKrw)}</strong>
           </div>
         </article>}
         <button className="home-all-accounts" type="button" onClick={() => showFeatureNotice('전체 계좌 보기')}>
@@ -207,12 +224,17 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         </button>
       </section>
 
-      <section className="home-feature-carousel" aria-label="이벤트 및 추천 서비스">
+      <section className="home-feature-carousel" data-event={activeEvent === 0 ? 'payday' : 'calendar'} aria-label="이벤트 및 추천 서비스"
+        onPointerEnter={pointer => { if (pointer.pointerType === 'mouse') setEventHovered(true); }}
+        onPointerLeave={pointer => { if (pointer.pointerType === 'mouse') setEventHovered(false); }}
+        onFocus={event => { if (event.target.matches(":focus-visible")) setEventFocused(true); }}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setEventFocused(false); }}>
         <div className="home-feature-copy">
           <h2>{event.title}</h2>
           <p>{event.description}</p>
         </div>
         <HomeImageSlot
+          key={event.image}
           src={event.image}
           alt={event.title}
           className="home-feature-image"
@@ -222,14 +244,17 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
           <button type="button" aria-label="이전 이벤트" onClick={() => moveEvent(-1)}>
             <ChevronLeft size={17} />
           </button>
-          <span>{activeEvent + 1} / {homeEvents.length}</span>
+          <span aria-label={`이벤트 ${activeEvent + 1} / ${homeEvents.length}`}>{activeEvent + 1} / {homeEvents.length}</span>
           <button type="button" aria-label="다음 이벤트" onClick={() => moveEvent(1)}>
             <ChevronRight size={17} />
           </button>
           <button
             type="button"
             aria-label={eventPaused ? '이벤트 자동 넘김 재생' : '이벤트 자동 넘김 정지'}
-            onClick={() => setEventPaused((paused) => !paused)}
+            onClick={() => {
+              if (eventPaused) setEventFocused(false);
+              setEventPaused(!eventPaused);
+            }}
           >
             {eventPaused ? <Play size={15} fill="currentColor" /> : <Pause size={15} />}
           </button>
@@ -298,7 +323,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
       </section>
 
       {/* 화면 낭독기가 안내를 놓치지 않도록 알림 영역은 항상 두고 내용만 바꾼다. */}
-      <div role="status">{notice && <div className="toast-message">{notice}</div>}</div>
+      <ToastNotice message={notice} />
     </div>
   );
 }
