@@ -269,3 +269,9 @@ it('로그인 입력 정보를 하나의 그룹으로 제공하고 안내를 유
   expect(group).not.toContainElement(screen.getByRole('button', { name: '로그인' }));
   expect(screen.getByText('아이디와 비밀번호를 입력해 주세요.')).toBeInTheDocument();
 });
+
+
+it('로그인 화면에 우리WON뱅킹 브랜드를 표시한다', () => {
+  renderLoginForm();
+  expect(screen.getByText('우리WON뱅킹')).toBeInTheDocument();
+});

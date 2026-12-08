@@ -133,12 +133,12 @@ export function LoginPage() {
       <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleLoginBack}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
-      <div className="login-brand" aria-label="우리WON뱅킹">
-        <span className="woori-symbol" aria-hidden="true">W</span>
-        <span>우리WON뱅킹</span>
-      </div>
       <section className="login-content" aria-labelledby="login-title">
         <header className="login-product-heading">
+          <div className="login-product-brand">
+            <img src="/payday/won_bank.png" alt="" width="28" height="28" />
+            <span>우리WON뱅킹</span>
+          </div>
           <h1 id="login-title">아이디 로그인</h1>
           <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
         </header>

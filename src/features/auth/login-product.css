@@ -4,11 +4,14 @@
 }
 .login-product-page .login-content { width: 100%; }
 .login-product-page .login-product-heading {
-  margin-top: 24px;
+  margin-top: 12px;
 }
-.login-product-page .login-product-heading h1 {
+.login-page.login-product-page .login-content h1 {
   text-align: left;
   color: #1d2938;
+  font-size: 26px;
+  line-height: 1.35;
+  letter-spacing: -.035em;
 }
 .login-product-page .login-product-heading .body-copy {
   display: block;
@@ -18,7 +21,7 @@
   line-height: 1.5;
   word-break: keep-all;
 }
-.login-product-page .login-form { margin-top: 28px; flex: 1; }
+.login-product-page .login-form { margin-top: 24px; flex: 0 0 auto; }
 .login-product-page .login-credential-fields {
   display: flex;
   flex-direction: column;
@@ -38,7 +41,7 @@
 .login-product-page .login-credential-fields .form-field:focus-within { border-color: var(--woori-blue); }
 .login-product-page .login-credential-fields .form-field:has(input[aria-invalid="true"]) { border-color: #b42318; }
 .login-product-page .form-field > :is(label, span) { font-weight: 600; }
-.login-product-page .form-field input { height: 44px; }
+.login-page.login-product-page .form-field input { height: 44px; font-size: 16px; }
 .login-product-page .form-field input::placeholder { font-size: 15px; font-weight: 400; }
 .login-product-page .login-user-id:focus:not(:placeholder-shown) { text-decoration: none; }
 .login-product-page .login-password-entry { min-height: 44px; }
@@ -63,19 +66,24 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 32px;
+  margin-top: 20px;
+  border-top: 1px solid #e7eaee;
+  padding-top: 16px;
   padding-bottom: 8px;
 }
 .login-product-page .login-help { margin: 0; padding: 0; }
 .login-product-page .login-help button:disabled { text-decoration: none; color: #737a80; }
-.login-product-page .login-alternative { min-height: 44px; }
+.login-product-page .login-alternative { min-height: 44px; width: 100%; border-radius: 12px; font-size: 14px; }
 @media (max-height: 700px) {
   .login-product-page .login-product-heading { margin-top: 8px; }
   .login-product-page .login-form { margin-top: 20px; }
-  .login-product-page .login-secondary-actions { padding-top: 16px; }
+  .login-product-page .login-secondary-actions { margin-top: 12px; padding-top: 8px; }
 }
 @media (max-width: 360px) {
   .login-product-page .login-password-entry { grid-template-columns: minmax(0, 1fr) auto; }
   .login-product-page .login-password-tools > span { position: static; }
 }
+
+.login-product-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: #0067ac; font-size: 15px; font-weight: 700; }
+.login-product-brand img { width: 28px; height: 28px; object-fit: contain; flex: none; }
+@media (max-height: 700px) { .login-product-brand { margin-bottom: 12px; } }
