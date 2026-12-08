@@ -18,6 +18,15 @@ npm run build
 Node 24 사용. 로컬 주소 http://localhost:5173. Vite는 /api를 localhost:8080으로 프록시한다. DEV 배포는 대표 Gateway가 `/api` 및 `/api/` 하위 요청을 WAS로 전달하고, WEB Nginx는 React 정적 파일과 SPA fallback만 담당한다. WEB에 API 프록시를 중복 구성하지 않는다.
 .env.example의 VITE_API_BASE_URL은 공개 경로만 사용하며 비밀값은 넣지 않는다.
 
+### HTTP DEV 인증 (합성 데이터 환경 전용)
+기본값은 기존 HTTPS Cookie 인증입니다. Secure 쿠키를 저장할 수 없는 IP 기반 HTTP DEV Gateway에서만 별도 빌드 옵션을 사용합니다.
+
+```bash
+docker build --build-arg VITE_ALLOW_HTTP_DEV_AUTH=true -t payday-web-dev .
+```
+
+DEV Jenkins 이미지 빌드에만 위 build arg를 추가합니다. PRD 빌드는 기본값 false를 유지합니다. HTTPS·localhost 보안 컨텍스트에서는 옵션과 무관하게 Cookie 인증을 사용합니다. HTTP DEV는 기존 Bearer 계약을 사용하며 토큰은 메모리에만 유지하므로 새로고침 시 재로그인이 필요합니다. HTTP는 전송 암호화가 없으므로 승인된 격리 시연 환경의 합성 데이터에만 사용하고 실제 고객 정보는 사용하지 않습니다. 가능하면 DEV도 HTTPS 또는 SSH 터널 localhost로 접속합니다.
+
 ## 추가 라이브러리
 - lucide-react, date-fns, react-hook-form, zod, @hookform/resolvers: 아이콘, 날짜, 폼/입력 검증
 - motion, zustand: 필요할 때만 사용 (서버 상태는 TanStack Query)
