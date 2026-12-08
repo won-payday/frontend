@@ -218,3 +218,16 @@
 .ob-notify-choice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ob-notify-choice-actions button { min-height: 44px; padding: 8px; border: 0; border-radius: 12px; background: var(--pd-soft-blue); color: var(--pd-primary); font-size: 14px; font-weight: 700; cursor: pointer; }
 .ob-notify-choice-actions button:disabled { background: var(--pd-fill); color: var(--pd-text-3); cursor: default; }
+
+/* Sheet title, controls and helper copy share a single content grid. */
+.ob-sheet { overscroll-behavior: contain; }
+.app-main .ob-sheet h2 { word-break: keep-all; overflow-wrap: anywhere; }
+.ob-sheet:not(:has(> .ob-sheet-close)) > h2 { padding-right: 0; }
+.ob-sheet .ob-fields { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; }
+.ob-sheet .ob-field, .ob-sheet .ob-form .field { min-width: 0; }
+.ob-sheet .ob-field :is(input:not([type="checkbox"]), select) { min-width: 0; min-height: 48px; }
+.ob-sheet .ob-field input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; vertical-align: middle; accent-color: var(--pd-primary); }
+.app-main .ob-sheet .ob-form-note { line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.app-main .ob-sheet .ob-sheet-error { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff2f0; color: #a1332a; line-height: 1.5; }
+.ob-sheet .ob-form > .button { margin-top: 2px; }
+.ob-sheet .ob-form > .ob-danger { margin: 0; }
