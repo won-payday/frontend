@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { AdminInfoTip } from './AdminInfoTip';
@@ -42,7 +42,7 @@ it('두 번째 설명을 열거나 바깥을 누르면 이전 설명을 닫는�
 it('관리자 화면의 도움말은 실제 처리 없이 설명만 제공한다', async () => {
   const user = userEvent.setup();
   render(<AdminConsolePreview/>);
-  const labels = ['데이터 갱신', 'DB 등록 사용자', '현재 접속', '월급 지급 가능', '알림 동의', '시연 준비 현황', '사용자 관리', '실시간 공지', '학생 체험 시작', '시연 초기화', '운영 내역'];
+  const labels = ['데이터 갱신', 'DB 등록 사용자', '현재 접속', '월급 지급 가능', '알림 동의', '시연 준비 현황', '사용자 관리', '실시간 공지', '학생 가입자', '시연 초기화', '운영 내역'];
   for (const label of labels) {
     const trigger = screen.getByRole('button', { name: label + ' 도움말' });
     await user.click(trigger);
@@ -54,4 +54,15 @@ it('관리자 화면의 도움말은 실제 처리 없이 설명만 제공한다
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByText('마지막 시안 작업 · 시안 초기 상태')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '시안 갱신' })).not.toBeInTheDocument();
+});
+
+it('학생은 P01 DB 가입자로 집계되고 표준 원천의 기지급 월급은 다시 지급하지 않는다', async () => {
+  const user = userEvent.setup();
+  render(<AdminConsolePreview/>);
+  expect(screen.getByText('학생 5명 포함')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '학생 가입자 5' }));
+  const row = screen.getByRole('row', { name: /학생 01/ });
+  expect(within(row).getByText('학생 · P01')).toBeInTheDocument();
+  expect(within(row).getByText('지급 완료')).toBeInTheDocument();
+  expect(within(row).getByRole('button', { name: '월급 지급' })).toBeDisabled();
 });
