@@ -1,0 +1,18 @@
+/* FinancialCalendar only: keep the selected date and actual amounts visually distinct. */
+.pd-product-dashboard .cal-refined { padding:16px 10px 12px; }
+.pd-product-dashboard .cal-refined .cal-section-head { min-height:44px; padding-inline:6px; }
+.pd-product-dashboard .cal-refined .calhead { margin:0 0 6px; padding-inline:0; }
+.pd-product-dashboard .cal-refined .cal-legend { justify-content:center; gap:6px 12px; font-size:11px; padding-inline:2px; }
+.pd-product-dashboard .cal-refined .days { grid-template-columns:repeat(7,minmax(0,1fr)); }
+.pd-product-dashboard .cal-refined .cal-day { min-height:58px; padding:4px 1px 6px; gap:2px; }
+.pd-product-dashboard .cal-refined .cal-day[aria-pressed=true] { background:var(--pd-soft-blue); box-shadow:none; }
+.pd-product-dashboard .cal-refined .cal-day[aria-pressed=true]:focus-visible { outline:2px solid var(--pd-primary); outline-offset:-2px; }
+.pd-product-dashboard .cal-refined .cal-day em { font-size:10px; max-width:100%; overflow-wrap:anywhere; line-height:1.35; }
+.pd-product-dashboard .cal-refined .cal-day.is-future:not([aria-pressed=true]) .cal-num { color:var(--pd-text-2); }
+.pd-product-dashboard .cal-refined .cal-day.is-payday:not([aria-pressed=true]) .cal-num { color:var(--pd-primary); }
+.pd-product-dashboard .cal-refined .cal-list { padding:12px 6px 0; margin-top:10px; }
+.pd-product-dashboard .cal-refined .cal-tx { grid-template-columns:minmax(0,1fr) minmax(0,45%); gap:10px; }
+.pd-product-dashboard .cal-refined .cal-tx > span { display:grid; gap:4px; min-width:0; }
+.pd-product-dashboard .cal-refined .cal-tx-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; }
+.pd-product-dashboard .cal-refined .cal-tx strong { overflow-wrap:anywhere; white-space:normal; }
+@media(max-width:360px){.pd-product-dashboard .cal-refined{padding-inline:6px}.pd-product-dashboard .cal-refined .cal-legend{gap:4px 8px}.pd-product-dashboard .cal-refined .cal-day em{font-size:10px}}
