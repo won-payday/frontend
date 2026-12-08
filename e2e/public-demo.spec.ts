@@ -163,8 +163,9 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(duji.getByRole('button', { name: '위비 의견 완료' })).toBeDisabled();
   await duji.getByRole('button', { name: '이 배분안 선택' }).click();
   await button('원안 최종 적용').click();
-  await expect(page.getByRole('heading', { name: '배분 계획 확인' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '배분 계획 승인', exact: true })).toBeVisible();
   await button('이 계획 승인하기').click();
+  await expect(page.getByRole('heading', { name: '배분 실행 현황', exact: true })).toBeVisible();
   await button('실행 전 확인').click();
   await expect(page.getByRole('heading', { name: '실행 전 확인 결과' })).toBeVisible();
   await button('확인한 금액으로 모의 실행').click();
