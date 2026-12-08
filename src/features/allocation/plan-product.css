@@ -60,8 +60,8 @@
 .live-flow .plan-product-comparison .plan-character-switch button { border-radius:10px; padding:8px 2px; gap:2px; background:transparent; }
 .live-flow .plan-product-comparison .plan-character-switch button[aria-pressed=true] { background:var(--c-soft-blue); border-color:var(--c-primary); }
 .plan-product-comparison .plan-character-switch img { width:44px; height:44px; }
-.live-flow .pd-card.plan-detail-flat { padding:16px 0 0; border:0; border-top:1px solid var(--c-line); border-radius:0; background:transparent; gap:16px; box-shadow:none; }
-.plan-detail-flat .plan-distribution { padding:0; background:transparent; border-radius:0; gap:8px; }
+.live-flow .pd-card.plan-detail-flat { padding:16px; border:1px solid var(--c-line-light); border-radius:var(--r-card); background:var(--c-surface); gap:16px; box-shadow:0 2px 10px rgb(17 24 39 / 5%); }
+.plan-detail-flat .plan-distribution { padding:14px; background:var(--c-soft-blue); border-radius:14px; gap:10px; }
 .plan-principal { display:grid; gap:4px; min-width:0; }
 .plan-principal small { color:var(--c-text-2); font-size:13px; }
 .plan-principal strong { font-size:28px; font-weight:750; color:var(--c-primary); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
@@ -78,10 +78,10 @@
 .plan-reason-block h3,.plan-opinion-block h3 { margin:0; font-size:15px; line-height:1.5; }
 .plan-opinion-block { border-top:1px solid var(--c-line-light); padding-top:12px; }
 .plan-opinion-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
-.live-flow .plan-opinion-actions button { padding:8px 5px; min-height:44px; background:transparent; border:1px solid var(--c-line-strong); border-radius:9px; font-size:13px; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
+.live-flow .plan-opinion-actions button { padding:8px 5px; min-height:44px; background:var(--c-soft-blue); border:1px solid var(--c-line-strong); border-radius:9px; font-size:13px; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
 .live-flow button.plan-quiet-action { min-height:44px; padding:8px; background:transparent; border:0; color:var(--c-text-2); font-size:13px; font-weight:500; text-decoration:underline; text-underline-offset:3px; }
 .live-flow .plan-detail-flat .live-primary-action { min-height:54px; }
-.plan-product-editor .plan-edit-balance { background:var(--c-surface); border-color:var(--c-line-strong); padding:12px; }
+.plan-product-editor .plan-edit-balance { background:var(--c-soft-blue); border-color:var(--c-line); padding:14px; }
 .plan-edit-reference { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:12px; }
 .plan-product-editor .live-edit-item { padding:14px 0; gap:8px; }
 .plan-product-editor .live-edit-item > b { font-size:16px; font-weight:650; }

@@ -1,0 +1,82 @@
+.live-flow .plan-product-editor .plan-edit-balance { border:0; border-radius:14px; padding:14px; background:var(--c-soft-blue); gap:12px; }
+.plan-product-editor .plan-edit-reference { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.plan-edit-reference > div { display:grid; min-width:0; gap:4px; }
+.plan-edit-reference > div > small { font-size:12px; color:var(--c-text-2); }
+.plan-edit-reference > div > b { font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; color:var(--c-text); }
+.plan-product-editor .plan-edit-balance > strong { border-top:1px solid var(--c-line); padding-top:10px; font-size:17px; }
+.plan-product-editor .live-edit-item > b { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.edit-fixed-label { font-size:12px; font-weight:500; color:var(--c-text-2); }
+.plan-product-editor .live-edit-item[data-fixed=true] input { border-color:transparent; background:var(--c-surface-sub); color:var(--c-text-2); }
+.plan-product-editor .live-edit-field input:not(:read-only) { background:var(--c-surface); }
+.plan-product-editor .live-edit-field input:focus-visible { outline:2px solid var(--c-primary); outline-offset:1px; }
+@media(max-width:360px){.plan-edit-reference > div > b{font-size:15px}}
+
+.editor-locked-group { border-bottom:1px solid var(--c-line-light); padding:4px 0 10px; }
+.editor-locked-group > summary { display:flex; justify-content:space-between; align-items:center; min-height:44px; font-size:14px; font-weight:650; cursor:pointer; }
+.editor-locked-group > summary > span { color:var(--c-text-2); font-size:12px; font-weight:400; }
+.editor-locked-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding:12px 0; border-top:1px solid var(--c-line-light); }
+.editor-locked-row > div { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.editor-locked-row > div:last-child { text-align:right; }
+.editor-locked-row small { font-size:12px; color:var(--c-text-2); }
+.editor-group-heading { font-size:15px; margin:12px 0 0; }
+
+.live-flow .selected-allocation-review { gap:20px; }
+.live-flow .selected-allocation-review .plan-distribution { background:var(--c-soft-blue); border-radius:16px; padding:18px 14px; gap:12px; }
+.selected-allocation-review .plan-principal strong { font-size:30px; }
+.selected-allocation-items { display:grid; gap:10px; min-width:0; }
+.selected-allocation-items h3 { margin:0; font-size:17px; }
+.selected-allocation-item { padding:14px; border:1px solid var(--c-line-light); border-radius:14px; background:var(--c-surface); }
+.selected-allocation-item.is-required { background:var(--c-surface-sub); border-left:3px solid var(--c-primary); }
+.selected-allocation-item .live-money-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.selected-allocation-item .live-money-row strong { font-size:20px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.selected-allocation-item .live-effects { margin-top:6px; background:var(--c-soft-blue); }
+.plan-product-editor .editor-locked-group { background:var(--c-surface-sub); padding:8px 14px; border:0; border-radius:14px; }
+.plan-product-editor .editor-locked-row strong { font-size:18px; font-variant-numeric:tabular-nums; }
+@media(max-width:360px){.selected-allocation-review .plan-principal strong{font-size:26px}.selected-allocation-item{padding:12px}}
+
+.live-flow .selected-allocation-review { gap:16px; }
+.live-flow .selected-allocation-review > h2 { font-size:24px; line-height:1.35; color:#182B45; }
+.live-flow .selected-allocation-review .plan-distribution { border-radius:20px; padding:18px; background:#F0F7FF; gap:14px; }
+.selected-allocation-review .plan-distribution { --viz-living:#438CCA; --viz-loan:#8879C2; --viz-loan-extra:#8879C2; --viz-saving:#3C9C97; --viz-invest:#D59B55; --viz-reserve:#91A5BC; }
+.selected-allocation-review .plan-principal strong { color:#182B45; font-size:32px; }
+.selected-allocation-items { gap:10px; }
+.selected-allocation-items h3 { font-size:19px; color:#182B45; margin-bottom:12px; }
+.selected-allocation-item,.selected-allocation-item.is-required { border:1px solid var(--c-line-light); border-radius:14px; background:var(--c-surface-sub); padding:14px; gap:8px; }
+.selected-allocation-kind { font-size:12px; color:#63758A; font-weight:600; }
+.selected-allocation-item.is-required .selected-allocation-kind { color:var(--c-primary); }
+.selected-allocation-item .live-money-row strong { color:#182B45; font-size:21px; }
+.selected-allocation-item .selected-limit { color:#465B73; background:#F0F7FF; padding:8px 10px; border-radius:8px; line-height:1.5; }
+.selected-analysis-notes { border-block:1px solid #DFE8F2; }
+.selected-analysis-notes > summary { cursor:pointer; min-height:44px; padding-block:12px; color:var(--c-primary); font-size:14px; font-weight:650; }
+.live-flow .plan-product-editor .plan-edit-balance { padding:18px; border-radius:20px; background:#F0F7FF; }
+.plan-product-editor .plan-edit-reference > div > b { color:#182B45; font-size:clamp(17px,5vw,22px); }
+.plan-product-editor .editor-locked-group { padding:16px; border-radius:16px; background:#F5F8FC; }
+.editor-locked-group > h3 { margin:0 0 10px; display:flex; justify-content:space-between; gap:8px; font-size:16px; color:#182B45; }
+.editor-locked-group > h3 > span { color:#63758A; font-size:12px; }
+.plan-product-editor .editor-group-heading { font-size:19px; margin:16px 0 4px; color:#182B45; }
+.plan-product-editor .live-edit-item { border:1px solid var(--c-line-light); border-radius:14px; background:var(--c-surface-sub); padding:14px; gap:10px; }
+.editor-original { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 8px; color:#63758A; font-size:13px; }
+.editor-original b { font-variant-numeric:tabular-nums; color:#465B73; }
+.editor-readonly-date { min-height:44px; display:flex; align-items:center; padding:8px 10px; background:#E9EDF2; color:#566373; border-radius:9px; font-size:14px; overflow-wrap:anywhere; }
+.live-edit-item[data-required=true] .edit-fixed-label { color:var(--c-primary); }
+@media(max-width:360px){.live-flow .plan-product-editor .plan-edit-balance{padding:14px}.selected-allocation-review .plan-principal strong{font-size:28px}}
+
+/* Keep mandatory constraints near their amounts, not in repeated callout cards. */
+.selected-allocation-review .selected-allocation-item { position:relative; gap:6px; padding:12px; }
+.selected-allocation-review .selected-allocation-kind { width:max-content; font-size:12px; line-height:1.4; }
+.selected-allocation-review .selected-allocation-item .live-money-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:baseline; column-gap:12px; }
+.selected-allocation-review .selected-allocation-item .live-money-row strong { text-align:right; max-width:100%; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.selected-allocation-review .selected-allocation-item .selected-limit { background:transparent; padding:0; border-radius:0; color:#465B73; font-size:13px; line-height:1.5; }
+.selected-allocation-review .selected-allocation-item.is-required .selected-limit:not(.is-locked) { color:var(--c-primary); font-weight:600; }
+.selected-allocation-review .selected-allocation-item .is-locked { color:#63758A; }
+.selected-allocation-review .selected-allocation-item details > summary { display:flex; align-items:center; gap:6px; min-height:44px; font-size:13px; color:var(--c-primary); font-weight:600; cursor:pointer; }
+.selected-allocation-review .selected-allocation-item details > summary::before { content:'＋'; margin:0; }
+.selected-allocation-review .selected-allocation-item details[open] > summary::before { content:'−'; }
+.selected-allocation-review .selected-allocation-item details > summary:focus-visible { outline:2px solid var(--c-primary); outline-offset:2px; }
+.selected-allocation-review .selected-allocation-item .live-effects { background:#F5F8FC; padding:12px; border-radius:12px; }
+@media(max-width:360px){.selected-allocation-review .selected-allocation-item .live-money-row strong{font-size:18px}}
+
+.selected-allocation-review .selected-allocation-item.is-required { border-color:var(--c-line); background:var(--c-soft-blue); }
+.selected-allocation-review .selected-analysis-notes { border:1px solid var(--c-line-light); border-radius:12px; background:var(--c-surface-sub); padding:0 12px 8px; }
+.selected-allocation-review .selected-analysis-notes > summary { padding-block:10px; }
+@media(max-width:360px){.plan-product-editor .live-edit-item{padding:12px}.selected-allocation-review .selected-allocation-item{padding:10px}}
