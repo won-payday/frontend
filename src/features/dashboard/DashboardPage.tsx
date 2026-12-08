@@ -15,6 +15,7 @@ import { DdayCard, ExistingSalaryCard, PaydayBanner, PaydayMini } from './Payday
 import '../../styles/payday-intro.css';
 import '../../styles/dashboard.css';
 import './dashboard-product.css';
+import './dashboard-overview.css';
 import './history-product.css';
 
 export const DASHBOARD_KEY = ['dashboard'] as const;
@@ -204,7 +205,7 @@ function LivingCard({ home }: { home: Home }) {
 
   return (
     <section className="pd-card living-card" aria-labelledby="livingTitle">
-      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2><span className="living-icon" aria-hidden="true"><Wallet size={20} /></span></div>
+      <div className="living-head"><h2 id="livingTitle">이번 달 생활비</h2></div>
       <div className="living-balance">
         <span className="living-label">남은 생활비</span>
         <strong className="living-amount">{formatWon(home.remainingLivingKrw)}</strong>
@@ -214,13 +215,13 @@ function LivingCard({ home }: { home: Home }) {
           {parts.map((part) => (part.value ? <i key={part.key} style={{ flexGrow: part.value, background: part.color }} /> : null))}
         </div>
       ) : (
-        <p className="living-note" role="status">일부 금액을 확인하고 있어요. 확인되면 막대로 보여드려요.</p>
+        <p className="living-note" role="status">일부 금액을 확인하고 있어요.</p>
       )}
       <div className="living-legend" aria-label="생활비 구성">
         {parts.map((part) => (
           <div key={part.key} className="living-row">
             <span><i className="swatch" style={{ background: part.color }} />{part.label}</span>
-            <b>{formatWon(part.value)}</b>
+            {part.key !== 'remaining' && <b>{formatWon(part.value)}</b>}
           </div>
         ))}
       </div>
@@ -240,7 +241,7 @@ function PendingSection({ items, today, onOpen, preview = false }: { items: Pend
   return (
     <section className="pd-card todo-card" aria-labelledby="todoTitle">
       <div className="todo-head"><h2 id="todoTitle">미실행 항목</h2><span className="count-badge">{items.length}건</span></div>
-      <p className="todo-section-description">항목별 실행 일정과 남은 금액을 확인해 주세요.</p>
+      
       {items.map((item) => {
         const status = PENDING_STATUS[item.status];
         const button = pendingButton(item, today);

@@ -244,7 +244,7 @@ it('캘린더는 추정 금액을 예정과 구분해 추정으로 보여준다'
 it('배분 후: 생활비는 서버 금액 그대로, 미실행 항목은 카드별로 보여준다', async () => {
   renderPage(mock('planned'));
   const living = await screen.findByRole('heading', { name: '이번 달 생활비' }).then((h) => h.closest('section') as HTMLElement);
-  expect(within(living).getAllByText('1,068,000원')).toHaveLength(2);
+  expect(within(living).getByText('1,068,000원')).toBeInTheDocument();
   expect(within(living).queryByText('이번 달 생활비 1,700,000원 중')).not.toBeInTheDocument();
   expect(within(living).getByText('632,000원')).toBeInTheDocument();
   const todo = section('미실행 항목');

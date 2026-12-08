@@ -1,0 +1,18 @@
+/* Dashboard overview only; history and calendar are not affected. */
+.pd-product-dashboard .living-card { padding: 18px; }
+.pd-product-dashboard .living-head { margin-bottom: 10px; }
+.pd-product-dashboard .living-amount { color: var(--pd-text); }
+.pd-product-dashboard .living-bar { margin-block: 14px 10px; }
+.pd-product-dashboard .living-legend { gap: 0; }
+.pd-product-dashboard .living-row { min-height: 28px; }
+.pd-product-dashboard .living-row:has(> span):not(:has(> b)) { min-height: 24px; }
+.pd-product-dashboard .living-row > b { min-width: 0; }
+.pd-product-dashboard .todo-head { margin-bottom: 0; }
+.pd-product-dashboard .todo-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); }
+.pd-product-dashboard .todo-btn.button { max-width:100%; }
+.pd-product-dashboard .pd-top > .payday-banner { text-align:left; padding:22px 18px 18px; }
+.pd-product-dashboard .payday-banner .banner-amount { display:block; margin-block:12px; }
+.pd-product-dashboard .payday-banner .banner-decision { padding:0; }
+.pd-product-dashboard .payday-banner .banner-close { min-width:44px; min-height:44px; }
+.pd-product-dashboard .dday-card strong { color:var(--pd-primary); }
+@media(max-width:360px){.pd-product-dashboard .living-card{padding:14px}.pd-product-dashboard .todo-row{grid-template-columns:minmax(0,1fr) minmax(0,38%)}}
