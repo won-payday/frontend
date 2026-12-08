@@ -2,7 +2,15 @@ import { useEffect, useState, useRef } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
 import type { Presentation } from '../meeting/FriendsMeeting';
+import { mockResponse } from '../allocation/mockResponse';
 import './analysis.css';
+const steps = [
+  '최근 소비 패턴을 살펴보고 있어요',
+  '이번 달 정기지출을 확인하고 있어요',
+  '대출 상환 일정을 확인하고 있어요',
+  '저축과 투자 현황을 살펴보고 있어요',
+  '세 친구의 회의를 준비하고 있어요',
+];
 const friends = [
   ['pudding', '푸딩', '안전'],
   ['wibee', '위비', '효율'],
@@ -39,6 +47,7 @@ export function AnalysisStage({
   const [question, setQuestion] = useState<AnalysisQuestion>();
   const [objectiveAnswer, setObjectiveAnswer] = useState<number | null>(null);
   const [answer, setAnswer] = useState<number | null>(null);
+  const [step, setStep] = useState(0);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const showingQuestion = phase === 'question' || phase === 'objective';
@@ -48,9 +57,19 @@ export function AnalysisStage({
     if (phase === 'question' || phase === 'objective') return;
     const controller = new AbortController(),
       signal = controller.signal;
+    const progress =
+      phase === 'loading'
+        ? setInterval(
+            () => setStep((n) => Math.min(n + 1, steps.length - 1)),
+            1600,
+          )
+        : undefined;
     async function run() {
       if (phase === 'loading') {
-        const result = await loadObjectiveQuestion(signal);
+        const [result] = await Promise.all([
+          loadObjectiveQuestion(signal),
+          mockResponse(null, steps.length * 1600, signal),
+        ]);
         if (signal.aborted) return;
         setQuestion(result);
         setPhase(result ? 'objective' : 'asking');
@@ -70,6 +89,7 @@ export function AnalysisStage({
     });
     return () => {
       controller.abort();
+      clearInterval(progress);
     };
   }, [
     phase,
@@ -124,17 +144,17 @@ export function AnalysisStage({
           ? '내 금융정보를 살펴보고 있어요'
           : '세 친구가 각자의 의견을 정리하고 있어요'}
       </h1>
-      <p key={objective ? 'objective' : 'friends'} role="status">
+      <p key={(objective ? 'objective' : 'friends') + step} role="status">
         {objective
-          ? '금융정보와 배분 조건을 확인하고 있어요.'
+          ? steps[step]
           : '같은 금융정보를 서로 다른 관점에서 살펴봐요.'}
       </p>
       <div
-        className="analysis-dots wave-dots"
+        className={objective ? 'analysis-dots' : 'analysis-dots wave-dots'}
         aria-hidden="true"
       >
-        {friends.map((_, i) => (
-          <i key={i} className="current" />
+        {(objective ? steps : friends).map((_, i) => (
+          <i key={i} className={i === step || !objective ? 'current' : ''} />
         ))}
       </div>
       {showingQuestion && question && (

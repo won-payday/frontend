@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { canAllocateSalary, canRecommendSalary, MIN_ALLOCATION_KRW, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
@@ -8,7 +8,7 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
   if (!nextPaydayDate) {
     return (
       <section className="dday-card">
-        <div className="dday-copy"><span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span><b>월급날 정보를 확인하고 있어요</b></div>
+        <div><small>다음 월급날까지</small><b>월급날 정보를 확인하고 있어요</b></div>
       </section>
     );
   }
@@ -16,12 +16,8 @@ export function DdayCard({ today, nextPaydayDate }: { today: string; nextPaydayD
   const message = n <= 0 ? '오늘은 월급날이에요!' : n === 1 ? '내일은 월급날이에요!' : `월급날까지 ${n}일 남았어요`;
   return (
     <section className="dday-card">
-      <div className="dday-copy">
-        <span className="dday-label"><CalendarDays size={16} aria-hidden="true" /><small>다음 월급날까지</small></span>
-        <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
-        <span className="dday-date">{Number(nextPaydayDate.slice(5, 7))}월 {Number(nextPaydayDate.slice(8, 10))}일 예정</span>
-        <b>{message}</b>
-      </div>
+      <div><small>다음 월급날까지</small><b>{message}</b></div>
+      <strong>{n <= 0 ? 'D-day' : `D-${n}`}</strong>
     </section>
   );
 }
@@ -53,15 +49,14 @@ type ArrivalActions = { salary: Salary; onSplit: () => void; onPlan?: () => void
 export function PaydayBanner({ salary, today, onSplit, onClose, onPlan, checking = false, onRetry }: ArrivalActions & { today: string; onClose: () => void }) {
   const allocationMessage = checking && !onPlan ? '배분 가능 여부를 확인하는 중이에요…' : salaryAllocationMessage(salary);
   return (
-    <section className={'payday-banner' + (!onPlan && allocationMessage === null ? ' is-allocation-ready' : '')} aria-labelledby="paydayTitle">
+    <section className="payday-banner" aria-labelledby="paydayTitle">
       {sparkles.map((n) => <span key={n} className={`sparkle s${n}`} aria-hidden="true" />)}
       <button className="banner-close" onClick={onClose} aria-label="배너 닫기" type="button"><X aria-hidden="true" size={14} strokeWidth={2.6} /></button>
       <span className="banner-eyebrow">{salary.creditedDate === today ? '오늘은 페이데이!' : '월급이 들어왔어요'}</span>
       <h2 id="paydayTitle">이번 달도 수고했어요</h2>
       <p>{salary.employerLabel}에서 월급이 들어왔어요</p>
       <strong className="banner-amount">{salary.amountKrw == null || !Number.isFinite(salary.amountKrw) ? formatWon(salary.amountKrw) : <>{formatWon(salary.amountKrw).replace(/원$/, '')}<span>원</span></>}</strong>
-      {!onPlan && !checking && allocationMessage === null && <div className="salary-available"><small>배분 가능한 금액</small><b>{formatWon(salary.selectableMaxKrw)}</b></div>}
-      {allocationMessage && <div className="banner-decision"><p className="banner-ask" role="status">{allocationMessage}</p></div>}
+      <p className="banner-ask" role="status">{allocationMessage ?? '이번 달 월급, 어떻게 나눠볼까요?'}</p>
       {!checking && onRetry && canRetryAllocation(salary) && <div className="existing-salary-check"><button type="button" onClick={onRetry}>다시 확인</button></div>}
       <button className="button button--primary pd-primary banner-split" onClick={onPlan ?? onSplit} disabled={!onPlan && allocationMessage !== null} type="button">{onPlan ? '기존 배분 계획 확인하기' : '월급 나누러 가기'}</button>
     </section>
@@ -95,7 +90,7 @@ export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggl
   );
   const title = planned ? '이미 월급 계획을 세웠어요' : '다음 월급일까지 남은 돈을 나눠볼까요?';
   return (
-    <section className={'pd-card existing-salary-card' + (!planned && eligible ? ' is-allocation-ready' : '')} aria-labelledby="existingSalaryTitle">
+    <section className="pd-card existing-salary-card" aria-labelledby="existingSalaryTitle">
       <div className="existing-salary-head">
         <h2 id="existingSalaryTitle">{collapsed && eligible ? '남은 돈 나누기' : title}</h2>
         <button type="button" className="existing-salary-toggle" aria-label={collapsed ? '기존 급여 안내 펼치기' : '기존 급여 안내 접기'} aria-expanded={!collapsed} aria-controls="existingSalaryBody" onClick={onToggle}>

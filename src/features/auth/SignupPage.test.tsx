@@ -73,15 +73,10 @@ it('4개 입력칸과 안내 문구, 비활성 가입 버튼을 보여 준다', 
   expect(fields.confirm()).toHaveAttribute('type', 'password');
   expect(fields.confirm()).toHaveAttribute('autocomplete', 'new-password');
   expect(screen.queryByRole('textbox', { name: '닉네임' })).not.toBeInTheDocument();
-  expect(fields.name()).not.toHaveAttribute('placeholder');
-  expect(screen.getByText('우리WON뱅킹')).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: '로그인 정보' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: '사용자 정보' })).not.toBeInTheDocument();
-  expect(screen.getByText('실제 금융 거래는 발생하지 않아요.')).toBeInTheDocument();
-  expect(screen.queryByText('입력한 값은 저장하거나 전송하지 않아요.')).not.toBeInTheDocument();
-  expect(screen.queryByText('체험에 사용할 계정을 만들어 주세요.')).not.toBeInTheDocument();
-  expect(screen.queryByText('실제 계좌·이메일·전화번호는 입력하지 않아요.')).not.toBeInTheDocument();
-  expect(screen.queryByText('아이디·비밀번호 찾기는 지원하지 않아요. 꼭 기억해 주세요.')).not.toBeInTheDocument();
+  expect(fields.name()).toHaveAttribute('placeholder', '이름을 입력해 주세요');
+  expect(screen.getByText('가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.')).toBeInTheDocument();
+  expect(screen.getByText('실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.')).toBeInTheDocument();
+  expect(screen.getByText('아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   expect(fields.submit()).toBeDisabled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -236,7 +231,7 @@ describe('시연 모드', () => {
   it.each([
     ['disabled', '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.'],
     ['rate', '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.'],
-    ['limit', '현재 가입 가능 인원이 모두 찼어요.'],
+    ['limit', '지금은 체험 가입 인원이 모두 찼어요.'],
     ['error', '일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요.'],
   ])('?mock=%s 이면 해당 문구를 보여 준다', async (scenario, message) => {
     const { signIn } = renderSignup({ path: `/signup?mock=${scenario}` });
@@ -401,24 +396,4 @@ it('다른 입력칸에서 비밀번호 표시 버튼을 누른 뒤 영역을 �
     await user.click(fields.name());
     expect(field()).toHaveAttribute('type', 'password');
   }
-});
-
-
-it('비밀번호 입력 그룹을 유지하고 중복 확인 상시 안내를 노출하지 않는다', () => {
-  renderSignup({ liveAuth: true });
-  const group = screen.getByRole('group', { name: '비밀번호 설정' });
-  expect(group).toContainElement(fields.password());
-  expect(group).toContainElement(fields.confirm());
-  expect(group).not.toContainElement(fields.name());
-  expect(fields.loginId()).not.toHaveAttribute('aria-describedby');
-  expect(screen.queryByText('아이디 중복 확인 후 가입할 수 있어요.')).not.toBeInTheDocument();
-  expect(fields.password()).not.toHaveAttribute('aria-describedby');
-  expect(screen.queryByText('8자 이상 · 최대 72바이트(영문 72자)')).not.toBeInTheDocument();
-  expect(fields.confirm()).not.toHaveAttribute('placeholder');
-});
-
-it('서버 가입에서는 입력값 미저장 안내를 표시하지 않는다', () => {
-  renderSignup({ liveAuth: true });
-  expect(screen.queryByText('입력한 값은 저장하거나 전송하지 않아요.')).not.toBeInTheDocument();
-  expect(screen.getByText('실제 금융 거래는 발생하지 않아요.')).toBeInTheDocument();
 });

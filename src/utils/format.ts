@@ -32,10 +32,3 @@ export function formatDirectedWon(amount: number | null | undefined, direction: 
   const formatted = compact && amount >= 1000 ? formatManWon(amount) : formatWon(amount);
   return `${direction === 'IN' ? '+' : '-'}${formatted}`;
 }
-
-/** 서버 조회 시각을 한국 날짜와 시각으로 표시한다. */
-export function formatKoreanDateTime(value: string | null | undefined): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return '확인 필요';
-  const time = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(value));
-  return `${formatKoreanDate(toKstDate(value))} ${time}`;
-}

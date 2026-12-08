@@ -19,14 +19,12 @@ function setup(requiredReserve: number | null | undefined, remainingMode = false
 
 it.each([false, true])('신규·기존 급여 입력(%s)의 실제 입금액, 상한, 필수 예상액 및 남길 월급을 구분한다', remainingMode => {
   const { enter, submit, onStart } = setup(1_500_000, remainingMode);
-  expect(screen.getByRole('group', { name: '급여 및 배분 기준' })).toBeInTheDocument();
-  expect(screen.getByRole('group', { name: '배분 원금 입력' })).toBeInTheDocument();
   expect(screen.getByText('3,200,000원')).toBeInTheDocument();
   expect(screen.getByText('2,300,000원', { selector: 'dd' })).toBeInTheDocument();
   expect(screen.getByText('1,500,000원', { selector: 'dd' })).toBeInTheDocument();
   expect(screen.getByText('최소 1,500,000원부터 배분할 수 있어요.')).toBeInTheDocument();
   enter('2000000');
-  expect(screen.getByText('급여통장에 남길 월급').parentElement).toHaveTextContent('급여통장에 남길 월급 300,000원');
+  expect(screen.getByText('급여통장에 남길 월급 300,000원')).toBeInTheDocument();
   fireEvent.click(submit);
   expect(onStart).toHaveBeenCalledWith(2_000_000);
 });
@@ -78,14 +76,4 @@ it('10자리 금액을 생략하지 않고 표시하며 상한 초과는 차단�
   enter('9999999999');
   expect(field).toHaveValue('9,999,999,999원');
   expect(submit).toBeDisabled();
-});
-
-
-it('빠른 금액 조정과 숫자 키패드를 구분하고 제출 금액을 유지한다', () => {
-  const { onStart, submit } = setup(0);
-  expect(screen.getByRole('group', { name: '금액 빠른 조정' })).toBeInTheDocument();
-  expect(screen.getByRole('group', { name: '금액 키패드' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '−10만' }));
-  fireEvent.click(submit);
-  expect(onStart).toHaveBeenCalledWith(2_200_000);
 });

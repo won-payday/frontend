@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Check, ChevronLeft, Eye, EyeOff, Info } from 'lucide-react';
+import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
@@ -18,8 +18,6 @@ import {
 } from './signupRules';
 import { checkSignupLoginId } from './signupAvailability';
 import './signup.css';
-import { AuthHeading } from './AuthHeading';
-import './auth-product.css';
 
 const LOGIN_ID_MAX_LENGTH = 10;
 const LOGIN_ID_UNAVAILABLE_ERROR_ID = 'signup-login-id-unavailable';
@@ -42,7 +40,7 @@ function passwordError(value: string) {
 
 const FAILURE_MESSAGES: Record<Exclude<SignupFailure, 'loginIdUnavailable'>, string> = {
   invalid: '입력한 내용을 다시 확인해 주세요.',
-  limitReached: '현재 가입 가능 인원이 모두 찼어요.',
+  limitReached: '지금은 체험 가입 인원이 모두 찼어요.',
   rateLimited: '요청이 많아 잠시 가입할 수 없어요. 잠시 후 다시 시도해 주세요.',
   disabled: '회원가입을 준비하고 있어요. 잠시 후 다시 이용해 주세요.',
   unavailable: '가입 결과를 확인하지 못했어요. 같은 아이디로 로그인해 보시고, 안 되면 잠시 후 다시 시도해 주세요.',
@@ -176,18 +174,23 @@ export function SignupPage() {
   }
 
   return (
-    <main className="login-page signup-page auth-product auth-product--signup">
+    <main className="login-page signup-page">
       <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleBack} disabled={pending}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content signup-content" aria-labelledby="signup-title">
-        <AuthHeading id="signup-title" title="회원가입" />
+        <h1 id="signup-title">회원가입</h1>
+        <ul className="signup-notice" aria-label="회원가입 안내">
+          <li>가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.</li>
+          <li>실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.</li>
+          <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
+        </ul>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
-          <div className="signup-field-group auth-field">
-            <label className="auth-field-label" htmlFor="signup-login-id">아이디</label>
+          <div className="signup-field-group">
             <div className="signup-id-row">
-              <div className="form-field auth-input">
-                <input id="signup-login-id"
+              <label className="form-field">
+                <span>아이디</span>
+                <input
               ref={loginIdRef}
               name="username"
               autoComplete="username"
@@ -218,12 +221,13 @@ export function SignupPage() {
               }}
               placeholder="영문 대문자·숫자 1~10자"
             />
-              </div>
+              </label>
               <button className={`button signup-id-check${idChecked ? ' is-checked' : ''}`} type="button" aria-label={idChecked ? '아이디 확인 완료' : '아이디 중복 확인'} aria-busy={checking} disabled={!isValidLoginId(loginId) || checking || pending || idChecked} onClick={() => void handleCheck()}>
                 {checking ? '확인 중…' : idChecked ? <><Check size={15} aria-hidden="true" /> 확인 완료</> : '중복 확인'}
               </button>
             </div>
             <div className="signup-feedback">
+              {liveAuth && !checking && !checkMessage && !loginIdUnavailable && <p className="signup-field-message signup-hint">아이디 중복 확인 후 가입할 수 있어요.</p>}
               {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
               {loginIdUnavailable && (
                 <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
@@ -233,10 +237,9 @@ export function SignupPage() {
             </div>
           </div>
 
-          <div className="signup-credentials" role="group" aria-label="비밀번호 설정">
-          <div className="signup-field-group auth-field">
-            <label className="auth-field-label" htmlFor="signup-password">비밀번호</label>
-            <div className="form-field auth-input">
+          <div className="signup-field-group">
+            <div className="form-field">
+              <label htmlFor="signup-password">비밀번호</label>
               <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
                 id="signup-password"
@@ -250,12 +253,13 @@ export function SignupPage() {
                 readOnly={pending}
                 value={password}
                 aria-invalid={Boolean(passwordMessage)}
-                aria-describedby={passwordMessage ? 'signup-password-error' : undefined}
+                aria-describedby={passwordMessage ? 'signup-password-error' : 'signup-password-hint'}
                 onChange={(event) => {
                   setPassword(event.target.value);
                   if (!event.target.value) setPasswordVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
+                placeholder="8자 이상"
               />
                 <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
                   {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
@@ -265,13 +269,13 @@ export function SignupPage() {
             <div className="signup-feedback">
             {passwordMessage ? (
               <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
-            ) : null}
+            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · 영문 기준 최대 72자 (한글 등은 더 짧을 수 있어요)</p>}
             </div>
           </div>
 
-          <div className="signup-field-group auth-field">
-            <label className="auth-field-label" htmlFor="signup-password-confirm">비밀번호 확인</label>
-            <div className="form-field auth-input">
+          <div className="signup-field-group">
+            <div className="form-field">
+              <label htmlFor="signup-password-confirm">비밀번호 확인</label>
               <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setConfirmVisible(false); }}>
               <input
                 id="signup-password-confirm"
@@ -290,6 +294,7 @@ export function SignupPage() {
                   if (!event.target.value) setConfirmVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
+                placeholder="비밀번호를 한 번 더 입력"
               />
                 <button className="signup-password-toggle" type="button" aria-label="비밀번호 확인 표시" aria-controls="signup-password-confirm" aria-pressed={confirmVisible} disabled={pending || !passwordConfirm} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setConfirmVisible(value => !value); }}>
                   {confirmVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
@@ -303,27 +308,19 @@ export function SignupPage() {
             </div>
           </div>
 
-          </div>
-
-          <div className="signup-field-group auth-field">
-            <label className="auth-field-label" htmlFor="signup-name">이름</label>
-            <div className="form-field auth-input">
+          <div className="signup-field-group">
+            <div className="form-field">
+              <label htmlFor="signup-name">이름</label>
               <input id="signup-name" name="name" autoComplete="off" enterKeyHint="done" value={name} readOnly={pending}
                 aria-invalid={Boolean(nameMessage)} aria-describedby={nameMessage ? 'signup-name-error' : undefined}
-                onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} />
+                onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="이름을 입력해 주세요" />
             </div>
             <div className="signup-feedback">
               {nameMessage && <p className="login-field-error" id="signup-name-error" role="alert">{nameMessage}</p>}
             </div>
           </div>
 
-          <div className="signup-actions auth-primary-actions">
-            <div className="signup-disclosure" aria-label="회원가입 안내">
-              <Info size={16} aria-hidden="true" />
-              <div>
-                <p>실제 금융 거래는 발생하지 않아요.</p>
-              </div>
-            </div>
+          <div className="signup-actions">
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
             )}
@@ -337,6 +334,7 @@ export function SignupPage() {
             </p>
           </div>
         </form>
+        {!liveAuth && <p className="demo-note">시연용 회원가입입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
       </section>
     </main>
   );
