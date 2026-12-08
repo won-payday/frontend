@@ -80,3 +80,9 @@
     gap: 24px;
   }
 }
+
+/* Existing application mark, consistent with signup. */
+.login-page.login-product-page .auth-brand { min-height: 30px; }
+.login-page.login-product-page .auth-brand span { color: #0067ac; font-size: 20px; line-height: 1.4; font-weight: 750; letter-spacing: -.035em; }
+.login-page.login-product-page .auth-heading h1 { font-weight: 700; letter-spacing: -.04em; }
+.login-page.login-product-page .auth-primary-actions > .button--primary:disabled { background: #e9edf2; color: #566373; }

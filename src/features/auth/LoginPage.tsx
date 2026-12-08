@@ -227,7 +227,7 @@ export function LoginPage() {
             </div>
           </div>
           </div>
-          {failure === 'unavailable' && <p className="login-field-error" role="alert">연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.</p>}
+          {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
           {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
           {invalidPassword && (
             <p className="login-field-error" id="login-password-error" role="alert">{liveAuth ? '비밀번호는 최대 128자까지 입력해 주세요.' : '비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.'}</p>
@@ -272,7 +272,7 @@ export function LoginPage() {
           missingIdDialogActive.current = false;
         }}
       >
-        <p id="login-dialog-message">{forcedNotice ? '로그인이 만료되었거나 종료되었어요. 다시 로그인해 주세요.' : '아이디를 먼저 입력해 주세요.'}</p>
+        <p id="login-dialog-message">{forcedNotice ? '로그인이 만료되었거나 종료되었어요. 다시 로그인해 주세요.' : '아이디를 입력해주세요.'}</p>
         <form method="dialog" onSubmit={() => { if (forcedNotice) acknowledgeExpiryNotice?.(); }}>
           <button className="button button--primary" type="submit">확인</button>
         </form>
