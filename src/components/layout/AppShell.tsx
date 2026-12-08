@@ -37,6 +37,7 @@ export function AppShell() {
 
   const isBankArea = pathname === '/' || pathname.startsWith('/menu');
   const isMenuHome = pathname === '/menu';
+  const isMenuSearch = pathname === '/menu/search';
   const isPaydayArea = pathname.startsWith('/payday') || pathname.startsWith('/onboarding') || pathname === '/dashboard';
   const title = isPaydayArea ? '우리WON 페이데이' : '우리WON뱅킹';
 
@@ -54,8 +55,8 @@ export function AppShell() {
   }
 
   return (
-    <div className="app-shell">
-      <header className={pathname === '/' ? 'app-header app-header--home' : isPaydayArea ? 'app-header app-header--payday' : 'app-header'}>
+    <div className={isMenuSearch ? "app-shell app-shell--search" : "app-shell"}>
+      {!isMenuSearch && <header className={pathname === '/' ? 'app-header app-header--home' : isPaydayArea ? 'app-header app-header--payday' : 'app-header'}>
         {pathname === '/' ? (
           <div className="bank-home-header">
             <div className="home-mode-toggle" aria-label="화면 모드">
@@ -103,8 +104,8 @@ export function AppShell() {
             </div>
           </>
         )}
-      </header>
-      <main className={pathname === '/' ? 'app-main app-main--home' : isMenuHome ? 'app-main app-main--menu' : isBankArea ? 'app-main app-main--bank' : pathname === '/payday/intro' ? 'app-main app-main--brand' : 'app-main app-main--flow'}><Outlet /></main>
+      </header>}
+      <main className={pathname === '/' ? 'app-main app-main--home' : isMenuHome ? 'app-main app-main--menu' : isMenuSearch ? 'app-main app-main--search' : isBankArea ? 'app-main app-main--bank' : pathname === '/payday/intro' ? 'app-main app-main--brand' : 'app-main app-main--flow'}><Outlet /></main>
       {pathname === '/' && (
         <nav className="app-nav" aria-label="주 메뉴">
           <button disabled type="button"><ShoppingBag aria-hidden="true" size={24} strokeWidth={2} />상품</button>
