@@ -61,11 +61,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   );
   const [cancel, setCancel] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
   const [amount, setAmount] = useState('');
   const action = useLiveAction(async () => {
     setEditing(false);
-    setConfirmed(false);
     setAmount('');
     await client.invalidateQueries({ queryKey: [...key, 'candidates'], refetchType: 'none' });
     await run.refetch({ throwOnError: true });
@@ -114,13 +112,12 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       revision: version.revision,
       factPackVersion: version.factPackVersion,
       ...answerBody,
-      globalApplicationConfirmed: answerBody.answerType !== 'SKIP' && confirmed,
+      globalApplicationConfirmed: answerBody.answerType !== 'SKIP' && question.requiresGlobalConfirmation,
     };
     void action.submit(
       JSON.stringify([question.questionId, body]),
       async (opts) => {
         update(await workflowApi.answer(id, question.questionId, body, opts));
-        setConfirmed(false);
         setAmount('');
       },
     );
@@ -196,20 +193,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {r.isCurrent && r.state === 'NEEDS_INPUT' && question && (
           <section className="pd-card">
             <h2>{question.text}</h2>
-            {question.requiresGlobalConfirmation && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={confirmed}
-                  onChange={(e) => setConfirmed(e.target.checked)}
-                />
-                모든 배분안에 적용
-              </label>
-            )}
             {question.choices.map((c) => (
               <button
                 key={c.optionId}
-                disabled={question.requiresGlobalConfirmation && !confirmed}
                 onClick={() =>
                   answer({ answerType: 'OPTION', optionId: c.optionId })
                 }
@@ -230,8 +216,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   disabled={
                     !amount ||
                     !Number.isSafeInteger(Number(amount)) ||
-                    Number(amount) < 0 ||
-                    (question.requiresGlobalConfirmation && !confirmed)
+                    Number(amount) < 0
                   }
                   onClick={() =>
                     answer({
