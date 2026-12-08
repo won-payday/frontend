@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   BadgePercent,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleDollarSign,
   CreditCard,
@@ -90,7 +91,7 @@ const categories = [
 ];
 
 const searchTerms = [
-  { title: paydayService, path: `편의 서비스 › ${paydayService}`, aliases: ['페이데이', paydayService, 'payday', '월급', '월급 관리', '월급 배분'] },
+  { title: paydayService, path: `편의 서비스 › ${paydayService}`, aliases: ['페이데이', paydayService, 'payday', '월급', '월급 관리', '월급 배분', '급여 분석', '금융 캘린더', '배분 이력'] },
 ];
 
 function MenuLink({ label, onSelect }: { label: string; onSelect: (label: string) => void }) {
@@ -320,42 +321,91 @@ export function MenuPage() {
   );
 }
 
+const recommendedTerms = ['페이데이', '우리WON 페이데이', '월급 관리', '월급 배분', '급여 분석', '금융 캘린더', '배분 이력'];
+const knownSearchTerms = new Set([...recommendedTerms, ...searchTerms.flatMap(item => item.aliases)].map(term => term.toLocaleLowerCase('ko-KR')));
+
+function readRecentSearches(key: string): string[] {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? '[]');
+    if (Array.isArray(value)) return value.filter((term): term is string => typeof term === 'string' && knownSearchTerms.has(term.toLocaleLowerCase('ko-KR'))).slice(0, 8);
+  } catch { /* storage unavailable */ }
+  return [];
+}
+
 export function MenuSearchPage() {
   const { userId } = useSession();
+  const historyKey = 'payday-menu-search:' + (userId ?? 'preview');
+  const [recent, setRecent] = useState(() => readRecentSearches(historyKey));
   const [query, setQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
   const normalized = query.trim().toLocaleLowerCase('ko-KR');
   const results = useMemo(() => {
     if (!normalized) return [];
     return searchTerms.filter((item) => item.aliases.some((term) => term.toLocaleLowerCase('ko-KR').includes(normalized) || normalized.includes(term.toLocaleLowerCase('ko-KR'))));
   }, [normalized]);
 
+  function updateRecent(next: string[]) {
+    setRecent(next);
+    try { sessionStorage.setItem(historyKey, JSON.stringify(next)); } catch { /* current screen remains usable */ }
+  }
+
+  function rememberSearch(value: string) {
+    const term = value.trim();
+    // Persist only supported menu keywords, not arbitrary input that could contain personal data.
+    if (!knownSearchTerms.has(term.toLocaleLowerCase('ko-KR'))) return;
+    updateRecent([term, ...recent.filter(item => item.toLocaleLowerCase('ko-KR') !== term.toLocaleLowerCase('ko-KR'))].slice(0, 8));
+  }
+
+  function chooseTerm(term: string) {
+    setQuery(term);
+    rememberSearch(term);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (results.length) rememberSearch(query);
+    inputRef.current?.blur();
   }
 
   return (
     <section className="menu-search-page" aria-labelledby="search-title">
-      <div className="page-heading"><div><p className="eyebrow">전체 메뉴</p><h1 id="search-title">메뉴 검색</h1></div></div>
-      <form className="search-form" onSubmit={handleSubmit} role="search">
-        <label className="visually-hidden" htmlFor="menu-query">메뉴 검색어</label>
-        <Search aria-hidden="true" size={18} />
-        <input autoFocus id="menu-query" onChange={(event) => setQuery(event.target.value)} placeholder="검색어를 입력하세요" value={query} />
-        {query && <button aria-label="검색어 지우기" onClick={() => setQuery('')} type="button"><X size={16} /></button>}
-      </form>
+      <h1 className="visually-hidden" id="search-title">메뉴 검색</h1>
+      <div className="menu-search-toolbar">
+        <Link className="header-icon menu-search-back" to="/menu" aria-label="뒤로가기"><ChevronLeft aria-hidden="true" size={24} /></Link>
+        <form className="search-form" onSubmit={handleSubmit} role="search">
+          <label className="visually-hidden" htmlFor="menu-query">메뉴 검색어</label>
+          <Search aria-hidden="true" size={20} />
+          <input ref={inputRef} id="menu-query" onChange={(event) => setQuery(event.target.value)} placeholder="메뉴, 상품 등을 검색해 보세요" value={query} enterKeyHint="search" />
+          {query && <button aria-label="검색어 지우기" onClick={() => { setQuery(''); inputRef.current?.focus(); }} type="button"><X aria-hidden="true" size={18} /></button>}
+        </form>
+      </div>
       {!normalized ? (
-        <div className="search-suggestions">
-          <h2>추천 검색어</h2>
-          <div className="search-chips">
-            {['페이데이', '우리WON 페이데이', 'PayDay', '월급 관리', '월급 배분'].map((term) => (
-              <button key={term} onClick={() => setQuery(term)} type="button">{term}</button>
-            ))}
-          </div>
+        <div className="menu-search-content">
+          <section className="search-suggestions" aria-labelledby="recent-search-title">
+            <div className="search-section-heading">
+              <h2 id="recent-search-title">최근 검색어</h2>
+              {recent.length > 0 && <button className="search-clear-history" type="button" onClick={() => updateRecent([])}>전체삭제</button>}
+            </div>
+            {recent.length ? <div className="search-chips">
+              {recent.map(term => <span className="search-recent-chip" key={term}>
+                <button type="button" onClick={() => chooseTerm(term)}>{term}</button>
+                <button type="button" aria-label={term + ' 검색 기록 삭제'} onClick={() => updateRecent(recent.filter(item => item !== term))}><X aria-hidden="true" size={16} /></button>
+              </span>)}
+            </div> : <p className="search-empty-history">최근 검색어가 없어요.</p>}
+          </section>
+          <section className="search-suggestions" aria-labelledby="recommended-search-title">
+            <h2 id="recommended-search-title">추천 검색어</h2>
+            <div className="search-chips">
+              {recommendedTerms.map(term => <button key={term} onClick={() => chooseTerm(term)} type="button">{term}</button>)}
+            </div>
+          </section>
         </div>
       ) : (
         <div className="search-results" aria-live="polite">
           <p className="result-count">검색 결과 <strong>{results.length}</strong>건</p>
           {results.map((item) => (
             <Link className="search-result" key={item.title} to={paydayPath} onClick={() => {
+              rememberSearch(query);
               const key = menuHistoryKey(userId);
               const current = readMenuHistory(key);
               saveMenuHistory(key, { ...current, recentServices: [paydayService] });
