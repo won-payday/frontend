@@ -92,7 +92,7 @@ it('아이디의 소문자는 대문자로 바꾸고 영문·숫자 10자만 남
 it.each([
   ['7자', { password: 'abcdefg' }, '비밀번호는 8자 이상 입력해 주세요.', fields.password],
   ['공백만', { password: '        ' }, '공백만으로는 비밀번호를 만들 수 없어요.', fields.password],
-  ['72바이트 초과', { password: 'a'.repeat(73) }, '비밀번호가 너무 길어요. 영문 기준 72자까지 입력할 수 있어요.', fields.password],
+  ['72바이트 초과', { password: 'a'.repeat(73) }, '비밀번호가 너무 길어요. 영문 기준 최대 72자이며, 한글 등은 더 짧게 입력해 주세요.', fields.password],
   ['확인 불일치', { password: 'secret-pass', confirm: 'secret-pas' }, '비밀번호가 일치하지 않아요.', fields.confirm],
 ])('%s이면 안내 문구를 보여 주고 가입 버튼을 막는다', (_, values, message, field) => {
   renderSignup();
@@ -365,4 +365,17 @@ it('아이디 확인 완료 상태는 아이디를 수정하면 해제한다', a
   expect(await screen.findByRole('button', { name: '아이디 확인 완료' })).toBeDisabled();
   fireEvent.change(fields.loginId(), { target: { value: 'NEWUSER2' } });
   expect(screen.getByRole('button', { name: '아이디 중복 확인' })).toBeEnabled();
+});
+
+it('회원가입 비밀번호를 모두 지우면 표시 상태가 초기화된다', () => {
+  renderSignup();
+  fillForm();
+  for (const [field, label] of [[fields.password, '비밀번호 표시'], [fields.confirm, '비밀번호 확인 표시']] as const) {
+    fireEvent.click(screen.getByRole('button', { name: label, exact: true }));
+    fireEvent.change(field(), { target: { value: '' } });
+    expect(field()).toHaveAttribute('type', 'password');
+    expect(field()).toHaveAttribute('autocapitalize', 'none');
+    fireEvent.change(field(), { target: { value: 'secret-pass' } });
+    expect(field()).toHaveAttribute('type', 'password');
+  }
 });
