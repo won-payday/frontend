@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
 import { Delete } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { isValidAllocationAmount, MIN_ALLOCATION_KRW } from '../../api/dashboard';
 import { formatWon } from '../../utils/format';
 import './salary.css';
 
@@ -28,6 +29,7 @@ export function SalaryEntry({
   const [fresh, setFresh] = useState(true);
   const [editing, setEditing] = useState(false);
   const [digits, setDigits] = useState('');
+  const validAmount = isValidAllocationAmount(amount, salary.available);
   const amountField = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     if (editing) amountField.current?.select();
@@ -67,6 +69,8 @@ export function SalaryEntry({
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
+        aria-invalid={amount < MIN_ALLOCATION_KRW}
+        aria-describedby={amount < MIN_ALLOCATION_KRW ? "salary-minimum-error" : undefined}
         inputMode="numeric"
         type="text"
         autoComplete="off"
@@ -89,8 +93,8 @@ export function SalaryEntry({
         }}
         onBlur={() => setEditing(false)}
       />
-      <div className="salary-hint" aria-live="polite">
-        {!remainingMode && showRemaining && amount <= salary.available
+      <div className={`salary-hint${amount < MIN_ALLOCATION_KRW ? " salary-hint--error" : ""}`} id="salary-minimum-error" aria-live="polite">
+        {amount < MIN_ALLOCATION_KRW ? '최소 20만원부터 배분할 수 있어요.' : !remainingMode && showRemaining && amount <= salary.available
           ? '급여통장에 남길 월급 ' + formatWon(salary.amount - amount)
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.'}
       </div>
@@ -136,8 +140,8 @@ export function SalaryEntry({
           )}
         </div>
         <Button
-          disabled={amount <= 0 || amount > salary.available}
-          onClick={() => onStart(amount)}
+          disabled={!validAmount}
+          onClick={() => { if (validAmount) onStart(amount); }}
         >
           {remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기'}
         </Button>

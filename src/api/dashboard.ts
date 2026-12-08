@@ -49,9 +49,15 @@ export type Salary = {
   allocationRecommendationStatus?: 'NOT_REQUESTED' | 'INELIGIBLE' | 'UNCONFIRMED' | 'INSUFFICIENT' | 'BELOW_THRESHOLD' | 'RECOMMENDED';
 };
 
+export const MIN_ALLOCATION_KRW = 200_000;
+
+export function isValidAllocationAmount(amount: number, max: number) {
+  return Number.isSafeInteger(amount) && Number.isSafeInteger(max) && amount >= MIN_ALLOCATION_KRW && amount <= max;
+}
+
 export function canAllocateSalary(salary: Salary): salary is Salary & { selectableMaxKrw: number } {
   const max = salary.selectableMaxKrw;
-  return salary.eligibility === 'ELIGIBLE' && !salary.existingPlanId && typeof max === 'number' && Number.isFinite(max) && max > 0;
+  return salary.eligibility === 'ELIGIBLE' && !salary.existingPlanId && typeof max === 'number' && Number.isSafeInteger(max) && max > 0;
 }
 
 export function canRecommendSalary(salary: Salary): boolean {
