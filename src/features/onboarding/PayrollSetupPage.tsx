@@ -3,7 +3,7 @@ import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useSession } from '../../app/SessionContext';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt, RefreshCw } from 'lucide-react';
+import { ChevronRight, CreditCard, Info, Landmark, Pencil, PiggyBank, Receipt } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { assetsKey, newIdempotencyKey, OnboardingApiError, type Expense, type ExpenseEdit, type OnboardingService, type PayrollSettings } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
@@ -170,12 +170,10 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
   return (
     <div className="payday-scope connect-page ob-page ob-payroll-page">
       <OnboardingStep label="3 / 3 · 급여와 정기지출" step={3} />
-      <h1 className="ob-title">매달 들어오고 나가는 돈을<br />확인해 주세요</h1>
-
-      <div className="ob-guide ob-payroll-guide">
-        <RefreshCw aria-hidden="true" size={20} />
-        <p><b>Payday가 먼저 찾은 급여와 정기지출이에요!</b>{publicDemo ? '준비된 급여 정보를 확인하고 생활비 정기지출을 추가하거나 수정해 보세요.' : <>잘못된 정보가 있다면 수정하고, 빠진 지출은 추가해 주세요.</>}</p>
-      </div>
+      <header className="ob-payroll-intro">
+        <h1 className="ob-title">매달 들어오고 나가는 돈을 확인해 주세요</h1>
+        <p>{publicDemo ? '준비된 급여 정보를 확인하고 생활비 정기지출을 추가하거나 수정해 보세요.' : '조회한 급여와 정기지출을 확인해 주세요. 잘못된 정보는 수정하고 빠진 지출은 추가할 수 있어요.'}</p>
+      </header>
 
       {loading && !draft && <QuerySkeleton label="급여와 정기지출을 불러오는 중이에요." variant="payroll" />}
       {expenses.isPending && draft && <QuerySkeleton label="정기지출을 불러오는 중이에요." variant="list" />}
@@ -196,11 +194,11 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
               <button aria-haspopup="dialog" className="ob-edit-link" disabled={finishing || savingExpense || lookupState.status !== 'ready'} onClick={() => setPayrollOpen(true)} type="button"><Pencil aria-hidden="true" size={15} />수정</button>
             )}
           </div>
-          <dl className="ob-salary-card">
-            <div><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
-            <div><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}</dd></div>
-            <div><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
-            <div><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
+          <dl className="ob-salary-card ob-salary-overview">
+            <div className="ob-payday-hero"><dt>급여 입금일</dt><dd>{draft.payday ? `매월 ${draft.payday}일` : '입력해 주세요'}</dd></div>
+            <div className="ob-employer-row"><dt>회사 이름</dt><dd>{draft.employer || '입력해 주세요'}</dd></div>
+            <div className="ob-account-row"><dt>급여 계좌</dt><dd>{accountLabel(draft.salaryAccountRef) ?? '선택해 주세요'}</dd></div>
+            <div className="ob-account-row"><dt>생활비 계좌</dt><dd>{accountLabel(draft.livingAccountRef) ?? '선택해 주세요'}</dd></div>
           </dl>
           <p className="ob-salary-note"><span><Info aria-hidden="true" size={14} />급여일은 해당 날짜가 없는 달엔 말일로, 주말·공휴일엔 직전 영업일로 조정해요.</span></p>
           {publicDemo && <p className="ob-demo-inline-note">체험에서는 준비된 급여 정보로 진행해요. 알림 여부는 선택할 수 있어요.</p>}
@@ -242,20 +240,20 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
               <h2 className="ob-section-title" id="ob-auto-title">자동 이체 혹은 상환 일정</h2>
               <span className="ob-payroll-section-meta">조회 전용</span>
             </div>
-            <p className="ob-note">금융기관에서 조회한 일정이라 여기서는 바꿀 수 없어요.<br />아래 ‘매달 나가는 돈’에는 넣지 않아요.</p>
+            <p className="ob-note">금융기관에서 조회한 일정이에요. 수정할 수 없으며 아래 생활비 정기지출에는 포함하지 않아요.</p>
             {institution.length === 0 ? <p className="ob-empty">조회된 자동 이체·상환 일정이 없어요.</p> : (
               <ul className="ob-bill-list">
                 {institution.map((expense) => (
-                  <li className="ob-bill is-readonly" key={expense.scheduleId}>
+                  <li className="ob-bill ob-payroll-bill is-readonly" key={expense.scheduleId}>
                     <span className="ob-bill-icon" aria-hidden="true"><ScheduleIcon purpose={expense.purpose} /></span>
                     <span className="ob-bill-name">
                       <b>{expense.itemName}</b>
                       <small>{expense.purpose === 'CARD'
                         ? `이번 청구액 · ${formatMonthDay(expense.expectedProcessingDate) ?? '날짜 확인 중'} 결제 예정`
                         : `${INSTITUTION_SCHEDULE_LABEL[expense.purpose as Exclude<Expense['purpose'], 'LIVING'>]} · 매월 ${expense.dueDay}일`}</small>
-                      <small className="ob-schedule-basis">{scheduleBasis(expense)}</small>
                     </span>
                     <strong>{formatWon(expense.amountKrw)}</strong>
+                    <small className="ob-schedule-basis ob-bill-meta">{scheduleBasis(expense)}</small>
                   </li>
                 ))}
               </ul>
@@ -276,15 +274,15 @@ export function PayrollSetupPage({ service, onComplete }: { service?: Onboarding
                       <span className="ob-bill-icon" aria-hidden="true"><Receipt size={20} /></span>
                       <span className="ob-bill-name">
                         <b>{expense.itemName}</b>
-                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small><small>받는 분·거래처 · {expense.counterpartyLabel || '미입력'}</small>
-                        <small className="ob-schedule-basis">{scheduleBasis(expense)}</small>
+                        <small>매월 {expense.dueDay}일 · {SOURCE_TAG[expense.sourceType]}</small>
                       </span>
                       <strong>{formatWon(expense.amountKrw)}</strong>
+                      <span className="ob-bill-meta"><small>받는 분·거래처 · {expense.counterpartyLabel || '미입력'}</small><small className="ob-schedule-basis">{scheduleBasis(expense)}</small></span>
                     </>
                   );
                   return (
                     <li key={expense.scheduleId}>
-                      <button aria-haspopup="dialog" className="ob-bill" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
+                      <button aria-haspopup="dialog" className="ob-bill ob-payroll-bill" disabled={finishing || savingExpense} onClick={() => { setExpenseError(null); setEditing({ expense }); }} type="button">
                         {details}
                         <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
                       </button>
