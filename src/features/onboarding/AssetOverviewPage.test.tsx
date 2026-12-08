@@ -38,6 +38,10 @@ const mock = (scenario: OnboardingMockScenario = 'success') => createMockOnboard
 it('서버가 준 자산 구성 금액·비중과 순금융자산을 보여주고, 대출 잔액을 따로 표시한다', async () => {
   renderPage(mock());
   expect(await screen.findByRole('img', { name: /순금융자산 50,000원/ })).toBeInTheDocument();
+  const profile = screen.getByRole('region', { name: '투자 구성 분석' });
+  const detail = screen.getByRole('region', { name: '상세 자산' });
+  expect(profile.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByText('항목을 선택하면 금액과 비중을 확인할 수 있어요.')).not.toBeInTheDocument();
   const legend = within(document.querySelector('.ob-legend') as HTMLElement).getByText('대출 잔액').closest('.ob-legend-row') as HTMLElement;
   expect(within(legend).getByText('4,500,000원')).toBeInTheDocument();
   expect(within(legend).getByText('49.7%')).toBeInTheDocument();
