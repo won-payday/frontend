@@ -8,3 +8,17 @@
 .consent-page .consent-label { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .consent-page .consent-action > p { margin: 0 0 8px; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
 .consent-detail-page .consent-action--detail { background: #fff; }
+
+/* Scope interaction styles to consent screens; preserve the existing bank layout. */
+.consent-page .consent-checkbox { min-height: 44px; }
+.consent-page .consent-detail-link { min-width: 44px; min-height: 44px; justify-content: center; border-radius: 8px; }
+.consent-page .consent-label strong { overflow-wrap: anywhere; }
+.consent-page :is(.consent-checkbox, .consent-all) .custom-checkbox { border-color: #737f8c; }
+.consent-page :is(.consent-checkbox, .consent-all) input:checked + .custom-checkbox { border-color: var(--woori-blue); background: var(--woori-blue); }
+@media (hover: hover) and (pointer: fine) {
+  .consent-page .consent-detail-link:hover { background: #eff5f9; color: #00568f; }
+}
+.consent-page .consent-detail-link:active { background: #d8ecfc; color: #00568f; }
+.consent-page .consent-detail-link:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
+.consent-page .consent-all[inert], .consent-page .consent-list[inert] { cursor: default; }
+.consent-page .consent-submit-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
