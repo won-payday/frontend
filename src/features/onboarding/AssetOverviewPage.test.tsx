@@ -343,6 +343,22 @@ it.each([
   expect(classify).toHaveBeenCalledWith('TX-AUTO', category, expect.any(AbortSignal));
 });
 
+it('월급 후보 입금(추정 SALARY)은 월급을 미리 선택해 보여주고 이대로 확인하면 SALARY로 저장한다', async () => {
+  const user = userEvent.setup();
+  const service = mock('salary-question');
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  renderPage(service);
+  await user.click(await screen.findByRole('button', { name: '급여와 정기지출 설정하기' }));
+  const sheet = await screen.findByRole('dialog', { name: '이 입금이 월급 맞나요?' });
+  expect(within(sheet).getByText('입금 3,200,000원')).toBeInTheDocument();
+  expect(within(sheet).getByText('자동으로 분류했어요. 맞는지 확인해 주세요.')).toBeInTheDocument();
+  expect(within(sheet).getByRole('button', { name: '월급이에요' })).toHaveAttribute('aria-pressed', 'true');
+  expect(within(sheet).getByRole('button', { name: '월급이 아니에요' })).toHaveAttribute('aria-pressed', 'false');
+  await user.click(within(sheet).getByRole('button', { name: '이대로 확인' }));
+  expect(classify).toHaveBeenCalledWith('P01-TX-SALARY', 'SALARY', expect.any(AbortSignal));
+  expect(await screen.findByRole('heading', { name: '급여와 정기지출 화면' })).toBeInTheDocument();
+});
+
 it.each([
   ['CONSENT_REQUIRED', '동의 화면으로 이동', '동의 화면'],
   ['SYNC_CONFLICT', '기관 연결로 이동', '기관 연결 화면'],

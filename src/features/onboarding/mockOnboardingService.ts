@@ -9,6 +9,7 @@ import {
   type ExpenseEdit,
   type Expenses,
   type OnboardingService,
+  type UnclearTransaction,
 } from '../../api/onboarding';
 
 /**
@@ -23,9 +24,9 @@ import {
  * - save-failed: 급여 정보 저장 실패
  * - incomplete: 설정 완료 확인 실패(completed=false)
  */
-export type OnboardingMockScenario = 'success' | 'score-pending' | 'partial' | 'assets-failed' | 'no-question' | 'save-failed' | 'incomplete';
+export type OnboardingMockScenario = 'success' | 'score-pending' | 'partial' | 'assets-failed' | 'no-question' | 'salary-question' | 'save-failed' | 'incomplete';
 
-const SCENARIOS: OnboardingMockScenario[] = ['success', 'score-pending', 'partial', 'assets-failed', 'no-question', 'save-failed', 'incomplete'];
+const SCENARIOS: OnboardingMockScenario[] = ['success', 'score-pending', 'partial', 'assets-failed', 'no-question', 'salary-question', 'save-failed', 'incomplete'];
 const AS_OF = '2026-11-25T12:00:00+09:00';
 
 export function readOnboardingScenario(search: string): OnboardingMockScenario {
@@ -121,6 +122,9 @@ function source(scheduleId: string, itemName: string, amountKrw: number, dueDay:
   };
 }
 
+/** 월급 후보 입금 확인 예시 (서버가 SALARY를 추정한 경우). */
+const SALARY_CANDIDATE: UnclearTransaction = { transactionId: 'P01-TX-SALARY', date: '2026-11-25', label: '우리상사 급여', amountKrw: 3200000, accountRef: MOCK_SALARY_ACCOUNT, recurringDay: null, candidateCategories: ['SALARY', 'OTHER_INCOME'], suggested: 'SALARY' };
+
 function baseExpenses(scenario: OnboardingMockScenario): Expenses {
   return {
     schedules: [
@@ -134,7 +138,7 @@ function baseExpenses(scenario: OnboardingMockScenario): Expenses {
       source('EXP-SECURITIES', '증권계좌 정기이체', 100000, 27, 'SAVING_INVESTMENT', '2026-11-27'),
       source('EXP-LOAN', '우리 신용대출 약정 원리금', 180000, 30, 'DEBT', '2026-11-30'),
     ],
-    needsClassification: scenario === 'no-question' ? [] : [{ transactionId: 'P01-TX-1112', date: '2026-11-12', label: '이서진', amountKrw: 30000, accountRef: MOCK_SALARY_ACCOUNT, recurringDay: 12, candidateCategories: ['FIXED_LIVING', 'TRANSFER_DUPLICATE'], suggested: null }],
+    needsClassification: scenario === 'no-question' ? [] : scenario === 'salary-question' ? [SALARY_CANDIDATE] : [{ transactionId: 'P01-TX-1112', date: '2026-11-12', label: '이서진', amountKrw: 30000, accountRef: MOCK_SALARY_ACCOUNT, recurringDay: 12, candidateCategories: ['FIXED_LIVING', 'TRANSFER_DUPLICATE'], suggested: null }],
   };
 }
 
