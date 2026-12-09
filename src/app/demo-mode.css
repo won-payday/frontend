@@ -1,0 +1,59 @@
+.demo-experience {
+  margin: 24px 0 12px;
+  padding: 18px;
+  border: 1px solid #e5eaf0;
+  border-radius: 16px;
+  background: #f7f9fc;
+}
+.demo-experience-info { display: flex; align-items: flex-start; gap: 11px; }
+.demo-experience-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #e7f1fc;
+  color: var(--woori-blue);
+}
+.demo-experience h2 { margin: 1px 0 6px; color: var(--ink); font-size: 15px; line-height: 1.4; font-weight: 700; }
+.demo-experience p { margin: 0; color: #596779; font-size: 13px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.demo-experience-reset {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid #d4e2f0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--woori-blue-dark);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.demo-experience-reset:hover { background: #edf5ff; }
+.demo-experience-dialog {
+  width: min(340px, calc(100% - 40px));
+  max-height: calc(100dvh - 48px);
+  padding: 24px 20px 20px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 12px 40px #122d4926;
+}
+.demo-experience-dialog::backdrop { background: #14213170; }
+.demo-experience-dialog-icon { width: 48px; height: 48px; border-radius: 16px; margin-bottom: 14px; }
+.demo-experience .demo-experience-dialog h2 { font-size: 19px; margin-bottom: 9px; }
+.demo-experience .demo-experience-dialog p { font-size: 14px; }
+.demo-experience-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+.demo-experience-actions .button { min-width: 0; min-height: 46px; padding: 10px 4px; font-size: 14px; }
+.demo-mode-panel { width: min(100%, 480px); margin: 0 auto; padding: 24px; background: #fff; }
+.demo-mode-panel h1 { font-size: 22px; }
+.demo-mode-panel p { line-height: 1.6; }

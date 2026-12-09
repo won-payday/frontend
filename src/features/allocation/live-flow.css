@@ -1,0 +1,65 @@
+.live-flow fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.live-flow fieldset,
+.live-flow .pd-card {
+  display: grid;
+  gap: 12px;
+}
+.live-flow h2 {
+  font-size: 18px;
+}
+.live-flow p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-flow button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #eaf4ff;
+  color: #005a98;
+  font: inherit;
+  font-weight: 600;
+}
+.live-flow button:disabled {
+  opacity: 0.5;
+}
+.live-flow input:not([type='checkbox']) {
+  width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.live-plan-line { min-width: 0; display: grid; gap: 6px; }
+.live-effects { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #f3f7fb; color: #34465a; font-size: 13px; }
+.live-effect { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.live-effect strong { color: #0067ac; font-size: 16px; }
+.live-effects small { color: #526577; font-size: 12px; }
+.live-effects summary { cursor: pointer; font-size: 12px; }
+.live-edit-form { display: grid; gap: 12px; }
+.live-edit-total { font-size: 13px; font-weight: 600; }
+
+/* Live questions use the existing analysis sheet and the shared Payday tokens. */
+.live-flow .live-analysis-progress { min-height: calc(100dvh - 170px); }
+.live-question-host { min-height: 0; padding: 0; }
+.live-question-sheet { font-family: var(--font); background: var(--c-surface); }
+.live-question-sheet fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.live-question-sheet h2 { font-size: var(--fs-heading); line-height: 1.55; overflow-wrap: anywhere; }
+.live-question-sheet button svg { flex-shrink: 0; }
+.live-question-sheet input { display: block; width: 100%; min-height: var(--h-input); border: 1px solid var(--c-line); border-radius: var(--r-input); padding: 8px 12px; font: inherit; }
+.live-question-sheet button:disabled { opacity: .5; cursor: default; }
+.analysis-stage-view .live-question-sheet .button--secondary { justify-content: center; background: var(--c-soft-blue); color: var(--c-primary); border: 0; }
+.live-question-sheet > small { display: block; margin-top: var(--gap); }
+.live-flow .live-shortfall { display: grid; gap: var(--gap); padding: var(--card-pad); border-radius: var(--r-card); background: var(--c-surface-sub); }
+.live-shortfall strong { color: var(--c-danger); }
+.live-flow .live-shortfall .button--primary { background: var(--c-primary); color: var(--c-on-primary); min-height: var(--h-btn); }
+
+.analysis-confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.analysis-confirm-actions form { display: flex; min-width: 0; margin: 0; }
+.payday-content .login-id-dialog .analysis-confirm-actions .button { min-width: 0; min-height: 44px; height: auto; margin: 0; padding: 10px 6px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.payday-content .login-id-dialog .analysis-confirm-actions > .button--secondary { background: var(--c-fill); color: var(--c-text-2); }

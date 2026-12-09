@@ -1,0 +1,1049 @@
+{
+  "sourceCommit": "af042798674508533e528c51792226febba6216f",
+  "sourceNote": "P01 2026-12-10 고정 합성 체험. 원본 Seed, 날짜별 독립 산술 및 BE 합성 통합 테스트의 검산 규칙에 따른 정적 투영. 실제 모델 발언/API 캡처 아님.",
+  "day": {
+    "date": "2026-12-10",
+    "asOf": "2026-12-10T06:00:00+09:00",
+    "payday": 10,
+    "nextPayday": "2027-01-08",
+    "scheduled": {
+      "rent": "2026-12-11",
+      "telecom": "2026-12-12",
+      "variableForecast": "2026-12-19",
+      "savingsNominal": "2026-12-20",
+      "savingsProcessing": "2026-12-21",
+      "loan": "2026-12-30",
+      "cardNominal": "2027-01-04",
+      "cardProcessing": "2027-01-04"
+    },
+    "creditedDate": "2026-12-10",
+    "id": "P01",
+    "salaryKrw": 3200000,
+    "livingKrw": 1250000,
+    "fixedAndCardKrw": 1050000,
+    "variableForecastKrw": 200000,
+    "debtKrw": 500000,
+    "savingKrw": 300000,
+    "mandatoryKrw": 2050000,
+    "discretionaryKrw": 1050000,
+    "completedVariableKrw": [
+      100000,
+      200000,
+      300000
+    ],
+    "alreadySpentSalaryKrw": 100000,
+    "selectableMaxKrw": 3100000
+  },
+  "executionAsOf": "2026-12-10T06:05:00+09:00",
+  "presets": [
+    {
+      "principalKrw": 2050000,
+      "surplusKrw": 0,
+      "unallocatedKrw": 1050000,
+      "direct": false,
+      "question": false
+    },
+    {
+      "principalKrw": 3000000,
+      "surplusKrw": 950000,
+      "unallocatedKrw": 100000,
+      "direct": false,
+      "question": false
+    },
+    {
+      "principalKrw": 3100000,
+      "surplusKrw": 1050000,
+      "unallocatedKrw": 0,
+      "direct": true,
+      "question": true
+    }
+  ],
+  "assets": {
+    "accounts": [
+      {
+        "accountRef": "P01-B001",
+        "label": "우리 급여통장",
+        "maskedNumber": "****4821",
+        "institution": "BANK",
+        "kind": "BANK",
+        "balanceKrw": 3450000,
+        "withdrawableKrw": 3450000,
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "isSalaryAccount": true,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE"
+      },
+      {
+        "accountRef": "P01-B002",
+        "label": "모의 기타 입출금 계좌",
+        "maskedNumber": null,
+        "institution": "BANK",
+        "kind": "BANK",
+        "balanceKrw": 5350000,
+        "withdrawableKrw": 5350000,
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE"
+      },
+      {
+        "accountRef": "P01-S-FREE",
+        "label": "우리자유적금",
+        "maskedNumber": null,
+        "institution": "BANK",
+        "kind": "SAVING",
+        "balanceKrw": 3300000,
+        "withdrawableKrw": null,
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE",
+        "maturity": {
+          "date": "2027-01-21",
+          "amount": null,
+          "payoutDate": null
+        }
+      },
+      {
+        "accountRef": "P01-S-WON",
+        "label": "WON 적금",
+        "maskedNumber": null,
+        "institution": "BANK",
+        "kind": "SAVING",
+        "balanceKrw": 2100000,
+        "withdrawableKrw": null,
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE",
+        "maturity": {
+          "date": "2027-05-27",
+          "amount": null,
+          "payoutDate": null
+        }
+      },
+      {
+        "accountRef": "P01-SEC001",
+        "label": "모의 증권계좌 (예수금)",
+        "maskedNumber": null,
+        "institution": "SECURITIES",
+        "kind": "SECURITIES",
+        "balanceKrw": 1000000,
+        "withdrawableKrw": 1000000,
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE"
+      }
+    ],
+    "holdings": [
+      {
+        "holdingRef": "P01-SEC001-SAMSUNG",
+        "accountRef": "P01-SEC001",
+        "label": "삼성코리아단기채권증권자투자신탁 제1호[채권]_S",
+        "currency": "KRW",
+        "valuationKrw": 2000000,
+        "internalScore": 2,
+        "riskGrade": 5,
+        "officialRiskGrade": 5,
+        "gradeSource": "OFFICIAL",
+        "classification": "CLASSIFIED",
+        "pastReturn": null,
+        "asOf": "2026-12-10T06:00:00+09:00"
+      },
+      {
+        "holdingRef": "P01-SEC001-NH",
+        "accountRef": "P01-SEC001",
+        "label": "NH-Amundi 필승 코리아 증권투자신탁[주식] Class S",
+        "currency": "KRW",
+        "valuationKrw": 6000000,
+        "internalScore": 6,
+        "riskGrade": 1,
+        "officialRiskGrade": 1,
+        "gradeSource": "OFFICIAL",
+        "classification": "CLASSIFIED",
+        "pastReturn": null,
+        "asOf": "2026-12-10T06:00:00+09:00"
+      }
+    ],
+    "groups": [
+      {
+        "kind": "CASH",
+        "amountKrw": 9800000,
+        "ratio": 0.0905730129
+      },
+      {
+        "kind": "SAVING",
+        "amountKrw": 5400000,
+        "ratio": 0.0499075786
+      },
+      {
+        "kind": "INVESTMENT",
+        "amountKrw": 8000000,
+        "ratio": 0.0739371534
+      },
+      {
+        "kind": "DEBT",
+        "amountKrw": 85000000,
+        "ratio": 0.7855822551
+      }
+    ],
+    "financialAssetsKrw": 23200000,
+    "debtKrw": 85000000,
+    "netAssetsKrw": -61800000,
+    "currentScore": 3.22222222,
+    "classifiedKrw": 14400000,
+    "unclassifiedKrw": 0,
+    "excludedKrw": 8800000,
+    "scoreDistribution": [
+      {
+        "score": 1,
+        "amountKrw": 6400000
+      },
+      {
+        "score": 2,
+        "amountKrw": 2000000
+      },
+      {
+        "score": 6,
+        "amountKrw": 6000000
+      }
+    ],
+    "scorePolicyVersion": "PAYDAY_SCORE_20261201_REVIEW",
+    "scopes": [
+      {
+        "scope": "BANK-001",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 5,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-002",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 2,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-003",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 4,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-004",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 51,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-008",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-009",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-010",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 3,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-014",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "CARD-004",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 4,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "CARD-005",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 12,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "WOORICARD",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 17,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-001",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-002",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-003",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-004",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:00:00+09:00",
+        "itemCount": 2,
+        "allPagesFetched": true,
+        "warning": null
+      }
+    ],
+    "asOf": "2026-12-10T06:00:00+09:00",
+    "payrollRecommendation": {
+      "salaryAccountRef": "P01-B001",
+      "employer": "모의회사 P01",
+      "payday": 10,
+      "sampleCount": 4
+    }
+  },
+  "assetsAfterDirectDeposit": {
+    "accounts": [
+      {
+        "accountRef": "P01-B001",
+        "label": "우리 급여통장",
+        "maskedNumber": "****4821",
+        "institution": "BANK",
+        "kind": "BANK",
+        "balanceKrw": 2400000,
+        "withdrawableKrw": 2400000,
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "isSalaryAccount": true,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE"
+      },
+      {
+        "accountRef": "P01-B002",
+        "label": "모의 기타 입출금 계좌",
+        "maskedNumber": null,
+        "institution": "BANK",
+        "kind": "BANK",
+        "balanceKrw": 5350000,
+        "withdrawableKrw": 5350000,
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE"
+      },
+      {
+        "accountRef": "P01-S-FREE",
+        "label": "우리자유적금",
+        "maskedNumber": null,
+        "institution": "BANK",
+        "kind": "SAVING",
+        "balanceKrw": 3300000,
+        "withdrawableKrw": null,
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE",
+        "maturity": {
+          "date": "2027-01-21",
+          "amount": null,
+          "payoutDate": null
+        }
+      },
+      {
+        "accountRef": "P01-S-WON",
+        "label": "WON 적금",
+        "maskedNumber": null,
+        "institution": "BANK",
+        "kind": "SAVING",
+        "balanceKrw": 2100000,
+        "withdrawableKrw": null,
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE",
+        "maturity": {
+          "date": "2027-05-27",
+          "amount": null,
+          "payoutDate": null
+        }
+      },
+      {
+        "accountRef": "P01-SEC001",
+        "label": "모의 증권계좌 (예수금)",
+        "maskedNumber": null,
+        "institution": "SECURITIES",
+        "kind": "SECURITIES",
+        "balanceKrw": 2050000,
+        "withdrawableKrw": 2050000,
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "isSalaryAccount": false,
+        "isLivingAccount": false,
+        "certainty": "CONFIRMED",
+        "riskGrade": 6,
+        "gradeSource": "PAYDAY_RULE"
+      }
+    ],
+    "holdings": [
+      {
+        "holdingRef": "P01-SEC001-SAMSUNG",
+        "accountRef": "P01-SEC001",
+        "label": "삼성코리아단기채권증권자투자신탁 제1호[채권]_S",
+        "currency": "KRW",
+        "valuationKrw": 2000000,
+        "internalScore": 2,
+        "riskGrade": 5,
+        "officialRiskGrade": 5,
+        "gradeSource": "OFFICIAL",
+        "classification": "CLASSIFIED",
+        "pastReturn": null,
+        "asOf": "2026-12-10T06:05:00+09:00"
+      },
+      {
+        "holdingRef": "P01-SEC001-NH",
+        "accountRef": "P01-SEC001",
+        "label": "NH-Amundi 필승 코리아 증권투자신탁[주식] Class S",
+        "currency": "KRW",
+        "valuationKrw": 6000000,
+        "internalScore": 6,
+        "riskGrade": 1,
+        "officialRiskGrade": 1,
+        "gradeSource": "OFFICIAL",
+        "classification": "CLASSIFIED",
+        "pastReturn": null,
+        "asOf": "2026-12-10T06:05:00+09:00"
+      }
+    ],
+    "groups": [
+      {
+        "kind": "CASH",
+        "amountKrw": 9800000,
+        "ratio": 0.0905730129
+      },
+      {
+        "kind": "SAVING",
+        "amountKrw": 5400000,
+        "ratio": 0.0499075786
+      },
+      {
+        "kind": "INVESTMENT",
+        "amountKrw": 8000000,
+        "ratio": 0.0739371534
+      },
+      {
+        "kind": "DEBT",
+        "amountKrw": 85000000,
+        "ratio": 0.7855822551
+      }
+    ],
+    "financialAssetsKrw": 23200000,
+    "debtKrw": 85000000,
+    "netAssetsKrw": -61800000,
+    "currentScore": 3.07119741,
+    "classifiedKrw": 15450000,
+    "unclassifiedKrw": 0,
+    "excludedKrw": 7750000,
+    "scoreDistribution": [
+      {
+        "score": 1,
+        "amountKrw": 7450000
+      },
+      {
+        "score": 2,
+        "amountKrw": 2000000
+      },
+      {
+        "score": 6,
+        "amountKrw": 6000000
+      }
+    ],
+    "scorePolicyVersion": "PAYDAY_SCORE_20261201_REVIEW",
+    "scopes": [
+      {
+        "scope": "BANK-001",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 5,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-002",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 2,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-003",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 4,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-004",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 52,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-008",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-009",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-010",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 3,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "BANK-014",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "CARD-004",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 4,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "CARD-005",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 12,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "WOORICARD",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 17,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-001",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-002",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 1,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-003",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 2,
+        "allPagesFetched": true,
+        "warning": null
+      },
+      {
+        "scope": "SEC-004",
+        "status": "SUCCESS",
+        "asOf": "2026-12-10T06:05:00+09:00",
+        "itemCount": 2,
+        "allPagesFetched": true,
+        "warning": null
+      }
+    ],
+    "asOf": "2026-12-10T06:05:00+09:00",
+    "payrollRecommendation": {
+      "salaryAccountRef": "P01-B001",
+      "employer": "모의회사 P01",
+      "payday": 10,
+      "sampleCount": 4
+    }
+  },
+  "expenses": {
+    "schedules": [
+      {
+        "scheduleId": "P01-EXP-RENT",
+        "itemType": "RENT",
+        "itemName": "월세",
+        "counterpartyLabel": null,
+        "amountKrw": 650000,
+        "dueDay": 11,
+        "paymentMethod": "BANK",
+        "paymentAccountRef": "P01-B001",
+        "purpose": "LIVING",
+        "active": true,
+        "certainty": "CONFIRMED",
+        "expectedProcessingDate": "2026-12-11",
+        "sourceType": "MOCK_SOURCE",
+        "sourceAmountKrw": null,
+        "sourceExpectedProcessingDate": null
+      },
+      {
+        "scheduleId": "P01-EXP-TEL",
+        "itemType": "TELECOM",
+        "itemName": "통신비",
+        "counterpartyLabel": null,
+        "amountKrw": 100000,
+        "dueDay": 12,
+        "paymentMethod": "BANK",
+        "paymentAccountRef": "P01-B001",
+        "purpose": "LIVING",
+        "active": true,
+        "certainty": "CONFIRMED",
+        "expectedProcessingDate": "2026-12-12",
+        "sourceType": "MOCK_SOURCE",
+        "sourceAmountKrw": null,
+        "sourceExpectedProcessingDate": null
+      }
+    ],
+    "institutionSchedules": [
+      {
+        "scheduleId": "example-card-source",
+        "itemType": "CARD_BILL",
+        "itemName": "카드대금",
+        "counterpartyLabel": null,
+        "amountKrw": 300000,
+        "dueDay": 4,
+        "paymentMethod": "CARD",
+        "paymentAccountRef": "P01-B001",
+        "purpose": "CARD",
+        "active": true,
+        "certainty": "CONFIRMED",
+        "expectedProcessingDate": "2027-01-04",
+        "sourceType": "MOCK_SOURCE",
+        "sourceAmountKrw": 300000,
+        "sourceExpectedProcessingDate": "2027-01-04"
+      },
+      {
+        "scheduleId": "example-loan-source",
+        "itemType": "LOAN_INSTALLMENT",
+        "itemName": "대출 상환금",
+        "counterpartyLabel": null,
+        "amountKrw": 500000,
+        "dueDay": 30,
+        "paymentMethod": "BANK",
+        "paymentAccountRef": "P01-B001",
+        "purpose": "DEBT",
+        "active": true,
+        "certainty": "CONFIRMED",
+        "expectedProcessingDate": "2026-12-30",
+        "sourceType": "MOCK_SOURCE",
+        "sourceAmountKrw": 500000,
+        "sourceExpectedProcessingDate": "2026-12-30"
+      },
+      {
+        "scheduleId": "example-saving-source",
+        "itemType": "SAVINGS_AUTO_DEPOSIT",
+        "itemName": "저축·투자 납입금",
+        "counterpartyLabel": null,
+        "amountKrw": 300000,
+        "dueDay": 20,
+        "paymentMethod": "BANK",
+        "paymentAccountRef": "P01-B001",
+        "purpose": "SAVING_INVESTMENT",
+        "active": true,
+        "certainty": "ESTIMATED",
+        "expectedProcessingDate": "2026-12-21",
+        "sourceType": "MOCK_SOURCE",
+        "sourceAmountKrw": 300000,
+        "sourceExpectedProcessingDate": "2026-12-21"
+      }
+    ],
+    "needsClassification": []
+  },
+  "calendarEntries": [
+    {
+      "entryId": "P01-SAL-20260825",
+      "date": "2026-09-10",
+      "label": "급여 입금",
+      "amountKrw": 3200000,
+      "direction": "IN",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-RENT",
+      "date": "2026-09-11",
+      "label": "생활비 지출",
+      "amountKrw": 650000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-TEL",
+      "date": "2026-09-12",
+      "label": "생활비 지출",
+      "amountKrw": 100000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-VAR",
+      "date": "2026-09-13",
+      "label": "생활비 지출",
+      "amountKrw": 100000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-FREE",
+      "date": "2026-09-23",
+      "label": "저축·투자 납입",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-WON",
+      "date": "2026-09-25",
+      "label": "저축·투자 납입",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-LOAN",
+      "date": "2026-09-30",
+      "label": "대출 상환",
+      "amountKrw": 500000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202609-CARD",
+      "date": "2026-10-06",
+      "label": "생활비 지출",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-SAL-20260923",
+      "date": "2026-10-08",
+      "label": "급여 입금",
+      "amountKrw": 3200000,
+      "direction": "IN",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-RENT",
+      "date": "2026-10-10",
+      "label": "생활비 지출",
+      "amountKrw": 650000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-TEL",
+      "date": "2026-10-14",
+      "label": "생활비 지출",
+      "amountKrw": 100000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-VAR",
+      "date": "2026-10-15",
+      "label": "생활비 지출",
+      "amountKrw": 200000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-FREE",
+      "date": "2026-10-21",
+      "label": "저축·투자 납입",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-WON",
+      "date": "2026-10-29",
+      "label": "저축·투자 납입",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-LOAN",
+      "date": "2026-11-01",
+      "label": "대출 상환",
+      "amountKrw": 500000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202610-CARD",
+      "date": "2026-11-07",
+      "label": "생활비 지출",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-SAL-20261023",
+      "date": "2026-11-10",
+      "label": "급여 입금",
+      "amountKrw": 3200000,
+      "direction": "IN",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-RENT",
+      "date": "2026-11-13",
+      "label": "생활비 지출",
+      "amountKrw": 650000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-TEL",
+      "date": "2026-11-14",
+      "label": "생활비 지출",
+      "amountKrw": 100000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-VAR",
+      "date": "2026-11-15",
+      "label": "생활비 지출",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-FREE",
+      "date": "2026-11-22",
+      "label": "저축·투자 납입",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-WON",
+      "date": "2026-11-26",
+      "label": "저축·투자 납입",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-LOAN",
+      "date": "2026-12-02",
+      "label": "대출 상환",
+      "amountKrw": 500000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-202611-CARD",
+      "date": "2026-12-06",
+      "label": "생활비 지출",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-SAL-20261125",
+      "date": "2026-12-10",
+      "label": "급여 입금",
+      "amountKrw": 3200000,
+      "direction": "IN",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-BONUS-20261125",
+      "date": "2026-12-10",
+      "label": "기타 입금",
+      "amountKrw": 100000,
+      "direction": "IN",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "P01-EXCLUDED-20261125",
+      "date": "2026-12-10",
+      "label": "기타 출금",
+      "amountKrw": 100000,
+      "direction": "OUT",
+      "state": "POSTED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "demo-rent",
+      "date": "2026-12-11",
+      "label": "월세",
+      "amountKrw": 650000,
+      "direction": "OUT",
+      "state": "SCHEDULED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "demo-tel",
+      "date": "2026-12-12",
+      "label": "통신비",
+      "amountKrw": 100000,
+      "direction": "OUT",
+      "state": "SCHEDULED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "demo-variable",
+      "date": "2026-12-19",
+      "label": "변동 생활비 예상",
+      "amountKrw": 200000,
+      "direction": "OUT",
+      "state": "ESTIMATED",
+      "certainty": "ESTIMATED"
+    },
+    {
+      "entryId": "demo-saving",
+      "date": "2026-12-21",
+      "label": "자동이체 예정",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "ESTIMATED",
+      "certainty": "ESTIMATED"
+    },
+    {
+      "entryId": "demo-loan",
+      "date": "2026-12-30",
+      "label": "대출 상환 예정",
+      "amountKrw": 500000,
+      "direction": "OUT",
+      "state": "SCHEDULED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "demo-card",
+      "date": "2027-01-04",
+      "label": "카드대금 결제 예정",
+      "amountKrw": 300000,
+      "direction": "OUT",
+      "state": "SCHEDULED",
+      "certainty": "CONFIRMED"
+    },
+    {
+      "entryId": "demo-next-payday",
+      "date": "2027-01-08",
+      "label": "급여 입금 예정",
+      "amountKrw": null,
+      "direction": "IN",
+      "state": "ESTIMATED",
+      "certainty": "ESTIMATED"
+    }
+  ],
+  "savingBonus": {
+    "amountKrw": 3906,
+    "maturityDate": "2027-01-21"
+  }
+}

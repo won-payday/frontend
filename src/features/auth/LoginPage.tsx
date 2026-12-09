@@ -1,0 +1,289 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ChevronLeft, CircleX } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { authFailure, login } from '../../api/auth';
+import { useSession } from '../../app/SessionContext';
+import { isDemoAccount } from './demoAccount';
+import './signup.css';
+
+const SPLASH_DURATION_MS = 1500;
+const USER_ID_MAX_LENGTH = 10;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 15;
+
+function normalizeUserId(value: string) {
+  const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return normalized.slice(0, USER_ID_MAX_LENGTH);
+}
+
+export function LoginPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { signIn, liveAuth, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice } = useSession();
+  const forcedNotice = sessionExpired === true && !expiryNoticeAcknowledged && location.state?.authEnded === true;
+  // 강제 로그인 이동 및 회원가입 복귀 시 시작 화면을 생략한다.
+  const [showSplash, setShowSplash] = useState(() => !forcedNotice && location.state?.skipSplash !== true);
+  const [userId, setUserId] = useState('');
+  const [userIdInputRevision, setUserIdInputRevision] = useState(0);
+  const [password, setPassword] = useState('');
+  const [failure, setFailure] = useState<ReturnType<typeof authFailure> | null>(null);
+  const [pending, setPending] = useState(false);
+  const [loginNotice, setLoginNotice] = useState('');
+  const requestRef = useRef<AbortController | null>(null);
+  const loginNoticeTimerRef = useRef<number | null>(null);
+  const loginFailed = failure === 'credentials';
+  const userIdRef = useRef<HTMLInputElement>(null);
+  const userIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const missingIdDialogRef = useRef<HTMLDialogElement>(null);
+  const missingIdDialogActive = useRef(false);
+
+  useEffect(() => {
+    const dialog = missingIdDialogRef.current;
+    if (forcedNotice && !showSplash && dialog && !dialog.open) {
+      missingIdDialogActive.current = true;
+      dialog.showModal();
+    }
+  }, [forcedNotice, showSplash]);
+  const invalidUserId = userId !== normalizeUserId(userId);
+  const invalidPassword = liveAuth
+    ? password.length > 128
+    : password.length > 0 && (
+      password.length < PASSWORD_MIN_LENGTH ||
+      password.length > PASSWORD_MAX_LENGTH ||
+      /[^!-~]/.test(password)
+    );
+  const canSubmit = Boolean(userId && password && !invalidUserId && !invalidPassword && !pending);
+
+  useEffect(() => {
+    if (!showSplash) return;
+    const timer = window.setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [showSplash]);
+
+  useEffect(() => () => {
+    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
+  }, []);
+
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  useLayoutEffect(() => {
+    const input = userIdRef.current;
+    const selection = userIdSelectionRef.current;
+    if (!input || !selection) return;
+
+    input.setSelectionRange(selection.start, selection.end);
+    userIdSelectionRef.current = null;
+  }, [userIdInputRevision]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSubmit || requestRef.current) return;
+
+    if (!liveAuth) {
+      if (isDemoAccount(userId, password)) signIn();
+      else setFailure('credentials');
+      return;
+    }
+
+    const request = new AbortController();
+    requestRef.current = request;
+    setFailure(null);
+    setPending(true);
+    try {
+      const session = await login(userId, password, request.signal);
+      if (!request.signal.aborted) signIn(session);
+    } catch (error) {
+      if (!request.signal.aborted) setFailure(authFailure(error));
+    } finally {
+      requestRef.current = null;
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
+  function showAlternativeLoginNotice() {
+    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
+    setLoginNotice('현재 다른 로그인 방법을 제공하지 않습니다.');
+    loginNoticeTimerRef.current = window.setTimeout(() => {
+      setLoginNotice('');
+      loginNoticeTimerRef.current = null;
+    }, 1000);
+  }
+
+  function handleLoginBack() {
+    requestRef.current?.abort();
+    setPending(false);
+    if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
+    loginNoticeTimerRef.current = null;
+    setLoginNotice('');
+    setShowSplash(true);
+  }
+
+  if (showSplash) {
+    return (
+      <main className="login-page">
+        <div className="login-splash" role="status" aria-label="우리WON뱅킹 시작 화면">
+          <img className="won-icon won-icon--splash" src="/payday/won_bank.png" alt="" aria-hidden="true" />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="login-page">
+      <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleLoginBack}>
+        <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
+      </button>
+      <div className="login-brand" aria-label="우리WON뱅킹">
+        <span className="woori-symbol" aria-hidden="true">W</span>
+        <span>우리WON뱅킹</span>
+      </div>
+      <section className="login-content" aria-labelledby="login-title">
+        <h1 id="login-title">아이디 로그인</h1>
+        <p className="body-copy">아이디와 비밀번호를 입력해 주세요.</p>
+        <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+          <label className="form-field">
+            <span>아이디</span>
+            <input
+              autoComplete="username"
+              autoCapitalize="characters"
+              ref={userIdRef}
+              readOnly={pending}
+              className="login-user-id"
+              name="username"
+              value={userId}
+              aria-invalid={invalidUserId || loginFailed}
+              aria-describedby={invalidUserId ? 'login-user-id-error' : loginFailed ? 'login-credentials-error' : undefined}
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+                const selectionStart = event.currentTarget.selectionStart ?? value.length;
+                const selectionEnd = event.currentTarget.selectionEnd ?? selectionStart;
+                userIdSelectionRef.current = {
+                  start: normalizeUserId(value.slice(0, selectionStart)).length,
+                  end: normalizeUserId(value.slice(0, selectionEnd)).length,
+                };
+                setUserId(normalizeUserId(value));
+                setUserIdInputRevision((revision) => revision + 1);
+                setFailure(null);
+              }}
+              placeholder="최대 10자리 입력(영문+숫자)"
+            />
+          </label>
+          {invalidUserId && (
+            <p className="login-field-error" id="login-user-id-error" role="alert">아이디는 영문과 숫자로 최대 10자까지 입력해 주세요.</p>
+          )}
+          <div className="form-field">
+            <label htmlFor="login-password">비밀번호</label>
+            <div className="login-password-entry">
+              <input
+                id="login-password"
+                autoComplete="current-password"
+                ref={passwordRef}
+                name="password"
+                type="password"
+                value={password}
+                readOnly={!userId || pending}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return;
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }}
+                aria-invalid={invalidPassword || loginFailed}
+                aria-describedby={invalidPassword ? 'login-password-error' : loginFailed ? 'login-credentials-error' : undefined}
+                onFocus={() => {
+                  const dialog = missingIdDialogRef.current;
+                  if (!userId && dialog && !missingIdDialogActive.current) {
+                    missingIdDialogActive.current = true;
+                    dialog.showModal();
+                  }
+                }}
+                onChange={(event) => {
+                  if (!userId) return;
+                  setPassword(event.target.value);
+                  setFailure(null);
+                }}
+                placeholder="비밀번호 입력"
+              />
+              {password.length > 0 && (
+                <div className="login-password-tools">
+                  <span aria-label="비밀번호 글자 수">{password.length}자</span>
+                  <button
+                    aria-label="비밀번호 전체 삭제"
+                    disabled={pending}
+                    type="button"
+                    onClick={() => {
+                      setPassword('');
+                      setFailure(null);
+                      passwordRef.current?.focus();
+                    }}
+                  >
+                    <CircleX aria-hidden="true" size={20} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          {failure === 'unavailable' && <p className="login-field-error" role="alert">서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
+          {failure === 'unexpected' && <p className="login-field-error" role="alert">로그인 요청을 처리하지 못했어요. 다시 시도해 주세요.</p>}
+          {invalidPassword && (
+            <p className="login-field-error" id="login-password-error" role="alert">{liveAuth ? '비밀번호는 최대 128자까지 입력해 주세요.' : '비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.'}</p>
+          )}
+          {loginFailed && (
+            <p className="login-field-error" id="login-credentials-error" role="alert">
+              아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
+            </p>
+          )}
+          <button className="button button--primary" disabled={!canSubmit} type="submit">
+            로그인
+          </button>
+          <p className="login-signup-link">
+            처음이신가요?
+            <Link
+              to={{ pathname: '/signup', search: location.search }}
+              aria-disabled={pending || undefined}
+              onClick={(event) => {
+                if (pending) event.preventDefault();
+              }}
+            >
+              회원가입
+            </Link>
+          </p>
+          <div className="login-help" aria-label="로그인 도움말">
+            <button disabled type="button">아이디나 비밀번호를 잊으셨나요?</button>
+          </div>
+          <button
+            className="button login-alternative"
+            type="button"
+            onClick={showAlternativeLoginNotice}
+          >
+            다른 방법으로 로그인
+          </button>
+        </form>
+        {!liveAuth && <p className="demo-note">시연용 로그인입니다. 입력한 값은 저장하거나 전송하지 않습니다.</p>}
+      </section>
+      {loginNotice && <div className="toast-message login-alternative-notice" role="status">{loginNotice}</div>}
+      <dialog
+        aria-labelledby="login-dialog-message"
+        className="login-id-dialog"
+        ref={missingIdDialogRef}
+        onClose={() => {
+          if (forcedNotice) {
+            acknowledgeExpiryNotice?.();
+            navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+              replace: true,
+              state: { ...location.state, authEnded: false, skipSplash: true },
+            });
+          }
+          userIdRef.current?.focus();
+          missingIdDialogActive.current = false;
+        }}
+      >
+        <p id="login-dialog-message">{forcedNotice ? '로그인이 만료되었거나 종료되었어요. 다시 로그인해 주세요.' : '아이디를 입력해주세요.'}</p>
+        <form method="dialog" onSubmit={() => { if (forcedNotice) acknowledgeExpiryNotice?.(); }}>
+          <button className="button button--primary" type="submit">확인</button>
+        </form>
+      </dialog>
+    </main>
+  );
+}

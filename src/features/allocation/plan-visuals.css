@@ -1,0 +1,19 @@
+.live-flow .pd-card > h2 { margin: 0 0 2px; font-size: var(--fs-heading); }
+.live-flow .pd-card { padding: 16px; }
+.live-money-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; gap: 10px; font-size: 14px; }
+.live-money-row > span { color: var(--c-text-2); overflow-wrap: anywhere; }
+.live-money-row > strong { color: var(--c-text); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.live-summary { display: grid; gap: 8px; padding: 12px; margin-bottom: 12px; border-radius: 12px; background: var(--c-surface-sub); }
+.live-flow .pd-card .live-summary { margin: 0; background: var(--c-surface); }
+.live-flow .live-plan-line + .live-plan-line { border-top: 1px solid var(--c-line); padding-top: 12px; }
+.live-plan-line > small, .live-meta { color: var(--c-text-2); }
+.live-tradeoff { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: baseline; }
+.live-tradeoff.is-good > b { color: #16704b; }
+.live-tradeoff.is-caution > b { color: #92530b; }
+.live-flow .live-notice { padding: 10px 12px; border-radius: 10px; color: #92530b; background: #fff5e3; font-size: 13px; line-height: 1.5; }
+.live-flow .live-notice.is-error { color: #b42318; background: #fff2f0; }
+.live-flow button.live-primary-action { background: var(--c-primary); color: var(--c-on-primary, #fff); min-height: 48px; }
+.live-flow button.live-primary-action:disabled { background: var(--c-fill); color: var(--c-text-3); opacity: 1; }
+.live-edit-form label { display: grid; gap: 6px; }
+.live-edit-form input { border: 1px solid var(--c-line-strong); border-radius: 10px; min-height: 44px; }
+.live-edit-form input:read-only { background: var(--c-fill); }
