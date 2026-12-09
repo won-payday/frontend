@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
+import { logoutBrowserSession, restoreBrowserSession, signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
 import { isReservedSignupLoginId, mockSignup, readSignupScenario } from './mockSignup';
 import {
@@ -60,6 +60,8 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
   const checkRef = useRef<AbortController | null>(null);
   const [failure, setFailure] = useState<SignupFailure | null>(null);
   const [pending, setPending] = useState(false);
+  const [studentRecovery, setStudentRecovery] = useState<'required' | 'clearing' | 'failed' | 'cleared' | null>(null);
+  const recoveryRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const loginIdRef = useRef<HTMLInputElement>(null);
   const loginIdSelectionRef = useRef<{ start: number; end: number } | null>(null);
@@ -78,15 +80,16 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
     : /\s/u.test(normalizedName) ? '이름은 공백 없이 입력해 주세요.'
     : null;
   const validId = isValidLoginId(loginId) && (!student || /^STU[A-Z0-9]{1,7}$/.test(loginId));
+  const needsRecovery = studentRecovery !== null && studentRecovery !== 'cleared';
   const canSubmit =
-    validId && (!student || liveAuth === true) &&
+    !needsRecovery && validId && (!student || liveAuth === true) &&
     (!liveAuth || checkedId === loginId) &&
     !checking && isValidNickname(name) &&
     isValidSignupPassword(password) &&
     passwordConfirm === password &&
     !pending;
 
-  useEffect(() => () => { requestRef.current?.abort(); checkRef.current?.abort(); }, []);
+  useEffect(() => () => { requestRef.current?.abort(); checkRef.current?.abort(); recoveryRef.current?.abort(); }, []);
 
   // 아이디를 정제한 뒤에도 입력 중이던 커서 위치를 유지한다.
   useLayoutEffect(() => {
@@ -115,7 +118,8 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
   </main>;
 
   async function handleCheck() {
-    if (!validId || (student && !liveAuth) || pending || checkRef.current) return;
+    if (!validId || (student && !liveAuth) || needsRecovery || recoveryRef.current || pending || checkRef.current) return;
+    setStudentRecovery(null);
     const request = new AbortController();
     checkRef.current = request;
     setChecking(true);
@@ -133,6 +137,10 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
     } catch (error) {
       if (!request.signal.aborted) {
         const status = isAxiosError(error) ? error.response?.status : undefined;
+        if (student && status === 403) {
+          setStudentRecovery('required');
+          return;
+        }
         setCheckMessage(status === 503
           ? '지금은 아이디 중복 확인을 이용할 수 없어요. 잠시 후 다시 시도해 주세요.'
           : status === 429
@@ -149,7 +157,7 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSubmit || requestRef.current) return;
+    if (!canSubmit || requestRef.current || recoveryRef.current) return;
 
     const request = new AbortController();
     requestRef.current = request;
@@ -171,6 +179,12 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
       }
     } catch (error) {
       if (!request.signal.aborted) {
+        if (student && isAxiosError(error) && error.response?.status === 403) {
+          setCheckedId('');
+          setCheckMessage('');
+          setStudentRecovery('required');
+          return;
+        }
         const reason = signupFailure(error);
         if (reason === 'loginIdUnavailable') { setCheckedId(''); setCheckMessage(''); }
         setFailure(reason);
@@ -181,7 +195,35 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
     }
   }
 
+  async function handleStudentRecovery() {
+    if (!student || !liveAuth || isAuthenticated || !needsRecovery || recoveryRef.current || pending || checking) return;
+    const request = new AbortController();
+    recoveryRef.current = request;
+    setStudentRecovery('clearing');
+    setCheckedId('');
+    setCheckMessage('');
+    setFailure(null);
+    try {
+      // 다른 탭에서 유효한 로그인이 생겼으면 쿠키를 삭제하지 않고 그 세션만 복원한다.
+      const existing = await restoreBrowserSession(request.signal);
+      if (request.signal.aborted) return;
+      if (existing) {
+        setStudentRecovery(null);
+        signIn(existing);
+        return;
+      }
+      // 서버가 무효화한 HttpOnly 쿠키는 명시적인 사용자 요청으로만 정리한다.
+      await logoutBrowserSession();
+      if (!request.signal.aborted) setStudentRecovery('cleared');
+    } catch {
+      if (!request.signal.aborted) setStudentRecovery('failed');
+    } finally {
+      if (recoveryRef.current === request) recoveryRef.current = null;
+    }
+  }
+
   function handleBack() {
+    recoveryRef.current?.abort();
     requestRef.current?.abort();
     checkRef.current?.abort();
     navigate({ pathname: '/login', search: location.search }, { state: LOGIN_RETURN_STATE });
@@ -233,12 +275,12 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
               placeholder={student ? 'STU + 영문 대문자·숫자 1~7자' : '영문 대문자·숫자 1~10자'}
             />
               </label>
-              <button className={`button signup-id-check${checkedId === loginId && loginId ? ' is-checked' : ''}`} type="button" aria-label="아이디 중복 확인" disabled={!validId || checking || pending} onClick={() => void handleCheck()}>
+              <button className={`button signup-id-check${checkedId === loginId && loginId ? ' is-checked' : ''}`} type="button" aria-label="아이디 중복 확인" disabled={!validId || checking || pending || needsRecovery} onClick={() => void handleCheck()}>
                 {checking ? '확인 중…' : '중복 확인'}
               </button>
             </div>
             <div className="signup-feedback">
-              {student && !checking && !checkMessage && !loginIdUnavailable && <p className="signup-field-message signup-hint">STU로 시작하는 아이디를 정하고 중복 확인을 해 주세요.</p>}
+              {student && !studentRecovery && !checking && !checkMessage && !loginIdUnavailable && <p className="signup-field-message signup-hint">STU로 시작하는 아이디를 정하고 중복 확인을 해 주세요.</p>}
               {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
               {loginIdUnavailable && (
                 <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
@@ -312,6 +354,23 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
           </div>
 
           <div className="signup-actions">
+            {needsRecovery && (
+              <>
+                {studentRecovery === 'clearing' ? (
+                  <p className="signup-pending" role="status">이전 로그인 정보를 확인하고 있어요…</p>
+                ) : (
+                  <p className="login-field-error signup-failure" role="alert">
+                    {studentRecovery === 'failed'
+                      ? '이전 로그인 정보를 정리하지 못했어요. 다시 시도해 주세요.'
+                      : '학생 가입이 허용되지 않았어요. 이전 로그인 정보가 남아 있을 수 있어요. 정리 후 다시 시도하고, 계속 안 되면 진행자에게 알려 주세요.'}
+                  </p>
+                )}
+                <button className="button signup-id-check" type="button" disabled={studentRecovery === 'clearing'} onClick={() => void handleStudentRecovery()}>
+                  이전 로그인 정보 정리 후 다시 시도
+                </button>
+              </>
+            )}
+            {studentRecovery === 'cleared' && <p className="signup-pending" role="status">이전 로그인 정보를 정리했어요. 아이디 중복 확인을 다시 해 주세요.</p>}
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
             )}
