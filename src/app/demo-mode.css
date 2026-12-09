@@ -57,3 +57,13 @@
 .demo-mode-panel { width: min(100%, 480px); margin: 0 auto; padding: 24px; background: #fff; }
 .demo-mode-panel h1 { font-size: 22px; }
 .demo-mode-panel p { line-height: 1.6; }
+
+.judge-entry { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 32px 24px; }
+.judge-entry h1 { margin: 0; font-size: 26px; letter-spacing: -.04em; color: var(--ink); }
+.judge-entry p { margin: 0; color: #536275; word-break: keep-all; }
+.judge-entry form { display: grid; gap: 12px; }
+.judge-entry label { font-size: 14px; font-weight: 700; color: var(--ink); }
+.judge-entry input { box-sizing: border-box; width: 100%; min-height: 52px; border: 1px solid #ccd8e5; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; }
+.judge-entry input:focus { outline: 2px solid var(--woori-blue); outline-offset: 2px; }
+.judge-entry .button { width: 100%; min-height: 48px; }
+.judge-entry [role="alert"] { color: #a83b35; font-size: 14px; }

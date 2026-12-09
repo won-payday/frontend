@@ -74,3 +74,11 @@ it('Cookie 회원가입 응답은 브라우저에 토큰을 보관하지 않는�
   }));
   await expect(signup(input, new AbortController().signal)).resolves.toEqual({ ...loginData, tokenType: 'Cookie', accessToken: '' });
 });
+
+it('API-39 초대 세션 여부를 서버 응답에서 복원한다', async () => {
+  const { restoreBrowserSession } = await import('./auth');
+  server.use(http.get(base + '/auth/session', () => HttpResponse.json({
+    success: true, data: { userId: 'user_test', demoInvite: true }, error: null,
+  })));
+  await expect(restoreBrowserSession(new AbortController().signal, true)).resolves.toMatchObject({ demoInvite: true, tokenType: 'Cookie', user: { id: 'user_test' } });
+});
