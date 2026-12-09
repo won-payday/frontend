@@ -1,4 +1,3 @@
-import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -94,7 +93,7 @@ it('아이디의 소문자는 대문자로 바꾸고 영문·숫자 10자만 남
 it.each([
   ['7자', { password: 'abcdefg' }, '비밀번호는 8자 이상 입력해 주세요.', fields.password],
   ['공백만', { password: '        ' }, '공백만으로는 비밀번호를 만들 수 없어요.', fields.password],
-  ['72바이트 초과', { password: 'a'.repeat(73) }, '비밀번호가 너무 길어요. 영문 기준 최대 72자이며, 한글 등은 더 짧게 입력해 주세요.', fields.password],
+  ['72바이트 초과', { password: 'a'.repeat(73) }, '비밀번호가 너무 길어요. 영문 기준 72자까지 입력할 수 있어요.', fields.password],
   ['확인 불일치', { password: 'secret-pass', confirm: 'secret-pas' }, '비밀번호가 일치하지 않아요.', fields.confirm],
 ])('%s이면 안내 문구를 보여 주고 가입 버튼을 막는다', (_, values, message, field) => {
   renderSignup();
@@ -184,16 +183,10 @@ describe('시연 모드', () => {
     fillForm();
     fireEvent.click(fields.submit());
 
-    const status = screen.getByRole('status', { name: '회원가입 진행 상태' });
-    expect(status).toHaveTextContent('가입 중…');
-    expect(status.closest('[aria-busy="true"]')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('가입 중…');
     expect(fields.submit()).toBeDisabled();
     expect(fields.loginId()).toHaveAttribute('readonly');
     expect(fields.password()).toHaveAttribute('readonly');
-    const loginLink = screen.getByRole('link', { name: '로그인' });
-    expect(loginLink).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(loginLink);
-    expect(screen.getByRole('heading', { name: '회원가입' })).toBeInTheDocument();
     // 중복 제출은 무시한다.
     fireEvent.submit(fields.submit().closest('form') as HTMLFormElement);
 
@@ -272,7 +265,7 @@ describe('실서버 모드', () => {
     ));
     fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
     await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
-    expect(screen.getByText('사용할 수 있는 아이디예요.')).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('status')).toHaveTextContent('사용할 수 있는 아이디예요.');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -343,60 +336,6 @@ describe('실서버 모드', () => {
     fireEvent.change(fields.loginId(), { target: { value: 'OTHERUSER' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
-});
-
-it('회원가입 비밀번호 표시를 각각 제어하고 영역을 벗어나면 숨긴다', () => {
-  renderSignup();
-  fillForm();
-  const toggle = screen.getByRole('button', { name: '비밀번호 표시' });
-  fireEvent.click(toggle);
-  expect(fields.password()).toHaveAttribute('type', 'text');
-  expect(fields.confirm()).toHaveAttribute('type', 'password');
-  fireEvent.blur(toggle, { relatedTarget: fields.confirm() });
-  expect(fields.password()).toHaveAttribute('type', 'password');
-  const confirmToggle = screen.getByRole('button', { name: '비밀번호 확인 표시' });
-  fireEvent.click(confirmToggle);
-  expect(fields.confirm()).toHaveAttribute('type', 'text');
-  fireEvent.blur(confirmToggle, { relatedTarget: fields.name() });
-  expect(fields.confirm()).toHaveAttribute('type', 'password');
-  expect(fields.submit()).toBeEnabled();
-});
-
-it('아이디 확인 완료 상태는 아이디를 수정하면 해제한다', async () => {
-  renderSignup();
-  fillForm();
-  fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
-  expect(await screen.findByRole('button', { name: '아이디 확인 완료' })).toBeDisabled();
-  fireEvent.change(fields.loginId(), { target: { value: 'NEWUSER2' } });
-  expect(screen.getByRole('button', { name: '아이디 중복 확인' })).toBeEnabled();
-});
-
-it('회원가입 비밀번호를 모두 지우면 표시 상태가 초기화된다', () => {
-  renderSignup();
-  fillForm();
-  for (const [field, label] of [[fields.password, '비밀번호 표시'], [fields.confirm, '비밀번호 확인 표시']] as const) {
-    fireEvent.click(screen.getByRole('button', { name: label }));
-    fireEvent.change(field(), { target: { value: '' } });
-    expect(field()).toHaveAttribute('type', 'password');
-    expect(field()).toHaveAttribute('autocapitalize', 'none');
-    fireEvent.change(field(), { target: { value: 'secret-pass' } });
-    expect(field()).toHaveAttribute('type', 'password');
-  }
-});
-
-it('다른 입력칸에서 비밀번호 표시 버튼을 누른 뒤 영역을 벗어나면 다시 숨긴다', async () => {
-  const user = userEvent.setup();
-  renderSignup();
-  fillForm();
-  for (const [field, label] of [[fields.password, '비밀번호 표시'], [fields.confirm, '비밀번호 확인 표시']] as const) {
-    await user.click(fields.name());
-    const toggle = screen.getByRole('button', { name: label });
-    await user.click(toggle);
-    expect(toggle).toHaveFocus();
-    expect(field()).toHaveAttribute('type', 'text');
-    await user.click(fields.name());
-    expect(field()).toHaveAttribute('type', 'password');
-  }
 });
 
 describe('학생 QR의 DB 회원가입 후보', () => {

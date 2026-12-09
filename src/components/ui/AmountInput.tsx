@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId } from 'react';
 import { formatThousands } from '../../utils/format';
 export function AmountInput({
   label,
@@ -17,27 +17,11 @@ export function AmountInput({
   thousands?: boolean;
 }) {
   const id = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const caretDigits = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const input = inputRef.current;
-    const count = caretDigits.current;
-    caretDigits.current = null;
-    if (!input || count === null || document.activeElement !== input) return;
-    let position = 0;
-    let digits = 0;
-    while (position < input.value.length && digits < count) {
-      if (/[0-9]/.test(input.value[position])) digits += 1;
-      position += 1;
-    }
-    input.setSelectionRange(position, position);
-  }, [value]);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <label className="amount-input" htmlFor={id}>
         <input
-          ref={inputRef}
           id={id}
           type="text"
           inputMode="numeric"
@@ -48,11 +32,7 @@ export function AmountInput({
           placeholder={placeholder}
           onChange={(event) => {
             const nextValue = thousands ? event.currentTarget.value.replace(/,/g, '') : event.currentTarget.value;
-            if (!/^[0-9]*$/.test(nextValue)) return;
-            if (thousands && nextValue !== value) {
-              caretDigits.current = event.currentTarget.value.slice(0, event.currentTarget.selectionStart ?? event.currentTarget.value.length).replace(/,/g, '').length;
-            }
-            onChange(nextValue);
+            if (/^[0-9]*$/.test(nextValue)) onChange(nextValue);
           }}
         />
         <span aria-hidden="true">원</span>

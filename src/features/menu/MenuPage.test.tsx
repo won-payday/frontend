@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MenuPage } from './MenuPage';
@@ -13,7 +13,6 @@ function renderMenuPage() {
 
 describe('MenuPage', () => {
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
     sessionStorage.removeItem('payday-menu-history:preview');
   });
@@ -26,7 +25,7 @@ describe('MenuPage', () => {
 
     expect(within(recentAndFavorites).queryByRole('link', { name: '우리WON 페이데이' })).not.toBeInTheDocument();
     expect(within(recentAndFavorites).getByText('등록된 서비스가 없어요.')).toBeInTheDocument();
-    expect(within(recentAndFavorites).getByRole('heading', { name: '최근/즐겨찾기' })).toHaveFocus();
+    expect(within(recentAndFavorites).getByRole('heading', { name: '최근/즐겨찾기' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: '편의 서비스' })).getByRole('link', { name: '우리WON 페이데이' })).toBeInTheDocument();
     view.unmount();
     const reopened = renderMenuPage();
@@ -112,18 +111,4 @@ describe('MenuPage', () => {
     expect(screen.getByText('ISA')).toBeInTheDocument();
     expect(screen.getByText('우리카드 둘러보기')).toBeInTheDocument();
   });
-});
-
-it('연속 안내는 이전 타이머가 새 안내를 지우지 않는다', () => {
-  vi.useFakeTimers();
-  const view = renderMenuPage();
-  fireEvent.click(screen.getByRole('button', { name: /더보기/ }));
-  act(() => { vi.advanceTimersByTime(1500); });
-  fireEvent.click(screen.getByRole('button', { name: '인증/보안' }));
-  act(() => { vi.advanceTimersByTime(1000); });
-  expect(screen.getByRole('status')).toHaveTextContent('인증/보안 서비스는 준비 중이에요.');
-  act(() => { vi.advanceTimersByTime(1400); });
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
-  view.unmount();
-  vi.useRealTimers();
 });

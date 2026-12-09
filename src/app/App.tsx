@@ -38,7 +38,7 @@ import { createMockSyncService } from '../features/payday/connect/mockSyncServic
 import { syncScopes } from '../features/demo/publicScenario';
 import { getDocumentMode, getRouterWindow } from './serviceMode';
 import { readDemoIdentity, resetDemoStorage } from './demoSession';
-import { JudgeEntry } from './JudgeEntry';
+import { JudgeEntryPending } from './DemoModeNotice';
 import {
   BrowserRouter,
   MemoryRouter,
@@ -123,25 +123,14 @@ function ApiRequestIndicator() {
   return pending ? <RequestIndicator blocking={executionPending} /> : null;
 }
 
-type AppProps = { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean; initialJudgeInvite?: string | null };
+type AppProps = { salaryOnly?: boolean; teamPreview?: boolean; subscribeSalary?: SubscribeSalary; dashboardPreview?: boolean };
 
 export function App(props: AppProps = {}) {
   // 진입 문서의 모드를 고정한다. 다른 모드로 전환할 때는 새 문서를 열어야 한다.
   const routerWindow = getRouterWindow();
   const [mode] = useState(() => getDocumentMode(routerWindow.location.pathname));
-  useEffect(() => {
-    // Prevent native image dragging without blocking text selection or touch scrolling.
-    const preventImageDrag = (event: DragEvent) => {
-      const target = event.target;
-      if (target instanceof HTMLImageElement &&
-          target.closest('.app-shell, .payday-shell, .login-page, .signup-page')) {
-        event.preventDefault();
-      }
-    };
-    document.addEventListener('dragstart', preventImageDrag);
-    return () => document.removeEventListener('dragstart', preventImageDrag);
-  }, []);
-  return <ServiceApp {...props} publicDemo={mode === 'demo'} judge={mode === 'judge'} routerWindow={routerWindow} />;
+  if (mode === 'judge') return <JudgeEntryPending />;
+  return <ServiceApp {...props} publicDemo={mode === 'demo'} routerWindow={routerWindow} />;
 }
 
 function ServiceApp({
@@ -150,10 +139,8 @@ function ServiceApp({
   salaryOnly = false,
   dashboardPreview = false,
   publicDemo,
-  judge,
-  initialJudgeInvite,
   routerWindow,
-}: AppProps & { publicDemo: boolean; judge: boolean; routerWindow: Window }) {
+}: AppProps & { publicDemo: boolean; routerWindow: Window }) {
   const teamPreview = publicDemo || developerPreview;
   const Router = developerPreview && !publicDemo ? MemoryRouter : BrowserRouter;
   const [pushSettingsHost, setPushSettingsHost] = useState<HTMLDivElement | null>(null);
@@ -195,10 +182,6 @@ function ServiceApp({
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
   const startAtSalary = import.meta.env.DEV && developerPreview && !publicDemo && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(publicDemo || startAtSalary ? true : null);
-  const [pendingInvite, setPendingInvite] = useState<string | null>(judge ? initialJudgeInvite ?? null : null);
-  const [otherSession, setOtherSession] = useState(false);
-  const [judgeReview, setJudgeReview] = useState(false);
-  const previousJudgeOwner = useRef<string | undefined>(undefined);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [expiryNoticeAcknowledged, setExpiryNoticeAcknowledged] = useState(false);
   const acknowledgeExpiryNotice = useCallback(() => setExpiryNoticeAcknowledged(true), []);
@@ -271,29 +254,6 @@ function ServiceApp({
     if (!teamPreview && next?.tokenType === 'Cookie') announceSessionChange();
   }, [clearSession, restoreSession, teamPreview, publicDemo]);
 
-  const discardInvite = useCallback(() => {
-    setPendingInvite(null);
-    setJudgeReview(false);
-  }, []);
-  const completeJudge = useCallback((next: LoginData) => {
-    discardInvite();
-    setOtherSession(false);
-    routerWindow.history.replaceState(null, '', '/judge/');
-    signIn(next);
-  }, [discardInvite, routerWindow, signIn]);
-  const switchJudge = useCallback(async () => {
-    clearRunReferences();
-    // 명시적인 계정 전환 시에만 이전 쿠키와 화면 상태를 정리한다.
-    markLogoutPending(true);
-    await logoutBrowserSession();
-    markLogoutPending(false);
-    clearSession();
-    setOtherSession(false);
-    setJudgeReview(false);
-    previousJudgeOwner.current = undefined;
-    announceSessionChange();
-  }, [clearSession]);
-
   const resetDemo = () => {
     resetDemoStorage();
     void queryClient.cancelQueries();
@@ -343,25 +303,17 @@ function ServiceApp({
         announceSessionChange();
         return null;
       })
-      : restoreBrowserSession(controller.signal, judge);
+      : restoreBrowserSession(controller.signal);
     void restore.then((next) => {
       if (controller.signal.aborted) return;
       if (!initialRouteChecked.current) {
         initialRouteChecked.current = true;
         // 최초 문서 진입은 홈을 경유한다. 이미 열린 SPA의 화면 이동 및 재인증은 건드리지 않는다.
-        if (!judge && next && routerWindow.location.pathname !== '/') {
+        if (next && routerWindow.location.pathname !== '/') {
           routerWindow.history.replaceState(null, '', '/');
         }
       }
-      if (judge) {
-        const verified = next?.demoInvite === true && next.tokenType === 'Cookie';
-        setOtherSession(Boolean(next && !verified));
-        if (verified && next) {
-          if (previousJudgeOwner.current && previousJudgeOwner.current !== next.user.id) setJudgeReview(true);
-          restoreSession(next);
-        }
-        previousJudgeOwner.current = undefined;
-      } else if (next) restoreSession(next);
+      if (next) restoreSession(next);
       setRestoring(false);
     }).catch(() => {
       if (controller.signal.aborted) return;
@@ -370,7 +322,7 @@ function ServiceApp({
       setRestoring(false);
     });
     return () => controller.abort();
-  }, [teamPreview, restoreSession, restoreAttempt, routerWindow, judge]);
+  }, [teamPreview, restoreSession, restoreAttempt, routerWindow]);
 
   useEffect(() => {
     if (teamPreview) return;
@@ -379,7 +331,6 @@ function ServiceApp({
       // Bearer 인증은 탭별 독립 세션이다.
       if (session && session !== true && session.tokenType === 'Bearer') return;
       const hadOwner = Boolean(sessionOwner.current);
-      if (judge) previousJudgeOwner.current = sessionOwner.current;
       clearRunReferences();
       clearSession(true);
       if (hadOwner) {
@@ -392,7 +343,7 @@ function ServiceApp({
     }
     window.addEventListener('storage', sessionChanged);
     return () => window.removeEventListener('storage', sessionChanged);
-  }, [teamPreview, session, clearSession, judge]);
+  }, [teamPreview, session, clearSession]);
 
   useEffect(() => {
     if (publicDemo) return;
@@ -423,22 +374,16 @@ function ServiceApp({
     </main>
   );
 
-  if (judge && (!isAuthenticated || pendingInvite !== null || judgeReview)) {
-    return <JudgeEntry invite={pendingInvite}
-      existing={isAuthenticated ? 'judge' : otherSession ? 'other' : null}
-      onDiscard={discardInvite} onComplete={completeJudge} onSwitch={switchJudge} />;
-  }
-
   return (
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, publicDemo, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: publicDemo ? demoIdentity : session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        <Router window={routerWindow} basename={publicDemo ? '/demo' : judge ? '/judge' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+        <Router window={routerWindow} basename={publicDemo ? '/demo' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
           {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
             <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <LoginRoute />} />
             <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage key="regular" />} />
-            <Route path="/student/signup" element={publicDemo || judge ? <Navigate to="/" replace /> : <SignupPage key="student" student />} />
+            <Route path="/student/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage key="student" student />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage mockAccounts={mockHomeAccounts} />} />

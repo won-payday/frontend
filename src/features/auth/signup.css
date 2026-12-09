@@ -70,17 +70,17 @@
 .login-page .login-password-entry {
   position: relative;
   min-height: 29px;
-  padding-right: 0;
+  padding-right: 84px;
 }
 .login-page .login-password-entry input {
-  width: 0;
+  width: 100%;
   flex: 1;
   height: 29px;
 }
 .login-page .login-password-tools {
-  position: static;
-  inset: auto;
-  transform: none;
+  position: absolute;
+  inset: 50% 0 auto auto;
+  transform: translateY(-50%);
 }
 .signup-page .signup-notice {
   margin-top: 10px;
@@ -91,6 +91,7 @@
 }
 .signup-page .signup-form {
   margin-top: 12px;
+  row-gap: 16px;
 }
 .signup-page .signup-field-group {
   margin: 0;
@@ -111,8 +112,8 @@
   font-weight: 400;
 }
 .signup-page .signup-feedback {
-  min-height: calc(2 * 1.4 * 13px + 4px);
-  padding: 2px 2px 2px;
+  min-height: 0;
+  padding: 0;
   font-size: 13px;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -133,9 +134,7 @@
   border-radius: 12px;
   white-space: nowrap;
 }
-@media (hover: hover) and (pointer: fine) {
-  .signup-page .signup-id-check:hover:not(:disabled) { background: #d8ecfc; border-color: #0067ac; }
-}
+.signup-page .signup-id-check:hover:not(:disabled),
 .signup-page .signup-id-check:active:not(:disabled) {
   background: #d8ecfc;
   border-color: #0067ac;
@@ -156,37 +155,4 @@
 }
 .signup-page .signup-login-link {
   margin-top: 2px;
-}
-
-/* Authentication-specific interaction states, without changing the form layout. */
-.login-page .form-field:focus-within { border-color: var(--woori-blue); box-shadow: 0 0 0 1px var(--woori-blue); }
-.login-page .form-field:has(input[aria-invalid="true"]) { border-color: #b42318; }
-.login-page .form-field:has(input[aria-invalid="true"]):focus-within { box-shadow: 0 0 0 1px #b42318; }
-.login-page .login-password-entry:not(:has(.login-password-tools)) { padding-right: 0; }
-.login-page .login-password-entry input { padding-right: 0; }
-.login-page .login-password-tools button { border-radius: 8px; }
-.signup-page .signup-password-entry { display: flex; align-items: center; min-width: 0; position: relative; padding-right: 44px; }
-.signup-page .signup-password-entry input { flex: 1; min-width: 0; }
-.signup-page .signup-password-toggle { position: absolute; right: -6px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #657381; cursor: pointer; }
-.signup-page .signup-password-toggle:disabled { opacity: .45; cursor: default; }
-.signup-page .signup-id-check.is-checked:disabled { background: #eaf5ff; border-color: #0067ac; color: #0067ac; gap: 4px; }
-.signup-page .signup-hint { margin: 0; color: #4c5258; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-.signup-page .signup-login-link a[aria-disabled="true"] { color: #737a80; cursor: not-allowed; }
-.login-page :is(.login-back, .login-password-tools button, .signup-password-toggle, .login-alternative, .login-signup-link a, .signup-login-link a):not(:disabled):not([aria-disabled="true"]) { cursor: pointer; }
-@media (hover: hover) and (pointer: fine) {
-  .login-page :is(.login-back, .login-password-tools button, .signup-password-toggle, .login-alternative):not(:disabled):hover { background-color: #f0f5fa; }
-}
-.login-page :is(.login-back, .login-password-tools button, .signup-password-toggle, .login-alternative):not(:disabled):active { background-color: #d8e6f3; }
-.login-page .login-back { border-radius: 12px; }
-.login-page :is(.login-back, .login-password-tools button, .signup-password-toggle, .login-alternative) { transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out); }
-
-/* On compact screens, give the password text the available width rather than reserving a fixed gutter. */
-.login-page .login-password-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 29px; }
-.login-page .login-password-entry input { width: 100%; min-width: 0; }
-.login-page .login-password-tools { height: 29px; align-self: center; }
-.login-page .login-password-entry:not(:has(.login-password-tools)) { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 360px) {
-  .login-page .login-password-entry:has(.login-password-tools) { grid-template-columns: minmax(0, 1fr) auto; }
-  .login-page .login-password-tools > span { position: absolute; right: 0; top: -19px; font-size: 12px; }
-  .login-page .login-password-tools { gap: 0; }
 }

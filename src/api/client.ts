@@ -55,7 +55,7 @@ export function setApiSession(session: ApiSession | null) {
 }
 
 function isProtectedPath(url?: string) {
-  return Boolean(url?.startsWith('/') && !url.startsWith('//') && url !== '/auth/login' && url !== '/auth/signup' && url !== '/auth/session' && url !== '/auth/logout' && url !== '/auth/demo-invite/exchange');
+  return Boolean(url?.startsWith('/') && !url.startsWith('//') && url !== '/auth/login' && url !== '/auth/signup' && url !== '/auth/session' && url !== '/auth/logout');
 }
 
 apiClient.interceptors.request.use((request) => {

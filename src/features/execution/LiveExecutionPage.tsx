@@ -101,7 +101,7 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
           onRetry={() => void (action.needsRefresh ? action.refresh() : detail.refetch())}
         />
         {action.feedback}
-        {unresolvedLine && <button type="button" disabled={detail.isFetching || action.pending} onClick={() => void findExecution(unresolvedLine)}>기존 실행 내역 다시 조회</button>}
+        {unresolvedLine && <button type="button" disabled={detail.isFetching || action.pending} aria-busy={detail.isFetching || undefined} onClick={() => void findExecution(unresolvedLine)}>{detail.isFetching ? '실행 내역 조회 중…' : '기존 실행 내역 다시 조회'}</button>}
         <Link to="/dashboard">대시보드로</Link>
       </>
     );
@@ -348,14 +348,25 @@ function Execution({ id, initialLine }: { id: string; initialLine?: string }) {
       </fieldset>
       {executions.length > 0 && <section className="pd-card execution-receipt-list" aria-label="실행 내역 조회">
         <h2>실행 내역 조회</h2>
-        {executions.map(e => <button key={e.executionId} type="button" disabled={action.pending} onClick={() => setReceiptId(e.executionId)}>실행 결과 조회 · {RECEIPT_STATUS[e.status]} · {formatWon(e.requestedKrw)}</button>)}
+        {executions.map(e => {
+          const receiptLoading = receiptId === e.executionId && receipt.isFetching && !receipt.data;
+          return <button
+            key={e.executionId}
+            type="button"
+            disabled={action.pending || receiptLoading}
+            aria-busy={receiptLoading || undefined}
+            onClick={() => setReceiptId(e.executionId)}
+          >
+            {receiptLoading ? '실행 결과 조회 중…' : `실행 결과 조회 · ${RECEIPT_STATUS[e.status]} · ${formatWon(e.requestedKrw)}`}
+          </button>;
+        })}
       </section>}
       {notice && <p className="live-notice" role="status">{notice}</p>}
       {unresolvedLine && (
         <>
           <p role="status">처리 중인 실행 번호를 확인하지 못했어요. 과거 실행 내역을 이번 결과로 판단하지 않아요. 새 실행 전에 기존 결과를 확인해 주세요.</p>
-          <button disabled={detail.isFetching || action.pending} onClick={() => void findExecution(unresolvedLine)}>
-            기존 실행 내역 다시 조회
+          <button disabled={detail.isFetching || action.pending} aria-busy={detail.isFetching || undefined} onClick={() => void findExecution(unresolvedLine)}>
+            {detail.isFetching ? '실행 내역 조회 중…' : '기존 실행 내역 다시 조회'}
           </button>
         </>
       )}

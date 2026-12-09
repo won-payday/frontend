@@ -88,6 +88,7 @@
 /* 3/3 안내·급여 정보 */
 .ob-guide { margin-bottom: 16px; padding: 18px; border-radius: 20px; background: var(--pd-soft-blue); }
 .app-main .ob-guide p { margin: 0; color: var(--pd-text); font-size: 14px; font-weight: 600; line-height: 1.6; }
+.ob-guide .ob-lookup-status { display: block; margin-top: 8px; color: var(--pd-text-2); font-size: 13px; font-weight: 500; }
 .ob-guide b { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; color: var(--pd-primary); font-size: 15px; font-weight: 800; }
 .ob-edit-link { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; margin: -12px -6px -12px 0; padding: 0 6px; border: 0; background: none; color: var(--pd-primary); cursor: pointer; font-size: 14px; font-weight: 600; }
 /* 급여 정보 '수정': 글자에만 항상 1px 파란 밑줄(글자와 2px). 버튼이 inline-flex라 연필 아이콘(SVG)에는 밑줄이 그려지지 않는다. */
@@ -127,6 +128,7 @@
 .ob-bill-list > li:last-child { border-bottom: 0; }
 .ob-bill { display: flex; width: 100%; min-height: 68px; align-items: center; gap: 12px; padding: 12px 4px; border: 0; background: none; color: var(--pd-text); cursor: pointer; text-align: left; }
 .ob-bill.is-readonly { cursor: default; }
+.ob-bill:not(.is-readonly):hover .ob-bill-name b { color: var(--pd-primary); }
 .ob-bill-icon { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
 .ob-bill.is-readonly .ob-bill-icon { background: var(--pd-fill); color: var(--pd-text-2); }
 .ob-bill-name { flex: 1; min-width: 0; }
@@ -135,17 +137,16 @@
 .ob-bill-name small.ob-schedule-basis { white-space: normal; overflow-wrap: anywhere; }
 .ob-bill strong { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ob-bill-add { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; margin-top: 8px; border: 1px dashed var(--pd-line-strong); border-radius: 14px; background: none; color: var(--pd-primary); cursor: pointer; font-size: 14px; font-weight: 700; }
+.ob-bill-add:hover { background: var(--pd-soft-blue); }
 
 /* 하단 시트 */
-.ob-sheet-backdrop { overscroll-behavior: contain; position: fixed; z-index: 30; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(17 24 39 / 45%); }
+.ob-sheet-backdrop { position: fixed; z-index: 30; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(17 24 39 / 45%); }
 .ob-sheet { position: relative; width: min(100%, 480px); max-height: 85dvh; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 24px 24px 0 0; background: #fff; color: var(--pd-text); box-shadow: 0 -8px 30px rgb(17 24 39 / 12%); animation: obSheetUp .26s ease-out; }
 .ob-sheet::before { display: block; width: 40px; height: 4px; margin: 0 auto 18px; border-radius: 4px; background: var(--pd-line-strong); content: ''; }
 .ob-sheet:focus { outline: none; }
 .app-main .ob-sheet h2 { margin: 0 0 6px; padding-right: 40px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; line-height: 1.4; }
 .ob-sheet-close { position: absolute; top: 14px; right: 10px; display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--pd-text-2); cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .ob-sheet-close:hover { background: var(--pd-fill); color: var(--pd-text-2); } }
-.ob-sheet-close:active { background: var(--pd-line-strong); color: var(--pd-text); }
-.ob-sheet-close:focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
+.ob-sheet-close:hover { background: var(--pd-fill); }
 .app-main .ob-sheet-lead { margin: 0 0 6px; color: var(--pd-primary); font-size: 14px; font-weight: 700; }
 .app-main .ob-sheet-error { margin: 10px 0 0; color: #a1332a; font-size: 13px; }
 .ob-record { margin: 12px 0; padding: 16px; border-radius: 14px; background: var(--ob-surface-sub); }
@@ -156,7 +157,8 @@
 .ob-record dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .ob-choices { display: grid; gap: 8px; margin-top: 14px; }
 .ob-choice { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border: 1px solid var(--pd-line); border-radius: 14px; background: #fff; color: var(--pd-text); cursor: pointer; font-size: 15px; font-weight: 600; text-align: left; }
-.ob-choice:active:not(:disabled) { background: var(--pd-soft-blue); }
+.ob-choice:hover:not(:disabled) { border-color: var(--pd-primary); }
+.ob-choice:active { background: var(--pd-soft-blue); }
 .ob-choice:disabled { cursor: wait; opacity: .6; }
 .ob-choice-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
 .ob-choice-label { flex: 1; word-break: keep-all; }
@@ -194,6 +196,7 @@
 .app-main .ob-form-note { margin: 0; color: var(--pd-text-3); font-size: 13px; }
 /* 시트의 저장 버튼도 하단 주요 버튼과 같은 규격(54px·12px·15px/750·#0067AC, 비활성 #F2F4F6/#6B7280). */
 .ob-form .pd-primary { min-height: 54px; margin-top: 6px; border-radius: 12px; background: var(--pd-primary); font-size: 15px; font-weight: 750; }
+.ob-form .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
 .ob-form .pd-primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 
 @keyframes obSheetUp { from { transform: translateY(24px); opacity: 0; } }
@@ -218,11 +221,7 @@
 .ob-notify-choice-actions button:disabled { background: var(--pd-fill); color: var(--pd-text-3); cursor: default; }
 
 /* Sheet title, controls and helper copy share a single content grid. */
-.ob-sheet { overscroll-behavior: contain; scroll-padding-block: 16px; }
-.ob-sheet .ob-fields:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
-.ob-sheet .ob-danger:disabled, .ob-sheet .ob-skip:disabled { color: var(--pd-text-3); cursor: not-allowed; }
-.ob-sheet .ob-danger:active:not(:disabled) { background: #fdeeee; color: #a1332a; border-radius: 12px; }
-.ob-sheet .ob-skip:active:not(:disabled) { background: var(--pd-fill); color: var(--pd-text); border-radius: 12px; }
+.ob-sheet { overscroll-behavior: contain; }
 .app-main .ob-sheet h2 { word-break: keep-all; overflow-wrap: anywhere; }
 .ob-sheet:not(:has(> .ob-sheet-close)) > h2 { padding-right: 0; }
 .ob-sheet .ob-fields { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; }
@@ -233,29 +232,3 @@
 .app-main .ob-sheet .ob-sheet-error { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff2f0; color: #a1332a; line-height: 1.5; }
 .ob-sheet .ob-form > .button { margin-top: 2px; }
 .ob-sheet .ob-form > .ob-danger { margin: 0; }
-
-.app-main .ob-question-save-status { min-height: 20px; margin: 4px 0; color: var(--pd-text-2); font-size: 13px; line-height: 1.5; }
-
-/* Mouse-only hover prevents a sticky highlight after a touch selection. */
-@media (hover: hover) and (pointer: fine) {
-  button.ob-bill:not(.is-readonly):not(:disabled):hover .ob-bill-name b { color: var(--pd-primary); }
-  .ob-bill-add:not(:disabled):hover { background: var(--pd-soft-blue); }
-  .ob-choice:not(:disabled):hover { border-color: var(--pd-primary); }
-  .ob-form .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
-  .ob-page :is(.ob-edit-link, .ob-disclosure summary, .ob-notify-choice-actions button):not(:disabled):hover { box-shadow: inset 0 0 0 100px rgb(0 103 172 / 5%); }
-}
-.ob-page :is(button.ob-bill, .ob-bill-add, .ob-edit-link, .ob-disclosure summary, .ob-notify-choice-actions button):not(:disabled):active {
-  box-shadow: inset 0 0 0 100px rgb(0 103 172 / 10%);
-}
-.ob-page :is(button.ob-bill, .ob-bill-add, .ob-edit-link, .ob-disclosure summary, .ob-notify-choice-actions button),
-.ob-sheet :is(.ob-choice, .ob-sheet-close, .ob-skip, .ob-danger) {
-  transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out), border-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out), box-shadow var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out);
-}
-.ob-page :is(button.ob-bill, .ob-edit-link, .ob-disclosure summary) { border-radius: 8px; }
-.ob-page :is(button, summary):focus-visible, .ob-sheet :is(button, summary):focus-visible { outline: 2px solid var(--pd-primary); outline-offset: 2px; }
-.ob-page button:disabled, .ob-switch input:disabled, .ob-notify:has(input:disabled) { cursor: not-allowed; }
-.ob-page .ob-switch input:disabled + span { opacity: .6; }
-.ob-disclosure summary::after { flex: none; transition: transform var(--payday-motion-toggle, 200ms) var(--payday-motion-ease, ease-out); }
-@media (prefers-reduced-motion: reduce) {
-  .ob-disclosure summary::after { transition: none; }
-}

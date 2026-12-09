@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../components/brand/PaydayLogo';
 import { useId, useRef } from 'react';
 import { Info, RotateCcw } from 'lucide-react';
 import './demo-mode.css';
@@ -40,3 +41,13 @@ export function DemoExperienceSettings({ onReset }: { onReset: () => void }) {
   );
 }
 
+export function JudgeEntryPending() {
+  return (
+    <main className="demo-mode-panel">
+      <PaydayLogo className="payday-brand-entry" />
+      <h1>심사위원 전용 접속</h1>
+      <p>개별 초대 인증을 준비하고 있어요. 공개 체험으로 자동 전환하거나 계정을 자동으로 로그인하지 않아요.</p>
+      <a className="button button--secondary" href="/login">일반 로그인</a>
+    </main>
+  );
+}

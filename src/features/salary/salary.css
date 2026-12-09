@@ -76,11 +76,10 @@
   font-size: 24px;
   min-height: 44px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .salary-keys button:not(:disabled):hover { background: var(--c-fill); }
+.salary-keys button:is(:hover, :active) {
+  background: var(--c-fill);
+  border-radius: var(--r-btn);
 }
-.salary-keys button:not(:disabled):active { background: #d8e6f3; }
-.salary-keys button { border-radius: var(--r-btn); }
 .salary-pad > .button {
   width: 100%;
 }
@@ -162,16 +161,3 @@
   font-weight: 500;
 }
 
-
-/* Preserve keypad geometry and numeric input behavior. */
-.salary-input :is(.salary-full, .salary-quick button, .salary-keys button) {
-  transition: background-color var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out), box-shadow var(--payday-motion-hover, 160ms) var(--payday-motion-ease, ease-out);
-}
-.salary-input .salary-full { border-radius: 8px; }
-@media (hover: hover) and (pointer: fine) {
-  .salary-input :is(.salary-full, .salary-quick button):not(:disabled):hover { box-shadow: inset 0 0 0 100px rgb(0 103 172 / 5%); }
-}
-.salary-input :is(.salary-full, .salary-quick button):not(:disabled):active { box-shadow: inset 0 0 0 100px rgb(0 103 172 / 12%); }
-.salary-input :is(.salary-full, .salary-quick button, .salary-keys button):focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
-.salary-input .salary-quick button[aria-pressed="true"] { background: var(--c-soft-blue); color: var(--c-primary); box-shadow: inset 0 0 0 1px var(--c-primary); }
-.salary-input .salary-quick button[aria-pressed="true"]:active { box-shadow: inset 0 0 0 2px var(--c-primary); }

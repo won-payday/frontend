@@ -1,35 +1,38 @@
 /* 페이데이 서비스 소개(/payday/intro)와 소개 3장면(/payday/tour) (#42)
    색상·크기 값은 '페이데이_월급시연_ui 수정 후' 목업 기준. 공통 규격(#7, PR #41) 머지 후 공통 토큰으로 옮긴다. */
+/* 목업과 같은 Pretendard 글씨체. 파일과 선언은 PR #41(#7)과 같게 맞췄다. #41 머지 후 공통 선언으로 정리한다. */
+@font-face {
+  font-family: 'Pretendard Variable';
+  src: url('/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-display: swap;
+}
 .payday-scope {
-  font-family: var(--payday-token-font);
-  --pd-primary: var(--payday-token-primary);
-  --pd-primary-press: var(--payday-token-primary-press);
-  --pd-accent: var(--payday-token-accent);
-  --pd-soft-blue: var(--payday-token-soft-blue);
-  --pd-bg: var(--payday-token-bg);
-  --pd-fill: var(--payday-token-fill);
-  --pd-line: var(--payday-token-line);
-  --pd-line-light: var(--payday-token-line-light);
-  --pd-line-strong: var(--payday-token-line-strong);
-  --pd-text: var(--payday-token-text);
-  --pd-text-2: var(--payday-token-text-2);
-  --pd-text-3: var(--payday-token-text-3);
-  --pd-income: var(--payday-token-primary);
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --pd-primary: #0067ac;
+  --pd-primary-press: #00568f;
+  --pd-accent: #20c4f4;
+  --pd-soft-blue: #eaf5ff;
+  --pd-bg: #f4f5f7;
+  --pd-fill: #f2f4f6;
+  --pd-line: #e5e7eb;
+  --pd-line-light: #f0f1f3;
+  --pd-line-strong: #d1d5db;
+  --pd-text: #111827;
+  --pd-text-2: #4b5563;
+  --pd-text-3: #6b7280;
+  --pd-income: #0067ac;
   --pd-expense: #30343b;
   /* 공통 규격(payday.css --gutter)과 같은 반응형 좌우 여백: 360px 약 18px, 390px 이상 20px */
-  --pd-gutter: var(--payday-token-gutter);
+  --pd-gutter: clamp(16px, 5.13vw, 20px);
   color: var(--pd-text);
 }
 .pd-primary { width: 100%; min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 16px; font-weight: 700; }
-@media (hover: hover) and (pointer: fine) {
-  .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
-}
+.button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
 .pd-soft { min-height: 40px; margin-top: 10px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 14px; }
 /* 소개·투어 하단 주요 버튼: 전역 .button보다 뒤에 불러와져도 팀 규격(54px·12px·15px/750·#0067AC)이 적용되도록 범위를 좁힌다. */
 .payday-cta .pd-primary { min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 15px; font-weight: 750; }
-@media (hover: hover) and (pointer: fine) {
-  .payday-cta .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
-}
+.payday-cta .button--primary.pd-primary:hover:not(:disabled) { background: var(--pd-primary-press); }
 .payday-cta .pd-primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
 .pd-status { padding: 24px 0; color: var(--pd-text-2, #4b5563); font-size: 14px; text-align: center; }
 .pd-status p { margin: 0; }
@@ -39,8 +42,8 @@
    아래 앱 셸 여백(하단 내비게이션 자리)도 하단 버튼 영역 색으로 이어 흰 틈이 보이지 않게 한다. */
 .app-main.app-main--brand { display: flex; flex-direction: column; padding: 0; }
 .app-shell:has(> .app-main--brand) { background: #d6eafc; }
-/* 소개 첫 화면: 상단 작은 배지는 숨기고(헤더에 서비스명이 있음) 제목이 위 여백 바로 아래에서 시작하게 한다. */
-.brand-intro .brand-chip { display: none; }
+/* 신규 브랜드 로고: 기존 제목·캐릭터·하단 CTA 레이아웃은 유지한다. */
+.brand-intro .brand-intro-logo { margin: 0 auto 12px; }
 .app-main .brand-intro .brand-copy h1 { margin-top: 0; }
 /* 하단 버튼 영역: 위 구분선·그림자 없이 본문 하단 하늘색과 같은 색으로 잇고, 버튼은 gutter 안에서 꽉 차게 가운데 정렬한다. */
 /* 위 구분선처럼 보이던 경계는 본문 그라데이션과 단색 버튼 영역의 색 차이(스크롤될 때 커짐)였다.
@@ -49,10 +52,8 @@
 /* 제목·설명·캐릭터 묶음을 간격 그대로 20px 아래로 옮긴다(배치 흐름·스크롤 길이는 그대로, 헤더·버튼 위치 유지). */
 .brand-intro .brand-copy, .brand-intro .brand-stage { position: relative; top: 20px; }
 .brand-intro .payday-cta .pd-primary { display: flex; width: 100%; margin: 0; align-items: center; justify-content: center; text-align: center; }
-.brand-intro { display: flex; flex: 1; flex-direction: column; min-height: calc(100dvh - 50px - var(--payday-header-top)); padding-bottom: 96px; background: linear-gradient(180deg, #fff 0%, #f3f9ff 42%, #d6eafc 100%); }
-.brand-copy { flex-shrink: 0; padding: 34px var(--pd-gutter) 0; text-align: center; }
-.brand-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--pd-line); color: var(--pd-primary); font-size: 13px; font-weight: 700; }
-.brand-mark { display: inline-grid; width: 20px; height: 20px; place-items: center; border-radius: 6px; background: linear-gradient(145deg, var(--pd-accent), var(--pd-primary)); color: #fff; font: italic 800 13px Arial, sans-serif; }
+.brand-intro { display: flex; flex: 1; flex-direction: column; min-height: calc(100dvh - 50px - var(--payday-header-top)); padding-bottom: calc(96px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, #fff 0%, #f3f9ff 42%, #d6eafc 100%); }
+.brand-copy { flex-shrink: 0; padding: 12px var(--pd-gutter) 0; text-align: center; }
 .app-main .brand-copy h1 { margin: 18px 0 10px; font-size: 32px; font-weight: 800; line-height: 1.3; letter-spacing: -.04em; }
 .brand-copy h1 em { font-style: normal; color: var(--pd-primary); }
 .app-main .brand-copy p { margin: 0; color: var(--pd-text-2); font-size: 16px; line-height: 1.6; }
@@ -88,6 +89,16 @@
 .bi-coin.b { top: 36%; right: 14%; width: 14px; height: 14px; animation-delay: 2.3s; animation-duration: 5.2s; }
 .payday-cta { position: fixed; z-index: 8; bottom: 0; background: #d6eafc; left: 50%; width: min(100%, 480px); padding: 10px max(var(--pd-gutter), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--pd-gutter), env(safe-area-inset-left)); transform: translateX(-50%); }
 @media (min-width: 560px) { .payday-cta { position: absolute; } }
+/* Short/narrow phones: keep the logo, heading, crew and fixed CTA separate.
+   The 20px translation is a baseline decoration only; do not spend scarce height on it. */
+@media (max-width: 360px), (max-height: 720px) {
+  .brand-intro .brand-copy, .brand-intro .brand-stage { top: 0; }
+  .brand-intro .brand-intro-logo { width: min(100%, 190px); margin-bottom: 8px; }
+  .brand-intro .brand-copy { padding-top: 12px; }
+  .app-main .brand-intro .brand-copy h1 { font-size: 28px; line-height: 1.25; margin-bottom: 8px; }
+  .app-main .brand-intro .brand-copy p { font-size: 14px; line-height: 1.5; }
+  .brand-intro .brand-stage { min-height: clamp(155px, 30dvh, 210px); }
+}
 
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.5); } 50% { opacity: .95; transform: scale(1); } }
 @keyframes biRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

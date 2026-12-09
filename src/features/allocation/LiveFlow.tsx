@@ -95,6 +95,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   }
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
+  const [selectingCandidateId, setSelectingCandidateId] = useState<string | null>(null);
+  const selectionRequestActive = useRef(false);
+  const [applyingPlan, setApplyingPlan] = useState<'original' | 'preview' | null>(null);
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
@@ -203,7 +206,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     );
   }
   function apply(preview: boolean) {
-    if (!selected || !r || !salaryId) return;
+    if (!selected || !r || !salaryId || busy) return;
     const body = {
       salaryId,
       expectedPlanVersion: r.planVersion,
@@ -216,16 +219,21 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         : {}),
     };
     void action.submit(JSON.stringify(body), async (opts) => {
-      const plan = await workflowApi.apply(id, body, opts);
-      removeRunReference(userId, salaryId, id);
-      client.removeQueries({
-        queryKey: ['payday', 'active-run', salaryId],
-        exact: true,
-      });
-      void client.invalidateQueries({ queryKey: ['dashboard'] });
-      navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
-        replace: true,
-      });
+      setApplyingPlan(preview ? 'preview' : 'original');
+      try {
+        const plan = await workflowApi.apply(id, body, opts);
+        removeRunReference(userId, salaryId, id);
+        client.removeQueries({
+          queryKey: ['payday', 'active-run', salaryId],
+          exact: true,
+        });
+        void client.invalidateQueries({ queryKey: ['dashboard'] });
+        navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
+          replace: true,
+        });
+      } finally {
+        setApplyingPlan(null);
+      }
     });
   }
   return (
@@ -298,8 +306,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             />
           ) : (
             (candidates.data?.candidates.map((c) => (
-              <section className="pd-card allocation-report" key={c.candidateId}>
-                <ReportHeader candidate={c} selected={false} />
+              <section className="pd-card" key={c.candidateId}>
+                <h2>{roleNames[c.role]}의 배분안</h2>
                 {c.lines.map((l) => (
                   <div key={l.lineId} className="live-plan-line">
                     <PlanLineDetails line={l} />
@@ -332,7 +340,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 <button className="live-primary-action"
                   disabled={!c.selectable}
                   onClick={() => {
+                    if (selectionRequestActive.current) return;
+                    selectionRequestActive.current = true;
                     const body = { ...version, candidateId: c.candidateId };
+                    setSelectingCandidateId(c.candidateId);
                     void action.submit(
                       'select' + JSON.stringify(body),
                       async (opts) => {
@@ -353,10 +364,14 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         void run.refetch();
                       },
                       false,
-                    );
+                    ).finally(() => {
+                      selectionRequestActive.current = false;
+                      setSelectingCandidateId(null);
+                    });
                   }}
+                  aria-busy={selectingCandidateId === c.candidateId || undefined}
                 >
-                  이 배분안 선택
+                  {selectingCandidateId === c.candidateId ? '배분안을 선택하는 중…' : '이 배분안 선택'}
                 </button>
               </section>
             )) ?? <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
@@ -364,8 +379,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {r.isCurrent &&
           selected &&
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
-            <section className="pd-card allocation-report">
-              <ReportHeader candidate={selected} selected />
+            <section className="pd-card">
+              <h2>{roleNames[selected.role]}의 선택한 배분안</h2>
               {!r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} /><FinancialEffects effects={l.effects} /></div>)}
               {!r.impact && <CandidateReason candidate={selected} />}
               {r.impact && (
@@ -392,7 +407,6 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 <EditForm
                   key={selected.candidateId + ':' + r.revision}
                   principal={selected.totalNewAllocationKrw}
-                  originalLines={selected.lines}
                   initialLines={
                     r.impact?.executable ? r.impact.edited : selected.lines
                   }
@@ -414,11 +428,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>
+              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} aria-busy={applyingPlan === 'original' || undefined} onClick={() => apply(false)}>{applyingPlan === 'original' ? '원안 적용 중…' : '원안 최종 적용'}</button>
               {r.state === 'READY' &&
                 r.impact?.executable &&
                 r.impact.previewId && (
-                  <button className="live-primary-action" onClick={() => apply(true)}>수정안 최종 적용</button>
+                  <button className="live-primary-action" aria-busy={applyingPlan === 'preview' || undefined} onClick={() => apply(true)}>{applyingPlan === 'preview' ? '수정안 적용 중…' : '수정안 최종 적용'}</button>
                 )}
             </section>
           )}
@@ -526,17 +540,6 @@ export function PlanLineDetails({ line }: { line: PlanLine }) {
   </>;
 }
 
-function ReportHeader({ candidate, selected }: { candidate: Candidate; selected: boolean }) {
-  const role = candidate.role.toLowerCase();
-  return <header className={"report-hero tone-" + role}>
-    <div className="report-identity">
-      <div><small>{selected ? "선택한 배분 리포트" : "월급 배분 리포트"}</small><h2>{roleNames[candidate.role]}의 {selected ? "선택한 배분안" : "배분안"}</h2></div>
-      {roleNames[candidate.role] && <img src={"/payday/" + role + ".svg"} alt="" />}
-    </div>
-    <div className="report-principal"><span>{selected ? "원안 배분 금액" : "총 배분 금액"}</span><strong>{formatWon(candidate.totalNewAllocationKrw ?? null)}</strong></div>
-  </header>;
-}
-
 function CandidateReason({ candidate }: { candidate: Candidate }) {
   return <>
     {candidate.finalReason && <p>{candidate.finalReason}</p>}
@@ -547,53 +550,44 @@ function CandidateReason({ candidate }: { candidate: Candidate }) {
   </>;
 }
 
-export function EditForm({
-  originalLines,
+function EditForm({
   initialLines,
   principal,
   onSubmit,
 }: {
-  originalLines: Candidate['lines'];
   initialLines: Candidate['lines'];
   principal?: number;
   onSubmit: (items: Edit[]) => void;
 }) {
-  // API-20 always compares against the original candidate. A zeroed optional row
-  // can disappear from the preview, but must remain in the next edit request.
   const [items, setItems] = useState(() =>
-    originalLines.map(({ lineId, executionDate }) => {
-      const initial = initialLines.find(line => line.lineId === lineId);
-      return { lineId, amountKrw: initial?.amountKrw ?? 0, executionDate: initial ? initial.executionDate : executionDate };
-    }),
+    initialLines.map(({ lineId, amountKrw, executionDate }) => ({
+      lineId,
+      amountKrw,
+      executionDate,
+    })),
   );
   const total = items.reduce((sum, item) => sum + item.amountKrw, 0);
   const amountErrorId = useId();
   const validAmount = (amount: number) => Number.isSafeInteger(amount) && amount >= 0;
   const validAmounts = items.every(item => validAmount(item.amountKrw)) && Number.isSafeInteger(total);
-  const livingMinimumId = useId();
-  const belowLivingMinimum = items.some((item, index) => originalLines[index].purpose === 'LIVING_RESERVE' && item.amountKrw < originalLines[index].amountKrw);
   const validPrincipal = typeof principal === 'number' && Number.isSafeInteger(principal) && principal >= 0;
   const totalMatches = validPrincipal && total === principal;
   const fixedAmount = (line: PlanLine) => (line.timing === 'KEEP' && line.executionDate !== null) || line.purpose === 'REQUIRED_PAYMENT';
   const fixedDate = (line: PlanLine) => line.timing === 'KEEP' || fixedAmount(line);
-  const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(originalLines[index]) && !item.executionDate);
+  const missingEditableDate = items.some((item, index) => item.amountKrw > 0 && !fixedDate(initialLines[index]) && !item.executionDate);
   return (
     <div className="live-edit-form">
-      {items.map((item, index) => {
-        const line = originalLines[index];
-        const minimum = line.purpose === 'LIVING_RESERVE' ? line.amountKrw : 0;
-        const belowMinimum = validAmount(item.amountKrw) && item.amountKrw < minimum;
-        return (
+      {items.map((item, index) => (
         <div className="live-edit-item" key={item.lineId}>
-          <b>{LINE_LABEL[line.category]}</b>
-          <label className="live-edit-field"><span>배분 금액 {fixedAmount(line) && <small>수정 불가</small>}</span>
+          <b>{LINE_LABEL[initialLines[index].category]}</b>
+          <label className="live-edit-field"><span>배분 금액 {fixedAmount(initialLines[index]) && <small>수정 불가</small>}</span>
           <input
             aria-label="배분 금액"
-            aria-invalid={!validAmount(item.amountKrw) || belowMinimum}
-            aria-describedby={!validAmount(item.amountKrw) || (!validAmounts && !Number.isSafeInteger(total) && items.every(i => validAmount(i.amountKrw))) ? amountErrorId : belowMinimum ? livingMinimumId : undefined}
-            readOnly={fixedAmount(line)}
+            aria-invalid={!validAmount(item.amountKrw)}
+            aria-describedby={!validAmount(item.amountKrw) || (!validAmounts && !Number.isSafeInteger(total) && items.every(i => validAmount(i.amountKrw))) ? amountErrorId : undefined}
+            readOnly={fixedAmount(initialLines[index])}
             type="number"
-            min={minimum}
+            min="0"
             value={Number.isNaN(item.amountKrw) ? '' : item.amountKrw}
             onChange={(e) =>
               setItems(
@@ -603,12 +597,11 @@ export function EditForm({
               )
             }
           />
-          {line.purpose === 'LIVING_RESERVE' && <small>최소 {formatWon(minimum)}</small>}
           </label>
-          <label className="live-edit-field"><span>실행일 {fixedDate(line) && <small>수정 불가</small>}</span>
+          <label className="live-edit-field"><span>실행일 {fixedDate(initialLines[index]) && <small>수정 불가</small>}</span>
           <input
             aria-label="실행일"
-            readOnly={fixedDate(line)}
+            readOnly={fixedDate(initialLines[index])}
             type="date"
             value={item.executionDate ?? ''}
             onChange={(e) =>
@@ -623,20 +616,18 @@ export function EditForm({
           />
           </label>
         </div>
-        );
-      })}
+      ))}
       <div className="live-summary live-edit-total">
         <div className="live-money-row"><span>배분 원금</span><strong>{validPrincipal ? formatWon(principal) : '확인 필요'}</strong></div>
         <div className="live-money-row"><span>입력 합계</span><strong>{validAmounts ? formatWon(total) : '확인 필요'}</strong></div>
       </div>
       {!validAmounts && <p id={amountErrorId} className="live-notice is-error" role="alert">배분 금액을 0원 이상의 정수로 입력해 주세요.</p>}
-      {belowLivingMinimum && <p id={livingMinimumId} className="live-notice is-error" role="alert">생활비는 최초 배분안의 금액 이상으로 입력해 주세요.</p>}
       {!validPrincipal && <p className="live-notice is-error" role="alert">배분 원금을 확인하지 못했어요. 화면을 다시 조회해 주세요.</p>}
       {missingEditableDate && <p className="live-notice" role="status">직접 실행할 배분 항목의 실행일을 입력해 주세요.</p>}
       {validPrincipal && validAmounts && !totalMatches && <p className="live-notice" role="status">배분 금액의 합계를 선택 원금과 맞춰 주세요.</p>}
       <button
         className="live-primary-action"
-        disabled={!validAmounts || belowLivingMinimum || !totalMatches || missingEditableDate}
+        disabled={!validAmounts || !totalMatches || missingEditableDate}
         onClick={() => onSubmit(items)}
       >
         수정안 비교 요청

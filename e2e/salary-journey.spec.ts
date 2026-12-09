@@ -77,11 +77,13 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
   await expect(amount).toHaveAttribute('inputmode', 'numeric');
   await expect(page.locator('.salary-keys')).toBeHidden();
   await amount.fill('0');
+  await expect(amount).toHaveValue('');
+  await expect(amount).toHaveAttribute('placeholder', '금액을 입력하세요.');
   await expect(
     page.getByRole('button', { name: '내 월급 나눠 보기' }),
   ).toBeDisabled();
   await amount.fill('-200');
-  await expect(amount).toHaveValue('0');
+  await expect(amount).toHaveValue('200원');
   await amount.fill('3200000');
   await amount.press('Enter');
   await expect(amount).toHaveValue('3,200,000원');
@@ -187,7 +189,16 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
     page.getByRole('complementary', { name: '자동납입·정기이체 유의사항' }),
   ).toContainText('200,000원');
   await page.getByRole('button', { name: '바로 실행하기' }).click();
-  await page.getByRole('button', { name: '일정 보기' }).first().click();
+  const scheduleButton = page
+    .locator('.exec-group')
+    .filter({ has: page.getByRole('heading', { name: /실행 예정 항목/ }) })
+    .locator('.plan-detail-row')
+    .first()
+    .getByRole('button');
+  await expect(scheduleButton).toHaveText('일정 보기');
+  await scheduleButton.click();
+  await expect(scheduleButton).toHaveText('불러오는 중…');
+  await expect(scheduleButton).toBeDisabled();
   await expect(page.locator('.txn-scheduled dd').first()).toHaveText(/원$/);
   await expect(page.locator('.txn-scheduled time')).toHaveText(
     /\d{4}년 \d{1,2}월 \d{1,2}일/,
