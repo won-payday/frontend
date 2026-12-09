@@ -5,6 +5,12 @@ const userId = z.string().regex(/^user_[1-9][0-9]{0,18}$/);
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable();
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const notification = z.enum(['NOT_APPLICABLE','NOT_OPTED_IN','NOT_CREATED','PENDING','APP_ACKNOWLEDGED','OS_PROVIDER_ACCEPTED','FAILED_OR_UNKNOWN','SUPPRESSED','EXPIRED_UNCONFIRMED','UNKNOWN']);
+const dateTime=z.string().refine(s=>Number.isFinite(Date.parse(s)));
+const judgeDetail=z.object({registeredAt:dateTime,
+  analysisStatus:z.enum(['NOT_RECORDED','RUNNING','NEEDS_INPUT','READY','BLOCKED','FAILED','EXPIRED']),
+  confirmedPlan:z.boolean()});
+const judgeEvent=z.object({registeredAccounts:count,maxAccounts:count.min(1).max(50),
+  startsAt:dateTime,endsAt:dateTime}).refine(event=>Date.parse(event.startsAt)<Date.parse(event.endsAt));
 const row = z.object({
   userId, displayName: z.string(), role: z.enum(['JUDGE','PRESENTER','RESERVE','MEMBER','STUDENT']),
   persona: z.string().nullable(), accountActive: z.literal(true),
@@ -13,9 +19,13 @@ const row = z.object({
   salaryNotifications: z.boolean().nullable(), devicePushRegistered: z.boolean(),
   payrollStatus: z.enum(['NO_APPROVED_SOURCE','CHECK_REQUIRED','PAID_RECORDED']),
   amountKrw: money, notificationStatus: notification,
+  judge:z.unknown().optional(),
 });
-const page = z.object({ registeredUsers: count, onlineUsers: count.nullable(), presenceEnabled: z.boolean(),
-  observedAt: z.string().refine(s => Number.isFinite(Date.parse(s))), nextCursor: userId.nullable(), users: z.array(row).max(50) });
+const rawPage = z.object({ registeredUsers: count, onlineUsers: count.nullable(), presenceEnabled: z.boolean(),
+  observedAt:dateTime, nextCursor:userId.nullable(), users:z.array(row).max(50), judgeEvent:z.unknown().optional() });
+type RawUser=z.infer<typeof row>;
+type JudgeDetail=z.infer<typeof judgeDetail>;
+type JudgeEvent=z.infer<typeof judgeEvent>;
 const session = z.object({ authenticated: z.literal(true), expiresAtEpochSeconds: count });
 const candidate = z.object({ userId, role: z.string(), persona: z.string().nullable(),
   status: z.enum(['READY','ALREADY_PAID','BLOCKED','NOT_APPROVED','NO_APPROVED_SOURCE','UNKNOWN']),
@@ -35,16 +45,19 @@ export type ResetRoster=z.infer<typeof resetRoster>;
 export type ResetPreview=z.infer<typeof resetPreview>;
 export type ResetResult=z.infer<typeof resetResult>;
 
-export type AdminUser = z.infer<typeof row>;
-export type AdminPage = z.infer<typeof page>;
+export type AdminUser = Omit<RawUser,'judge'> & {judge?:JudgeDetail|null};
+export type AdminPage = Omit<z.infer<typeof rawPage>,'users'|'judgeEvent'> & {
+  users:AdminUser[];judgeEvent?:JudgeEvent|null;judgeEvidenceInvalid?:boolean;
+};
 export type AdminSession = z.infer<typeof session>;
 export type AdminPreview = z.infer<typeof preview>;
 export type AdminResult = z.infer<typeof result>;
 export type PayrollScope = { scope: 'ALL'; userIds: [] } | { scope: 'SELECTED'; userIds: string[] };
 
 export class AdminApiError extends Error {
-  constructor(public readonly status: number) {
-    super(status === 401 ? '관리자 자격을 다시 확인해 주세요.'
+  constructor(public readonly status: number, public readonly code?: 'ADMIN_BATCH_LIMIT') {
+    super(status === 409 && code === 'ADMIN_BATCH_LIMIT' ? '전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.'
+      : status === 401 ? '관리자 자격을 다시 확인해 주세요.'
       : status === 403 ? '승인된 HTTPS 출처 또는 관리자 권한을 확인해 주세요.'
       : status === 429 ? '요청 한도에 도달했어요. 잠시 후 직접 갱신해 주세요.'
       : status === 503 ? '관리자 운영이 중지되었거나 행사 시간이 끝났어요.'
@@ -72,7 +85,15 @@ async function request<T>(token: string, path: string, schema: z.ZodType<T>, sig
         ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!response.ok) throw new AdminApiError(response.status);
+    if (!response.ok) {
+      // 전체 지급의 업무 상한은 인증 실패가 아니다. 고정 코드만 해석하고 서버 원문은 표시하지 않는다.
+      if(path==='/payroll/preview'&&response.status===409){
+        const failure=await response.json().catch(()=>null);
+        if(failure?.success===false&&failure?.error?.code==='ADMIN_BATCH_LIMIT')
+          throw new AdminApiError(409,'ADMIN_BATCH_LIMIT');
+      }
+      throw new AdminApiError(response.status);
+    }
     const raw = await response.json();
     if (raw?.success !== true) throw new Error();
     return schema.parse(raw.data);
@@ -88,8 +109,8 @@ async function request<T>(token: string, path: string, schema: z.ZodType<T>, sig
 export const adminApi = {
   session: (token: string, signal?: AbortSignal) => request(token,'/session',session,signal),
   async users(token: string, signal?: AbortSignal): Promise<AdminPage> {
-    const first = await request(token,'/users?size=50',page,signal);
-    const users: AdminUser[] = [];
+    const first = await request(token,'/users?size=50',rawPage,signal);
+    const users: RawUser[] = [];
     let current = first;
     let lastId: string | null = null;
     // keyset는 내부 bigint ID의 오름차순이다. Number 변환으로 큰 ID를 반올림하지 않는다.
@@ -111,9 +132,28 @@ export const adminApi = {
       if (cursor === null) break;
       if (current.users.length !== 50 || cursor !== lastId || users.length >= first.registeredUsers)
         throw new AdminApiError(0);
-      current = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),page,signal);
+      current = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),rawPage,signal);
     }
-    return { ...first, nextCursor: null, users };
+    // 읽기 전용 행사 증빙은 기본 고객 목록·지급 승인과 분리한다.
+    // 하나라도 불일치하면 행사 집계 전체를 미확인으로 내리고 증빙을 모두 제거한다.
+    // 기본 행, 인증, cursor, 등록 수, 지급/확인권 검증은 기존처럼 실패 시 차단한다.
+    const parsedEvent=judgeEvent.nullable().optional().safeParse(first.judgeEvent);
+    const event=parsedEvent.success?parsedEvent.data:null;
+    let invalid=!parsedEvent.success;
+    const verified:AdminUser[]=users.map(({judge:rawJudge,...user})=>{
+      const parsed=judgeDetail.nullable().optional().safeParse(rawJudge);
+      if(!parsed.success){invalid=true;return {...user,judge:null};}
+      const detail=parsed.data;
+      if(detail&&(!event||user.role!=='JUDGE'||!/^심사위원[0-9]{2}$/.test(user.displayName)
+        ||!/^P0[1-5]$/.test(user.persona??'')
+        ||Date.parse(detail.registeredAt)<Date.parse(event.startsAt)
+        ||Date.parse(detail.registeredAt)>=Date.parse(event.endsAt))){
+        invalid=true;return {...user,judge:null};
+      }
+      return {...user,judge:detail};
+    });
+    return {...first,nextCursor:null,judgeEvent:invalid?null:event,judgeEvidenceInvalid:invalid,
+      users:invalid?verified.map(user=>({...user,judge:null})):verified};
   },
   async preview(token: string, input: PayrollScope, signal?: AbortSignal): Promise<AdminPreview> {
     if ((input.scope === 'ALL' && input.userIds.length !== 0)
