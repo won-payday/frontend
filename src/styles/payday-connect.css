@@ -1,0 +1,80 @@
+/* 페이데이 기관 금융정보 연결(/payday/connect) (#42)
+   색상 값은 payday-intro.css의 .payday-scope 변수를 사용한다. 공통 규격(#7, PR #41) 머지 후 PaydayShell로 옮긴다. */
+.connect-page { min-height: calc(100dvh - 50px - var(--payday-header-top)); margin: -20px -18px -108px; padding: 14px max(var(--pd-gutter), env(safe-area-inset-right)) 132px max(var(--pd-gutter), env(safe-area-inset-left)); background: #fff; }
+
+.connect-step { margin-bottom: 26px; }
+.connect-step-label { display: table; margin-left: auto; padding: 5px 11px; border-radius: 999px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 13px; font-weight: 700; }
+.connect-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
+.connect-progress i { height: 4px; border-radius: 2px; background: var(--pd-fill); }
+.connect-progress i.is-on { background: var(--pd-primary); }
+
+.app-main .connect-page h1 { font-size: 27px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; }
+
+.connect-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 18px; border-radius: 16px; background: var(--pd-soft-blue); }
+.app-main .connect-hero p { margin: 0; color: var(--pd-text); font-size: 15px; font-weight: 500; line-height: 1.75; word-break: keep-all; }
+.connect-hero img { width: 62px; height: auto; flex-shrink: 0; }
+
+.connect-all { width: 100%; min-height: 50px; margin-top: 14px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 15px; font-weight: 700; }
+.connect-all:hover { background: #e9ecef; }
+
+.connect-alert { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #fff4f2; }
+.app-main .connect-alert p { margin: 0 0 10px; color: #a1332a; font-size: 14px; }
+.connect-alert .button { width: 100%; min-height: 42px; border: 1px solid var(--pd-line-strong); background: #fff; color: var(--pd-text); font-size: 14px; }
+
+.connect-list { margin: 12px 0 0; padding: 0; list-style: none; }
+/* 행 내용만 좌우 6px 안쪽으로. 행 너비와 구분선(li의 border)은 그대로 전체 폭. */
+.connect-row { padding: 16px 6px 18px; border-bottom: 1px solid var(--pd-line-light); }
+.connect-row:last-child { border-bottom: 0; }
+.connect-row-main { display: flex; align-items: center; gap: 14px; }
+.connect-icon { display: grid; width: 44px; height: 44px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
+.connect-icon--securities { background: #e6f7fc; color: #1395c2; }
+.connect-name { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
+.connect-name strong { font-size: 16px; font-weight: 700; }
+.connect-check { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
+.connect-button { min-width: 72px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--pd-soft-blue); color: var(--pd-primary); cursor: pointer; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.connect-button:hover { background: #d9ecfc; }
+
+.app-main .connect-state { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 58px; color: var(--pd-text-3); font-size: 13px; }
+.connect-row--partial .connect-state, .connect-row--failed .connect-state, .connect-row--not_connected .connect-state { color: #c2410c; }
+.connect-spinner { animation: connectSpin 1s linear infinite; }
+
+.connect-detail { margin: 6px 0 0 58px; }
+.connect-detail-toggle { display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between; padding: 0; border: 0; background: none; color: var(--pd-text-2); cursor: pointer; font-size: 14px; }
+.connect-detail-toggle svg { color: var(--pd-text-3); transition: transform .2s; }
+.connect-detail-toggle svg.is-open { transform: rotate(180deg); }
+.connect-detail-panel dl { margin: 4px 0 0; }
+.connect-detail-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--pd-line-light); }
+.connect-detail-row:first-child { border-top: 0; }
+.connect-detail-row dt { color: var(--pd-text-2); font-size: 14px; word-break: keep-all; }
+.connect-detail-row dt small { display: block; margin-top: 2px; color: var(--pd-text-3); font-size: 13px; }
+.connect-detail-row dd { margin: 0; color: var(--pd-text); font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.app-main .connect-empty { margin: 4px 0 0; color: var(--pd-text-3); font-size: 13px; }
+
+.connect-action-note { margin: 0 0 8px; color: #c2410c; font-size: 13px; text-align: center; }
+.connect-action .button--primary { min-height: 54px; border-radius: 12px; background: var(--pd-primary); font-size: 15px; font-weight: 750; }
+.connect-action .button--primary:hover:not(:disabled) { background: var(--pd-primary-press); }
+.connect-action .button--primary:disabled { background: var(--pd-fill); color: var(--pd-text-3); }
+
+@keyframes connectSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .connect-spinner { animation: none; }
+  .connect-detail-toggle svg { transition: none; }
+}
+@media (max-width: 360px) {
+  .connect-row-main { gap: 10px; }
+  .app-main .connect-state, .connect-detail { margin-left: 54px; }
+}
+
+/* Keep the institution name and status readable on narrow handsets. */
+.connect-row-main .connect-name strong { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.connect-check, .connect-button { flex-shrink: 0; }
+.connect-button, .connect-detail-toggle, .connect-alert .button { min-height: 44px; }
+.connect-detail-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; }
+.connect-detail-row dt, .connect-detail-row dd { min-width: 0; overflow-wrap: anywhere; }
+.connect-detail-row dd { text-align: right; white-space: normal; }
+.app-main .connect-state { align-items: flex-start; overflow-wrap: anywhere; word-break: keep-all; }
+.connect-state svg { flex: none; margin-top: 2px; }
+.app-main .connect-alert p, .app-main .connect-action-note { overflow-wrap: anywhere; word-break: keep-all; }
+@media (max-width: 360px) {
+  .connect-detail-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

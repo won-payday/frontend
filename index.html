@@ -1,141 +1,32 @@
 <!doctype html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5faff">
-<title>우리WON 페이데이 | 서비스 준비 중</title>
-<style>
-*{box-sizing:border-box}html{min-width:280px}body{margin:0;min-height:100vh;min-height:100dvh;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#182b40;background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f5faff 62%,#eaf4fc 100%);-webkit-font-smoothing:antialiased}main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding: max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));text-align:center}.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.65px;color:#0067ac}.brand-mark{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(155deg,#fff 12%,#8ad4ff 30%,#137cbd 60%,#00548d 90%);box-shadow:inset 0 0 0 1px #0067ac22;color:white;font-size:17px;font-style:italic;font-weight:900}.brand small{font-size:16px;color:#253d55;font-weight:750}.hero{width:min(100%,520px);margin:30px auto 0;overflow:visible}.hero svg{display:block;width:100%;height:auto;overflow:visible}.eyebrow{display:inline-flex;align-items:center;gap:7px;color:#0067ac;font-size:12px;font-weight:750;letter-spacing:.1em;margin-top:15px}.eyebrow i{width:7px;height:7px;background:#209bd9;border-radius:50%;box-shadow:0 0 0 4px #209bd914}h1{font-size:clamp(27px,6.8vw,39px);line-height:1.35;letter-spacing:-.055em;margin:13px 0 12px;font-weight:800;word-break:keep-all}h1 strong{color:#0067ac}p{font-size:clamp(14px,3.8vw,16px);line-height:1.8;margin:0;color:#596e81;word-break:keep-all}.loading{width:112px;height:5px;border-radius:10px;background:#deedf7;overflow:hidden;margin:28px auto 13px}.loading span{display:block;width:42%;height:100%;border-radius:10px;background:#269cda;animation:slide 1.8s ease-in-out infinite}.loading-text{display:flex;align-items:center;gap:6px;font-size:12px;color:#647b8e;letter-spacing:-.01em}.loading-text::before{content:"";width:6px;height:6px;border-radius:50%;background:#269cda;animation:blink 2s ease-in-out infinite}.foot{margin-top:38px;font-size:11px;color:#8091a2;letter-spacing:.03em}.worker{transform-box:fill-box;transform-origin:50% 95%;animation:bob 2.9s ease-in-out infinite}.worker.two{animation-delay:-.9s}.worker.three{animation-delay:-1.7s}.spark{animation:blink 2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}.spark.second{animation-delay:-1s}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(350%)}}@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}@keyframes blink{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}@media(max-width:380px){.hero{margin-top:24px}.foot{margin-top:24px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.loading span{transform:translateX(70%)}}
-
-/* Playful, non-blocking interactions. */
-.hero{position:relative}.friend-hit{cursor:pointer;outline:none}.friend-zoom{transform:scale(1);transform-origin:0px 80px;transition:transform .28s cubic-bezier(.2,.8,.3,1.4);pointer-events:none}.friend-hit:hover .friend-zoom,.friend-hit:focus-visible .friend-zoom,.friend-hit.is-active .friend-zoom{transform:scale(1.18)}.friend-hit .worker{pointer-events:none}.friend-hit:focus-visible{filter:drop-shadow(0 0 3px #0067ac88)}
-.friend-bubble{position:absolute;z-index:2;top:0;left:0;transform:translateY(-8px);width:max-content;max-width:90%;padding:10px 14px;border:1px solid #dce9f3;border-radius:15px;background:#fff;color:#29465d;font-size:clamp(12px,3vw,14px);font-weight:650;line-height:1.45;box-shadow:0 5px 18px #234f711a;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,transform .2s;white-space:normal}.friend-bubble.is-visible{opacity:1;visibility:visible;transform:translateY(0)}.friend-bubble::after{content:'';position:absolute;top:100%;left:var(--tail-x,50%);width:10px;height:10px;background:#fff;border-right:1px solid #dce9f3;border-bottom:1px solid #dce9f3;transform:translate(-50%,-5px) rotate(45deg)}
-.cursor-particle{position:fixed;z-index:20;left:0;top:0;pointer-events:none;user-select:none;line-height:1;font-size:16px;will-change:transform,opacity;animation:trail-pop .85s ease-out forwards}@keyframes trail-pop{0%{transform:translate(-50%,-50%) scale(.65);opacity:.9}30%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% - 29px)) rotate(var(--rot)) scale(.35);opacity:0}}
-@media(prefers-reduced-motion:reduce){.cursor-particle{display:none}.friend-hit .friend-zoom{transition:none;transform:scale(1)!important}.friend-bubble{transition:none}}
-</style>
-</head>
-<body><main>
-<div class="brand"><span class="brand-mark" aria-hidden="true">W</span><span>우리WON <small>페이데이</small></span></div>
-<div class="hero"><div id="friend-bubble" class="friend-bubble" role="status" aria-live="polite"></div>
-<svg aria-label="공사 중인 페이데이 캐릭터 세 친구" viewBox="0 0 520 294" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<linearGradient id="hat" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe995"/><stop offset="1" stop-color="#f4b72f"/></linearGradient>
-<linearGradient id="workwear" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb65c"/><stop offset="1" stop-color="#ed853a"/></linearGradient>
-<pattern id="stripe" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="20" height="20" fill="#ffd166"/><rect width="9" height="20" fill="#536578"/></pattern>
-<!-- Helmet is drawn close to the head, with a curved brim and molded crown. -->
-<g id="helmet"><path d="M-43 1 Q-43-24-24-35 Q-13-42 0-42 Q13-42 24-35 Q43-24 43 1 Q20 7 0 7 Q-20 7-43 1Z" fill="url(#hat)" stroke="#d9a12e" stroke-width="1.3"/><path d="M-10-40 Q0-44 10-40 L13-1 Q0 2-13-1Z" fill="#ffe9a2"/><path d="M-32-18 Q-28-28-19-32" fill="none" stroke="#fff3c6" stroke-width="3" stroke-linecap="round"/><path d="M-46-1 Q0 7 46-1 Q51 0 49 5 Q46 10 0 10 Q-46 10-49 5 Q-51 0-46-1Z" fill="#efad2b" stroke="#dca02d" stroke-width="1"/><path d="M-42 3 Q0 10 42 3" fill="none" stroke="#ffdd7c" stroke-width="1.8" stroke-linecap="round"/></g>
-<g id="cone"><path d="M-13 16 L-5 -15 Q0 -20 5 -15 L13 16Z" fill="#f6a23c"/><path d="M-8 -3 H8 L10 4 H-10Z" fill="#fff"/><rect x="-19" y="15" width="38" height="6" rx="2" fill="#dd8432"/></g>
-</defs>
-<!-- Soft site backdrop -->
-<ellipse cx="260" cy="246" rx="228" ry="26" fill="#e0eef7"/>
-<path d="M32 237 H488" stroke="#d4e6f2" stroke-width="2" stroke-linecap="round"/>
-<g stroke="#b8d9ec" stroke-width="2" fill="none" opacity=".75"><path d="M421 65V222 M417 65H484 M421 74L460 65 M460 65V111 M453 111H467 M416 100L430 113L416 126L430 139L416 152L430 165L416 178L430 191L416 204"/><path d="M36 110H91V223H36Z M36 128H91 M36 149H91 M36 170H91 M36 191H91 M54 110V223 M73 110V223" stroke-dasharray="3 5"/></g>
-<g fill="#87c6ec" class="spark"><path d="M140 41l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></g><g fill="#f6c66a" class="spark second"><path d="M375 24l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g>
-<!-- Pudding: blue-purple, original character silhouette adapted for site clothes -->
-<g transform="translate(135 160)" class="friend-hit" role="button" tabindex="0" aria-label="푸딩에게 말 걸기" data-friend="푸딩"><rect x="-57" y="-104" width="114" height="185" rx="32" fill="transparent" pointer-events="all"/><g class="friend-zoom"><g class="worker">
-<ellipse cx="0" cy="82" rx="52" ry="7" fill="#bfd9eb" opacity=".6"/>
-<g fill="#6c7baa"><path d="M-24 48v20q-15 10-9 16q8 7 23-5l4-25z"/><path d="M24 48v20q15 10 9 16q-8 7-23-5L6 54z"/><path d="M-40-22Q-66-19-63 18l5 16q9 8 15-3l4-28z"/><path d="M40-22Q66-19 63 18l-5 16q-9 8-15-3l-4-28z"/></g>
-<path d="M0-77Q-35-79-36-42Q-36-16-49 15Q-66 62 0 65Q66 62 49 15Q36-16 36-42Q35-79 0-77Z" fill="#819ac9"/>
-<circle cx="-10" cy="-78" r="5" fill="#819ac9"/><circle cx="10" cy="-78" r="5" fill="#819ac9"/>
-<g fill="#281e1e"><circle cx="-12" cy="-45" r="3.3"/><circle cx="12" cy="-45" r="3.3"/></g><ellipse cx="0" cy="-36" rx="10.6" ry="7.2" fill="#f5f4f4"/><ellipse cx="0" cy="-39" rx="4.2" ry="2.8" fill="#281e1e"/>
-<path d="M-23-12Q0 5 23-12Q17 3 0 3Q-17 3-23-12" fill="#bcdff7"/>
-<g stroke-linejoin="round">
-<path d="M-30 -15 Q-34 -22 -41 -23 Q-58 -23 -64 -8 Q-66 -3 -65 4 Q-54 8 -43 6 L-39 -1 L-30 -4 Q0 -9 30 -4 L39 -1 L43 6 Q54 8 65 4 Q66 -3 64 -8 Q58 -23 41 -23 Q34 -22 30 -15 Q0 -7 -30 -15Z" fill="#fff" stroke="#cbd9e5" stroke-width="1.1"/>
-<path d="M-17 -14 Q0 -9 17 -14 L24 9 L19 64 H-19 L-24 9Z" fill="#fff" stroke="#dce5ed" stroke-width=".8"/>
-<path d="M-13 -14 L-1 -6 L-10 0 L-17 -11Z M13 -14 L1 -6 L10 0 L17 -11Z" fill="#eef3f8" stroke="#ccd8e3" stroke-width=".8"/>
-<path d="M0 -5 V21" stroke="#d5e0ea" stroke-width="1.1"/><circle cy="5" r="1.2" fill="#aabac9"/>
-<!-- fitted vest panels -->
-<path d="M-34 -13 Q-28 -17 -18 -13 L-4 12 L-4 63 Q-29 66 -43 52 Q-54 38 -45 20 Q-37 2 -34 -13Z M34 -13 Q28 -17 18 -13 L4 12 L4 63 Q29 66 43 52 Q54 38 45 20 Q37 2 34 -13Z" fill="#f5a14e" stroke="#d77e36" stroke-width="1.2"/>
-<path d="M-27 -14 L-20 -12 L-11 9 L-17 13Z M27 -14 L20 -12 L11 9 L17 13Z" fill="#fff0b1"/>
-<path d="M-46 33 Q-26 42 -4 39 V47 Q-26 50 -48 41Z M46 33 Q26 42 4 39 V47 Q26 50 48 41Z" fill="#fff0b1"/>
-<path d="M-30 52 L-15 55 V61 Q-24 61 -30 58Z M30 52 L15 55 V61 Q24 61 30 58Z" fill="#df873e"/>
-<path d="M-4 12 L-4 63 M4 12 L4 63" stroke="#c87534" stroke-width="1.2"/>
-</g><use href="#helmet" transform="translate(0 -64) scale(0.77)"/>
-<!-- clipboard --> <g transform="translate(-48 27) rotate(-12)"><rect x="-13" y="-20" width="26" height="37" rx="3" fill="#ad7e5b"/><rect x="-10" y="-16" width="20" height="29" rx="2" fill="#fff"/><rect x="-5" y="-22" width="10" height="6" rx="2" fill="#8297a8"/><path d="M-6-9H6 M-6-2H6 M-6 5H3" stroke="#9cb8ca" stroke-width="1.5"/></g>
-</g></g></g>
-<!-- Wibee: the central bee -->
-<g transform="translate(260 149)" class="friend-hit" role="button" tabindex="0" aria-label="위비에게 말 걸기" data-friend="위비"><rect x="-57" y="-104" width="114" height="185" rx="32" fill="transparent" pointer-events="all"/><g class="friend-zoom"><g class="worker two">
-<ellipse cx="0" cy="97" rx="58" ry="8" fill="#bfd9eb" opacity=".6"/>
-<g fill="#d6eefa"><path d="M-34-19Q-92-59-93-12Q-93 20-35 7Z"/><path d="M34-19Q92-59 93-12Q93 20 35 7Z"/></g>
-<g fill="#fdd700"><path d="M-15 61v19q-12 10-6 14q10 4 17-7V65Z"/><path d="M15 61v19q12 10 6 14q-10 4-17-7V65Z"/></g>
-<path d="M0-65Q-34-65-35-29Q-36 0-43 18Q-60 71 0 73Q60 71 43 18Q36 0 35-29Q34-65 0-65Z" fill="#62bfed"/>
-<path d="M-44 23Q0 42 44 23L46 34Q0 53-46 34Z M-43 47Q0 63 43 47L35 59Q0 72-35 59Z" fill="#fdd700"/>
-<path d="M-36-2Q-65 6-53 29 M36-2Q65 6 53 29" stroke="#4d98d3" stroke-width="12" fill="none" stroke-linecap="round"/>
-<path d="M-8-61L-14-83 M8-61L14-83" stroke="#4d98d3" stroke-width="4" stroke-linecap="round"/><circle cx="-15" cy="-85" r="5" fill="#4d98d3"/><circle cx="15" cy="-85" r="5" fill="#4d98d3"/>
-<g fill="#281e1e"><circle cx="-14" cy="-31" r="3.3"/><circle cx="14" cy="-31" r="3.3"/></g><path d="M-11-21Q0-13 11-21" fill="none" stroke="#281e1e" stroke-width="2.7" stroke-linecap="round"/>
-<g stroke-linejoin="round">
-<path d="M-29 -3 Q-35 -10 -41 -8 Q-55 -3 -59 8 L-60 14 Q-53 19 -44 18 Q-43 11 -35 8 L-29 8 Q0 3 29 8 L35 8 Q43 11 44 18 Q53 19 60 14 L59 8 Q55 -3 41 -8 Q35 -10 29 -3 Q0 4 -29 -3Z" fill="#fff" stroke="#cbd9e5" stroke-width="1.1"/>
-<path d="M-17 -2 Q0 3 17 -2 L24 21 L19 72 H-19 L-24 21Z" fill="#fff" stroke="#dce5ed" stroke-width=".8"/>
-<path d="M-13 -2 L-1 6 L-10 12 L-17 1Z M13 -2 L1 6 L10 12 L17 1Z" fill="#eef3f8" stroke="#ccd8e3" stroke-width=".8"/>
-<path d="M0 7 V33" stroke="#d5e0ea" stroke-width="1.1"/><circle cy="17" r="1.2" fill="#aabac9"/>
-<!-- fitted vest panels -->
-<path d="M-33 -1 Q-28 -5 -18 -1 L-4 24 L-4 71 Q-29 74 -43 60 Q-54 46 -45 28 Q-37 14 -33 -1Z M33 -1 Q28 -5 18 -1 L4 24 L4 71 Q29 74 43 60 Q54 46 45 28 Q37 14 33 -1Z" fill="#f5a14e" stroke="#d77e36" stroke-width="1.2"/>
-<path d="M-27 -2 L-20 0 L-11 21 L-17 25Z M27 -2 L20 0 L11 21 L17 25Z" fill="#fff0b1"/>
-<path d="M-46 41 Q-26 50 -4 47 V55 Q-26 58 -48 49Z M46 41 Q26 50 4 47 V55 Q26 58 48 49Z" fill="#fff0b1"/>
-<path d="M-30 60 L-15 63 V69 Q-24 69 -30 66Z M30 60 L15 63 V69 Q24 69 30 66Z" fill="#df873e"/>
-<path d="M-4 24 L-4 71 M4 24 L4 71" stroke="#c87534" stroke-width="1.2"/>
-</g><use href="#helmet" transform="translate(0 -52) scale(0.76)"/>
-<!-- spanner --> <g transform="translate(51 23) rotate(28)"><path d="M-4 27V-11Q-16-18-7-28L-3-18H3L7-28Q16-18 4-11V27Q0 32-4 27Z" fill="#839bad" stroke="#667e90" stroke-width="1"/><circle cy="24" r="2" fill="#dbe9f2"/></g>
-</g></g></g>
-<!-- Dooji: brown, red scarf -->
-<g transform="translate(383 160)" class="friend-hit" role="button" tabindex="0" aria-label="두지에게 말 걸기" data-friend="두지"><rect x="-57" y="-104" width="114" height="185" rx="32" fill="transparent" pointer-events="all"/><g class="friend-zoom"><g class="worker three">
-<ellipse cx="0" cy="82" rx="52" ry="7" fill="#bfd9eb" opacity=".6"/>
-<g fill="#dd5426"><path d="M-23 48v20q-18 10-10 16q13 5 24-7l3-23z"/><path d="M23 48v20q18 10 10 16q-13 5-24-7L6 54z"/></g>
-<g stroke="#896954" stroke-width="14" stroke-linecap="round" fill="none"><path d="M-38-19Q-64-9-54 29"/><path d="M38-19Q64-9 54 29"/></g>
-<path d="M0-78Q-35-78-35-36Q-36-8-46 15Q-63 63 0 65Q63 63 46 15Q36-8 35-36Q35-78 0-78Z" fill="#ab856a"/>
-<ellipse cx="0" cy="-36" rx="10" ry="8" fill="#e9bb97"/><path d="M-4-41Q0-43 4-41Q6-35 0-35Q-6-35-4-41" fill="#281e1e"/><g fill="#281e1e"><circle cx="-10" cy="-47" r="3.2"/><circle cx="10" cy="-47" r="3.2"/></g><path d="M-14-54h6 M8-54h6" stroke="#281e1e" stroke-width="2.7" stroke-linecap="round"/>
-<path d="M-37-17Q0 3 37-17L34-7Q0 18-34-7Z M35-10Q49-28 45-29Q35-25 33-16Z" fill="#dd5426"/>
-<g stroke-linejoin="round">
-<path d="M-29 -13 Q-34 -23 -42 -25 Q-58 -20 -63 -6 Q-65 0 -65 9 Q-56 13 -46 10 L-45 2 Q-42 -6 -34 -9 L-29 -3 Q0 -9 29 -3 L34 -9 Q42 -6 45 2 L46 10 Q56 13 65 9 Q65 0 63 -6 Q58 -20 42 -25 Q34 -23 29 -13 Q0 -5 -29 -13Z" fill="#fff" stroke="#cbd9e5" stroke-width="1.1"/>
-<path d="M-17 -12 Q0 -7 17 -12 L24 11 L19 64 H-19 L-24 11Z" fill="#fff" stroke="#dce5ed" stroke-width=".8"/>
-<path d="M-13 -12 L-1 -4 L-10 2 L-17 -9Z M13 -12 L1 -4 L10 2 L17 -9Z" fill="#eef3f8" stroke="#ccd8e3" stroke-width=".8"/>
-<path d="M0 -3 V23" stroke="#d5e0ea" stroke-width="1.1"/><circle cy="7" r="1.2" fill="#aabac9"/>
-<!-- fitted vest panels -->
-<path d="M-33 -11 Q-28 -15 -18 -11 L-4 14 L-4 63 Q-29 66 -43 52 Q-54 38 -45 20 Q-37 4 -33 -11Z M33 -11 Q28 -15 18 -11 L4 14 L4 63 Q29 66 43 52 Q54 38 45 20 Q37 4 33 -11Z" fill="#f5a14e" stroke="#d77e36" stroke-width="1.2"/>
-<path d="M-27 -12 L-20 -10 L-11 11 L-17 15Z M27 -12 L20 -10 L11 11 L17 15Z" fill="#fff0b1"/>
-<path d="M-46 33 Q-26 42 -4 39 V47 Q-26 50 -48 41Z M46 33 Q26 42 4 39 V47 Q26 50 48 41Z" fill="#fff0b1"/>
-<path d="M-30 52 L-15 55 V61 Q-24 61 -30 58Z M30 52 L15 55 V61 Q24 61 30 58Z" fill="#df873e"/>
-<path d="M-4 14 L-4 63 M4 14 L4 63" stroke="#c87534" stroke-width="1.2"/>
-</g><use href="#helmet" transform="translate(0 -65) scale(0.76)"/>
-<!-- hammer --> <g transform="translate(53 27) rotate(22)"><rect x="-3" y="-17" width="6" height="39" rx="3" fill="#b68755"/><rect x="-15" y="-23" width="29" height="12" rx="3" fill="#859cad"/><path d="M14-23L19-20V-14L14-11Z" fill="#687d90"/></g>
-</g></g></g>
-<use href="#cone" transform="translate(46 239) scale(.8)"/><use href="#cone" transform="translate(473 238) scale(.9)"/>
-<!-- compact construction barrier -->
-<g transform="translate(260 252)"><path d="M-47 8L-54 25 M47 8L54 25" stroke="#6b8193" stroke-width="5" stroke-linecap="round"/><rect x="-68" y="-8" width="136" height="22" rx="5" fill="url(#stripe)" stroke="#fff" stroke-width="2"/><rect x="-45" y="-5" width="90" height="16" rx="3" fill="#fff8e5"/><text x="0" y="6.5" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="800" fill="#725020" letter-spacing="1">준비 중</text></g>
-</svg></div>
-<div class="eyebrow"><i></i> COMING SOON</div>
-<h1>페이데이는 지금<br><strong>열심히 공사 중이에요!</strong></h1>
-<p>푸딩, 위비, 두지가 함께<br>더 나은 월급 관리 서비스를 준비하고 있어요.</p>
-<div class="loading" aria-hidden="true"><span></span></div>
-<div class="loading-text">서비스 오픈 준비 중</div>
-<footer class="foot">우리WON 페이데이 · 체험용 금융 서비스</footer>
-</main><script>
-(()=>{
- const bubble=document.getElementById('friend-bubble');
- const friends=[...document.querySelectorAll('.friend-hit')];
- const lines={푸딩:['월급은 제가 안전하게 지킬게요! 🛡️','튼튼한 저축부터 차근차근!'],위비:['윙윙~ 페이데이 준비 중! 💙','월급날, 저랑 같이 만나요!'],두지:['돈도 새싹처럼 쑥쑥! 🌱','조금만 기다려요. 열심히 만드는 중!']};
- const counts={푸딩:0,위비:0,두지:0};let active=null,timer;
- const hero=bubble.parentElement;
- function positionBubble(){
-   if(!active)return;
-   const area=hero.getBoundingClientRect();
-   const hit=active.querySelector('rect').getBoundingClientRect();
-   const center=hit.left+hit.width/2-area.left;
-   const width=bubble.offsetWidth;
-   const margin=8;
-   const left=Math.max(margin,Math.min(center-width/2,area.width-width-margin));
-   const top=hit.top-area.top-bubble.offsetHeight-12;
-   bubble.style.left=left+'px';
-   bubble.style.top=top+'px';
-   bubble.style.setProperty('--tail-x',Math.max(13,Math.min(center-left,width-13))+'px');
- }
- window.addEventListener('resize',positionBubble);
- function hide(){clearTimeout(timer);bubble.classList.remove('is-visible');active?.classList.remove('is-active');active=null;}
- function show(el,advance=false){clearTimeout(timer);if(active&&active!==el)active.classList.remove('is-active');active=el;const name=el.dataset.friend;if(advance)counts[name]++;bubble.textContent=lines[name][counts[name]%lines[name].length];el.classList.add('is-active');positionBubble();bubble.classList.add('is-visible');}
- friends.forEach(el=>{el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(el)});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&active===el)hide()});el.addEventListener('focus',()=>show(el));el.addEventListener('blur',()=>{if(active===el)hide()});el.addEventListener('click',()=>{show(el,true);timer=setTimeout(hide,3000)});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(el,true);timer=setTimeout(hide,3000)}if(e.key==='Escape')hide()})});
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let lastX=0,lastY=0,lastTime=0,idx=0;
- const symbols=['✨','💙','🪙','⭐','🐝','💫'];
- document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||reduced.matches)return;const now=performance.now();if(now-lastTime<65||Math.hypot(e.clientX-lastX,e.clientY-lastY)<20)return;lastTime=now;lastX=e.clientX;lastY=e.clientY;const node=document.createElement('span');node.className='cursor-particle';node.setAttribute('aria-hidden','true');node.textContent=symbols[idx++%symbols.length];node.style.left=e.clientX+'px';node.style.top=e.clientY+'px';node.style.setProperty('--dx',(Math.random()*24-12)+'px');node.style.setProperty('--rot',(Math.random()*50-25)+'deg');document.body.append(node);node.addEventListener('animationend',()=>node.remove(),{once:true});setTimeout(()=>node.remove(),1000);},{passive:true});
-})();
-</script></body></html>
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="theme-color" content="#1769aa"/>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <link rel="manifest" href="/manifest.webmanifest"/>
+    <script>
+      // 설치 범위와 일치하도록 공개 진입 주소만 정규화한다. 초대 값은 전달만 유지한다.
+      const modeRoot = /^\/(demo|judge)$/i.exec(location.pathname);
+      if (modeRoot) {
+        history.replaceState(history.state, '', '/' + modeRoot[1].toLowerCase() + '/' + location.search + location.hash);
+      }
+      // 설치 시 현재 모드 전용 시작 주소를 선택한다. 초대 값은 포함하지 않는다.
+      if (/^\/demo(?:\/|$)/i.test(location.pathname)) {
+        document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-demo.webmanifest');
+      } else if (/^\/judge(?:\/|$)/i.test(location.pathname)) {
+        document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-judge.webmanifest');
+      }
+    </script>
+    <link rel="apple-touch-icon" href="/icons/pwa-192.png"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-title" content="페이데이"/>
+    <title>우리WON뱅킹</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/pwa/register.ts"></script>
+  </body>
+</html>

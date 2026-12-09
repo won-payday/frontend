@@ -1,0 +1,194 @@
+.analysis-stage-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.analysis-art {
+  width: 120px;
+  height: 130px;
+  object-fit: contain;
+  margin-bottom: 24px;
+}
+.analysis-friends {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.analysis-friends span {
+  display: grid;
+  justify-items: center;
+}
+.analysis-friends img {
+  width: 75px;
+  height: 78px;
+  object-fit: contain;
+}
+.analysis-stage-view {
+  min-height: calc(100dvh - 86px);
+  padding-bottom: 24px;
+}
+.analysis-stage-view h1 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.analysis-stage-view > p {
+  margin: 10px 0 0;
+  color: var(--c-text-2);
+  font-size: var(--fs-label);
+}
+.analysis-stage-view .analysis-friends img {
+  width: min(23vw, 100px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.analysis-friends small,
+.question-author small {
+  background: var(--tint);
+  color: var(--tone);
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-weight: 700;
+}
+.analysis-stage-view .analysis-friends {
+  gap: 10px;
+}
+.analysis-dots {
+  display: flex;
+  gap: 6px;
+  margin: 24px 0;
+}
+.analysis-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 8px;
+  background: var(--c-line);
+}
+.analysis-dots i.current {
+  background: var(--c-primary);
+}
+.analysis-dots i.current:only-of-type,
+.analysis-dots:has(i:nth-child(5)) i.current {
+  width: 18px;
+}
+.analysis-question,
+.friend-picker {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 430px);
+  max-width: 100%;
+  max-height: 85dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  padding: 12px var(--gutter) max(16px, env(safe-area-inset-bottom));
+  color: var(--c-text);
+  text-align: left;
+}
+.friend-picker::backdrop {
+  background: rgb(17 24 39 / 43%);
+}
+.analysis-question::before,
+.friend-picker::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  background: var(--c-line-strong);
+  border-radius: 99px;
+  margin: 0 auto 16px;
+}
+.question-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tone);
+  font-size: var(--fs-label);
+}
+.question-author img {
+  width: 44px;
+  height: 44px;
+}
+.analysis-question h2,
+.friend-picker h2 {
+  font-size: 20px;
+  margin: 14px 0;
+  letter-spacing: -0.03em;
+}
+.analysis-question p {
+  border-radius: var(--r-inner);
+  background: var(--tint);
+  padding: 16px;
+  margin: 0 0 14px;
+  font-size: var(--fs-label);
+}
+.analysis-stage-view .analysis-question button,
+.friend-picker button.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-btn);
+  background: white;
+  padding: 12px 14px;
+  min-height: 54px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .analysis-art,
+  .analysis-friends img {
+    animation: salary-float 1.8s ease-in-out infinite;
+  }
+  .analysis-friends span:nth-child(2) img {
+    animation-delay: -0.6s;
+  }
+  @keyframes salary-float {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}
+.analysis-stage-view .analysis-question button {
+  width: 100%;
+  margin-top: 8px;
+}
+.analysis-stage-view.has-question .analysis-friends span:not(:last-child) {
+  opacity: 0.45;
+}
+@media(prefers-reduced-motion:no-preference){
+ .wave-dots i {animation:analysis-wave 1s ease-in-out infinite;}
+ .wave-dots i:nth-child(2){animation-delay:.14s;}
+ .wave-dots i:nth-child(3){animation-delay:.28s;}
+ @keyframes analysis-wave {0%,65%,100%{translate:0 0;opacity:.5;}30%{translate:0 -4px;opacity:1;}}
+}
+
+/* Keep the dim layer inside the same handset frame as the question sheet. */
+.payday-shell:has(.analysis-stage-view)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  width: min(100%, var(--shell-max-width));
+  margin-inline: auto;
+  z-index: 9;
+  background: rgb(17 24 39 / 45%);
+  pointer-events: none;
+  opacity: 0;
+}
+.payday-shell:has(.analysis-question[open])::after { opacity: 1; }
+.analysis-question::backdrop { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .payday-shell:has(.analysis-stage-view)::after { transition: opacity .2s ease; }
+}
+
+/* Long questions and answers stay inside the mobile sheet. */
+.analysis-question, .friend-picker { overscroll-behavior: contain; }
+.analysis-question h2, .friend-picker h2 { word-break: keep-all; overflow-wrap: anywhere; line-height: 1.4; }
+.analysis-stage-view .live-question-sheet > fieldset { display: grid; gap: 8px; }
+.analysis-stage-view .live-question-sheet > fieldset button { margin-top: 0; height: auto; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.live-question-sheet > fieldset > label { display: grid; gap: 6px; margin-block: 4px; color: var(--c-text-2); font-size: 14px; }
+.analysis-stage-view .live-question-sheet > fieldset > [data-analysis-cancel] { background: var(--c-fill); color: var(--c-text-2); min-height: 44px; }

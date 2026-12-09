@@ -1,0 +1,17 @@
+dialog.request-indicator { box-sizing: border-box; position: fixed; inset: 0; width: min(300px, calc(100% - 48px)); max-height: calc(100dvh - 32px); height: auto; margin: auto; padding: 22px 18px; border: 0; border-radius: 18px; background: #fff; color: #111827; font-family: 'Pretendard Variable', Pretendard, sans-serif; overflow: auto; }
+dialog.request-indicator::backdrop { background: rgb(17 24 39 / 40%); }
+.request-indicator-body { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.request-indicator-body strong { font-size: 16px; line-height: 1.45; word-break: keep-all; }
+.request-indicator-body p { margin: 0; color: #4b5563; font-size: 13px; line-height: 1.5; word-break: keep-all; }
+dialog.request-indicator .request-cancel { position: static; transform: none; width: 100%; min-height: 44px; margin-top: 14px; border: 0; border-radius: 12px; background: #f2f4f6; color: #374151; font: inherit; cursor: pointer; }
+.salary-submit-feedback { position: fixed; inset: calc(50px + var(--payday-header-top, 8px)) 0 0; z-index: 25; display: grid; place-items: center; padding: 24px; background: rgb(17 24 39 / 30%); }
+.salary-submit-feedback > div { display: grid; justify-items: center; gap: 10px; width: min(280px, 100%); padding: 22px 18px; border-radius: 18px; background: #fff; color: #111827; font-size: 15px; text-align: center; }
+.salary-submit-feedback .app-loading-state { min-height: 24px; }
+
+/* Keep cancel feedback independent of page-level button styles. */
+@media (hover: hover) and (pointer: fine) {
+  dialog.request-indicator .request-cancel:hover:not(:disabled) { background: #e5e7eb; color: #374151; }
+}
+dialog.request-indicator .request-cancel:active:not(:disabled) { background: #d1d5db; color: #111827; }
+dialog.request-indicator .request-cancel:focus-visible { outline: 2px solid #0067ac; outline-offset: 2px; }
+.request-indicator-body :is(strong, p) { overflow-wrap: anywhere; }

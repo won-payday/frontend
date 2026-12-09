@@ -1,0 +1,623 @@
+.payday-content .plan-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: var(--fs-label);
+}
+.plan-detail-row small,
+.plan-detail-row strong {
+  display: block;
+}
+.plan-detail-row small {
+  font-size: var(--fs-caption);
+  color: var(--c-text-2);
+}
+.payday-content .card + .button,
+.payday-content section > .button + .button {
+  margin-top: 8px;
+}
+.plan-owner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 14px 0;
+}
+.plan-owner img {
+  width: 58px;
+  height: 58px;
+  background: var(--c-fill);
+  border-radius: 50%;
+}
+.plan-owner small {
+  display: block;
+  color: var(--c-text-2);
+}
+.plan-total {
+  font-size: var(--fs-display);
+}
+.plan-stack {
+  display: flex;
+  height: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.slice-living {
+  background: var(--viz-living);
+}
+.slice-mandatory {
+  background: var(--viz-loan);
+}
+.slice-extra {
+  background: var(--viz-loan-extra);
+}
+.slice-saving {
+  background: var(--viz-saving);
+}
+.slice-invest {
+  background: var(--viz-invest);
+}
+.plan-edit-form {
+  display: grid;
+  gap: 12px;
+}
+.plan-edit-form label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-label);
+}
+.plan-edit-form input {
+  width: 100%;
+  min-height: var(--h-input);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-input);
+  padding: 0 12px;
+}
+.proposal > h1 {
+  margin-top: 12px;
+}
+.plan-owner {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--c-surface-sub);
+}
+.plan-owner img {
+  width: 44px;
+  height: 44px;
+  background: var(--tint);
+  padding: 3px;
+}
+.plan-owner b {
+  font-size: var(--fs-label);
+  color: var(--tone);
+}
+.plan-split {
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 12px var(--gutter) 14px;
+}
+.plan-total {
+  display: block;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.plan-split > small,
+.plan-compare > small,
+.plan-editor > small {
+  color: var(--c-text-2);
+  font-weight: 600;
+}
+.plan-stack {
+  height: 22px;
+  border-radius: 6px;
+  gap: 2px;
+  margin: 16px 0 18px;
+}
+.proposal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.proposal h3,
+.plan-compare h2,
+.plan-editor h2,
+.txn-screen h2,
+.execution-overview h2 {
+  font-size: var(--fs-heading);
+}
+.plan-link {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--c-primary);
+  min-height: 44px;
+}
+.proposal .plan-detail-row {
+  justify-content: initial;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--c-line-light);
+}
+.proposal .plan-detail-row span {
+  flex: 1;
+}
+.plan-dot {
+  height: 10px;
+  width: 10px;
+  flex: none;
+  border-radius: 50%;
+}
+.proposal .card,
+.plan-editor .card,
+.plan-compare .card,
+.txn-screen .card {
+  border: 0;
+  box-shadow: none;
+  margin-block: 12px;
+}
+.proposal-section {
+  margin-top: 18px;
+  border-top: 1px solid var(--c-line-light);
+  padding: 8px 0;
+}
+.proposal .payday-action-buttons > .button {
+  padding-inline: 6px;
+}
+.plan-editor .edit-field + .edit-field,
+.plan-editor .edit-field > label + label {
+  margin-top: 10px;
+}
+.plan-benefit,
+.plan-cost {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--c-positive-bg);
+  color: var(--c-positive);
+  font-size: var(--fs-label);
+}
+.plan-cost {
+  background: var(--c-warning-bg);
+  color: var(--c-warning);
+}
+
+.plan-compare .plan-detail-row {
+  font-size: var(--fs-caption);
+}
+.txn-screen.approval {
+  background: var(--c-surface);
+  margin: -12px calc(-1 * var(--gutter)) 0;
+  padding: 24px var(--gutter) 100px;
+  min-height: calc(100dvh - 54px);
+}
+.txn-screen h1 {
+  margin: 8px 0 18px;
+}
+.txn-screen .card h2,
+.proposal .card h2 {
+  font-size: var(--fs-heading);
+  margin-top: 0;
+}
+.txn-screen .plan-detail-row {
+  font-size: var(--fs-label);
+  border-bottom: 1px solid var(--c-line-light);
+  padding: 10px 0;
+  margin: 0;
+}
+.txn-card {
+  background: var(--c-soft-blue);
+  padding: 18px;
+  border-radius: var(--r-inner);
+  margin: 12px 0 22px;
+}
+/* 납부 일정(예정 거래) 카드: 1안 금액 중심. '예정 금액' → 금액(대표 금액 30px/800) → 달력 아이콘+예정일(한 단계 작게) 세로·왼쪽 정렬. */
+.txn-scheduled {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  text-align: left;
+}
+.txn-scheduled dt {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+.txn-scheduled dd {
+  margin: 0;
+}
+.txn-scheduled .txn-scheduled-amount {
+  margin-top: 4px;
+  font-size: var(--fs-display);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.txn-scheduled .txn-scheduled-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.txn-scheduled-date svg {
+  flex-shrink: 0;
+  color: var(--c-primary);
+}
+/* 납부 일정 화면의 거래 상세(거래 종류·대상 계좌): 두 행 사이에만 얇은 구분선. */
+.txn-screen.is-scheduled .txn-rows > div + div {
+  border-top: 1px solid var(--c-line);
+}
+/* 두 행의 좌우 안쪽 여백 8px: 항목명·값만 안쪽으로, 행 너비(구분선 길이)는 그대로. */
+.txn-screen.is-scheduled .txn-rows > div {
+  padding-inline: 8px;
+}
+.txn-account,
+.txn-foot,
+.txn-rows div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.txn-account > svg,
+.exec-group .plan-detail-row > i {
+  background: white;
+  color: var(--c-primary);
+  border-radius: 50%;
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+}
+.txn-account small,
+.txn-account b {
+  display: block;
+}
+.txn-card > svg {
+  margin: 6px 9px;
+  color: var(--c-primary);
+}
+.txn-foot,
+.txn-rows div {
+  justify-content: space-between;
+  font-size: var(--fs-label);
+  padding: 8px 0;
+}
+.txn-foot {
+  border-top: 1px solid var(--c-line);
+  margin-top: 12px;
+}
+.txn-foot strong,
+.txn-done strong {
+  font-size: 20px;
+  color: var(--c-primary);
+}
+.txn-done {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px 0;
+}
+.txn-done h1 {
+  margin: 0;
+}
+.txn-done > span {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: white;
+  background: var(--c-primary);
+}
+.txn-rows dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.txn-note {
+  font-size: var(--fs-caption);
+  color: var(--c-text-2);
+}
+.exec-cheer {
+  padding: 20px;
+  border-radius: var(--r-card);
+  background: var(--tint);
+}
+.exec-cheer-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.exec-cheer-top img {
+  width: 72px;
+  height: 72px;
+}
+.exec-cheer-top small {
+  color: var(--tone);
+  font-weight: 700;
+}
+.exec-cheer-top h1 {
+  max-width: none;
+  margin: 4px 0 0;
+  font-size: 19px;
+}
+.exec-progress {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(17 24 39 / 8%);
+}
+.exec-progress p {
+  margin: 4px 0;
+}
+.exec-progress p b,
+.exec-group em {
+  color: var(--c-primary);
+  font-style: normal;
+}
+.exec-progress progress {
+  width: 100%;
+  height: 8px;
+  display: block;
+  appearance: none;
+  margin: 8px 0;
+}
+.exec-progress progress::-webkit-progress-bar {
+  background: white;
+  border-radius: 5px;
+}
+.exec-progress progress::-webkit-progress-value {
+  background: var(--c-primary);
+  border-radius: 5px;
+}
+.exec-group {
+  margin: 24px 0;
+}
+.exec-group h2 {
+  margin: 0;
+}
+.exec-group > small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-text-2);
+}
+.exec-group .plan-detail-row {
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--c-line-light);
+}
+.exec-group .plan-detail-row > span {
+  flex: 1;
+}
+.exec-group .plan-detail-row > i {
+  background: var(--c-soft-blue);
+  display: grid;
+  place-items: center;
+}
+.exec-group .plan-detail-row > i svg {
+  width: 18px;
+}
+.exec-group .button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: var(--fs-caption);
+}
+.execution-overview.payday-with-action {
+  padding-bottom: 130px;
+}
+.execution-overview .payday-action p {
+  font-size: var(--fs-caption);
+  color: var(--c-text-2);
+  text-align: center;
+  margin: 0 0 8px;
+}
+.plan-editor .amount-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-input);
+  padding-right: 12px;
+  background: var(--c-surface);
+}
+.plan-editor .amount-input input {
+  font-size: max(16px, 1em);
+  flex: 1;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
+.plan-editor .field label {
+  margin-bottom: 4px;
+}
+.txn-receipt {
+  margin-top: 8px;
+  border-radius: var(--r-inner);
+  background: var(--c-soft-blue);
+  padding: 8px 18px;
+}
+.payday-content button:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .payday-content button:enabled:active {
+    scale: 0.98;
+  }
+  .payday-transition .payday-content {
+    view-transition-name: payday-content;
+  }
+  .payday-transition::view-transition-group(root) {
+    animation: none;
+  }
+  .payday-transition::view-transition-old(root) {
+    display: none;
+  }
+  .payday-transition::view-transition-new(root) {
+    animation: none;
+  }
+  .payday-transition::view-transition-old(payday-content) {
+    animation: payday-out 0.16s ease-in both;
+  }
+  .payday-transition::view-transition-new(payday-content) {
+    animation: payday-in 0.24s ease-out both;
+  }
+  @keyframes payday-out {
+    to {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+  }
+  @keyframes payday-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+  .analysis-stage-view {
+    animation: sheet-rise 0.28s ease-out;
+  }
+  .analysis-question[open] { animation: analysis-sheet-up .26s ease-out; }
+  @keyframes analysis-sheet-up { from { transform: translateY(40px); opacity: .4; } }
+  .friend-picker[open] {
+    animation: sheet-rise 0.28s ease-out both;
+  }
+  .friend-picker[open]::backdrop {
+    animation: room-appear 0.22s ease-out both;
+  }
+  .friend-picker[open] button.choice {
+    animation: room-appear 0.22s 0.14s backwards;
+  }
+  .friend-picker[open] button.choice:nth-of-type(2) {
+    animation-delay: 0.24s;
+  }
+  .friend-picker[open] button.choice:nth-of-type(3) {
+    animation-delay: 0.34s;
+  }
+  .analysis-stage-view p[role='status'] {
+    animation: room-appear 0.22s ease-out both;
+  }
+}
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.request-indicator {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  background: transparent;
+  border: 0;
+  padding: 12px;
+  overflow: visible;
+  outline: none;
+}
+.request-indicator::backdrop {
+  background: rgb(17 24 39 / 36%);
+}
+.request-indicator[open] {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+.request-indicator i,
+.meeting-wait i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: #22b8e9;
+}
+.request-indicator i:nth-child(2) {
+  background: #168bd5;
+}
+.request-indicator i:nth-child(3) {
+  background: #4264b6;
+}
+.friend-opinion .meeting-wait {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  min-width: 36px;
+  min-height: 17px;
+}
+.meeting-wait i {
+  width: 5px;
+  height: 5px;
+  background: var(--tone);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .request-indicator i,
+  .meeting-wait i {
+    animation: pay-wait 0.8s ease-in-out infinite alternate;
+  }
+  .request-indicator i:nth-child(2),
+  .meeting-wait i:nth-child(2) {
+    animation-delay: -0.3s;
+  }
+  .request-indicator i:nth-child(3),
+  .meeting-wait i:nth-child(3) {
+    animation-delay: -0.55s;
+  }
+  @keyframes pay-wait {
+    from {
+      opacity: 0.45;
+      translate: 0 2px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 -2px;
+    }
+  }
+}
+.plan-graph {position:relative;}
+.plan-stack button {min-width:0;flex-basis:0;padding:0;border:0;cursor:pointer;}
+.plan-tip {position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--c-text);color:white;padding:5px 10px;border-radius:8px;font-size:var(--fs-caption);white-space:nowrap;pointer-events:none;}
+.plan-tip {transform:none;max-width:100%;box-sizing:border-box;}
+.auto-transfer-note {margin:var(--gap) 0;padding:16px;background:var(--c-soft-blue);border-radius:var(--r-inner);font-size:var(--fs-label);}
+.auto-transfer-note strong {display:flex;align-items:center;gap:6px;color:var(--c-primary);}
+.auto-transfer-note p {margin:6px 0 12px;}
+
+.payday-content .plan-editor.payday-with-action { padding-bottom: calc(var(--h-btn) + 2 * var(--action-pad) + 5rem + env(safe-area-inset-bottom)); }
+.payday-action-notice p { margin: 0 0 8px; text-align: center; font-size: var(--fs-label); }
+.payday-action-notice [role="alert"] { color: var(--c-danger); }
+.plan-editor .edit-field + .edit-field { margin-top: 16px; }
+.plan-editor .amount-input:focus-within { border-color: var(--c-primary); }
+.plan-editor .amount-input input:focus { outline: none; }
+.request-indicator .request-cancel { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 0; border-radius: var(--r-btn); background: var(--c-surface); padding: 8px 14px; white-space: nowrap; }
+
+/* 선택한 월급 계획(.proposal): 본문 좌우 여백 +4px(제목·그래프·배분 내역·카드 같은 기준선). */
+.payday-content .proposal.payday-with-action { padding-inline: 4px; }
+/* '이 계획을 선택하면' 카드: 흰 배경·연회색 1px 테두리·둥근 모서리. 좋은 점(초록 체크)/고려할 점(주황 안내) 두 행, 사이에만 얇은 구분선. */
+.payday-content .proposal .card { border: 1px solid var(--c-line); border-radius: var(--r-card); background: var(--c-surface); }
+.proposal .plan-tradeoff { padding: 12px 0; }
+.proposal .plan-tradeoff:last-child { padding-bottom: 0; }
+.proposal .plan-tradeoff + .plan-tradeoff { border-top: 1px solid var(--c-line); }
+.proposal .plan-tradeoff b { display: flex; align-items: center; gap: 6px; font-size: var(--fs-label); font-weight: 700; }
+.proposal .plan-tradeoff.is-good b { color: var(--c-positive); }
+.proposal .plan-tradeoff.is-cost b { color: var(--c-warning); }
+.proposal .plan-tradeoff b svg { flex-shrink: 0; }
+.proposal .plan-tradeoff p { margin: 4px 0 0 22px; color: var(--c-text-2); font-size: var(--fs-label); line-height: 1.5; }
+/* 하단 버튼: '다른 안 보기' 연한 하늘색 44px·좌우 16px(내용 너비), '이 계획으로 확정하기' 파란색 52px·남은 너비. 한 줄 세로 가운데. */
+.proposal .payday-action-buttons:has(> :nth-child(2)) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.proposal .payday-action-buttons > .button--secondary { min-height: 52px; height: 52px; padding-inline: 16px; }
+.proposal .payday-action-buttons > .button--primary { min-height: 52px; height: 52px; }
+
+/* 실행 예정 항목 안내 문구: 1px 작게, 시계 아이콘은 글자와 세로 중앙 정렬 */
+.exec-group > small { font-size: 12px; line-height: 1.4; }
+.exec-group > small > svg { display: block; flex-shrink: 0; }

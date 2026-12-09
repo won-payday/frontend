@@ -1,0 +1,11 @@
+.payday-push-toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); width: min(calc(100% - 24px), 406px); z-index: 1000; display: flex; align-items: center; background: #fff; border: 1px solid #D8E8F4; border-radius: 16px; box-shadow: 0 6px 22px #193b5a26; color: #111827; }
+.payday-push-message { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; background: transparent; text-align: left; color: #0067AC; cursor: pointer; }
+.payday-push-message span { display: grid; gap: 4px; color: #111827; }
+.payday-push-message small { color: #4B5563; font-size: 13px; }
+.payday-push-close { width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: #4B5563; cursor: pointer; }
+#payday-device-settings:empty { display: none; }
+.payday-push-settings { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; margin-top: 16px; border-top: 1px solid var(--c-line, #e5e7eb); font-size: 13px; color: var(--c-text-2, #4b5563); }
+.payday-push-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.payday-push-settings button { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--c-soft-blue, #eaf5ff); color: var(--c-primary, #0067ac); font: inherit; font-weight: 600; cursor: pointer; }
+.payday-push-settings button:disabled { opacity: .6; }
+.payday-push-settings p { flex-basis: 100%; margin: 0; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
