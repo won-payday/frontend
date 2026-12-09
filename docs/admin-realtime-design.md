@@ -53,3 +53,11 @@ GET /api/v1/internal/admin/events, same-origin HTTPS fetch stream, Authorization
 - src/features/admin/useAdminRealtime.ts: 활성 탭/유효 세션 단일 연결, 변경 250ms 합치기, TanStack Query 실제 in-flight 확인·trailing dirty, 완료 후 페이지 수×1.5초 최소 간격(최소 1.5초). 두 관리자 같은 WAS에서 지속 변경 시 제안 약 80 GET/min에 맞춘 보수적 후보; 기존 polling/수동 조회/연결 부하 포함 실측 필요. 300행이면 최대 6 GET/순회 및 지속 변경 시 다음 SSE 조회까지 최소 9초. 따라서 300명 burst에서도 p95 2초를 보장할 수 없다. 실부하 후 rate limit·부분 갱신 설계 및 SLO 조정 필요. 30초 정합 polling, 1~15초+jitter backoff, unsupported는 현재 활성 구간 재연결 중지.
 - AdminConsoleLive.tsx: ready 후 새 GET 성공 전까지 기본 polling, 이후 실시간 갱신 표시. 연결 장애/미지원은 기존 조회 복귀, 확인창/지급/초기화/숨김/종료/오류는 stream 취소. 기존 query·승인/확인권·미관측·누적 알림 보존. SSE는 GET만 수행, 재조회로 지급/초기화 요청 없음.
 - API parser/transport/timeout/구버전·권한 회귀 및 컴포넌트 burst/in-flight/trailing·금융 작업 중단·미지원·429 회귀 추가. 신규 CI 및 실제 HTTPS 브라우저·BE/두 WAS/Gateway·300명 실측/팀 승인 미수행. 기존 운영 플래그/의존성/DB/인프라 변경 없음.
+
+## 8. 12/09 승인 후 DEV 빌드 연결
+
+사용자가 SSE 변경 적용에 필요한 승인을 받았다고 전달했다. 승인 원문/승인자 및 실제 운영 부하 결과는 별도 기록이 필요하다. 기존 기본 OFF와 안전 경계를 보존하며 실제 DEV 적용은 호스트 담당자가 수행한다.
+
+- Dockerfile ARG/ENV `VITE_ADMIN_CONSOLE_ENABLED`, `VITE_ADMIN_SSE_ENABLED`(둘 다 기본 false), Jenkins develop 빌드에 지속 Job 환경값 `WLP_DEV_ADMIN_CONSOLE_ENABLED`, `WLP_DEV_ADMIN_SSE_ENABLED`를 전달한다. 이전 Dockerfile에는 관리자/SSE build arg가 없어 Vite 코드가 배포 이미지에 자동으로 활성화된다고 가정할 수 없었다. true/false만 허용하며 SSE=true+console=false는 빌드 전 거절. 키·토큰을 빌드 인자로 넣지 않는다. PRD Dockerfile 기본 false 보존. .env.example은 로컬 참고만, .dockerignore/기존 실제 .env 불변.
+- 승인된 DEV Job의 **지속** 설정에서 console=true, SSE=false로 먼저 관리자 polling 및 인증 검증. BE #221/Infra #32 호환 적용과 실환경 검증/승인 이후 두 값을 true로 설정하고 DEV WEB 이미지 새 빌드/배포. 이미 빌드된 정적 파일은 런타임 컨테이너 환경변수만 바꿔서는 적용되지 않는다. 자동 Jenkins 재배포에서 같은 입력을 유지하며, SSE 장애 시 WLP_DEV_ADMIN_SSE_ENABLED=false로 복구 빌드(관리자 콘솔은 true 유지), 기존 BE OFF/정상 이미지 복원 경로 병행. 실제 설정값 조회/변경, Jenkins job 실행/Registry push/DEV 접근은 하지 않았다.
+- 이번 빌드 계약 변경으로 기존 head 0638d99의 CI PASS를 새 head의 PASS로 간주하지 않는다. 플래그 3개 유효 조합 및 SSE 단독/잘못된 값 거절, Docker/Job 실제 적용, DEV /admin과 스트림, 300명 부하·PRD 경계 검증 필요.
