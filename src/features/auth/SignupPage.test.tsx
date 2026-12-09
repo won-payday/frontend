@@ -212,7 +212,7 @@ describe('시연 모드', () => {
     await finishMockRequest();
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.');
+    expect(alert).toHaveTextContent('이미 사용 중이거나 예약된 아이디예요. 다른 아이디를 입력해 주세요.');
     expect(fields.loginId()).toHaveAttribute('aria-invalid', 'true');
     expect(fields.loginId()).toHaveAttribute('aria-describedby', alert.id);
     expect(signIn).not.toHaveBeenCalled();
@@ -257,7 +257,7 @@ describe('실서버 모드', () => {
     fillForm();
     fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('지금은 아이디 중복 확인을 이용할 수 없어요.');
+    expect(alert).toHaveTextContent('지금은 회원가입을 이용할 수 없어요.');
     expect(fields.loginId()).toHaveAttribute('aria-describedby', alert.id);
     expect(fields.submit()).toBeDisabled();
     server.use(http.post(base + '/auth/signup/availability', () =>
@@ -267,6 +267,28 @@ describe('실서버 모드', () => {
     await vi.waitFor(() => expect(fields.submit()).toBeEnabled());
     expect(screen.getByRole('status')).toHaveTextContent('사용할 수 있는 아이디예요.');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [400, '아이디는 영문 대문자와 숫자 1~10자로 입력해 주세요.'],
+    [429, '중복 확인 요청이 많아요. 잠시 후 다시 확인해 주세요.'],
+    [500, '아이디를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.'],
+  ] as const)('중복 확인 %s 오류를 구분하고 가입을 막는다', async (status, message) => {
+    server.use(http.post(base + '/auth/signup/availability', () => new HttpResponse(null, { status })));
+    renderSignup({ liveAuth: true });
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(fields.submit()).toBeDisabled();
+  });
+
+  it('중복 확인 연결 실패를 구분하고 가입을 막는다', async () => {
+    server.use(http.post(base + '/auth/signup/availability', () => HttpResponse.error()));
+    renderSignup({ liveAuth: true });
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에 연결하지 못했어요.');
+    expect(fields.submit()).toBeDisabled();
   });
 
   it('가입에 성공하면 LoginData로 signIn을 호출하고 확인 값 없이 세 필드만 보낸다', async () => {
@@ -378,7 +400,7 @@ describe('학생 QR의 DB 회원가입 후보', () => {
     const { signIn } = renderSignup({ liveAuth: true, path: '/student/signup' });
     fillForm({ loginId: 'STUCLASS2' });
     fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('지금은 아이디 중복 확인을 이용할 수 없어요.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('지금은 회원가입을 이용할 수 없어요.');
     expect(screen.queryByRole('button', { name: '이전 로그인 정보 정리 후 다시 시도' })).not.toBeInTheDocument();
     expect(fields.submit()).toBeDisabled();
     expect(signIn).not.toHaveBeenCalled();
@@ -520,7 +542,7 @@ describe('학생 QR의 DB 회원가입 후보', () => {
     renderSignup({ liveAuth: true });
     fillForm();
     fireEvent.click(screen.getByRole('button', { name: '아이디 중복 확인' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('아이디 확인을 완료하지 못했어요.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('이 접속 경로에서는 중복 확인을 할 수 없어요.');
     expect(screen.queryByRole('button', { name: '이전 로그인 정보 정리 후 다시 시도' })).not.toBeInTheDocument();
     expect(fields.submit()).toBeDisabled();
   });
