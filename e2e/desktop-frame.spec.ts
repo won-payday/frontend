@@ -108,10 +108,18 @@ test('모바일 직접 진입은 PC 배경과 iframe 없이 기존 앱을 표시
   expect(requests, '공개 체험의 실제 API 요청').toEqual([]);
 });
 
-test('심사위원 PC 진입은 기존 인증 화면을 실제 휴대폰 프레임에 표시한다', async ({ page }) => {
+test('심사위원 PC 진입은 기존 접속 준비 화면을 실제 휴대폰 프레임에 표시한다', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route('**/api/v1/auth/session', route => route.fulfill({ status: 401, json: { success: false, data: null, error: { code: 'COMMON_401' } } }));
+  const requests: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (isGatewayApi(url)) requests.push(url.pathname);
+  });
+  await page.route(isGatewayApi, route => route.abort());
   await page.goto('/judge/');
   await expect(page.getByRole('region', { name: '페이데이 서비스 소개' })).toBeVisible();
-  await expect(page.frameLocator('[data-payday-phone-frame]').getByRole('button', { name: '브라우저에서 계속하기' })).toBeVisible();
+  const frame = page.frameLocator('[data-payday-phone-frame]');
+  await expect(frame.getByRole('heading', { name: '심사위원 전용 접속' })).toBeVisible();
+  await expect(frame.getByRole('link', { name: '일반 로그인' })).toHaveAttribute('href', '/login');
+  expect(requests, '접속 준비 화면의 실제 API 요청').toEqual([]);
 });

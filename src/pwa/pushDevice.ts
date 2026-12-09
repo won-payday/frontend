@@ -13,11 +13,12 @@ let generation = 0;
 let cleanup: Promise<void> = Promise.resolve();
 
 export function pushEnvironment() {
-  return import.meta.env.PROD && window.isSecureContext && typeof crypto.randomUUID === 'function';
+  return import.meta.env.PROD && window.self === window.top && window.isSecureContext
+    && 'serviceWorker' in navigator && typeof crypto.randomUUID === 'function';
 }
 
 export function supportsSystemPush() {
-  return pushEnvironment() && window.self === window.top && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  return pushEnvironment() && 'PushManager' in window && 'Notification' in window;
 }
 
 async function withDeviceLock<T>(task: () => Promise<T>): Promise<T> {

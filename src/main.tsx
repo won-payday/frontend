@@ -2,11 +2,8 @@ import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { DesktopPresentation } from './components/layout/DesktopPresentation';
-import { takeJudgeInvite } from './app/judgeInvite';
 import './styles/global.css';
 import './styles/payday.css';
-// QR 자격은 iframe src에 복사되기 전에 최상위 문서에서 제거한다.
-const initialJudgeInvite = takeJudgeInvite(window);
 const previewPath = window.location.pathname.replace(/\/$/, '');
 // 실제 운영 콘솔은 배포 승인 플래그가 있을 때만 독립 문서로 진입한다.
 const adminPath = previewPath === '/admin';
@@ -28,11 +25,6 @@ function fitPreview() {
 }
 
 function PhonePreview() {
-  if (initialJudgeInvite !== null) return <App initialJudgeInvite={initialJudgeInvite} />;
-  return <PhoneFrame />;
-}
-
-function PhoneFrame() {
   const [scale, setScale] = useState(fitPreview);
   const [source] = useState(() => window.location.href);
   useEffect(() => {
@@ -56,7 +48,7 @@ createRoot(document.getElementById('root')!).render(
     window.matchMedia('(min-width: 431px) and (pointer: fine)').matches ? (
       <PhonePreview />
     ) : (
-      <App initialJudgeInvite={initialJudgeInvite} teamPreview={teamPreview} salaryOnly={salaryOnly} dashboardPreview={dashboardPreview} />
+      <App teamPreview={teamPreview} salaryOnly={salaryOnly} dashboardPreview={dashboardPreview} />
     )}
   </StrictMode>,
 );

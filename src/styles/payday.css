@@ -1,29 +1,33 @@
+@font-face {
+  font-family: 'Pretendard Variable';
+  src: url('/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-display: swap;
+}
+
 :root {
-  --payday-header-inset: max(var(--payday-token-gutter), env(safe-area-inset-right));
-  --payday-header-left: max(8px, env(safe-area-inset-left));
-  --payday-header-height: calc(50px + var(--payday-header-top));
-  --payday-header-touch: 44px;
+  --payday-header-inset: max(clamp(16px, 5.13vw, 20px), env(safe-area-inset-right));
   /* 헤더 위쪽 여백: 폰 상태바 여백을 살리고, 그게 0일 때만 최소 8px. */
   --payday-header-top: max(8px, env(safe-area-inset-top));
 }
 /* 공통 헤더(.app-header--payday)와 PaydayShell 헤더(.payday-header)는 높이·여백·버튼 크기를 똑같이 맞춘다. */
 .app-header--payday {
-  min-height: var(--payday-header-height);
+  min-height: calc(50px + var(--payday-header-top));
   padding-top: var(--payday-header-top);
   padding-right: var(--payday-header-inset);
-  padding-left: var(--payday-header-left);
+  padding-left: max(8px, env(safe-area-inset-left));
   border-bottom: 0;
 }
 .app-header--payday .header-leading { gap: 4px; }
-.app-header--payday .header-icon { width: var(--payday-header-touch); height: var(--payday-header-touch); }
+.app-header--payday .header-icon { width: 44px; height: 44px; }
 .app-header--payday .app-brand { color: #333D4B; font-size: 15px; font-weight: 600; }
 /* 집 아이콘: 누르는 영역 44×44px는 그대로, 그림만 20px(두 헤더 공통). */
 .payday-home-link svg { width: 20px; height: 20px; }
 .app-header--payday .payday-home-link {
   display: grid;
   place-items: center;
-  width: var(--payday-header-touch);
-  height: var(--payday-header-touch);
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -31,25 +35,25 @@
   cursor: pointer;
 }
 .payday-shell {
-  --c-primary: var(--payday-token-primary);
-  --c-primary-press: var(--payday-token-primary-press);
+  --c-primary: #0067AC;
+  --c-primary-press: #00568F;
   --c-secondary: #0083CA;
-  --c-accent: var(--payday-token-accent);
-  --c-soft-blue: var(--payday-token-soft-blue);
+  --c-accent: #20C4F4;
+  --c-soft-blue: #EAF5FF;
   --c-soft-blue-press: #D8ECFC;
   --c-page: #E9EBEE;
-  --c-bg: var(--payday-token-bg);
+  --c-bg: #F4F5F7;
   --c-surface: #FFFFFF;
   --c-surface-sub: #F9FAFB;
-  --c-fill: var(--payday-token-fill);
-  --c-line: var(--payday-token-line);
-  --c-line-light: var(--payday-token-line-light);
-  --c-line-strong: var(--payday-token-line-strong);
-  --c-text: var(--payday-token-text);
-  --c-text-2: var(--payday-token-text-2);
-  --c-text-3: var(--payday-token-text-3);
+  --c-fill: #F2F4F6;
+  --c-line: #E5E7EB;
+  --c-line-light: #F0F1F3;
+  --c-line-strong: #D1D5DB;
+  --c-text: #111827;
+  --c-text-2: #4B5563;
+  --c-text-3: #6B7280;
   --c-text-disabled: #9CA3AF;
-  --c-on-primary: var(--payday-token-on-primary);
+  --c-on-primary: #FFFFFF;
   --c-positive: #12805C;
   --c-positive-bg: #E9F7F1;
   --c-warning: #A95A06;
@@ -76,7 +80,7 @@
   --viz-available: #0083CA;
   --viz-used: #DDE1E6;
   --viz-track: #EEF0F3;
-  --font: var(--payday-token-font);
+  --font: 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
   --fs-display: 30px;
   --fs-amount: 26px;
   --fs-title: 22px;
@@ -86,7 +90,7 @@
   --fs-caption: 13px;
   --fs-micro: 13px;
   --shell-max-width: 430px;
-  --gutter: var(--payday-token-gutter);
+  --gutter: clamp(16px, 5.13vw, 20px);
   --pad-left: max(var(--gutter), env(safe-area-inset-left));
   --pad-right: max(var(--gutter), env(safe-area-inset-right));
   --action-pad: 10px;
@@ -138,8 +142,8 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  min-height: var(--payday-header-height);
-  padding: var(--payday-header-top) var(--payday-header-inset) 0 var(--payday-header-left);
+  min-height: calc(50px + var(--payday-header-top));
+  padding: var(--payday-header-top) var(--payday-header-inset) 0 max(8px, env(safe-area-inset-left));
   background: var(--c-surface);
 }
 .payday-header :is(a, button) {
@@ -149,12 +153,12 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  width: var(--payday-header-touch);
-  height: var(--payday-header-touch);
+  width: var(--h-touch);
+  height: var(--h-touch);
   color: var(--c-text-2);
 }
 .payday-header strong { color: #333D4B; font-size: 15px; font-weight: 600; }
-/* 홈 아이콘은 오른쪽 끝에 둔다. */
+/* 회색 화면 라벨은 숨긴다(마크업과 setLabel 로직은 PaydayShell에 그대로). 홈 아이콘은 오른쪽 끝에 둔다. */
 .payday-header span { display: none; }
 .payday-header .payday-home-link { margin-left: auto; }
 .payday-content { padding: var(--gap) var(--pad-right) calc(var(--gutter) + env(safe-area-inset-bottom)) var(--pad-left); }
@@ -165,10 +169,7 @@
 .payday-content .card { padding: var(--card-pad); background: var(--c-surface-sub); border-radius: var(--r-card); }
 /* 크기를 따로 정하지 않은 보조 문구(small)는 브라우저 기본 '한 단계 작게'(12.5px) 대신 보조 13px. :where로 우선순위를 0으로 둬 개별 지정이 항상 이긴다. */
 :where(.payday-content) small { font-size: var(--fs-caption); }
-.payday-content .payday-with-action { padding-bottom: calc(var(--h-btn) + 2 * var(--action-pad) + var(--gap) + env(safe-area-inset-bottom)); }
-/* Measured footer includes safe area, notice and wrapped actions. Keep larger feature-specific reservations. */
-.payday-content .payday-with-action[data-action-measured] { min-width: 0; }
-.payday-content .payday-with-action[data-action-measured]::after { content: ''; display: block; height: max(0px, calc(var(--payday-action-height, 0px) - var(--h-btn) - 2 * var(--action-pad) - env(safe-area-inset-bottom))); flex-shrink: 0; }
+.payday-content .payday-with-action { padding-bottom: calc(var(--h-btn) + 2 * var(--action-pad) + var(--gap)); }
 .payday-shell .payday-action {
   z-index: 8;
   left: 50%;
@@ -263,17 +264,3 @@
   line-height: 1.4;
   border-radius: 10px;
 }
-
-/* Shared header and secondary action feedback. Specific feature styles take precedence. */
-:where(.payday-header, .app-header--payday) :where(a, button) {
-  transition: background-color var(--payday-motion-hover) var(--payday-motion-ease), color var(--payday-motion-hover) var(--payday-motion-ease);
-}
-.payday-header :is(a, button) { border-radius: 12px; }
-@media (hover: hover) and (pointer: fine) {
-  .payday-header :is(a, button):not(:disabled):not([aria-disabled='true']):hover,
-  .app-header--payday .payday-home-link:hover { background-color: var(--payday-token-fill); }
-  .payday-content :where(.button--secondary):not(:disabled):not([aria-disabled='true']):hover { background-color: #d8ecfc; }
-}
-.payday-header :is(a, button):not(:disabled):not([aria-disabled='true']):active,
-.app-header--payday .payday-home-link:active { background-color: #e7edf3; }
-.payday-content :where(.button--secondary):not(:disabled):not([aria-disabled='true']):active { background-color: #c8e2f7; }
