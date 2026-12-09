@@ -67,6 +67,14 @@ export function SalaryEntry({
     }
     input.setSelectionRange(position, position);
   }, [amount, editRevision]);
+  function moveCaretToEnd() {
+    const input = amountField.current;
+    if (!input || document.activeElement !== input) return;
+    const end = input.value.length;
+    if (input.selectionStart !== end || input.selectionEnd !== end) {
+      input.setSelectionRange(end, end);
+    }
+  }
   function press(key: string) {
     if (key === 'back') {
       const next = String(amount).slice(0, -1);
@@ -134,19 +142,47 @@ export function SalaryEntry({
         enterKeyHint="done"
         value={amount === 0 ? '' : formatWon(amount)}
         placeholder="금액을 입력하세요."
+        onFocus={moveCaretToEnd}
+        onClick={moveCaretToEnd}
+        onSelect={moveCaretToEnd}
         onChange={(event) => {
           const input = event.currentTarget;
           const raw = input.value;
           const prefix = raw.slice(0, input.selectionStart ?? raw.length).replace(/[^0-9]/g, '').replace(/^0+/, '');
           const next = raw.replace(/[^0-9]/g, '').replace(/^0+/, '');
           if (next.length > 10) return;
+          if (prefix.length < next.length) {
+            caretDigits.current = Number.POSITIVE_INFINITY;
+            setEditRevision((revision) => revision + 1);
+            return;
+          }
           caretDigits.current = prefix.length;
           setAmount(next ? Number(next) : 0);
           setFresh(false);
           setEditRevision((revision) => revision + 1);
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur();
+          const input = event.currentTarget;
+          if (event.key === 'Enter') {
+            input.blur();
+            return;
+          }
+          if (
+            (event.ctrlKey || event.metaKey) &&
+            event.key.toLowerCase() === 'a'
+          ) {
+            event.preventDefault();
+            moveCaretToEnd();
+            return;
+          }
+          if (
+            ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) ||
+            input.selectionStart !== input.value.length ||
+            input.selectionEnd !== input.value.length
+          ) {
+            event.preventDefault();
+            moveCaretToEnd();
+          }
         }}
       />
       <div className="salary-entry-feedback">
