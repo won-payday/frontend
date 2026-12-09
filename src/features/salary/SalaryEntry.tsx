@@ -35,8 +35,6 @@ export function SalaryEntry({
   usePaydayLabel(remainingMode ? '남은 돈 나누기' : '월급 입금');
   const [amount, setAmount] = useState(salary.available);
   const [fresh, setFresh] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [digits, setDigits] = useState('');
   const reserve = salary.requiredReserve;
   const reserveKnown = typeof reserve === 'number' && Number.isSafeInteger(reserve) && reserve >= 0;
   const amountError = amount < MIN_ALLOCATION_KRW
@@ -54,16 +52,33 @@ export function SalaryEntry({
   const hasRange = (reserve === undefined || reserveKnown) && minimum <= salary.available;
   const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
   const amountField = useRef<HTMLInputElement>(null);
+  const caretDigits = useRef<number | null>(null);
+  const [editRevision, setEditRevision] = useState(0);
   useLayoutEffect(() => {
-    if (editing) amountField.current?.select();
-  }, [editing]);
+    const input = amountField.current;
+    const count = caretDigits.current;
+    caretDigits.current = null;
+    if (!input || count === null || document.activeElement !== input) return;
+    let position = 0;
+    let digits = 0;
+    while (position < input.value.length && digits < count) {
+      if (/[0-9]/.test(input.value[position])) digits += 1;
+      position += 1;
+    }
+    input.setSelectionRange(position, position);
+  }, [amount, editRevision]);
   function press(key: string) {
-    const digits =
-      key === 'back'
-        ? String(amount).slice(0, -1)
-        : (fresh ? '' : String(amount)) + key;
-    if (digits.length > 10) return;
-    setAmount(Number(digits));
+    if (key === 'back') {
+      const next = String(amount).slice(0, -1);
+      setAmount(next ? Number(next) : 0);
+      setFresh(false);
+      return;
+    }
+    if (amount === 0 && /^0+$/.test(key)) return;
+    const current = fresh ? '' : String(amount);
+    const next = (current + key).replace(/^0+/, '');
+    if (next.length > 10) return;
+    setAmount(next ? Number(next) : 0);
     setFresh(false);
   }
   return (
@@ -107,7 +122,7 @@ export function SalaryEntry({
       </div>
       <input
         id="salary-entry-amount"
-        style={{ fontSize: `clamp(24px, ${Math.min(38, 440 / Math.max(1, (editing ? digits : formatWon(amount)).length))}px, 10vw)` }}
+        style={{ fontSize: `clamp(24px, ${Math.min(38, 440 / Math.max(1, formatWon(amount).length))}px, 10vw)` }}
         ref={amountField}
         className="salary-amount"
         aria-label="나눌 금액"
@@ -117,22 +132,22 @@ export function SalaryEntry({
         type="text"
         autoComplete="off"
         enterKeyHint="done"
-        value={editing ? digits : formatWon(amount)}
-        onFocus={() => {
-          setDigits(amount ? String(amount) : '');
-          setEditing(true);
-        }}
+        value={amount === 0 ? '' : formatWon(amount)}
+        placeholder="금액을 입력하세요."
         onChange={(event) => {
-          const next = event.currentTarget.value;
-          if (!/^[0-9]{0,10}$/.test(next)) return;
-          setDigits(next);
-          setAmount(Number(next));
+          const input = event.currentTarget;
+          const raw = input.value;
+          const prefix = raw.slice(0, input.selectionStart ?? raw.length).replace(/[^0-9]/g, '').replace(/^0+/, '');
+          const next = raw.replace(/[^0-9]/g, '').replace(/^0+/, '');
+          if (next.length > 10) return;
+          caretDigits.current = prefix.length;
+          setAmount(next ? Number(next) : 0);
           setFresh(false);
+          setEditRevision((revision) => revision + 1);
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
         }}
-        onBlur={() => setEditing(false)}
       />
       <div className="salary-entry-feedback">
       {supportedAmounts ? <p id="salary-input-range" className="salary-entry-minimum">시연용 선택 금액 · {supportedAmounts.map(value => formatWon(value)).join(' / ')}</p> : hasRange && <p id="salary-input-range" className="salary-entry-minimum">최소 {formatWon(minimum)}부터 배분할 수 있어요.</p>}
