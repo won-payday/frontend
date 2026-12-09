@@ -309,6 +309,25 @@ it('preselectsSuggestedCategory: 서버 추정값을 미리 선택하고 안내 
   expect(classify).toHaveBeenCalledWith('TX-AUTO', 'FIXED_DEBT', expect.any(AbortSignal));
 });
 
+// 서버는 추정값이 반복 여부로 고른 선택지에 없으면 맨 앞에 넣어 내려준다(예: 금액이 회차마다 다른 대출 상환 후보).
+it.each([
+  ['FIXED_DEBT', /대출을 갚았어요/],
+  ['FIXED_SAVING_INVESTMENT', /저축·투자한 돈이에요/],
+  ['FIXED_LIVING', /생활비로 보냈어요/],
+])('suggestedFirstInOneOffChoices: 일회성 선택지 맨 앞에 온 추정값 %s도 이름을 보여주고 미리 선택한다', async (category, label) => {
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  const user = await openSheetWith(service, { candidateCategories: [category, 'VARIABLE_INCLUDED', 'VARIABLE_EXCLUDED', 'TRANSFER_DUPLICATE'], suggested: category });
+  const sheet = await screen.findByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' });
+  const choiceButtons = within(sheet).getAllByRole('button').filter((button) => button.hasAttribute('aria-pressed'));
+  expect(choiceButtons).toHaveLength(5);
+  expect(choiceButtons[0]).toHaveAccessibleName(label);
+  expect(choiceButtons[0]).toHaveAttribute('aria-pressed', 'true');
+  expect(within(sheet).getByRole('button', { name: '평소 생활비예요' })).toHaveAttribute('aria-pressed', 'false');
+  await user.click(within(sheet).getByRole('button', { name: '이대로 확인' }));
+  expect(classify).toHaveBeenCalledWith('TX-AUTO', category, expect.any(AbortSignal));
+});
+
 it('추정값이 없으면 안내 문구 없이 기존처럼 고른 즉시 저장한다', async () => {
   const service = mock();
   const classify = vi.spyOn(service, 'classifyTransaction');
