@@ -9,10 +9,10 @@ import type { PayrollLookup, SavedPayroll } from './payrollDraft';
 import { PayrollSetupPage } from './PayrollSetupPage';
 import { SessionContext } from '../../app/SessionContext';
 
-function renderPage(service: OnboardingService & Partial<PayrollLookup>, publicDemo = false) {
+function renderPage(service: OnboardingService & Partial<PayrollLookup>, publicDemo = false, fixedPayroll = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <SessionContext.Provider value={{isAuthenticated: true, publicDemo, signIn: () => undefined, signOut: () => undefined}}>
+    <SessionContext.Provider value={{isAuthenticated: true, publicDemo, fixedPayroll, signIn: () => undefined, signOut: () => undefined}}>
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/onboarding/setup']}>
         <Routes>
@@ -414,4 +414,23 @@ it('공개 체험에서 급여 정보만 조회 전용이며 정기지출 추가
   await user.click(toggle);expect(toggle).not.toBeChecked();
   await user.click(screen.getByRole('button',{name:'내 대시보드 보기'}));
   expect(await screen.findByRole('heading',{name:'대시보드'})).toBeInTheDocument();
+});
+
+it('실제 발표 QR 계정은 급여 정보가 조회 전용이고 알림과 정기지출은 직접 선택할 수 있다', async () => {
+  const user = userEvent.setup();
+  const service = createMockOnboardingService({ delayMs: 0, savedPayroll: {
+    ...existingPayroll, employer: '모의회사 P01', notifications: null,
+  } });
+  const save = vi.spyOn(service, 'savePayroll');
+  renderPage(service, false, true);
+  const salary = await screen.findByRole('region', { name: '급여 정보' });
+  expect(within(salary).getByText('조회 전용')).toBeInTheDocument();
+  expect(within(salary).queryByRole('button', { name: '수정' })).not.toBeInTheDocument();
+  expect(within(salary).getByText('모의회사 P01')).toBeInTheDocument();
+  expect(within(salary).getAllByText('우리 급여통장 · 4821')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: '＋ 정기지출 추가' })).toBeEnabled();
+  await user.click(within(salary).getByRole('button', { name: '받기' }));
+  await user.click(screen.getByRole('button', { name: '내 대시보드 보기' }));
+  expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledWith({ ...existingPayroll, employer: '모의회사 P01', notifications: true }, expect.any(AbortSignal));
 });
