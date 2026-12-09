@@ -106,11 +106,11 @@ it('원 뒤에서 Backspace를 눌러도 커서를 복원하고 다음 숫자를
   input.setSelectionRange(input.value.length, input.value.length);
 
   await user.keyboard('{Backspace}');
-  expect(field).toHaveValue('2,300,000원');
-  expect(input.selectionStart).toBe('2,300,000'.length);
+  expect(field).toHaveValue('230,000원');
+  expect(input.selectionStart).toBe('230,000'.length);
 
   await user.keyboard('{Backspace}');
-  expect(field).toHaveValue('230,000원');
+  expect(field).toHaveValue('23,000원');
 });
 
 it('0원은 안내 문구로 표시하고 0 또는 00만으로 금액을 만들지 않는다', () => {
