@@ -5,9 +5,6 @@
 .app-loading-dots i { width: 7px; height: 7px; border-radius: 50%; background: #0067ac; }
 .app-loading-dots i:first-child { background: #22b8e9; }
 .app-loading-dots i:last-child { background: #4264b6; }
-.app-loading-progress { position: fixed; z-index: 50; top: 0; left: 50%; width: min(100%, 480px); height: 3px; overflow: hidden; transform: translateX(-50%); pointer-events: none; opacity: 0; }
-.app-loading-progress.is-visible { opacity: 1; }
-.app-loading-progress i { display: block; width: 100%; height: 100%; background: #0067ac; transform-origin: left; transform: scaleX(.35); }
 .status-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; min-width: 0; padding: 16px; text-align: center; color: #4b5563; font-size: 14px; border-radius: 12px; background: #f7f8fa; }
 .status-panel p { margin: 0; overflow-wrap: anywhere; }
 .app-session-error { width: min(100%, 480px); min-height: 100dvh; margin: 0 auto; padding: 24px; display: flex; align-items: center; justify-content: center; background: #fff; }
@@ -15,7 +12,6 @@
   .app-loading-dots.is-visible i { animation: app-loading-pulse .8s ease-in-out infinite alternate; }
   .app-loading-dots i:nth-child(2) { animation-delay: -.25s; }
   .app-loading-dots i:nth-child(3) { animation-delay: -.5s; }
-  .app-loading-progress.is-visible i { animation: app-loading-progress 1.1s ease-in-out infinite; }
 }
 @keyframes app-loading-pulse { from { opacity: .45; transform: translateY(2px); } to { opacity: 1; transform: translateY(-2px); } }
 @keyframes app-loading-progress { from { transform: translateX(-35%) scaleX(.35); } to { transform: translateX(100%) scaleX(.35); } }

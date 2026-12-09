@@ -234,8 +234,8 @@ export function LoginPage() {
               아이디 또는 비밀번호가 올바르지 않습니다. 입력한 정보를 다시 확인해 주세요.
             </p>
           )}
-          <button className="button button--primary" disabled={!canSubmit} type="submit">
-            로그인
+          <button className="button button--primary" disabled={!canSubmit} aria-busy={pending || undefined} type="submit">
+            {pending ? '로그인 중…' : '로그인'}
           </button>
           <p className="login-signup-link">
             처음이신가요?

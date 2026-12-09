@@ -95,6 +95,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   }
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
+  const [selectingCandidateId, setSelectingCandidateId] = useState<string | null>(null);
+  const selectionRequestActive = useRef(false);
+  const [applyingPlan, setApplyingPlan] = useState<'original' | 'preview' | null>(null);
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
@@ -203,7 +206,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     );
   }
   function apply(preview: boolean) {
-    if (!selected || !r || !salaryId) return;
+    if (!selected || !r || !salaryId || busy) return;
     const body = {
       salaryId,
       expectedPlanVersion: r.planVersion,
@@ -216,16 +219,21 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         : {}),
     };
     void action.submit(JSON.stringify(body), async (opts) => {
-      const plan = await workflowApi.apply(id, body, opts);
-      removeRunReference(userId, salaryId, id);
-      client.removeQueries({
-        queryKey: ['payday', 'active-run', salaryId],
-        exact: true,
-      });
-      void client.invalidateQueries({ queryKey: ['dashboard'] });
-      navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
-        replace: true,
-      });
+      setApplyingPlan(preview ? 'preview' : 'original');
+      try {
+        const plan = await workflowApi.apply(id, body, opts);
+        removeRunReference(userId, salaryId, id);
+        client.removeQueries({
+          queryKey: ['payday', 'active-run', salaryId],
+          exact: true,
+        });
+        void client.invalidateQueries({ queryKey: ['dashboard'] });
+        navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
+          replace: true,
+        });
+      } finally {
+        setApplyingPlan(null);
+      }
     });
   }
   return (
@@ -332,7 +340,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 <button className="live-primary-action"
                   disabled={!c.selectable}
                   onClick={() => {
+                    if (selectionRequestActive.current) return;
+                    selectionRequestActive.current = true;
                     const body = { ...version, candidateId: c.candidateId };
+                    setSelectingCandidateId(c.candidateId);
                     void action.submit(
                       'select' + JSON.stringify(body),
                       async (opts) => {
@@ -353,10 +364,14 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         void run.refetch();
                       },
                       false,
-                    );
+                    ).finally(() => {
+                      selectionRequestActive.current = false;
+                      setSelectingCandidateId(null);
+                    });
                   }}
+                  aria-busy={selectingCandidateId === c.candidateId || undefined}
                 >
-                  이 배분안 선택
+                  {selectingCandidateId === c.candidateId ? '배분안을 선택하는 중…' : '이 배분안 선택'}
                 </button>
               </section>
             )) ?? <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
@@ -413,11 +428,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>
+              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} aria-busy={applyingPlan === 'original' || undefined} onClick={() => apply(false)}>{applyingPlan === 'original' ? '원안 적용 중…' : '원안 최종 적용'}</button>
               {r.state === 'READY' &&
                 r.impact?.executable &&
                 r.impact.previewId && (
-                  <button className="live-primary-action" onClick={() => apply(true)}>수정안 최종 적용</button>
+                  <button className="live-primary-action" aria-busy={applyingPlan === 'preview' || undefined} onClick={() => apply(true)}>{applyingPlan === 'preview' ? '수정안 적용 중…' : '수정안 최종 적용'}</button>
                 )}
             </section>
           )}

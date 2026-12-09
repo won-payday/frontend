@@ -88,6 +88,7 @@
 /* 3/3 안내·급여 정보 */
 .ob-guide { margin-bottom: 16px; padding: 18px; border-radius: 20px; background: var(--pd-soft-blue); }
 .app-main .ob-guide p { margin: 0; color: var(--pd-text); font-size: 14px; font-weight: 600; line-height: 1.6; }
+.ob-guide .ob-lookup-status { display: block; margin-top: 8px; color: var(--pd-text-2); font-size: 13px; font-weight: 500; }
 .ob-guide b { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; color: var(--pd-primary); font-size: 15px; font-weight: 800; }
 .ob-edit-link { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; margin: -12px -6px -12px 0; padding: 0 6px; border: 0; background: none; color: var(--pd-primary); cursor: pointer; font-size: 14px; font-weight: 600; }
 /* 급여 정보 '수정': 글자에만 항상 1px 파란 밑줄(글자와 2px). 버튼이 inline-flex라 연필 아이콘(SVG)에는 밑줄이 그려지지 않는다. */
