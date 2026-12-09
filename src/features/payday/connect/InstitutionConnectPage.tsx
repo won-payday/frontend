@@ -176,6 +176,7 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
         <p>은행·카드·증권 정보를 모아<br />나에게 맞는 월급 배분안을 제안해요.</p>
         <img alt="" src={wibeeArt} />
       </div>
+      {starting && sync && <p className="connect-reload-status" role="status">금융기관 정보를 다시 조회하고 있어요. 잠시만 기다려 주세요.</p>}
 
       {(!allLinked || connecting) && (
         <button className="button connect-all" disabled={connecting} onClick={() => link(INSTITUTIONS)} type="button">
