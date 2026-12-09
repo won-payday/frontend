@@ -144,7 +144,6 @@ export function SalaryEntry({
         placeholder="금액을 입력하세요."
         onFocus={moveCaretToEnd}
         onClick={moveCaretToEnd}
-        onSelect={moveCaretToEnd}
         onChange={(event) => {
           const input = event.currentTarget;
           const raw = input.value;
