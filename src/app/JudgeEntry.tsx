@@ -9,7 +9,7 @@ type InstallEvent = Event & { prompt: () => Promise<void> };
 type Props = { audience?: 'judge' | 'student'; manual: boolean; existing: boolean; onComplete: (next: LoginData) => void; onSwitch: () => Promise<void> };
 
 export function JudgeEntry({ audience = 'judge', manual, existing, onComplete, onSwitch }: Props) {
-  const [started, setStarted] = useState(() => !manual && (window.matchMedia('(display-mode: standalone)').matches ||
+  const [started, setStarted] = useState(() => !manual && (window.matchMedia?.('(display-mode: standalone)')?.matches === true ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true));
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [ios] = useState(() => getIosInstallBrowser(navigator));
