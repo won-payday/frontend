@@ -298,8 +298,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
             />
           ) : (
             (candidates.data?.candidates.map((c) => (
-              <section className="pd-card allocation-report" key={c.candidateId}>
-                <ReportHeader candidate={c} selected={false} />
+              <section className="pd-card" key={c.candidateId}>
+                <h2>{roleNames[c.role]}의 배분안</h2>
                 {c.lines.map((l) => (
                   <div key={l.lineId} className="live-plan-line">
                     <PlanLineDetails line={l} />
@@ -364,8 +364,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         {r.isCurrent &&
           selected &&
           ['READY', 'BLOCKED', 'FAILED'].includes(r.state) && (
-            <section className="pd-card allocation-report">
-              <ReportHeader candidate={selected} selected />
+            <section className="pd-card">
+              <h2>{roleNames[selected.role]}의 선택한 배분안</h2>
               {!r.impact && selected.lines.map(l => <div key={l.lineId} className="live-plan-line"><PlanLineDetails line={l} /><FinancialEffects effects={l.effects} /></div>)}
               {!r.impact && <CandidateReason candidate={selected} />}
               {r.impact && (
@@ -524,17 +524,6 @@ export function PlanLineDetails({ line }: { line: PlanLine }) {
     {direct && line.executionTotalKrw !== null && line.executionTotalKrw !== line.amountKrw && <small>총 출금 {formatWon(line.executionTotalKrw)}</small>}
     {line.conditions?.length > 0 && <details><summary>실행 조건</summary>{line.conditions.map((condition, index) => <p key={index}>{condition}</p>)}</details>}
   </>;
-}
-
-function ReportHeader({ candidate, selected }: { candidate: Candidate; selected: boolean }) {
-  const role = candidate.role.toLowerCase();
-  return <header className={"report-hero tone-" + role}>
-    <div className="report-identity">
-      <div><small>{selected ? "선택한 배분 리포트" : "월급 배분 리포트"}</small><h2>{roleNames[candidate.role]}의 {selected ? "선택한 배분안" : "배분안"}</h2></div>
-      {roleNames[candidate.role] && <img src={"/payday/" + role + ".svg"} alt="" />}
-    </div>
-    <div className="report-principal"><span>{selected ? "원안 배분 금액" : "총 배분 금액"}</span><strong>{formatWon(candidate.totalNewAllocationKrw ?? null)}</strong></div>
-  </header>;
 }
 
 function CandidateReason({ candidate }: { candidate: Candidate }) {
