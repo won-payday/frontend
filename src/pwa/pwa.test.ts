@@ -30,6 +30,7 @@ function checkBrandPng(path: string, size: number) {
   expect(data.length).toBeGreaterThan(0);
   const raster = inflateSync(Buffer.concat(data));
   expect(raster.length).toBe((size * 3 + 1) * size);
+  return raster;
 }
 
 it.each([
@@ -57,6 +58,37 @@ it.each([
   ['/brand/favicon.png', 48],
 ] as const)('브랜드 PNG %s는 정상적으로 디코딩된다', (path, size) => {
   checkBrandPng(path, size);
+});
+
+it('벡터 원본 후보는 래스터 이미지를 내장하지 않고 확대 가능한 경로를 사용한다', () => {
+  for (const name of ['symbol.svg', 'app-icon-source.svg', 'app-icon-maskable-source.svg']) {
+    const svg = read('public/brand/' + name).toString();
+    expect(svg).toContain('<path');
+    expect(svg).toContain('<linearGradient');
+    expect(svg).not.toMatch(/<image\b|data:image\//i);
+  }
+});
+
+it('maskable 로고는 중앙 지름 80%의 안전 원 안에 들어간다', () => {
+  const size = 512;
+  const raw = checkBrandPng('/brand/app-icon-maskable-512.png', size);
+  const stride = size * 3 + 1;
+  // The current vector-generated PNG uses RGB rows without predictive filters.
+  // If the encoder changes, decode its filters before comparing pixel colors.
+  let foreground = 0;
+  let outside = 0;
+  for (let y = 0; y < size; y++) {
+    expect(raw[y * stride]).toBe(0);
+    for (let x = 0; x < size; x++) {
+      const offset = y * stride + 1 + x * 3;
+      const isBackground = raw[offset] === 0 && raw[offset + 1] === 103 && raw[offset + 2] === 172;
+      if (isBackground) continue;
+      foreground++;
+      if (Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) > size * 0.4) outside++;
+    }
+  }
+  expect(foreground).toBeGreaterThan(1000);
+  expect(outside).toBe(0);
 });
 
 it('브라우저 탭과 Apple 홈 화면 아이콘을 지정한다', () => {
