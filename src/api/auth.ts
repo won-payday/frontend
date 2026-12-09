@@ -170,3 +170,12 @@ export async function getServiceEntry(signal: AbortSignal) {
   }
   return data.data;
 }
+
+export async function enterJudge(signal: AbortSignal) {
+  const base = apiClient.defaults.baseURL || '/api/v1';
+  if (!window.isSecureContext || new URL(base, window.location.href).origin !== window.location.origin) throw new Error('Secure same-origin connection required');
+  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/judge/enter', {}, { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', Authorization: null } });
+  const result = readLoginData(data, 'Invalid judge response');
+  if (result.tokenType !== 'Cookie') throw new Error('Invalid judge session');
+  return result;
+}

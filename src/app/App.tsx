@@ -424,7 +424,7 @@ function ServiceApp({
   );
 
   if (judge && (!isAuthenticated || pendingInvite !== null || judgeReview)) {
-    return <JudgeEntry invite={pendingInvite}
+    return <JudgeEntry
       existing={isAuthenticated ? 'judge' : otherSession ? 'other' : null}
       onDiscard={discardInvite} onComplete={completeJudge} onSwitch={switchJudge} />;
   }
