@@ -144,7 +144,15 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await expect(page.locator('#salary-input-range')).toContainText('2,200,000원');
   await expect(page.locator('#salary-input-range')).toContainText('3,000,000원');
   await expect(page.locator('#salary-input-range')).toContainText('3,100,000원');
-  await expect(button('남은 돈 나눠 보기')).toBeEnabled();
+  const amount = page.getByRole('textbox', {name:'나눌 금액'});
+  await amount.click();
+  for (let index = 0; index < 7; index += 1) {
+    await page.keyboard.press('Backspace');
+  }
+  await expect(amount).toHaveValue('');
+  await page.keyboard.type('2500000');
+  await expect(amount).toHaveValue('2,500,000원');
+  await expect(button('남은 돈 나눠 보기')).toBeDisabled();
   await page.getByRole('button',{name:'3,100,000원',exact:true}).click();
   await button('남은 돈 나눠 보기').click();
   await expect(button('건너뛰기')).toBeVisible();
