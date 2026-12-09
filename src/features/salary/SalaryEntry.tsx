@@ -57,7 +57,7 @@ export function SalaryEntry({
   const [keyboardFocused, setKeyboardFocused] = useState(false);
   const [editRevision, setEditRevision] = useState(0);
   useEffect(() => {
-    const markPointer = () => { lastInputModality.current = 'pointer'; };
+    const markPointer = () => { lastInputModality.current = 'pointer'; setKeyboardFocused(false); };
     const markKeyboardNavigation = (event: KeyboardEvent) => {
       if (event.key === 'Tab') lastInputModality.current = 'keyboard';
     };
