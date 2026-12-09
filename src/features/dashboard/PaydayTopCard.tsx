@@ -1,4 +1,4 @@
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { canAllocateSalary, canRecommendSalary, MIN_ALLOCATION_KRW, type Salary } from '../../api/dashboard';
 import { daysBetween, formatWon } from '../../utils/format';
@@ -94,7 +94,7 @@ export function ExistingSalaryCard({ salary, onSplit, onPlan, collapsed, onToggl
       <div className="existing-salary-head">
         <h2 id="existingSalaryTitle">{collapsed && eligible ? '남은 돈 나누기' : title}</h2>
         <button type="button" className="existing-salary-toggle" aria-label={collapsed ? '기존 급여 안내 펼치기' : '기존 급여 안내 접기'} aria-expanded={!collapsed} aria-controls="existingSalaryBody" onClick={onToggle}>
-          <ChevronDown size={19} aria-hidden="true" />
+          {collapsed ? <ChevronDown size={19} aria-hidden="true" /> : <ChevronUp size={19} aria-hidden="true" />}
         </button>
       </div>
       <div id="existingSalaryBody" className="existing-salary-body" hidden={collapsed}>

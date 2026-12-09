@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signup, signupFailure, type SignupFailure, type SignupInput } from '../../api/auth';
@@ -34,7 +34,7 @@ function passwordError(value: string) {
   if (!value) return null;
   if (value.trim().length === 0) return '공백만으로는 비밀번호를 만들 수 없어요.';
   if (value.length < PASSWORD_MIN_LENGTH) return '비밀번호는 8자 이상 입력해 주세요.';
-  if (passwordByteLength(value) > PASSWORD_MAX_BYTES) return '비밀번호가 너무 길어요. 영문 기준 최대 72자이며, 한글 등은 더 짧게 입력해 주세요.';
+  if (passwordByteLength(value) > PASSWORD_MAX_BYTES) return '비밀번호가 너무 길어요. 영문 기준 72자까지 입력할 수 있어요.';
   return null;
 }
 
@@ -53,8 +53,6 @@ export function SignupPage() {
   const [loginIdRevision, setLoginIdRevision] = useState(0);
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [confirmVisible, setConfirmVisible] = useState(false);
   const [name, setName] = useState('');
   const [checkedId, setCheckedId] = useState('');
   const [checking, setChecking] = useState(false);
@@ -72,7 +70,6 @@ export function SignupPage() {
   const passwordMessage = passwordError(password);
   const confirmMessage = passwordConfirm && passwordConfirm !== password ? '비밀번호가 일치하지 않아요.' : null;
   const loginIdUnavailable = failure === 'loginIdUnavailable';
-  const idChecked = Boolean(loginId && checkedId === loginId);
   const normalizedName = name.trim();
   const nameMessage = !name ? null
     : !normalizedName ? '이름을 입력해 주세요.'
@@ -142,8 +139,6 @@ export function SignupPage() {
     requestRef.current = request;
     setFailure(null);
     setPending(true);
-    setPasswordVisible(false);
-    setConfirmVisible(false);
     // 비밀번호 확인 값은 화면에서만 비교하고 보내지 않는다.
     const input: SignupInput = { loginId, password, name: normalizedName };
     try {
@@ -175,7 +170,7 @@ export function SignupPage() {
 
   return (
     <main className="login-page signup-page">
-      <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleBack} disabled={pending}>
+      <button className="login-back" aria-label="뒤로가기" type="button" onClick={handleBack}>
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content signup-content" aria-labelledby="signup-title">
@@ -195,9 +190,6 @@ export function SignupPage() {
               name="username"
               autoComplete="username"
               autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="next"
               readOnly={pending}
               value={loginId}
               aria-invalid={loginIdUnavailable}
@@ -222,12 +214,11 @@ export function SignupPage() {
               placeholder="영문 대문자·숫자 1~10자"
             />
               </label>
-              <button className={`button signup-id-check${idChecked ? ' is-checked' : ''}`} type="button" aria-label={idChecked ? '아이디 확인 완료' : '아이디 중복 확인'} aria-busy={checking} disabled={!isValidLoginId(loginId) || checking || pending || idChecked} onClick={() => void handleCheck()}>
-                {checking ? '확인 중…' : idChecked ? <><Check size={15} aria-hidden="true" /> 확인 완료</> : '중복 확인'}
+              <button className={`button signup-id-check${checkedId === loginId && loginId ? ' is-checked' : ''}`} type="button" aria-label="아이디 중복 확인" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
+                {checking ? '확인 중…' : '중복 확인'}
               </button>
             </div>
             <div className="signup-feedback">
-              {liveAuth && !checking && !checkMessage && !loginIdUnavailable && <p className="signup-field-message signup-hint">아이디 중복 확인 후 가입할 수 있어요.</p>}
               {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
               {loginIdUnavailable && (
                 <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
@@ -240,50 +231,35 @@ export function SignupPage() {
           <div className="signup-field-group">
             <div className="form-field">
               <label htmlFor="signup-password">비밀번호</label>
-              <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
                 id="signup-password"
                 name="new-password"
-                type={passwordVisible && password ? 'text' : 'password'}
-                autoCapitalize="none"
-                enterKeyHint="next"
-                autoCorrect="off"
-                spellCheck={false}
+                type="password"
                 autoComplete="new-password"
                 readOnly={pending}
                 value={password}
                 aria-invalid={Boolean(passwordMessage)}
-                aria-describedby={passwordMessage ? 'signup-password-error' : 'signup-password-hint'}
+                aria-describedby={passwordMessage ? 'signup-password-error' : undefined}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  if (!event.target.value) setPasswordVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
                 placeholder="8자 이상"
               />
-                <button className="signup-password-toggle" type="button" aria-label="비밀번호 표시" aria-controls="signup-password" aria-pressed={passwordVisible} disabled={pending || !password} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setPasswordVisible(value => !value); }}>
-                  {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
-                </button>
-              </div>
             </div>
             <div className="signup-feedback">
-            {passwordMessage ? (
+            {passwordMessage && (
               <p className="login-field-error" id="signup-password-error" role="alert">{passwordMessage}</p>
-            ) : <p className="signup-hint" id="signup-password-hint">8자 이상 · 영문 기준 최대 72자 (한글 등은 더 짧을 수 있어요)</p>}
+            )}
             </div>
           </div>
 
           <div className="signup-field-group">
             <div className="form-field">
               <label htmlFor="signup-password-confirm">비밀번호 확인</label>
-              <div className="signup-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setConfirmVisible(false); }}>
               <input
                 id="signup-password-confirm"
-                type={confirmVisible && passwordConfirm ? 'text' : 'password'}
-                autoCapitalize="none"
-                enterKeyHint="next"
-                autoCorrect="off"
-                spellCheck={false}
+                type="password"
                 autoComplete="new-password"
                 readOnly={pending}
                 value={passwordConfirm}
@@ -291,15 +267,10 @@ export function SignupPage() {
                 aria-describedby={confirmMessage ? 'signup-password-confirm-error' : undefined}
                 onChange={(event) => {
                   setPasswordConfirm(event.target.value);
-                  if (!event.target.value) setConfirmVisible(false);
                   setFailure(previous => previous === 'loginIdUnavailable' ? previous : null);
                 }}
                 placeholder="비밀번호를 한 번 더 입력"
               />
-                <button className="signup-password-toggle" type="button" aria-label="비밀번호 확인 표시" aria-controls="signup-password-confirm" aria-pressed={confirmVisible} disabled={pending || !passwordConfirm} onPointerDown={event => { if (event.isPrimary && event.button === 0 && event.currentTarget.parentElement?.closest('.login-password-entry, .signup-password-entry')?.contains(document.activeElement)) event.preventDefault(); }} onClick={event => { if (!event.currentTarget.parentElement?.contains(document.activeElement)) event.currentTarget.focus(); setConfirmVisible(value => !value); }}>
-                  {confirmVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
-                </button>
-              </div>
             </div>
             <div className="signup-feedback">
             {confirmMessage && (
@@ -311,7 +282,7 @@ export function SignupPage() {
           <div className="signup-field-group">
             <div className="form-field">
               <label htmlFor="signup-name">이름</label>
-              <input id="signup-name" name="name" autoComplete="off" enterKeyHint="done" value={name} readOnly={pending}
+              <input id="signup-name" name="name" autoComplete="off" value={name} readOnly={pending}
                 aria-invalid={Boolean(nameMessage)} aria-describedby={nameMessage ? 'signup-name-error' : undefined}
                 onChange={event => { setName(event.target.value); setFailure(previous => previous === 'loginIdUnavailable' ? previous : null); }} placeholder="이름을 입력해 주세요" />
             </div>
@@ -324,13 +295,13 @@ export function SignupPage() {
             {failure && failure !== 'loginIdUnavailable' && (
               <p className="login-field-error signup-failure" role="alert">{FAILURE_MESSAGES[failure]}</p>
             )}
-            <p className={pending ? "signup-pending" : "visually-hidden"} role="status" aria-label="회원가입 진행 상태">{pending ? "가입 중…" : ""}</p>
+            {pending && <p className="signup-pending" role="status">가입 중…</p>}
             <button className="button button--primary signup-submit" disabled={!canSubmit} type="submit">
               가입하기
             </button>
             <p className="signup-login-link">
               이미 계정이 있나요?
-              <Link to={{ pathname: '/login', search: location.search }} state={LOGIN_RETURN_STATE} aria-disabled={pending || undefined} tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}>로그인</Link>
+              <Link to={{ pathname: '/login', search: location.search }} state={LOGIN_RETURN_STATE}>로그인</Link>
             </p>
           </div>
         </form>

@@ -1,7 +1,4 @@
 import { SkeletonBlock } from '../../components/ui/Skeleton';
-import { ToastNotice } from '../../components/ui/ToastNotice';
-import { useTransientNotice } from '../../hooks/useTransientNotice';
-import { formatWon } from '../../utils/format';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -61,7 +58,7 @@ function HomeImageSlot({
   return (
     <div className={`home-image-slot ${className}${!src || imageFailed ? ' home-image-slot--placeholder' : ''}`}>
       {src && !imageFailed ? (
-        <img draggable={false} src={src} alt={alt} onError={() => setImageFailed(true)} />
+        <img src={src} alt={alt} onError={() => setImageFailed(true)} />
       ) : (
         <div className="home-image-fallback" role="img" aria-label={`${alt} 이미지 위치`}>
           {fallback}
@@ -94,11 +91,8 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
   const [showNotice, setShowNotice] = useState(true);
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [activeEvent, setActiveEvent] = useState(0);
-  const [eventPaused, setEventPaused] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
-  const [eventHovered, setEventHovered] = useState(false);
-  const [eventFocused, setEventFocused] = useState(false);
-  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
-  const { notice, show: showNoticeMessage } = useTransientNotice(2200);
+  const [eventPaused, setEventPaused] = useState(false);
+  const [notice, setNotice] = useState('');
   const event = homeEvents[activeEvent];
   const groupListRef = useRef<HTMLDivElement>(null);
 
@@ -113,31 +107,20 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
   }, []);
 
   useEffect(() => {
-    const onVisibility = () => setPageVisible(!document.hidden);
-    document.addEventListener('visibilitychange', onVisibility);
-    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const onMotion = (event: MediaQueryListEvent) => { if (event.matches) setEventPaused(true); };
-    motion?.addEventListener?.('change', onMotion);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      motion?.removeEventListener?.('change', onMotion);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (eventPaused || eventHovered || eventFocused || !pageVisible) return undefined;
-    const timer = window.setTimeout(() => {
+    if (eventPaused) return undefined;
+    const timer = window.setInterval(() => {
       setActiveEvent((current) => (current + 1) % homeEvents.length);
     }, 8000);
-    return () => window.clearTimeout(timer);
-  }, [eventPaused, eventHovered, eventFocused, pageVisible, activeEvent]);
+    return () => window.clearInterval(timer);
+  }, [eventPaused]);
 
   const moveEvent = (direction: number) => {
     setActiveEvent((current) => (current + direction + homeEvents.length) % homeEvents.length);
   };
 
   const showFeatureNotice = (feature: string) => {
-    showNoticeMessage(`${feature} 기능은 이 화면에서 제공하지 않아요.`);
+    setNotice(`${feature} 기능은 이 화면에서 제공하지 않아요.`);
+    window.setTimeout(() => setNotice(''), 2200);
   };
 
   return (
@@ -198,7 +181,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         ) : accounts.isError ? (
           <article className="home-account-card" role="alert">
             <p>계좌 정보를 불러오지 못했어요.</p>
-            <button className="button button--secondary" type="button" disabled={accounts.isFetching} aria-busy={accounts.isFetching} onClick={() => void accounts.refetch()}>{accounts.isFetching ? '다시 불러오는 중…' : '다시 시도'}</button>
+            <button className="button button--secondary" type="button" onClick={() => void accounts.refetch()}>다시 시도</button>
           </article>
         ) : !account ? (
           <article className="home-account-card"><p>보유한 입출금 계좌가 없어요.</p></article>
@@ -216,7 +199,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
           </div>
           <div className="home-account-balance">
             <span>계좌 잔액</span>
-            <strong>{!balanceVisible ? '•••••••원' : account.balanceKrw === null ? '잔액 미확인' : formatWon(account.balanceKrw)}</strong>
+            <strong>{!balanceVisible ? '•••••••원' : account.balanceKrw === null ? '잔액 미확인' : `${account.balanceKrw.toLocaleString('ko-KR')}원`}</strong>
           </div>
         </article>}
         <button className="home-all-accounts" type="button" onClick={() => showFeatureNotice('전체 계좌 보기')}>
@@ -224,17 +207,12 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         </button>
       </section>
 
-      <section className="home-feature-carousel" data-event={activeEvent === 0 ? 'payday' : 'calendar'} aria-label="이벤트 및 추천 서비스"
-        onPointerEnter={pointer => { if (pointer.pointerType === 'mouse') setEventHovered(true); }}
-        onPointerLeave={pointer => { if (pointer.pointerType === 'mouse') setEventHovered(false); }}
-        onFocus={event => { if (event.target.matches(":focus-visible")) setEventFocused(true); }}
-        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setEventFocused(false); }}>
+      <section className="home-feature-carousel" aria-label="이벤트 및 추천 서비스">
         <div className="home-feature-copy">
           <h2>{event.title}</h2>
           <p>{event.description}</p>
         </div>
         <HomeImageSlot
-          key={event.image}
           src={event.image}
           alt={event.title}
           className="home-feature-image"
@@ -244,17 +222,14 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
           <button type="button" aria-label="이전 이벤트" onClick={() => moveEvent(-1)}>
             <ChevronLeft size={17} />
           </button>
-          <span aria-label={`이벤트 ${activeEvent + 1} / ${homeEvents.length}`}>{activeEvent + 1} / {homeEvents.length}</span>
+          <span>{activeEvent + 1} / {homeEvents.length}</span>
           <button type="button" aria-label="다음 이벤트" onClick={() => moveEvent(1)}>
             <ChevronRight size={17} />
           </button>
           <button
             type="button"
             aria-label={eventPaused ? '이벤트 자동 넘김 재생' : '이벤트 자동 넘김 정지'}
-            onClick={() => {
-              if (eventPaused) setEventFocused(false);
-              setEventPaused(!eventPaused);
-            }}
+            onClick={() => setEventPaused((paused) => !paused)}
           >
             {eventPaused ? <Play size={15} fill="currentColor" /> : <Pause size={15} />}
           </button>
@@ -271,29 +246,29 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         <div className="home-recommendation-list">
           <article className="home-recommendation-card home-recommendation-card--stack" aria-label="추천 서비스 모음">
             <Link className="home-stack-row" to="/payday/intro">
-              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-payday.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img src="/payday/home-icon-payday.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>우리WON 페이데이</strong><small>세 친구와 이번 달 월급 나누기</small></span>
             </Link>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-exchange.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img src="/payday/home-icon-exchange.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>환전주머니</strong><small>여행 환전을 손쉽게 준비하기</small></span>
             </div>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-pension.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img src="/payday/home-icon-pension.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>퇴직연금 한눈에</strong><small>수수료없는 퇴직연금 알아보기</small></span>
             </div>
           </article>
           <article className="home-recommendation-card home-recommendation-card--stack" aria-label="생활 서비스 모음">
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-wallet.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img src="/payday/home-icon-wallet.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>우리WON지갑</strong><small>내 지갑을 한눈에 확인하기</small></span>
             </div>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-coupon.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img src="/payday/home-icon-coupon.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>쿠폰함</strong><small>모바일 쿠폰 모아보기</small></span>
             </div>
             <div className="home-stack-row">
-              <span className="home-stack-icon"><img draggable={false} src="/payday/home-icon-atm.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><img src="/payday/home-icon-atm.png" alt="" aria-hidden="true" /></span>
               <span className="home-stack-copy"><strong>ATM 출금</strong><small>카드 없이 현금 찾기</small></span>
             </div>
           </article>
@@ -310,8 +285,8 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         <div className="home-group-service-list" ref={groupListRef}>
           <div><span className="home-group-service-icon home-group-service-icon--blue"><Building2 size={22} /></span><strong>증권</strong><small>새로운 투자의 시작</small></div>
           <div><span className="home-group-service-icon home-group-service-icon--pink"><Landmark size={22} /></span><strong>저축은행</strong><small>나에게 꼭 맞는 대출</small></div>
-          <div className="home-group-service--insurance"><img draggable={false} className="home-group-service-art" src="/payday/group-insurance.png" alt="" aria-hidden="true" /><strong>보험</strong><small>나를 지켜주는<br />든든한 보장</small></div>
-          <div className="home-group-service--capital"><img draggable={false} className="home-group-service-art" src="/payday/group-capital.png" alt="" aria-hidden="true" /><strong>캐피탈</strong><small>내 자동차<br />대출 한도</small></div>
+          <div className="home-group-service--insurance"><img className="home-group-service-art" src="/payday/group-insurance.png" alt="" aria-hidden="true" /><strong>보험</strong><small>나를 지켜주는<br />든든한 보장</small></div>
+          <div className="home-group-service--capital"><img className="home-group-service-art" src="/payday/group-capital.png" alt="" aria-hidden="true" /><strong>캐피탈</strong><small>내 자동차<br />대출 한도</small></div>
           <div><span className="home-group-service-icon home-group-service-icon--gold"><CircleDollarSign size={22} /></span><strong>꿀머니</strong><small>우리금융그룹 통합 포인트</small></div>
         </div>
       </section>
@@ -323,7 +298,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
       </section>
 
       {/* 화면 낭독기가 안내를 놓치지 않도록 알림 영역은 항상 두고 내용만 바꾼다. */}
-      <ToastNotice message={notice} />
+      <div role="status">{notice && <div className="toast-message">{notice}</div>}</div>
     </div>
   );
 }

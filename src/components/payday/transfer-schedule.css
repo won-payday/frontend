@@ -6,9 +6,9 @@ dl.transfer-schedule {
   background: var(--c-surface-sub);
 }
 dl.transfer-schedule > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin: 0;
   padding: 12px 0;
@@ -20,8 +20,6 @@ dl.transfer-schedule > div:last-child {
 }
 .transfer-schedule dt {
   min-width: 0;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 dl.transfer-schedule small {
   display: block;
@@ -31,15 +29,10 @@ dl.transfer-schedule small {
   color: var(--c-text-2);
 }
 .transfer-schedule dd {
-  min-width: 0;
+  flex-shrink: 0;
   margin: 0;
-  overflow-wrap: anywhere;
   text-align: right;
   font-size: var(--fs-body);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 360px) {
-  dl.transfer-schedule > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 }

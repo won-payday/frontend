@@ -5,16 +5,10 @@ export function PlanBar({
 }: {
   lines: readonly { id: string; label: string; amount: number }[];
 }) {
-  const [selected, setSelected] = useState<string>();
-  const [hovered, setHovered] = useState<string>();
-  const [focused, setFocused] = useState<string>();
-  const active = hovered ?? focused ?? selected;
-  const visible = lines.filter(l => Number.isFinite(l.amount) && l.amount > 0);
-  const total = visible.reduce((sum, l) => sum + l.amount, 0);
-  const ratio = (amount: number) => Number.isFinite(total) && total > 0 ? `${(amount / total * 100).toFixed(1)}%` : '';
+  const [active, setActive] = useState<string>();
   const graph = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const line = visible.find((l) => l.id === active);
+  const line = lines.find((l) => l.id === active);
   useLayoutEffect(() => {
     const container = graph.current,
       bubble = tip.current;
@@ -37,10 +31,6 @@ export function PlanBar({
       bubble.style.left = left + 'px';
     }
     place();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', place);
-      return () => window.removeEventListener('resize', place);
-    }
     const observer = new ResizeObserver(place);
     [container, segment, bubble].forEach((el) => observer.observe(el));
     return () => observer.disconnect();
@@ -49,16 +39,17 @@ export function PlanBar({
     <div
       ref={graph}
       className="plan-graph"
-      onPointerLeave={() => setHovered(undefined)}
+      onPointerLeave={() => setActive(undefined)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(undefined);
+        if (!e.currentTarget.contains(e.relatedTarget)) setActive(undefined);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') { setSelected(undefined); setHovered(undefined); setFocused(undefined); }
+        if (e.key === 'Escape') setActive(undefined);
       }}
     >
       <div className="plan-stack">
-        {visible
+        {lines
+          .filter((l) => l.amount > 0)
           .map((l) => (
             <button
               type="button"
@@ -66,17 +57,16 @@ export function PlanBar({
               data-active={active === l.id}
               className={'slice-' + l.id}
               style={{ flexGrow: l.amount }}
-              aria-label={[l.label, formatWon(l.amount), ratio(l.amount)].filter(Boolean).join(' ')}
-              aria-pressed={selected === l.id}
-              onFocus={e => setFocused(e.currentTarget.matches(':focus-visible') ? l.id : undefined)}
-              onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(l.id); }}
-              onClick={() => setSelected(previous => previous === l.id ? undefined : l.id)}
+              aria-label={l.label + ' ' + formatWon(l.amount)}
+              onFocus={() => setActive(l.id)}
+              onPointerEnter={() => setActive(l.id)}
+              onClick={() => setActive(l.id)}
             />
           ))}
       </div>
       {line && (
         <div ref={tip} className="plan-tip" role="tooltip">
-          {line.label} · {formatWon(line.amount)}{ratio(line.amount) && ` · ${ratio(line.amount)}`}
+          {line.label} · {formatWon(line.amount)}
         </div>
       )}
     </div>

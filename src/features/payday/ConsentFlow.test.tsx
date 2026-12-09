@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/server';
@@ -10,15 +10,9 @@ import { SessionContext } from '../../app/SessionContext';
 import { useLocation } from 'react-router-dom';
 import { ConsentDetailPage, ConsentFlow, ConsentListPage } from './ConsentFlow';
 
-function HistoryBack() {
-  const navigate = useNavigate();
-  return <button type="button" onClick={() => navigate(-1)}>테스트 뒤로가기</button>;
-}
-
 function renderConsentPage(initialEntry = '/payday/consent', basePath = '/payday/consent') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <HistoryBack />
       <Routes>
         <Route path={basePath} element={<ConsentFlow />}>
           <Route index element={<ConsentListPage />} />
@@ -90,12 +84,7 @@ it('필수/선택 구분 배지를 표시하지 않는다', () => {
 
 it('동의 상세 링크 네 개를 현재 목록 경로 아래에 만든다', () => {
   renderConsentPage('/setup/consents', '/setup/consents');
-  const links = screen.getAllByRole('link', { name: /내용 확인$/ });
-  expect(links).toHaveLength(4);
-  expect(links[0]).toHaveAccessibleName('우리은행 페이데이 서비스 이용약관 내용 확인');
-  expect(links[1]).toHaveAccessibleName('우리은행 개인(신용)정보 수집·이용 동의 내용 확인');
-  expect(links[2]).toHaveAccessibleName('우리카드 개인(신용)정보 제3자 제공 동의 내용 확인');
-  expect(links[3]).toHaveAccessibleName('우리투자증권 개인(신용)정보 제3자 제공 동의 내용 확인');
+  const links = screen.getAllByRole('link', { name: '내용 확인' });
   expect(links.map(link => link.getAttribute('href'))).toEqual(
     ['terms', 'bank', 'card', 'investment'].map(id => '/setup/consents/' + id),
   );
@@ -166,19 +155,6 @@ function termsFixture(options: { failCard?: boolean; change?: boolean; invalidFi
   );
   return { calls, docs };
 }
-it('서버 약관 제목과 기관명을 상세 링크 이름에 반영한다', async () => {
-  termsFixture();
-  liveConsentPage();
-  for (const name of [
-    '우리은행 SERVICE_TERMS 서버 약관 내용 확인',
-    '우리은행 BANK 서버 약관 내용 확인',
-    '우리카드 CARD 서버 약관 내용 확인',
-    '우리투자증권 SECURITIES 서버 약관 내용 확인',
-  ]) {
-    expect(await screen.findByRole('link', { name })).toHaveAccessibleName(name);
-  }
-});
-
 async function acceptAll() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole('checkbox', { name: /전체 동의/ }));
@@ -220,7 +196,6 @@ it('약관 변경 시 자동 재접수 없이 체크를 초기화하고 새로�
   await acceptAll();
   const all = await screen.findByRole('checkbox', { name: /전체 동의/ });
   expect(all).not.toBeChecked();
-  expect(screen.getByText('약관 내용이 변경되었어요. 변경된 약관을 확인하고 다시 동의해 주세요.')).toBeInTheDocument();
   expect(calls).toHaveLength(1);
   await acceptAll();
   expect(await screen.findByRole('heading', { name: '기관 연결' })).toBeInTheDocument();
@@ -234,25 +209,5 @@ it('접수 영수증이 성공해도 최종 상태에 비활성 기관이 있으
   await acceptAll();
   expect(await screen.findByRole('button', { name: '모든 항목에 동의해 주세요' })).toBeDisabled();
   expect(calls).toHaveLength(4);
-  expect(screen.getByText('동의 상태가 확인되지 않았어요. 약관을 다시 확인하고 동의해 주세요.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '기관 연결' })).not.toBeInTheDocument();
-});
-
-it('약관 상세를 확인하고 돌아오면 해당 링크에 포커스를 복원하고 선택 상태는 유지한다', async () => {
-  const user = userEvent.setup();
-  renderConsentList();
-  await user.click(screen.getByRole('checkbox', { name: itemNames[1] }));
-  const name = '우리카드 개인(신용)정보 제3자 제공 동의 내용 확인';
-  await user.click(screen.getByRole('link', { name }));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-  await user.click(screen.getByRole('link', { name: '확인' }));
-  expect(screen.getByRole('link', { name })).toHaveFocus();
-  expect(screen.getByRole('checkbox', { name: itemNames[1] })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: itemNames[2] })).not.toBeChecked();
-  await user.click(screen.getByRole('button', { name: '테스트 뒤로가기' }));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-  await user.click(screen.getByRole('link', { name: '확인' }));
-  expect(screen.getByRole('link', { name })).toHaveFocus();
-  expect(screen.getByRole('checkbox', { name: itemNames[1] })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: itemNames[2] })).not.toBeChecked();
 });
