@@ -267,14 +267,17 @@ it('shows ordinary mock members across pages, retains selections and keeps payme
   expect(within(dialog).getByText(/승인 대상 아님/)).toBeInTheDocument();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });
-it('allows at most 50 selected payment targets even when 52 customers are listed',async()=>{
-  const users:AdminUser[]=[user,...Array.from({length:51},(_,i)=>({...user,userId:'user_'+(i+2),displayName:'ZZ'+String(i+1).padStart(2,'0')}))];
-  vi.mocked(adminApi.users).mockResolvedValue({...page,registeredUsers:52,users});
+it('allows at most 100 selected payment targets across three 50-row pages',async()=>{
+  const users:AdminUser[]=[user,...Array.from({length:101},(_,i)=>({...user,userId:'user_'+(i+2),displayName:'ZZ'+String(i+1).padStart(3,'0')}))];
+  vi.mocked(adminApi.users).mockResolvedValue({...page,registeredUsers:102,users});
   await login();
   fireEvent.click(screen.getByLabelText('현재 사용자 페이지 전체 선택'));
   expect(screen.getByText('50명 선택')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'다음 사용자 페이지'}));
-  expect(screen.getByLabelText('ZZ51 선택')).toBeDisabled();
+  fireEvent.click(screen.getByLabelText('현재 사용자 페이지 전체 선택'));
+  expect(screen.getByText('100명 선택')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'다음 사용자 페이지'}));
+  expect(screen.getByLabelText('ZZ101 선택')).toBeDisabled();
   expect(screen.getByLabelText('현재 사용자 페이지 전체 선택')).toBeDisabled();
   expect(adminApi.preview).not.toHaveBeenCalled();
 });
@@ -398,7 +401,7 @@ it('keeps the administrator session and individual preview usable after the ALL 
   vi.mocked(adminApi.preview).mockRejectedValueOnce(new AdminApiError(409,'ADMIN_BATCH_LIMIT'));
   await login();
   fireEvent.click(screen.getByRole('button',{name:/전체 월급 지급/}));
-  await screen.findByText('전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.');
+  await screen.findByText('전체 승인 대상이 100명을 초과했어요. 100명 이하씩 선택해 월급을 지급해 주세요.');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
   const row=screen.getByRole('row',{name:/STUONE/});

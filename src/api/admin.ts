@@ -30,11 +30,14 @@ const session = z.object({ authenticated: z.literal(true), expiresAtEpochSeconds
 const candidate = z.object({ userId, role: z.string(), persona: z.string().nullable(),
   status: z.enum(['READY','ALREADY_PAID','BLOCKED','NOT_APPROVED','NO_APPROVED_SOURCE','UNKNOWN']),
   reason: z.string().nullable(), amountKrw: money });
+export const MAX_PAYROLL_TARGETS=100;
+const MAX_PAYROLL_TICKET_LENGTH=48000;
+const PAYROLL_TIMEOUT_MS=120000;
 const preview = z.object({ operationId: z.string().uuid(), demoDate: z.string(), expiresAtEpochSeconds: count,
-  candidates: z.array(candidate).max(50), eligibleCount: count.max(50), ticket: z.string().min(1).max(24000).nullable() });
+  candidates: z.array(candidate).max(MAX_PAYROLL_TARGETS), eligibleCount: count.max(MAX_PAYROLL_TARGETS), ticket: z.string().min(1).max(MAX_PAYROLL_TICKET_LENGTH).nullable() });
 const payment = z.object({ userId, state: z.enum(['PAID','ALREADY_PAID','BLOCKED','UNKNOWN']), reason: z.string().nullable(),
   amountKrw: money, salaryId: z.string().nullable(), creditedAt: z.string().nullable(), notificationStatus: notification });
-const result = z.object({ operationId: z.string().uuid(), demoDate: z.string(), results: z.array(payment).max(50) });
+const result = z.object({ operationId: z.string().uuid(), demoDate: z.string(), results: z.array(payment).max(MAX_PAYROLL_TARGETS) });
 
 const resetRow = z.object({userId,displayName:z.string(),status:z.enum(['READY','NO_ACCOUNT','NO_BASELINE','IDENTITY_CHANGED','INACTIVE_ACCOUNT','BASELINE_DATE_MISMATCH','SCHEMA_CHANGED','WORK_UNRESOLVED']),baselineDate:z.string().nullable(),generation:count.nullable()});
 const resetRoster = z.object({registeredUsers:count,businessDate:z.string(),nextCursor:userId.nullable(),users:z.array(resetRow).max(50)});
@@ -56,7 +59,7 @@ export type PayrollScope = { scope: 'ALL'; userIds: [] } | { scope: 'SELECTED'; 
 
 export class AdminApiError extends Error {
   constructor(public readonly status: number, public readonly code?: 'ADMIN_BATCH_LIMIT') {
-    super(status === 409 && code === 'ADMIN_BATCH_LIMIT' ? '전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.'
+    super(status === 409 && code === 'ADMIN_BATCH_LIMIT' ? '전체 승인 대상이 100명을 초과했어요. 100명 이하씩 선택해 월급을 지급해 주세요.'
       : status === 401 ? '관리자 자격을 다시 확인해 주세요.'
       : status === 403 ? '승인된 HTTPS 출처 또는 관리자 권한을 확인해 주세요.'
       : status === 429 ? '요청 한도에 도달했어요. 잠시 후 직접 갱신해 주세요.'
@@ -126,7 +129,7 @@ export const adminApi = {
         lastId = user.userId;
       }
       // 전체 등록 수는 첫 관측치다. 순회 도중 가입으로 범위를 넘으면 부분 목록 대신 오류로 처리한다.
-      // 다음 자동/수동 조회는 새 관측치에서 시작한다. 조회 총수에 지급 배치 50명 제한을 적용하지 않는다.
+      // 다음 자동/수동 조회는 새 관측치에서 시작한다. 조회 총수에 지급 배치 100명 제한을 적용하지 않는다.
       if (users.length > first.registeredUsers) throw new AdminApiError(0);
       const cursor = current.nextCursor;
       if (cursor === null) break;
@@ -157,9 +160,9 @@ export const adminApi = {
   },
   async preview(token: string, input: PayrollScope, signal?: AbortSignal): Promise<AdminPreview> {
     if ((input.scope === 'ALL' && input.userIds.length !== 0)
-      || (input.scope === 'SELECTED' && (input.userIds.length < 1 || input.userIds.length > 50
+      || (input.scope === 'SELECTED' && (input.userIds.length < 1 || input.userIds.length > MAX_PAYROLL_TARGETS
         || new Set(input.userIds).size !== input.userIds.length || input.userIds.some(id => !userId.safeParse(id).success)))) throw new AdminApiError(400);
-    const value = await request(token,'/payroll/preview',preview,signal,input);
+    const value = await request(token,'/payroll/preview',preview,signal,input,PAYROLL_TIMEOUT_MS);
     const ready = value.candidates.filter(c => c.status === 'READY');
     if (ready.length !== value.eligibleCount || (ready.length > 0) !== Boolean(value.ticket)
       || ready.some(c => c.amountKrw === null || c.amountKrw <= 0)
@@ -170,7 +173,7 @@ export const adminApi = {
   },
   async confirm(token: string, confirmed: AdminPreview): Promise<AdminResult> {
     if (!confirmed.ticket || confirmed.expiresAtEpochSeconds <= Date.now()/1000) throw new AdminApiError(400);
-    const value = await request(token,'/payroll/confirm',result,undefined,{ ticket: confirmed.ticket });
+    const value = await request(token,'/payroll/confirm',result,undefined,{ ticket: confirmed.ticket },PAYROLL_TIMEOUT_MS);
     const ready = confirmed.candidates.filter(c => c.status === 'READY');
     if (value.operationId !== confirmed.operationId || value.demoDate !== confirmed.demoDate
       || value.results.length !== ready.length || new Set(value.results.map(r => r.userId)).size !== ready.length

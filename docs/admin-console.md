@@ -97,3 +97,7 @@ Node 24, 기존 의존성 그대로 npm ci 후 npm run dev, 브라우저에서 h
 - 기본 roster와 읽기 전용 심사위원 증빙을 별도 검증한다. judgeEvent/행 judge의 형식·role/자동 별칭/페르소나·기간 불일치가 하나라도 있으면 행사 및 모든 행의 judge를 제거하고 UI에 증빙 미확인 안내(judgeEvidenceInvalid는 FE 내부 표시 플래그, 서버 필드 아님). 기본 검증에 성공한 전체 사용자 목록·서버 역할·급여 상태는 보존. 인증/기본 행/schema/cursor/중복/등록 수/전송 실패와 preview/confirm 검증은 기존 fail closed 유지. 부분 행사 집계나 지급 승인 추론 없음.
 - 예상 심사위원 4명은 src/features/admin/AdminJudgePanel.tsx의 EXPECTED_JUDGES 상수(이번 행사 UI 목표값)에서 변경한다. 실제 서버 발급 한도 judgeEvent.maxAccounts와 별개이며 FE 상수로 정원/접근 권한을 제어하지 않는다. 변경 시 해당 목표 문구/경고 테스트도 함께 확인한다.
 - 이전 b92a8bc의 CI 성공과 사용자 로컬 가상 API 화면 확인은 이전 SHA의 이력이다. 최신 develop 병합 후 신규 CI 및 새 UI/실제 DEV 검증은 별도. 300명 부하 및 팀 운영 승인 조건 유지.
+
+## 12/10 발표 80명 대응 — 월급 지급 배치 100명 (#212)
+- BE #205 후속 계약으로 ALL/SELECTED 미리보기·확인권·결과 및 선택 UI 최대 100명. ALL 승인 후보 101명 이상이면 전체 409 안내 후 100명 이하 선택 가능. 페이지당 50행/초기화 SELECTED 50명·ALL 100명/심사위원 행사 정원은 불변. 이전 50명 지급 문구는 당시 정책이다.
+- 100명 규모의 서명 확인권 최대 48,000자 및 요청·결과 검증을 일치시킨다. 월급 preview/confirm의 브라우저 요청 제한만 120초로 확대. 조회와 초기화 timeout 및 기존 120초 확인권 유효기간은 유지. 확인 실패/응답 유실 시 자동 재전송 금지 및 원장 확인 잠금 보존. 실제 AWS Gateway/ALB timeout과 80명 지급 실측 후 운영 승인 필요. BE 먼저 배포·승인 후 FE 배포, 구버전 FE와 50명 초과 batch를 혼용하지 않는다.
