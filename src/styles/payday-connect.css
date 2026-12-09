@@ -13,7 +13,29 @@
 .connect-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 18px; border-radius: 16px; background: var(--pd-soft-blue); }
 .app-main .connect-hero p { margin: 0; color: var(--pd-text); font-size: 15px; font-weight: 500; line-height: 1.75; word-break: keep-all; }
 .connect-hero img { width: 62px; height: auto; flex-shrink: 0; }
-.connect-reload-status { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--pd-soft-blue); color: var(--pd-text-2); font-size: 13px; text-align: center; }
+.connect-reload-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.connect-reload-status.is-active {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  border-radius: 12px;
+  background: var(--pd-soft-blue);
+  color: var(--pd-text-2);
+  font-size: 13px;
+  text-align: center;
+}
 
 .connect-all { width: 100%; min-height: 50px; margin-top: 14px; background: var(--pd-fill); color: var(--pd-text-2); font-size: 15px; font-weight: 700; }
 .connect-all:hover { background: #e9ecef; }
