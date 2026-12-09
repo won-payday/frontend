@@ -61,10 +61,10 @@ describe('administrator transport',()=>{
     await expect(adminApi.users(token)).rejects.toMatchObject({status:429});
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
-  it('preserves the 50 customer selected payroll ceiling without a server request',async()=>{
+  it('preserves the 100 customer selected payroll ceiling without a server request',async()=>{
     const fetchMock=vi.fn();
     vi.stubGlobal('fetch',fetchMock);
-    await expect(adminApi.preview(token,{scope:'SELECTED',userIds:Array.from({length:51},(_,i)=>'user_'+(i+1))}))
+    await expect(adminApi.preview(token,{scope:'SELECTED',userIds:Array.from({length:101},(_,i)=>'user_'+(i+1))}))
       .rejects.toMatchObject({status:400});
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -156,6 +156,29 @@ it('maps only the known ALL preview batch limit to selection guidance, preservin
     .mockResolvedValueOnce(new Response('gateway conflict',{status:409}));
   vi.stubGlobal('fetch',fetchMock);
   await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({
-    status:409,code:'ADMIN_BATCH_LIMIT',message:'전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.'});
+    status:409,code:'ADMIN_BATCH_LIMIT',message:'전체 승인 대상이 100명을 초과했어요. 100명 이하씩 선택해 월급을 지급해 주세요.'});
   await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({status:409,code:undefined});
+});
+
+it('accepts 100 selected payroll candidates and results with a larger signed ticket',async()=>{
+  const candidates=Array.from({length:100},(_,i)=>({...ready,userId:'user_'+(i+1)}));
+  const ticket='A'.repeat(36000);
+  const previewValue={...candidate,candidates,eligibleCount:100,ticket};
+  const payments=candidates.map(c=>({userId:c.userId,state:'PAID',reason:null,amountKrw:3200000,
+    salaryId:'synthetic',creditedAt:'2026-12-09T07:01:00+09:00',notificationStatus:'PENDING'}));
+  const fetchMock=vi.fn().mockResolvedValueOnce(wrap(previewValue)).mockResolvedValueOnce(wrap({operationId,demoDate:previewValue.demoDate,results:payments}));
+  vi.stubGlobal('fetch',fetchMock);
+  const p=await adminApi.preview(token,{scope:'SELECTED',userIds:candidates.map(c=>c.userId)});
+  expect(p.eligibleCount).toBe(100);
+  expect((await adminApi.confirm(token,p)).results).toHaveLength(100);
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ticket});
+});
+
+it('rejects 101 ALL preview candidates and leaves reset selection ceiling unchanged',async()=>{
+  const candidates=Array.from({length:101},(_,i)=>({...ready,userId:'user_'+(i+1)}));
+  const fetchMock=vi.fn().mockResolvedValueOnce(wrap({...candidate,candidates,eligibleCount:101}));
+  vi.stubGlobal('fetch',fetchMock);
+  await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({status:0});
+  await expect(adminApi.resetPreview(token,{scope:'SELECTED',userIds:candidates.slice(0,51).map(c=>c.userId)})).rejects.toMatchObject({status:400});
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

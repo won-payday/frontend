@@ -2,7 +2,7 @@ import { PaydayLogo } from '../../components/brand/PaydayLogo';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
-import { adminApi, AdminApiError, type AdminPage, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
+import { adminApi, AdminApiError, MAX_PAYROLL_TARGETS, type AdminPage, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
 import { AdminInfoTip } from './AdminInfoTip';
 import { AdminResetPanel } from './AdminResetPanel';
 import { AdminJudgePanel } from './AdminJudgePanel';
@@ -191,15 +191,15 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const visibleIds=pageRows.map(r=>r.userId);
   const pageSelected=visibleIds.filter(id=>currentSelection.includes(id)).length;
   const allVisibleSelected=visibleIds.length>0&&pageSelected===visibleIds.length;
-  const wouldExceed=new Set([...selected,...visibleIds]).size>50;
+  const wouldExceed=new Set([...selected,...visibleIds]).size>MAX_PAYROLL_TARGETS;
   const selectionInput=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     if(selectionInput.current)selectionInput.current.indeterminate=pageSelected>0&&!allVisibleSelected;
   },[pageSelected,allVisibleSelected]);
   const blocked=expired||paused||Boolean(error)||!data||query.isFetching||Boolean(busy)||Boolean(review)||uncertain||resetOpen||resetUnknown;
   const scroll=(id:string)=>{setActiveSection(id);document.getElementById(id)?.scrollIntoView?.({behavior:'smooth',block:'start'});};
-  const toggle=(id:string)=>setSelected(old=>old.includes(id)?old.filter(x=>x!==id):old.length<50?[...old,id]:old);
-  function selectVisible(){setSelected(old=>toggleVisibleIds(old,visibleIds));}
+  const toggle=(id:string)=>setSelected(old=>old.includes(id)?old.filter(x=>x!==id):old.length<MAX_PAYROLL_TARGETS?[...old,id]:old);
+  function selectVisible(){setSelected(old=>toggleVisibleIds(old,visibleIds,MAX_PAYROLL_TARGETS));}
   function clearFilters(){setAudience('all');setSearch('');setFilter('all');setPageIndex(0);}
   const navClass=(id:string)=>'ac-nav'+(activeSection===id?' active':'');
   async function refresh(){
@@ -296,7 +296,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
           {data&&<p className="ac-roster-note">등록 {data.registeredUsers}명 중 조회 가능한 모의 고객 {rows.length}명. 미검증·비활성 계정은 상세에서 제외될 수 있어요. 조회 인원 제한과 월급 지급 상한은 별개입니다.</p>}
           {selection.missing.length>0&&data&&<div className="ac-selection-warning" role="alert"><span>선택한 {selection.missing.length}명이 최신 사용자 목록에 없어요. 선택 월급 지급은 대상을 다시 확인하기 전 차단됩니다.</span><button className="ac-secondary" disabled={!!busy||!!review||resetOpen||query.isFetching||!!error} onClick={()=>setSelected(selection.current)}>누락된 선택 해제</button></div>}
           <div className="ac-table-scroll"><table><thead><tr><th><input ref={selectionInput} type="checkbox" aria-label="현재 사용자 페이지 전체 선택" aria-checked={pageSelected>0&&!allVisibleSelected?'mixed':allVisibleSelected} checked={allVisibleSelected} disabled={blocked||!pageRows.length||(!allVisibleSelected&&wouldExceed)} onChange={selectVisible}/></th><th>사용자 / 시나리오</th><th>접속</th><th>알림 동의</th><th>급여 상태</th><th>알림 상태</th><th>작업</th></tr></thead><tbody>
-            {pageRows.map(r=><tr key={r.userId} className={currentSelection.includes(r.userId)?'selected':undefined}><td><input type="checkbox" aria-label={r.displayName+' 선택'} checked={currentSelection.includes(r.userId)} disabled={blocked||(selected.length>=50&&!currentSelection.includes(r.userId))} onChange={()=>toggle(r.userId)}/></td><td><div className="ac-person"><span className={'ac-person-icon '+(r.role==='STUDENT'?'student':'')}>{r.role==='STUDENT'?'S':r.displayName.slice(0,1)}</span><div><strong>{r.displayName}</strong><small>{groups[r.role]} · {r.persona??'미확인'}</small><small>{setupLabels[r.setupEvidence]}</small></div></div></td><td><span className={'ac-presence '+r.presence.toLowerCase()}><i/>{presence[r.presence]}</span>{seenTime(r.lastSeenAt)&&<small className="ac-last-seen">최근 신호 {seenTime(r.lastSeenAt)}</small>}</td><td><span className={'ac-consent '+(r.salaryNotifications===true?'on':'')}>{r.salaryNotifications===null?'미설정':r.salaryNotifications?'동의':'미동의'}</span>{r.devicePushRegistered&&<small className="ac-device">기기 등록</small>}</td><td><span className={'ac-status '+(r.payrollStatus==='PAID_RECORDED'?'paid':'waiting')}>{salary[r.payrollStatus]}</span>{r.amountKrw!==null&&<small className="ac-money">{amount(r.amountKrw)}</small>}</td><td>{notifications[r.notificationStatus]}</td><td><button className="ac-mini" disabled={blocked||r.payrollStatus!=='CHECK_REQUIRED'} onClick={()=>one(r)}>월급 지급</button></td></tr>)}
+            {pageRows.map(r=><tr key={r.userId} className={currentSelection.includes(r.userId)?'selected':undefined}><td><input type="checkbox" aria-label={r.displayName+' 선택'} checked={currentSelection.includes(r.userId)} disabled={blocked||(selected.length>=MAX_PAYROLL_TARGETS&&!currentSelection.includes(r.userId))} onChange={()=>toggle(r.userId)}/></td><td><div className="ac-person"><span className={'ac-person-icon '+(r.role==='STUDENT'?'student':'')}>{r.role==='STUDENT'?'S':r.displayName.slice(0,1)}</span><div><strong>{r.displayName}</strong><small>{groups[r.role]} · {r.persona??'미확인'}</small><small>{setupLabels[r.setupEvidence]}</small></div></div></td><td><span className={'ac-presence '+r.presence.toLowerCase()}><i/>{presence[r.presence]}</span>{seenTime(r.lastSeenAt)&&<small className="ac-last-seen">최근 신호 {seenTime(r.lastSeenAt)}</small>}</td><td><span className={'ac-consent '+(r.salaryNotifications===true?'on':'')}>{r.salaryNotifications===null?'미설정':r.salaryNotifications?'동의':'미동의'}</span>{r.devicePushRegistered&&<small className="ac-device">기기 등록</small>}</td><td><span className={'ac-status '+(r.payrollStatus==='PAID_RECORDED'?'paid':'waiting')}>{salary[r.payrollStatus]}</span>{r.amountKrw!==null&&<small className="ac-money">{amount(r.amountKrw)}</small>}</td><td>{notifications[r.notificationStatus]}</td><td><button className="ac-mini" disabled={blocked||r.payrollStatus!=='CHECK_REQUIRED'} onClick={()=>one(r)}>월급 지급</button></td></tr>)}
           </tbody></table>{!visible.length&&<div className="ac-empty">{query.isPending?'서버 조회 중…':data?'조건에 맞는 모의 고객이 없어요.':'조회된 데이터가 없어요.'}</div>}</div>
           {data&&pageCount>1&&<nav className="ac-user-pagination" aria-label="사용자 목록 페이지">
             <button className="ac-secondary" disabled={currentPage===0} onClick={()=>setPageIndex(currentPage-1)}>이전 사용자 페이지</button>
@@ -304,7 +304,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
             <button className="ac-secondary" disabled={currentPage+1>=pageCount} onClick={()=>setPageIndex(currentPage+1)}>다음 사용자 페이지</button>
           </nav>}
           <div className="ac-table-footer">
-            <div className="ac-selection-summary"><span>검색 결과 {visible.length}명 · 현재 {pageRows.length}명 표시 · <b>{selected.length}명 선택</b></span>{selection.hidden>0&&<span className="ac-row-note">필터 밖 선택 {selection.hidden}명 포함</span>}{selection.visibleCount>pageSelected&&<span className="ac-row-note">다른 페이지 선택 {selection.visibleCount-pageSelected}명 포함</span>}{selection.missing.length>0&&<span className="ac-row-note">목록에서 누락 {selection.missing.length}명</span>}<span className="ac-row-note">선택 지급 최대 50명 · 조회와 별개</span></div>
+            <div className="ac-selection-summary"><span>검색 결과 {visible.length}명 · 현재 {pageRows.length}명 표시 · <b>{selected.length}명 선택</b></span>{selection.hidden>0&&<span className="ac-row-note">필터 밖 선택 {selection.hidden}명 포함</span>}{selection.visibleCount>pageSelected&&<span className="ac-row-note">다른 페이지 선택 {selection.visibleCount-pageSelected}명 포함</span>}{selection.missing.length>0&&<span className="ac-row-note">목록에서 누락 {selection.missing.length}명</span>}<span className="ac-row-note">선택 지급 최대 {MAX_PAYROLL_TARGETS}명 · 조회와 별개</span></div>
             <div className="ac-selection-actions"><button className="ac-secondary" disabled={!selected.length||!!busy||!!review||resetOpen} onClick={()=>setSelected([])}>선택 해제</button><button className="ac-primary" disabled={selectedButton} onClick={()=>void prepare({scope:'SELECTED',userIds:[...selected]})}>선택 월급 지급</button></div>
           </div>
         </section>
