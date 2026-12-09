@@ -90,12 +90,13 @@ it('입력칸에 포커스한 상태에서도 쉼표와 원을 유지한다', ()
 it('원 뒤에서 Backspace를 눌러도 커서를 복원하고 다음 숫자를 지운다', async () => {
   const user = userEvent.setup();
   const { field } = setup(0);
-  field.focus();
-  field.setSelectionRange(field.value.length, field.value.length);
+  const input = field as HTMLInputElement;
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
 
   await user.keyboard('{Backspace}');
   expect(field).toHaveValue('2,300,000원');
-  expect(field.selectionStart).toBe('2,300,000'.length);
+  expect(input.selectionStart).toBe('2,300,000'.length);
 
   await user.keyboard('{Backspace}');
   expect(field).toHaveValue('230,000원');
