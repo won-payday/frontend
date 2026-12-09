@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePaydayLabel } from '../../components/layout/usePaydayLabel';
 import { Delete } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
@@ -53,7 +53,21 @@ export function SalaryEntry({
   const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
   const amountField = useRef<HTMLInputElement>(null);
   const caretDigits = useRef<number | null>(null);
+  const lastInputModality = useRef<'keyboard' | 'pointer'>('keyboard');
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
   const [editRevision, setEditRevision] = useState(0);
+  useEffect(() => {
+    const markPointer = () => { lastInputModality.current = 'pointer'; };
+    const markKeyboardNavigation = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') lastInputModality.current = 'keyboard';
+    };
+    document.addEventListener('pointerdown', markPointer, true);
+    document.addEventListener('keydown', markKeyboardNavigation, true);
+    return () => {
+      document.removeEventListener('pointerdown', markPointer, true);
+      document.removeEventListener('keydown', markKeyboardNavigation, true);
+    };
+  }, []);
   useLayoutEffect(() => {
     const input = amountField.current;
     const count = caretDigits.current;
@@ -133,6 +147,7 @@ export function SalaryEntry({
         style={{ fontSize: `clamp(24px, ${Math.min(38, 440 / Math.max(1, formatWon(amount).length))}px, 10vw)` }}
         ref={amountField}
         className="salary-amount"
+        data-keyboard-focus={keyboardFocused ? 'true' : undefined}
         aria-label="나눌 금액"
         aria-invalid={amountError !== null}
         aria-describedby={hasRange || supportedAmounts ? "salary-input-range salary-minimum-error" : "salary-minimum-error"}
@@ -142,7 +157,11 @@ export function SalaryEntry({
         enterKeyHint="done"
         value={amount === 0 ? '' : formatWon(amount)}
         placeholder="금액을 입력하세요."
-        onFocus={moveCaretToEnd}
+        onFocus={() => {
+          setKeyboardFocused(lastInputModality.current === 'keyboard');
+          moveCaretToEnd();
+        }}
+        onBlur={() => setKeyboardFocused(false)}
         onClick={moveCaretToEnd}
         onChange={(event) => {
           const input = event.currentTarget;
