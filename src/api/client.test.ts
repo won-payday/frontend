@@ -85,3 +85,14 @@ it.each([{ success: true }, { success: true, data: null }, { success: 'true', da
   await expect(apiOnboardingService.getAssets(signal)).rejects.toThrow();
   await expect(apiSyncService.get('sync', signal)).rejects.toThrow();
 });
+
+it('초대 교환 401은 기존 세션 만료 처리나 Bearer 전달 대상이 아니다', async () => {
+  const expire = vi.fn();
+  setApiSession({ accessToken: 'synthetic-bearer', onExpired: expire });
+  server.use(http.post(base + '/auth/demo-invite/exchange', ({ request }) => {
+    expect(request.headers.get('Authorization')).toBeNull();
+    return new HttpResponse(null, { status: 401 });
+  }));
+  await expect(apiClient.post('/auth/demo-invite/exchange', {})).rejects.toMatchObject({ response: { status: 401 } });
+  expect(expire).not.toHaveBeenCalled();
+});
