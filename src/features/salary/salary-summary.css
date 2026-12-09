@@ -22,12 +22,12 @@
   margin: 0 0 8px;
 }
 .salary-entry .salary-summary {
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 16px;
   background: var(--c-soft-blue);
 }
 .salary-entry .salary-summary dl {
-  gap: 4px;
+  gap: 6px;
 }
 .salary-entry .salary-summary dl > div {
   grid-template-columns: minmax(0, 1fr) minmax(0, auto);
@@ -39,12 +39,12 @@
   overflow-wrap: anywhere;
 }
 .salary-entry .salary-summary .salary-deposit-total {
-  padding-bottom: 4px;
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--c-line);
   align-items: center;
 }
 .salary-entry .salary-deposit-total dd {
-  font-size: 18px;
+  font-size: 20px;
   color: var(--c-text);
 }
 .salary-entry-heading {
@@ -52,7 +52,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 12px;
   color: var(--c-text-2);
   font-size: var(--fs-label);
 }
@@ -88,7 +88,7 @@
   overflow-wrap: anywhere;
 }
 .salary-entry .salary-hint {
-  line-height: 1.4;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .salary-entry .salary-pad {
@@ -103,6 +103,7 @@
 .salary-entry .salary-quick button {
   min-height: 44px;
   border-radius: var(--r-btn);
+  font-weight: 600;
 }
 .salary-entry .salary-keys {
   gap: 3px;
