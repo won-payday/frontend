@@ -46,7 +46,7 @@ export function IosInstallGuide({ detected }: { detected: IosInstallBrowser }) {
           <div><strong>홈 화면에 추가</strong>
             {safari ? <p>안 보이면 ‘더 보기’를 누르세요.<br />그래도 없으면 ‘동작 편집’에서 추가하세요.</p> : <p>공유 메뉴에서 선택</p>}</div></li>
         <li><span className="ios-install-step-icon"><Smartphone size={25} aria-hidden="true" /></span>
-          <div><strong>추가하고 앱에서 시작</strong><p>‘웹 앱으로 열기’가 보이면 켜기<br />홈 화면의 페이데이 아이콘 누르기</p></div></li>
+          <div><strong>추가하고 앱에서 시작</strong><p>‘웹 앱으로 열기’가 있다면 활성화 후 추가<br />홈 화면에서 페이데이 실행</p></div></li>
       </ol>
       {!safari && <p className="ios-install-notice" role="note">메뉴가 없거나 브라우저로 열리면 Safari에서 설치해 주세요.</p>}
       <button type="button" className="button button--primary ios-install-done" onClick={() => dialog.current?.close()}>확인했어요</button>

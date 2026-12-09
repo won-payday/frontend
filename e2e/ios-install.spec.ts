@@ -51,8 +51,8 @@ for (const [browser, ua] of [['Safari', safari], ['Chrome', chrome]] as const) {
       await expect(guide.getByRole('button', { name: 'Chrome', exact: true })).toHaveCount(0);
       await expect(guide).not.toContainText(browser === 'Safari' ? '주소창 오른쪽' : '간결한 탭');
       await expect(guide).toContainText(browser === 'Safari' ? '간결한 탭' : '주소창 오른쪽');
-      await expect(guide).toContainText('웹 앱으로 열기');
-      await expect(guide).toContainText('홈 화면의 페이데이 아이콘 누르기');
+      await expect(guide).toContainText('‘웹 앱으로 열기’가 있다면 활성화 후 추가');
+      await expect(guide).toContainText('홈 화면에서 페이데이 실행');
       await expect(guide.locator('li')).toHaveCount(3);
       await expect(guide.getByRole('button', { name: '확인했어요' })).toBeInViewport({ ratio: 1 });
       expect(await guide.evaluate(node => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
