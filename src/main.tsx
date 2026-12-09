@@ -22,6 +22,11 @@ function fitPreview() {
 }
 
 function PhonePreview() {
+  if (initialJudgeInvite !== null) return <App initialJudgeInvite={initialJudgeInvite} />;
+  return <PhoneFrame />;
+}
+
+function PhoneFrame() {
   const [scale, setScale] = useState(fitPreview);
   const [source] = useState(() => window.location.href);
   useEffect(() => {
@@ -39,7 +44,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {AdminPreview ? (
       <Suspense fallback={<p role="status">운영 콘솔 시안을 불러오는 중이에요.</p>}><AdminPreview /></Suspense>
-    ) : initialJudgeInvite === null && window.self === window.top &&
+    ) : window.self === window.top &&
     !window.matchMedia('(display-mode: standalone)').matches &&
     window.matchMedia('(min-width: 431px) and (pointer: fine)').matches ? (
       <PhonePreview />

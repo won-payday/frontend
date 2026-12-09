@@ -14,6 +14,13 @@ export function isQrCredential(value: string) {
   return /^[A-Za-z0-9_-]{43}$/.test(value);
 }
 
+export function formatPcCode(value: string): string {
+  if (!/^[A-Za-z0-9 -]{0,128}$/.test(value)) return value;
+  const raw = value.replace(/[- ]/g, '').toUpperCase();
+  if (raw.length > 12) return value;
+  return raw.match(/.{1,4}/g)?.join('-') ?? '';
+}
+
 export function normalizePcCode(value: string): string | null {
   if (!/^[A-Za-z0-9 -]{1,128}$/.test(value)) return null;
   const normalized = value.replace(/[- ]/g, '').toUpperCase();

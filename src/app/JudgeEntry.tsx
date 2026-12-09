@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { exchangeJudgeInvite, judgeInviteFailure, restoreBrowserSession, type JudgeCredentialKind, type LoginData } from '../api/auth';
-import { isQrCredential, normalizePcCode } from './judgeInvite';
+import { formatPcCode, isQrCredential, normalizePcCode } from './judgeInvite';
 import './demo-mode.css';
 
 type Attempt = { kind: JudgeCredentialKind; credential: string };
@@ -134,7 +134,7 @@ export function JudgeEntry({ invite, existing, onDiscard, onComplete, onSwitch }
           <p>개별 안내문에 있는 접속 코드를 입력해 주세요.</p>
           <label htmlFor="judge-code">접속 코드</label>
           <input id="judge-code" value={code} maxLength={128} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
-            placeholder="XXXX-XXXX-XXXX" onChange={event => setCode(event.target.value)} />
+            placeholder="XXXX-XXXX-XXXX" onChange={event => setCode(formatPcCode(event.target.value))} />
           <button type="submit" className="button button--primary" disabled={!normalizePcCode(code)}>접속하기</button>
         </form>
       )}

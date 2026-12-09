@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
-import { normalizePcCode, takeJudgeInvite } from './judgeInvite';
+import { formatPcCode, normalizePcCode, takeJudgeInvite } from './judgeInvite';
 
 it('PC 코드의 ASCII 대소문자·하이픈·공백만 정규화한다', () => {
   expect(normalizePcCode('abcd-efgh jkmn')).toBe('ABCDEFGHJKMN');
+  expect(formatPcCode('abcdefgh jkmn')).toBe('ABCD-EFGH-JKMN');
   expect(normalizePcCode('abcd-efgh IKMN')).toBeNull();
   expect(normalizePcCode('ＡBCD-EFGH-JKMN')).toBeNull();
 });

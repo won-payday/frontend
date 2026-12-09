@@ -20,7 +20,8 @@ async function fixture(page: Page, initial: 'judge' | 'other' | null = null, fai
     session = 'judge';
     return route.fulfill({ json: { success: true, data: { accessToken: null, tokenType: 'Cookie', expiresIn: 3600, user }, error: null } });
   });
-  await page.route('**/api/v1/home/accounts', route => route.fulfill({ json: { success: true, data: [], error: null } }));
+  await page.route('**/api/v1/home/accounts', route => route.fulfill({ json: { success: true, data: { accounts: [] }, error: null } }));
+  await page.route('**/api/v1/auth/profile', route => route.fulfill({ json: { success: true, data: { userId: user.id, name: user.name }, error: null } }));
   return requests;
 }
 
@@ -33,7 +34,7 @@ test('QR 자동 교환 후 심사위원 scope 유지 및 새로고침 시 재교
   await page.getByRole('link', { name: '전체 메뉴' }).click();
   await expect(page).toHaveURL(/\/judge\/menu$/);
   await page.reload();
-  await expect(page.getByRole('link', { name: '메뉴 검색' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '최근 및 즐겨찾기' })).toBeVisible();
   expect(requests).toHaveLength(1);
 });
 
