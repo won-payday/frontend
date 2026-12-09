@@ -8,6 +8,7 @@ export type LoginData = {
   expiresIn: number;
   user: { id: string; name: string };
   demoInvite?: boolean;
+  student?: boolean;
 };
 
 type AuthFailure = 'credentials' | 'unavailable' | 'unexpected';
@@ -78,12 +79,12 @@ export async function login(loginId: string, password: string, signal: AbortSign
 export async function restoreBrowserSession(signal: AbortSignal): Promise<LoginData | null> {
   const token = readDevBearerToken();
   try {
-    const { data } = await apiClient.get<ApiResponse<{ userId: string; demoInvite?: boolean }>>('/auth/session', {
+    const { data } = await apiClient.get<ApiResponse<{ userId: string; demoInvite?: boolean; student?: boolean }>>('/auth/session', {
       signal,
       headers: token ? { Authorization: `Bearer ${token}`, 'X-Payday-Browser': null } : undefined,
     });
     if (data?.success !== true || typeof data.data?.userId !== 'string' || !data.data.userId) throw new Error('Invalid session response');
-    return { accessToken: token ?? '', tokenType: token ? 'Bearer' : 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' }, ...(data.data.demoInvite === true ? { demoInvite: true } : {}) };
+    return { accessToken: token ?? '', tokenType: token ? 'Bearer' : 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' }, ...(data.data.demoInvite === true ? { demoInvite: true } : {}), ...(data.data.student === true && data.data.demoInvite !== true ? { student: true } : {}) };
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
       if (!signal.aborted && token && readDevBearerToken() === token) clearDevBearerSession();
@@ -169,4 +170,27 @@ export async function enterJudge(signal: AbortSignal): Promise<LoginData> {
   const confirmed = await restoreBrowserSession(signal);
   if (!confirmed?.demoInvite || confirmed.tokenType !== 'Cookie' || confirmed.user.id !== next.user.id) throw new Error('Judge session not confirmed');
   return { ...next, demoInvite: true };
+}
+
+/** 학생 공통 QR: 심사위원 권한 없이 서버에서 발급한 독립 학생 세션만 복원한다. */
+export async function enterStudent(signal: AbortSignal): Promise<LoginData> {
+  const base = apiClient.defaults.baseURL || '/api/v1';
+  if (!window.isSecureContext || window.location.protocol !== 'https:' ||
+      new URL(base, window.location.href).origin !== window.location.origin) throw new Error('Secure same-origin connection required');
+  const existing = await restoreBrowserSession(signal);
+  if (existing?.student && !existing.demoInvite && existing.tokenType === 'Cookie') return existing;
+  if (existing) throw new Error('Existing session conflict');
+  signal.throwIfAborted();
+  await logoutBrowserSession();
+  signal.throwIfAborted();
+  const config = { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', 'X-Payday-Student': '1', Authorization: null } };
+  const prepared = await apiClient.post<ApiResponse<null>>('/auth/student/prepare', {}, config);
+  if (prepared.data.success !== true) throw new Error('Student preparation failed');
+  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/student/enter', {}, config);
+  const next = readLoginData(data, 'Invalid student response');
+  if (next.tokenType !== 'Cookie' || next.demoInvite) throw new Error('Invalid student session');
+  const confirmed = await restoreBrowserSession(signal);
+  if (!confirmed?.student || confirmed.demoInvite || confirmed.tokenType !== 'Cookie' || confirmed.user.id !== next.user.id)
+    throw new Error('Student session not confirmed');
+  return { ...next, student: true };
 }

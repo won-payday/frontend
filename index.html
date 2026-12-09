@@ -8,7 +8,11 @@
     <link rel="manifest" href="/manifest.webmanifest"/>
     <script>
       // 설치 범위와 일치하도록 공개 진입 주소만 정규화한다. 초대 값은 전달만 유지한다.
-      const modeRoot = /^\/(demo|judge)$/i.exec(location.pathname);
+      // 이전 발표 QR의 /student/signup도 같은 학생 설치 모드로 정규화한다.
+      if (/^\/student\/signup\/?$/i.test(location.pathname)) {
+        history.replaceState(history.state, '', '/student/');
+      }
+      const modeRoot = /^\/(demo|judge|student)$/i.exec(location.pathname);
       if (modeRoot) {
         history.replaceState(history.state, '', '/' + modeRoot[1].toLowerCase() + '/' + location.search + location.hash);
       }
@@ -17,6 +21,8 @@
         document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-demo.webmanifest');
       } else if (/^\/judge(?:\/|$)/i.test(location.pathname)) {
         document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-judge.webmanifest');
+      } else if (/^\/student(?:\/|$)/i.test(location.pathname)) {
+        document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-student.webmanifest');
       }
     </script>
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"/>

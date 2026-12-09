@@ -1,8 +1,9 @@
-export type DocumentMode = 'demo' | 'judge' | 'real';
+export type DocumentMode = 'demo' | 'judge' | 'student' | 'real';
 
 export function getDocumentMode(pathname: string): DocumentMode {
   if (/^\/demo(?:\/|$)/i.test(pathname)) return 'demo';
   if (/^\/judge(?:\/|$)/i.test(pathname)) return 'judge';
+  if (/^\/student(?:\/|$)/i.test(pathname)) return 'student';
   return 'real';
 }
 

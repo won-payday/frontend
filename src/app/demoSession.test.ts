@@ -11,6 +11,7 @@ afterEach(() => {
 it('정확한 모드 경로만 분리하고 일반 로그인/가입을 보존한다', () => {
   expect(['/demo', '/demo/', '/demo/dashboard'].map(getDocumentMode)).toEqual(['demo', 'demo', 'demo']);
   expect(getDocumentMode('/judge')).toBe('judge');
+  expect(['/student', '/student/', '/student/signup', '/student/dashboard'].map(getDocumentMode)).toEqual(['student', 'student', 'student', 'student']);
   expect(['/demography', '/', '/login', '/signup'].map(getDocumentMode)).toEqual(['real', 'real', 'real', 'real']);
 });
 
