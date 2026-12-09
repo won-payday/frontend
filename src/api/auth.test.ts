@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { server } from '../test/server';
-import { login, signup, signupFailure } from './auth';
+import { login, signup, signupFailure, restoreBrowserSession } from './auth';
 import { apiClient } from './client';
 
 const base = 'http://localhost:8080/api/v1';
@@ -73,4 +73,9 @@ it('Cookie 회원가입 응답은 브라우저에 토큰을 보관하지 않는�
     return HttpResponse.json({ success: true, data: { ...loginData, tokenType: 'Cookie', accessToken: null }, error: null });
   }));
   await expect(signup(input, new AbortController().signal)).resolves.toEqual({ ...loginData, tokenType: 'Cookie', accessToken: '' });
+});
+
+it('서버의 심사위원 세션 표시를 유지한다', async () => {
+  server.use(http.get(base + '/auth/session', () => HttpResponse.json({ success: true, data: { userId: 'user_judge', demoInvite: true }, error: null })));
+  await expect(restoreBrowserSession(new AbortController().signal)).resolves.toMatchObject({ tokenType: 'Cookie', demoInvite: true, user: { id: 'user_judge' } });
 });
