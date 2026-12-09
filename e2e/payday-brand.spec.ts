@@ -55,6 +55,7 @@ test('모바일 320~430px에서 진입 카드와 소개·헤더·CTA를 확인�
     await checkImage(page.locator('.payday-header .payday-brand-logo--symbol'));
     await expect(page.getByRole('link', { name: '은행 홈으로' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({ path: info.outputPath('brand-dashboard-' + width + 'x' + height + '.png') });
   }
 });
 
