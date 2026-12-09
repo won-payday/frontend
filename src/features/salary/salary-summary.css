@@ -75,8 +75,10 @@
 .salary-entry .salary-amount {
   caret-color: transparent;
 }
-.salary-entry .salary-amount:focus-visible {
+.salary-entry .salary-amount:focus {
   outline: none;
+}
+.salary-entry .salary-amount[data-keyboard-focus='true']:focus {
   border-bottom: 2px solid var(--c-text-2);
 }
 .salary-entry .salary-amount::placeholder {
