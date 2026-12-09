@@ -53,6 +53,7 @@ export function SalaryEntry({
   const validAmount = isValidAllocationAmount(amount, salary.available) && amountError === null;
   const amountField = useRef<HTMLInputElement>(null);
   const caretDigits = useRef<number | null>(null);
+  const [editRevision, setEditRevision] = useState(0);
   useLayoutEffect(() => {
     const input = amountField.current;
     const count = caretDigits.current;
@@ -65,7 +66,7 @@ export function SalaryEntry({
       position += 1;
     }
     input.setSelectionRange(position, position);
-  }, [amount]);
+  }, [amount, editRevision]);
   function press(key: string) {
     if (key === 'back') {
       const next = String(amount).slice(0, -1);
@@ -142,6 +143,7 @@ export function SalaryEntry({
           caretDigits.current = prefix.length;
           setAmount(next ? Number(next) : 0);
           setFresh(false);
+          setEditRevision((revision) => revision + 1);
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
