@@ -97,6 +97,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const [amount, setAmount] = useState('');
   const [selectingCandidateId, setSelectingCandidateId] = useState<string | null>(null);
   const selectionRequestActive = useRef(false);
+  const [applyingPlan, setApplyingPlan] = useState<'original' | 'preview' | null>(null);
+  const applyingPlanActive = useRef(false);
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
@@ -205,7 +207,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     );
   }
   function apply(preview: boolean) {
-    if (!selected || !r || !salaryId) return;
+    if (!selected || !r || !salaryId || busy || applyingPlanActive.current) return;
+    applyingPlanActive.current = true;
+    setApplyingPlan(preview ? 'preview' : 'original');
     const body = {
       salaryId,
       expectedPlanVersion: r.planVersion,
@@ -228,6 +232,9 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
       navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
         replace: true,
       });
+    }).finally(() => {
+      applyingPlanActive.current = false;
+      setApplyingPlan(null);
     });
   }
   return (
@@ -422,11 +429,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   금액·실행일 수정
                 </button>
               )}
-              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} onClick={() => apply(false)}>원안 최종 적용</button>
+              <button className={r.state === 'READY' && r.impact?.executable && r.impact.previewId ? undefined : "live-primary-action"} aria-busy={applyingPlan === 'original' || undefined} onClick={() => apply(false)}>{applyingPlan === 'original' ? '원안 적용 중…' : '원안 최종 적용'}</button>
               {r.state === 'READY' &&
                 r.impact?.executable &&
                 r.impact.previewId && (
-                  <button className="live-primary-action" onClick={() => apply(true)}>수정안 최종 적용</button>
+                  <button className="live-primary-action" aria-busy={applyingPlan === 'preview' || undefined} onClick={() => apply(true)}>{applyingPlan === 'preview' ? '수정안 적용 중…' : '수정안 최종 적용'}</button>
                 )}
             </section>
           )}
