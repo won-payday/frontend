@@ -87,6 +87,17 @@ it('입력칸에 포커스한 상태에서도 쉼표와 원을 유지한다', ()
   expect(field).toHaveValue('1,234,567원');
 });
 
+it('숫자는 입력칸 끝에만 추가되고 중간 수정은 끝으로 되돌린다', async () => {
+  const user = userEvent.setup();
+  const { field } = setup(0);
+  const input = field as HTMLInputElement;
+  await user.click(field);
+  await user.keyboard('{Home}9');
+
+  expect(field).toHaveValue('23,000,009원');
+  expect(input.selectionStart).toBe(input.value.length);
+});
+
 it('원 뒤에서 Backspace를 눌러도 커서를 복원하고 다음 숫자를 지운다', async () => {
   const user = userEvent.setup();
   const { field } = setup(0);
