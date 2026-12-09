@@ -4,7 +4,8 @@ import type { IosInstallBrowser } from './iosInstall';
 
 export function IosInstallGuide({ detected }: { detected: IosInstallBrowser }) {
   const [open, setOpen] = useState(false);
-  const [browser, setBrowser] = useState<'safari' | 'chrome'>(detected === 'chrome' ? 'chrome' : 'safari');
+  const [fallbackBrowser, setFallbackBrowser] = useState<'safari' | 'chrome'>('safari');
+  const browser = detected === 'other' ? fallbackBrowser : detected;
   const panelId = useId();
   const titleId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -18,15 +19,15 @@ export function IosInstallGuide({ detected }: { detected: IosInstallBrowser }) {
     <section id={panelId} hidden={!open} className="ios-install-panel" aria-labelledby={titleId}>
       <header className="ios-install-heading">
         <span className="ios-install-app-icon"><img src="/brand/apple-touch-icon.png" alt="" width={48} height={48} /></span>
-        <div><h2 id={titleId}>홈 화면에 페이데이 추가하기</h2><p>iPhone · iPad 설치 안내</p></div>
+        <div><h2 id={titleId}>홈 화면에 페이데이 추가하기</h2><p>{detected === 'other' ? 'iPhone · iPad 설치 안내' : `iPhone · iPad · ${safari ? 'Safari' : 'Chrome'}`}</p></div>
       </header>
       {detected === 'other' && <p className="ios-install-notice" role="note">
         다른 앱 안에서 열렸거나 브라우저를 확인하기 어려워요. Safari 또는 Chrome에서 이 페이지를 다시 열어 주세요.
       </p>}
-      <div className="ios-install-options" role="group" aria-label="설치 안내 브라우저">
-        <button type="button" aria-pressed={safari} onClick={() => setBrowser('safari')}>Safari</button>
-        <button type="button" aria-pressed={!safari} onClick={() => setBrowser('chrome')}>Chrome</button>
-      </div>
+      {detected === 'other' && <div className="ios-install-options" role="group" aria-label="설치 안내 브라우저">
+        <button type="button" aria-pressed={safari} onClick={() => setFallbackBrowser('safari')}>Safari</button>
+        <button type="button" aria-pressed={!safari} onClick={() => setFallbackBrowser('chrome')}>Chrome</button>
+      </div>}
       <ol className="ios-install-steps">
         <li><span className="ios-install-step-icon"><Share size={22} aria-hidden="true" /></span>
           <div><strong>1. 공유 메뉴 열기</strong>

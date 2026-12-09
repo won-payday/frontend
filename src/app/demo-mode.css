@@ -73,6 +73,7 @@
 .ios-install-options button { min-width: 0; min-height: 44px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #42546a; font-weight: 650; cursor: pointer; }
 .ios-install-options button[aria-pressed="true"] { border-color: #c8d9e8; background: #fff; color: #0d4f87; }
 .ios-install-steps { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; }
+.ios-install-heading + .ios-install-steps { margin-top: 16px; }
 .ios-install-steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 10px; }
 .ios-install-step-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: #e0efff; color: #0d4f87; }
 .ios-install-steps strong { display: block; font-size: 15px; line-height: 1.45; }

@@ -41,16 +41,23 @@ for (const [browser, ua] of [['Safari', safari], ['Chrome', chrome]] as const) {
       await install.click();
       await expect(install).toHaveAttribute('aria-expanded', 'true');
       await expect(guide).toBeVisible();
-      await expect(guide.getByRole('button', { name: browser, exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(guide).toContainText('iPhone · iPad · ' + browser);
+      await expect(guide.getByRole('group', { name: '설치 안내 브라우저' })).toHaveCount(0);
+      await expect(guide.getByRole('button', { name: 'Safari', exact: true })).toHaveCount(0);
+      await expect(guide.getByRole('button', { name: 'Chrome', exact: true })).toHaveCount(0);
+      await expect(guide).not.toContainText(browser === 'Safari' ? '주소 표시줄 오른쪽' : '페이지 메뉴에서 공유');
       await expect(guide).toContainText(browser === 'Safari' ? '페이지 메뉴에서 공유' : '주소 표시줄 오른쪽');
       await expect(guide).toContainText('웹 앱으로 열기');
       await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-judge.webmanifest');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.screenshot({ path: info.outputPath('brand-ios-' + browser.toLowerCase() + '-' + width + 'x' + height + '.png'), fullPage: true });
-      const other = browser === 'Safari' ? 'Chrome' : 'Safari';
-      await guide.getByRole('button', { name: other, exact: true }).click();
-      await expect(guide.getByRole('button', { name: other, exact: true })).toHaveAttribute('aria-pressed', 'true');
-      await expect(guide).toContainText(other === 'Safari' ? '동작 편집' : 'Safari에서 같은 주소');
+      if (browser === 'Safari') {
+        await expect(guide).toContainText('동작 편집');
+        await expect(guide).not.toContainText('Safari에서 같은 주소');
+      } else {
+        await expect(guide).toContainText('Safari에서 같은 주소');
+        await expect(guide).not.toContainText('동작 편집');
+      }
       await guide.getByRole('button', { name: '확인했어요' }).click();
       await expect(guide).toHaveCount(0);
       await expect(install).toBeFocused();
@@ -64,7 +71,10 @@ test('iPad 데스크톱 UA 및 인앱 브라우저에 적절한 안내를 제공
   const verify = await prepare(page, ipad, 'MacIntel');
   await page.goto('/judge/');
   await page.getByRole('button', { name: '앱 설치하기' }).click();
-  await expect(page.getByRole('button', { name: 'Safari', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const guide = page.getByRole('region', { name: '홈 화면에 페이데이 추가하기' });
+  await expect(guide).toContainText('iPhone · iPad · Safari');
+  await expect(guide.getByRole('group', { name: '설치 안내 브라우저' })).toHaveCount(0);
+  await expect(guide).toContainText('페이지 메뉴에서 공유');
   verify();
 });
 
@@ -73,8 +83,12 @@ test('iOS 인앱 브라우저는 외부 브라우저 안내와 수동 선택을 
   await page.goto('/judge/');
   await page.getByRole('button', { name: '앱 설치하기' }).click();
   await expect(page.getByText(/Safari 또는 Chrome에서 이 페이지를 다시 열어/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Safari', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Chrome', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Chrome', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/주소 표시줄 오른쪽의 공유 버튼/)).toBeVisible();
+  await page.getByRole('button', { name: 'Safari', exact: true }).click();
+  await expect(page.getByText(/페이지 메뉴에서 공유/)).toBeVisible();
   verify();
 });
 
