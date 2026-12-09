@@ -85,8 +85,8 @@ it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번�
   fireEvent.change(password, { target: { value } });
 
   expect(password).toHaveValue(value);
-  expect(screen.getByRole('alert')).toHaveTextContent('비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.');
-  expect(screen.getByRole('button', { name: '로그인 중…' })).toBeDisabled();
+  expect(screen.getByRole('alert')).toHaveTextContent('비밀번호는 영문·숫자·특수문자로 입력해 주세요.');
+  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
 });
 
 it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
@@ -193,7 +193,7 @@ it('로그인 요청 중에는 회원가입 링크를 비활성으로 표시하�
     fireEvent.submit(password.closest('form') as HTMLFormElement);
 
     expect(password.closest('form')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '로그인 중…' })).toBeDisabled();
     const link = screen.getByRole('link', { name: '회원가입' });
     expect(link).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(link);
