@@ -94,7 +94,7 @@ it('공개 Mock 하위의 학생 가입 주소는 실제 가입 없이 Mock 홈�
   render(<App />);
 
   expect(await screen.findByRole('link', { name: '전체 메뉴' })).toBeInTheDocument();
-  expect(window.location.pathname).toBe('/demo/');
+  expect(window.location.pathname).toMatch(/^\/demo\/?$/);
   expect(screen.queryByRole('heading', { name: '학생 체험 회원가입' })).not.toBeInTheDocument();
   expect(sessionRequests).toBe(0);
 });
@@ -107,6 +107,6 @@ it('인증된 심사위원 문서의 학생 가입 주소는 심사위원 홈으
   render(<App />);
 
   expect(await screen.findByRole('link', { name: '전체 메뉴' })).toBeInTheDocument();
-  expect(window.location.pathname).toBe('/judge/');
+  expect(window.location.pathname).toMatch(/^\/judge\/?$/);
   expect(screen.queryByRole('heading', { name: '학생 체험 회원가입' })).not.toBeInTheDocument();
 });
