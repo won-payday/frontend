@@ -25,7 +25,7 @@ test('접속 실패를 표시하고 재시도한 뒤 만료된 세션을 로그�
   await page.getByLabel('비밀번호', { exact: true }).fill('1234abcd@');
   const password = page.getByLabel('비밀번호', { exact: true });
 
-  const submit = page.locator('form button[type="submit"]');
+  const submit = page.locator('form.login-form button[type="submit"]');
   await submit.evaluate((button: HTMLButtonElement) => {
     button.click();
     button.click();
