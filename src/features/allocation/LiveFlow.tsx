@@ -334,6 +334,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                   disabled={!c.selectable}
                   onClick={() => {
                     const body = { ...version, candidateId: c.candidateId };
+                    setSelectingCandidateId(c.candidateId);
                     void action.submit(
                       'select' + JSON.stringify(body),
                       async (opts) => {
