@@ -18,6 +18,7 @@ export function RouteLoadingOverlay() {
 
 function RouteLoadingForLocation() {
   const pendingInitialQueries = useIsFetching({
+    type: 'active',
     predicate: query => query.state.data === undefined,
   });
   const hasPendingInitialQueries = pendingInitialQueries > 0;
