@@ -15,7 +15,9 @@ RUN case "$VITE_ADMIN_CONSOLE_ENABLED:$VITE_ADMIN_SSE_ENABLED" in \
       false:false|true:false|true:true) ;; \
       *) echo 'Invalid admin build flags (SSE requires admin console)' >&2; exit 1 ;; \
     esac
-RUN npm run lint && npm test -- --pool=threads && npm run build
+# 배포 플래그가 기본 OFF 회귀의 테스트 전제를 바꾸지 않도록 테스트만 격리한다.
+# SSE ON 단위/컴포넌트 케이스는 각 테스트가 vi.stubEnv로 명시한다.
+RUN npm run lint && VITE_ADMIN_CONSOLE_ENABLED=false VITE_ADMIN_SSE_ENABLED=false npm test -- --pool=threads && npm run build
 
 FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 COPY nginx.conf /etc/nginx/conf.d/default.conf
