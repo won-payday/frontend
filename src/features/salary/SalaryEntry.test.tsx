@@ -95,7 +95,7 @@ it('숫자는 입력칸 끝에만 추가되고 중간 수정은 끝으로 되돌
   await user.keyboard('{Home}9');
 
   expect(field).toHaveValue('23,000,009원');
-  expect(input.selectionStart).toBe(input.value.length);
+  expect(input.selectionStart).toBe(input.value.length - 1);
 });
 
 it('원 뒤에서 Backspace를 눌러도 커서를 복원하고 다음 숫자를 지운다', async () => {
