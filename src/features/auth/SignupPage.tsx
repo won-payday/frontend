@@ -142,10 +142,16 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
           return;
         }
         setCheckMessage(status === 503
-          ? '지금은 아이디 중복 확인을 이용할 수 없어요. 잠시 후 다시 시도해 주세요.'
+          ? '지금은 회원가입을 이용할 수 없어요. 잠시 후 중복 확인을 다시 해 주세요.'
           : status === 429
-            ? '요청이 많아요. 잠시 후 다시 시도해 주세요.'
-            : '아이디 확인을 완료하지 못했어요. 다시 시도해 주세요.');
+            ? '중복 확인 요청이 많아요. 잠시 후 다시 확인해 주세요.'
+            : status === 400
+              ? '아이디는 영문 대문자와 숫자 1~10자로 입력해 주세요.'
+              : status === 403
+                ? '이 접속 경로에서는 중복 확인을 할 수 없어요. 회원가입 화면을 다시 열어 주세요.'
+                : status === undefined
+                  ? '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'
+                  : '아이디를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.');
       }
     } finally {
       if (checkRef.current === request) {
@@ -284,7 +290,7 @@ export function SignupPage({ student = false }: { student?: boolean } = {}) {
               {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
               {loginIdUnavailable && (
                 <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
-                  사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.
+                  이미 사용 중이거나 예약된 아이디예요. 다른 아이디를 입력해 주세요.
                 </p>
               )}
             </div>
