@@ -8,16 +8,16 @@ import { scopeLabel, toggleVisibleIds } from './adminUserView';
 const labels:Record<ResetRow['status'],string>={READY:'초기화 가능',NO_ACCOUNT:'계정 없음',NO_BASELINE:'최초 원본 미등록',IDENTITY_CHANGED:'계정 식별 불일치',INACTIVE_ACCOUNT:'비활성 계정',BASELINE_DATE_MISMATCH:'기준일 불일치',SCHEMA_CHANGED:'스키마 변경',WORK_UNRESOLVED:'진행 중·미확정 작업'};
 const isExpired=(deadline:number)=>Date.now()/1000>=deadline;
 const errorText=(error:unknown)=>error instanceof AdminApiError&&error.status===503
-  ?'초기화 유지보수 모드 또는 백업 승인을 확인해 주세요. 현재 초기화할 수 없어요.'
+  ?'초기화 승인·최초 원본 또는 대상 고객의 진행 중 작업을 확인해 주세요. 현재 초기화할 수 없어요.'
   :error instanceof AdminApiError?error.message:'서버 상태를 확인하지 못했어요.';
 type Props={token:string;expiresAt:number;open:boolean;disabled:boolean;locked:boolean;onOpen:()=>void;onClose:()=>void;onBusy:(busy:boolean)=>void;onSuccess:(result:ResetResult)=>void;onUnknown:(operationId:string)=>void;onAuthLost:()=>void};
 
 export function AdminResetPanel(props:Props){
   return <section id="ac-reset" className="ac-panel ac-history">
-    <div className="ac-panel-head"><div><h2 className="ac-title-with-tip"><Database size={18}/> 시연 데이터 초기화 <AdminInfoTip label="시연 초기화" description="학생 여부와 무관하게 최초 검증 원본이 등록된 모든 모의 고객이 대상입니다. 고객 계정·비밀번호·공통 상품은 보존합니다. 초기화 전 기록을 별도 보관하고 선택 전체를 한 트랜잭션에서 복원합니다."/></h2><p>개인·선택·전체 계정의 최초 금융 데이터 복원</p></div>
+    <div className="ac-panel-head"><div><h2 className="ac-title-with-tip"><Database size={18}/> 시연 데이터 초기화 <AdminInfoTip label="시연 초기화" description="학생 여부와 무관하게 최초 검증 원본이 등록된 모든 모의 고객이 대상입니다. 고객 계정·비밀번호·공통 상품은 보존합니다. 초기화 전 기록을 별도 보관하고 선택 전체를 한 트랜잭션에서 복원합니다. 진행 중인 작업이 있으면 초기화를 차단하며 다른 고객은 계속 이용할 수 있습니다."/></h2><p>개인·선택·전체 계정의 최초 금융 데이터 복원</p></div>
       {!props.open&&<button className="ac-secondary" disabled={props.disabled||props.locked} onClick={props.onOpen}>초기화 대상 조회</button>}
     </div>
-    {!props.open?<div className="ac-reset-note"><div className="ac-safe"><ShieldCheck size={16}/> 유지보수 승인 및 원본·백업 확인이 필요합니다. 공유 DB 전체 삭제는 제공하지 않습니다.</div>{props.locked&&<p role="alert">초기화 결과가 미확인 상태입니다. 저널 확인 전 다시 실행하지 마세요.</p>}</div>:<ResetWorkspace {...props}/>}
+    {!props.open?<div className="ac-reset-note"><div className="ac-safe"><ShieldCheck size={16}/> 온라인 초기화 승인 및 원본·백업 확인이 필요합니다. 대상 고객만 일시 제한되며 공유 DB 전체 삭제는 제공하지 않습니다.</div>{props.locked&&<p role="alert">초기화 결과가 미확인 상태입니다. 저널 확인 전 다시 실행하지 마세요.</p>}</div>:<ResetWorkspace {...props}/>}
   </section>;
 }
 function ResetWorkspace({token,expiresAt,locked,onClose,onBusy,onSuccess,onUnknown,onAuthLost}:Props){
