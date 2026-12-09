@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../../components/brand/PaydayLogo';
 import { SkeletonBlock } from '../../components/ui/Skeleton';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -246,7 +247,7 @@ export function BankHomePage({ mockAccounts }: { mockAccounts?: HomeAccountServi
         <div className="home-recommendation-list">
           <article className="home-recommendation-card home-recommendation-card--stack" aria-label="추천 서비스 모음">
             <Link className="home-stack-row" to="/payday/intro">
-              <span className="home-stack-icon"><img src="/payday/home-icon-payday.png" alt="" aria-hidden="true" /></span>
+              <span className="home-stack-icon"><PaydayLogo variant="symbol" decorative /></span>
               <span className="home-stack-copy"><strong>우리WON 페이데이</strong><small>세 친구와 이번 달 월급 나누기</small></span>
             </Link>
             <div className="home-stack-row">
