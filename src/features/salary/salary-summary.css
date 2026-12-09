@@ -75,6 +75,9 @@
 .salary-entry .salary-amount {
   caret-color: transparent;
 }
+.salary-entry .salary-amount:focus-visible {
+  outline: none;
+}
 .salary-entry .salary-amount::placeholder {
   color: var(--c-text-3);
   font-size: 0.78em;
