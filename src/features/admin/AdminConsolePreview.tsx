@@ -80,7 +80,7 @@ export default function AdminConsolePreview() {
       <div className="ac-side-section">운영 관리</div>
       <button className={'ac-nav ' + (activeSection === 'ac-top' ? 'active' : '')} onClick={() => scrollTo('ac-top')}><LayoutDashboard size={18}/> 운영 현황</button>
       <button className={'ac-nav ' + (activeSection === 'ac-users' ? 'active' : '')} onClick={() => scrollTo('ac-users')}><Users size={18}/> 사용자 관리</button>
-      <button className="ac-nav" onClick={() => openPay(payrollReady)} disabled={!payrollReady.length}><Wallet size={18}/> 월급 지급</button>
+      <button className={'ac-nav ' + (activeSection === 'ac-payroll' ? 'active' : '')} onClick={() => scrollTo('ac-payroll')}><Wallet size={18}/> 월급 지급</button>
       <div className="ac-side-section">시스템</div>
       <button className={'ac-nav ' + (activeSection === 'ac-history' ? 'active' : '')} onClick={() => scrollTo('ac-history')}><Activity size={18}/> 운영 내역</button>
       <button className={'ac-nav ' + (activeSection === 'ac-reset' ? 'active' : '')} onClick={() => scrollTo('ac-reset')}><Database size={18}/> 시연 초기화</button>
@@ -101,8 +101,8 @@ export default function AdminConsolePreview() {
         <Stat icon={<Wallet size={19}/>} label="월급 지급 가능" tip="필수 설정을 완료하고 아직 모의 월급을 지급하지 않은 승인 예시 계정입니다. 실제 지급 가능 여부는 서버 미리보기의 검산 결과로 확정합니다. 학생도 승인된 계정이라면 같은 지급 검산을 적용합니다. 현재 P01 표준 원천의 예시 월급은 이미 입금되었으므로 중복 지급하지 않습니다." value={payrollReady.length} note={'학생 지급 가능 ' + payrollReady.filter(isStudent).length + '명 포함'} />
         <Stat icon={<Bell size={19}/>} label="알림 동의" tip="현재 시안의 수신 설정 ON 수입니다. 실제 급여 입금과 알림 동의는 별개로, 동의하지 않아도 승인된 모의 입금은 가능합니다. 앱 내부 알림과 OS 푸시는 별도 서버 설정과 권한을 따르며 이 숫자는 실제 전송 성공 수가 아닙니다." value={entries.filter(e => e.consent).length} note="수신 설정 ON · 가상 상태" />
       </div>
-      <section className="ac-hero" aria-label="시연 제어">
-        <div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2 className="ac-title-with-tip">시연 준비 현황 <AdminInfoTip label="시연 준비 현황" description="승인 시연 계정의 월급 지급 현황입니다. 가능은 지급 준비 완료, 완료는 예시 지급 완료, 대기는 그 외 상태입니다. 좌측 월급 지급과 전체 월급 지급은 같은 확인창을 열며 승인된 지급 가능 계정만 대상으로 합니다. 학생도 동일한 기준을 적용하며 이미 지급된 월급은 다시 지급할 수 없습니다."/></h2><p>승인 계정의 모의 월급 지급 상태를 확인합니다.</p></div>
+      <section className="ac-hero" id="ac-payroll" aria-label="시연 제어">
+        <div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2 className="ac-title-with-tip">시연 준비 현황 <AdminInfoTip label="시연 준비 현황" description="승인 시연 계정의 월급 지급 현황입니다. 가능은 지급 준비 완료, 완료는 예시 지급 완료, 대기는 그 외 상태입니다. 좌측 월급 지급은 지급 현황으로 이동하고, 전체 월급 지급 버튼에서 승인된 지급 가능 계정의 확인창을 엽니다. 학생도 동일한 기준을 적용하며 이미 지급된 월급은 다시 지급할 수 없습니다."/></h2><p>승인 계정의 모의 월급 지급 상태를 확인합니다.</p></div>
         <div className="ac-progress">
           <div className="ac-progress-heading"><span>전체 승인 시연 계정</span><strong>{approved.length}개</strong></div>
           <div className="ac-progress-track" role="img" aria-label={'월급 지급 가능 ' + payrollReady.length + '개, 지급 완료 ' + paidCount + '개, 설정 대기 ' + waitingCount + '개'}>

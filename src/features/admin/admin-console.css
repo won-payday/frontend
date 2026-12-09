@@ -305,3 +305,40 @@ body:has(.ac-console) { padding: 0; }
 .ac-reset-note>button {margin-right:8px;}
 .ac-reset-body .ac-table-footer {flex-wrap:wrap;}
 .ac-reset-body .ac-table-scroll table {min-width:560px;}
+
+/* 관리자 운영 화면: 선택 안전성, 조회 상태 및 좁은 화면. */
+.ac-refresh-state { display:inline-flex; align-items:center; gap:6px; white-space:normal; line-height:1.3; }
+.ac-refresh-state i { width:7px; height:7px; border-radius:50%; flex:none; background:#7590a6; }
+.ac-refresh-state.running i { background:#2d8b73; }
+.ac-refresh-state.stopped i { background:#b18444; }
+.ac-live-tools { flex-wrap:wrap; align-items:stretch; }
+.ac-live-tools .ac-search { flex:1 1 190px; }
+.ac-live-tools .ac-filter { flex:0 1 auto; min-width:112px; }
+.ac-live-tools .ac-filter>span { color:var(--ac-muted); font-size:11px; flex:none; }
+.ac-live-tools .ac-filter select { appearance:auto; min-width:0; }
+.ac-roster-note { color:var(--ac-muted); font-size:12px; padding:0 20px 12px; overflow-wrap:anywhere; }
+.ac-selection-warning { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:10px 12px; margin:0 20px 12px; background:#fff9ee; border:1px solid #ead7b7; border-radius:8px; color:#745527; font-size:12px; overflow-wrap:anywhere; }
+.ac-console .ac-selection-summary { min-width:0; }
+.ac-page-buttons { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.ac-last-seen { display:block; color:var(--ac-muted); font-size:10px; max-width:145px; line-height:1.5; white-space:normal; margin-top:3px; }
+.ac-review-expiry { color:var(--ac-muted); font-size:11px; margin:8px 0 !important; }
+.ac-target-ready { background:#f5faf7; }
+.ac-target-blocked { background:#f8f9fb; }
+.ac-target-list>div>span { min-width:0; overflow-wrap:anywhere; }
+.ac-target-list>div>b { flex:none; max-width:46%; text-align:right; overflow-wrap:anywhere; }
+.ac-console section[id] { scroll-margin-top:16px; }
+@media (max-width:760px) {
+  .ac-live-tools .ac-search { flex-basis:100%; }
+  .ac-live-tools .ac-filter { flex:1 1 110px; min-width:0; }
+  .ac-live-tools .ac-filter select { min-width:0; font-size:12px; }
+  .ac-live-tools>button { flex:1 1 auto; min-height:38px; }
+  .ac-roster-note { padding-inline:16px; }
+  .ac-selection-warning { margin-inline:16px; }
+  .ac-selection-summary { flex:1 1 100%; }
+  .ac-target-summary { gap:6px; }
+  .ac-target-summary>span { min-width:0; padding:9px; font-size:11px; }
+  .ac-target-summary b { font-size:19px; }
+  .ac-modal-footer { flex-wrap:wrap; }
+  .ac-modal-footer>button { flex:1 1 auto; min-height:42px; }
+  .ac-console section[id] { scroll-margin-top:76px; }
+}

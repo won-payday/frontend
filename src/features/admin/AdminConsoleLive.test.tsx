@@ -136,3 +136,49 @@ it('passes selected reset customers explicitly and locks after response loss',as
   await waitFor(()=>expect(screen.getByRole('button',{name:'전체 초기화'})).toBeDisabled());
   expect(adminApi.resetConfirm).toHaveBeenCalledTimes(1);
 });
+
+const judge:AdminUser={...user,userId:'user_2',displayName:'JUDGE02',role:'JUDGE',persona:'P02',presence:'ONLINE',salaryNotifications:false};
+it('retains selected IDs through type, search and sorting changes',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user,judge]});
+  await login();
+  fireEvent.click(screen.getByLabelText('STUONE 선택'));
+  fireEvent.click(screen.getByRole('button',{name:/심사·발표 등/}));
+  expect(screen.getByText('필터 밖 선택 1명 포함')).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('JUDGE02 선택'));
+  fireEvent.change(screen.getByLabelText('사용자 정렬'),{target:{value:'presence'}});
+  fireEvent.change(screen.getByLabelText('사용자 검색'),{target:{value:'JUDGE02'}});
+  fireEvent.click(screen.getByRole('button',{name:'선택 월급 지급'}));
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_1','user_2']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('blocks a selected payment when a refreshed roster loses a selected account',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user,judge]});
+  await login();
+  fireEvent.click(screen.getByLabelText('STUONE 선택'));
+  fireEvent.click(screen.getByLabelText('JUDGE02 선택'));
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user]});
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByText(/선택한 1명이 최신 승인 목록에 없어요/);
+  expect(screen.getByRole('button',{name:'선택 월급 지급'})).toBeDisabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'누락된 선택 해제'}));
+  fireEvent.click(screen.getByRole('button',{name:'선택 월급 지급'}));
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+});
+it('treats unknown presence and unset consent separately, and navigation does not request a payment',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user,judge]});
+  await login();
+  fireEvent.click(within(screen.getByRole('complementary',{name:'관리자 메뉴'})).getByRole('button',{name:'월급 지급'}));
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('상태 필터'),{target:{value:'unknown'}});
+  expect(screen.getByRole('row',{name:/STUONE/})).toBeInTheDocument();
+  expect(screen.queryByRole('row',{name:/JUDGE02/})).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('상태 필터'),{target:{value:'no-consent'}});
+  expect(screen.getByRole('row',{name:/JUDGE02/})).toBeInTheDocument();
+  expect(screen.queryByRole('row',{name:/STUONE/})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'전체 월급 지급'}));
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'ALL',userIds:[]});
+});
