@@ -256,7 +256,7 @@ it('shows ordinary mock members across pages, retains selections and keeps payme
   expect(screen.getByText('필터 밖 선택 1명 포함')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('사용자 검색'),{target:{value:'ZZMEM51'}});
   expect(screen.getByLabelText('ZZMEM51 선택')).toBeChecked();
-  expect(screen.getByRole('button',{name:'다음 사용자 페이지'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'다음 사용자 페이지'})).not.toBeInTheDocument();
   vi.mocked(adminApi.preview).mockImplementation(async()=>{const value=offer();return {...value,candidates:[
     ...value.candidates,{userId:'user_52',role:'UNVERIFIED',persona:null,status:'NOT_APPROVED',reason:'NOT_APPROVED',amountKrw:null}
   ]};});
@@ -276,4 +276,48 @@ it('allows at most 50 selected payment targets even when 52 customers are listed
   expect(screen.getByLabelText('ZZ51 선택')).toBeDisabled();
   expect(screen.getByLabelText('현재 사용자 페이지 전체 선택')).toBeDisabled();
   expect(adminApi.preview).not.toHaveBeenCalled();
+});
+
+it('announces increased registration and newly observed online accounts only after a successful refresh',async()=>{
+  const initial={...page,presenceEnabled:true,onlineUsers:0,users:[{...user,presence:'OFFLINE' as const}]};
+  vi.mocked(adminApi.users).mockResolvedValue(initial);
+  await login();
+  expect(screen.queryByText('새로운 가입·접속 소식')).not.toBeInTheDocument();
+  const joined:AdminUser={...user,userId:'user_2',displayName:'MEMBER02',role:'MEMBER',persona:'P02',
+    presence:'ONLINE',payrollStatus:'NO_APPROVED_SOURCE',amountKrw:null};
+  const latest:AdminPage={...initial,registeredUsers:14,onlineUsers:2,observedAt:'2026-12-09T07:00:05+09:00',
+    users:[{...user,presence:'ONLINE'},joined]};
+  vi.mocked(adminApi.users).mockResolvedValue(latest);
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  const notice=await screen.findByRole('region',{name:'사용자 변화 알림'});
+  expect(within(notice).getByText('등록 사용자 수 1명 증가 · 새로 접속 중으로 관측된 계정 2명')).toBeInTheDocument();
+  expect(screen.getByText('MEMBER02')).toBeInTheDocument();
+  const refresh=within(notice).getByRole('button',{name:'지금 새로고침'});
+  await waitFor(()=>expect(refresh).toBeEnabled());
+  fireEvent.click(refresh);
+  await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(3));
+  await waitFor(()=>expect(refresh).toBeEnabled());
+  fireEvent.click(within(notice).getByRole('button',{name:'사용자 변화 알림 닫기'}));
+  expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  vi.mocked(adminApi.users).mockResolvedValue({...latest,observedAt:'2026-12-09T07:00:10+09:00'});
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(4));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'수동 갱신'})).toBeEnabled());
+  expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('does not announce a false online event on first observation, presence enable or failed refresh',async()=>{
+  await login();
+  expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  vi.mocked(adminApi.users).mockResolvedValue({...page,presenceEnabled:true,onlineUsers:1,
+    observedAt:'2026-12-09T07:00:05+09:00',users:[{...user,presence:'ONLINE'}]});
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByText('접속 중',{selector:'span.ac-presence'});
+  expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  vi.mocked(adminApi.users).mockRejectedValue(new AdminApiError(429));
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByText(/요청 한도에 도달했어요/);
+  expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
 });

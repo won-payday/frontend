@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
-import { adminApi, AdminApiError, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
+import { adminApi, AdminApiError, type AdminPage, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
 import { AdminInfoTip } from './AdminInfoTip';
 import { AdminResetPanel } from './AdminResetPanel';
 import { audienceLabels, describeSelection, filterAdminUsers, filterOptions, groups, matchesAudience, presence, rosterRefreshMs, salary, scopeLabel, setupLabels, sortOptions, toggleVisibleIds, type Audience } from './adminUserView';
@@ -21,6 +21,47 @@ const seenTime=(v:string|null)=>v&&Number.isFinite(Date.parse(v))?time(v):null;
 
 function Stat({icon,label,value,note,tip}:{icon:ReactNode;label:string;value:number|string;note:string;tip:string}) {
   return <article className="ac-stat"><div className="ac-stat-heading"><span className="ac-title-with-tip">{label}<AdminInfoTip label={label} description={tip}/></span><span className="ac-stat-icon">{icon}</span></div><strong>{value}{typeof value==='number'&&<small>명</small>}</strong><p>{note}</p></article>;
+}
+
+type RosterChange = { registeredIncrease:number; newlyOnline:number; observedAt:string };
+type RosterObservation = { received:AdminPage; baseline:AdminPage; notice:RosterChange|null };
+
+function detectRosterChange(previous:AdminPage,next:AdminPage):RosterChange|null {
+  // 등록 수의 순증가와 접속 관측 변화는 별개다. OFF→ON 전체 관측 재개를 신규 접속으로 세지 않는다.
+  const registeredIncrease=Math.max(0,next.registeredUsers-previous.registeredUsers);
+  const previousPresence=new Map(previous.users.map(row=>[row.userId,row.presence]));
+  const newlyOnline=previous.presenceEnabled&&next.presenceEnabled
+    ?next.users.filter(row=>row.presence==='ONLINE'&&previousPresence.get(row.userId)!=='ONLINE').length:0;
+  return registeredIncrease||newlyOnline?{registeredIncrease,newlyOnline,observedAt:next.observedAt}:null;
+}
+
+/** 성공한 전체 목록 사이의 관측 변화만 안내한다. 실제 접속 이벤트나 즉시 전송을 의미하지 않는다. */
+function AdminRosterNotice({page,refreshDisabled,refreshing,onRefresh,onView}:{
+  page:AdminPage;refreshDisabled:boolean;refreshing:boolean;onRefresh:()=>void;onView:()=>void;
+}) {
+  const [observation,setObservation]=useState<RosterObservation>(()=>({received:page,baseline:page,notice:null}));
+  if(page!==observation.received){
+    const newer=Date.parse(page.observedAt)>Date.parse(observation.baseline.observedAt);
+    setObservation({received:page,baseline:newer?page:observation.baseline,
+      notice:(newer?detectRosterChange(observation.baseline,page):null)??observation.notice});
+  }
+  const notice=observation.notice;
+  if(!notice)return null;
+  return <section className="ac-roster-notice" aria-label="사용자 변화 알림">
+    <div className="ac-roster-notice-copy" role="status">
+      <span className="ac-roster-notice-icon"><Bell size={19} aria-hidden="true"/></span>
+      <div><strong>새로운 가입·접속 소식</strong>
+        <p>{[notice.registeredIncrease>0?'등록 사용자 수 '+notice.registeredIncrease+'명 증가':'',
+          notice.newlyOnline>0?'새로 접속 중으로 관측된 계정 '+notice.newlyOnline+'명':''].filter(Boolean).join(' · ')}</p>
+        <small>{time(notice.observedAt)} · 성공한 조회에서 감지했어요. 목록에는 이미 반영됐어요.</small>
+      </div>
+    </div>
+    <div className="ac-roster-notice-actions">
+      <button className="ac-secondary" onClick={onView}>사용자 관리 보기</button>
+      <button className="ac-primary" disabled={refreshDisabled} onClick={onRefresh}><RefreshCw size={14} aria-hidden="true"/> {refreshing?'갱신 중':'지금 새로고침'}</button>
+      <button className="ac-clear" aria-label="사용자 변화 알림 닫기" onClick={()=>setObservation(old=>({...old,notice:null}))}>닫기</button>
+    </div>
+  </section>;
 }
 
 export default function AdminConsoleLive() {
@@ -164,6 +205,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   function one(r:AdminUser){void prepare({scope:'SELECTED',userIds:[r.userId]});}
   const selectedButton=blocked||selection.missing.length>0||!currentSelection.length||!currentSelection.some(id=>check.some(r=>r.userId===id));
   const unknownDisplay=Boolean(error)||paused||expired;
+  const refreshDisabled=query.isFetching||expired||fatal||!!busy||!!review||resetOpen;
   if(expired||fatal)return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
     <h1>관리자 인증을 다시 확인해 주세요</h1>
     <p role="alert">{fatal?errorText(error):'운영 인증 또는 행사 시간이 만료됐어요.'}</p>
@@ -183,10 +225,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       <div className="ac-side-foot"><ShieldCheck size={19}/><div><b>실제 서버 연동</b><small>승인된 운영자 전용</small></div></div>
     </aside>
     <main className="ac-main" id="ac-top">
-      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className={'ac-preview ac-refresh-state '+(unknownDisplay?'stopped':busy||review||resetOpen?'paused':'running')}><i aria-hidden="true"/>{unknownDisplay?'자동 조회 중지':busy||review||resetOpen?'자동 조회 일시 중단':query.isFetching?'조회 중':(rosterRefreshMs(rows.length)/1000)+'초 자동 조회'}</span><AdminInfoTip label="데이터 갱신" description="활성 탭에서 기본 5초마다 조회합니다. 인원이 많아 서버 페이지가 늘어나면 요청 한도를 고려해 간격을 늘립니다. 오류, 확인창, 지급 중에는 멈춥니다. 실패 시 마지막 성공 자료를 유지하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={query.isFetching||expired||fatal||!!busy||!!review||resetOpen} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
+      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className={'ac-preview ac-refresh-state '+(unknownDisplay?'stopped':busy||review||resetOpen?'paused':'running')}><i aria-hidden="true"/>{unknownDisplay?'자동 조회 중지':busy||review||resetOpen?'자동 조회 일시 중단':query.isFetching?'조회 중':(rosterRefreshMs(rows.length)/1000)+'초 자동 조회'}</span><AdminInfoTip label="데이터 갱신" description="활성 탭에서 기본 5초마다 조회합니다. 인원이 많아 서버 페이지가 늘어나면 요청 한도를 고려해 간격을 늘립니다. 오류, 확인창, 지급 중에는 멈춥니다. 실패 시 마지막 성공 자료를 유지하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={refreshDisabled} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
       <div className="ac-page-heading"><div><h1>시연 운영 콘솔</h1><p>모의 DB의 가입자 현황과 승인된 월급 지급을 관리합니다.</p></div><div className="ac-heading-meta"><Clock3 size={14}/>{data?'마지막 성공 · '+time(data.observedAt):'조회 전'}</div></div>
       {(expired||error||paused||uncertain||resetUnknown)&&<div className="ac-live-warning" role="alert">{expired?'행사 인증이 만료됐어요. 다시 인증해 주세요.':error?errorText(error):paused?'자동 조회가 중지됐어요. 수동 갱신으로 확인해 주세요.':''} {data?'표시된 값은 마지막 성공 자료입니다.':''} {uncertain?'미확인 지급 건은 원장·운영 결과를 대조하기 전 재지급하지 마세요.':''} {resetUnknown?'초기화 결과 미확인 · 저널 확인 전 지급과 초기화를 다시 실행하지 마세요.':''}</div>}
       {message&&<p className="ac-live-warning" role="status">{message}</p>}
+      {data&&<AdminRosterNotice page={data} refreshing={query.isFetching} refreshDisabled={refreshDisabled}
+        onRefresh={()=>void refresh()} onView={()=>scroll('ac-users')}/>}
       <div className="ac-overview">
         <Stat icon={<Users size={19}/>} label="DB 등록 사용자" value={data?.registeredUsers??'—'} note={data?'상세 학생 '+students.length+'명 포함':'조회 전'} tip="전체 DB 등록 수입니다. 학생을 중복 합산하지 않습니다. 상세는 서버가 확인한 활성 모의 가입자와 승인 계정만 표시합니다."/>
         <Stat icon={<Activity size={19}/>} label="현재 접속" value={data?.onlineUsers??'미확인'} note={data?.presenceEnabled?'최근 접속 신호 기준':'관측 OFF 또는 미확인'} tip="전체 DB의 관측 접속 수입니다. 관측 OFF는 0명이 아닙니다."/>
