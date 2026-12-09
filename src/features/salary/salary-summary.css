@@ -73,7 +73,7 @@
   background-size: 100% 1px;
 }
 .salary-entry .salary-amount::placeholder {
-  color: var(--c-text-disabled);
+  color: var(--c-text-3);
   opacity: 1;
 }
 .salary-entry-feedback {
