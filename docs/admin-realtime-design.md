@@ -1,0 +1,48 @@
+# 관리자 SSE 실시간 갱신 설계 검토안 (#294)
+
+상태: Draft / 미구현 / 기본 polling 변경 없음. 2026-12-09.
+관련: #212, #285(병합), won-payday/backend#220/#221, won-payday/infra#32.
+
+## 1. 현재 코드 및 변경 경계
+
+기준 develop 513a721: #285 f62bdc1 전체 CI 및 사용자 로컬 빌드 성공, develop 병합 확인. AdminConsoleLive.tsx의 TanStack Query refetchInterval/OnWindowFocus, paused/expired/busy/review/resetOpen, uncertain/resetUnknown, admin.ts의 관리자 HTTPS 전송 및 GET /users 전체 keyset 검증, adminUserView.ts의 rosterRefreshMs(최소 5초, 50행 페이지 수 비례), #283 변화 알림 및 #285 미관측/행사 증빙 오류 격리를 그대로 보존한다. 기존 /preview/admin은 개발 예시이며 운영 /admin과 분리. 이 PR은 화면/라우팅/권한/금융 코드 변경 없음.
+
+## 2. 서버 계약 제안 (BE #220/#221 승인 전 연결 금지)
+
+GET /api/v1/internal/admin/events, same-origin HTTPS fetch stream, Authorization: Bearer + X-Payday-Admin: 1, credentials: omit, cache: no-store, redirect: error, referrerPolicy: no-referrer. 현재 assertRealApiAllowed, 독립 창, 관리자 자격 형식, 세션 만료 검사 유지. EventSource는 필요한 헤더를 직접 붙일 수 없으므로 fetch + ReadableStream + TextDecoder 후보. 토큰 URL/query/localStorage/로그 금지. 별도 제안 VITE_ADMIN_SSE_ENABLED=false; 기존 ADMIN_CONSOLE_ENABLED와 분리.
+
+서버의 ready / invalidate / keepalive 세 가지 이벤트에 고정 JSON {"v":1}. 빈 줄로 frame 종료, UTF-8, CRLF/LF. ready 이후 새 GET, invalidate는 dirty 신호만, keepalive는 연결 신호(고객 heartbeat와 별개). 사용자 ID/금액/역할/접속 수가 stream에 없어야 하고 목록/지급 승인 정답은 adminApi.users()/preview/confirm뿐. 이벤트 ID/replay 없음, 재연결 시 전체 조회. Content-Type/HTTP 성공 및 제한된 frame schema 확인; malformed/unknown/과대 데이터/부분 frame timeout은 정상 데이터로 사용하지 않음. 파서/전송은 src/api/adminRealtime.ts 후보로 분리.
+
+## 3. 상태 머신 (제안)
+
+| 상태 | 표시 | 목록 조회 |
+|---|---|---|
+| OFF/서버 미지원 | 기존 N초 자동 조회 | 기존 rosterRefreshMs |
+| CONNECTING | 실시간 연결 중 · 자동 조회 유지 | 기존 polling 유지 |
+| READY | 실시간 갱신 | ready 직후 전체 GET, 변경 dirty coalesce 및 제한된 주기적 정합 조회 |
+| DISCONNECTED | 연결 끊김 · 자동 조회로 복구 | 기존 안전 polling, 제한 backoff+jitter 재연결 |
+| PAUSED | 자동 갱신 일시 중단 | 금융 확인창/지급/초기화/숨김 탭 동안 중단, 복귀 시 새 GET |
+| AUTH_STOP/ERROR_STOP | 기존 인증 만료/자동 조회 중지 | 자격·429·일반 GET 실패 처리 유지; 임의 자동 재시도 금지 |
+
+- 연결은 인증된 활성 독립 문서당 하나. useEffect cleanup/AbortController, React StrictMode 중복/페이지 전환/logout/만료/탭 숨김까지 정리. keepalive watchdog 후보 30초(서버 간격·Gateway 실측에 따라 확정), 최대 수명 및 backoff 1/2/4/8/15초+jitter 후보. 구버전 404/405는 정상 /session 확인 후 polling, 403/503은 인증/운영 경계를 임의 완화하지 않는다. 429는 기존 정지·수동 확인, 스트림 인증 실패 시 전체 안전 경계 유지. 오류 메시지 원문과 토큰은 표시/저장하지 않는다.
+- ready만 받았다고 신선 데이터 표시하지 않는다. 새 GET 성공 후만 실시간 관측 표시. 연결 끊겨도 마지막 성공 자료·시각을 보존, 0명으로 덮지 않음. 주기적 reconciliation(예: 30초 후보) 및 15초/60초 접속 경계·분석 만료 등 무이벤트 시간 변화도 새 GET으로 반영; 실제 감지 정책 BE와 협의.
+- invalidate는 최소 250~500ms debounce 후보, 전체 keyset 순회 중 dirty 플래그 1개로 합치고 완료 후 필요한 trailing GET 1회, GET 최소 간격은 50행/페이지, 관리자 수, 서버 rate limit의 실측 기준. 여러 신호에서 query.refetch 연속 호출이나 cancel/refetch 폭주 금지. 이벤트가 유실되더라도 정합 조회·재연결 GET으로 수렴. 단일 query key(토큰 없음), 기본 roster validation 실패는 기존 정지 유지. #285 judgeEvidenceInvalid처럼 행사 증빙만 오류인 경우 현황 미확인 및 기본 roster 보존.
+- 확인권 review/busy/resetOpen/uncertain 상태에서 지급·초기화 자동 실행/확인권 갱신 금지. 안전한 시점에 새 전체 GET 및 필요한 재검산. 기존 작업 성공 직후 수동/자동 조회와 중복을 합친다. read-only stream은 실제 지급 또는 AI 호출 권한 아님.
+- UI: ac-refresh-state 및 데이터 갱신 도움말에 '실시간 연결 중 / 실시간 갱신 / 자동 조회로 복구 / 일시 중단 / 중지', 마지막 성공 시각, 미관측 수. 신규 가입/ONLINE 전환 누적 알림은 기존 성공한 roster 비교만 사용; 이벤트 하나를 신규 1명으로 카운트하지 않음. 디자인 변경 최소. #285 목표 4명과 서버 한도 구분 유지.
+
+## 4. 테스트 매트릭스
+
+| 대상 | 회귀 조건 |
+|---|---|
+| parser | UTF-8 분할, CRLF/LF, 여러 frame/청크, 부분 frame, malformed/unknown/oversize/EOF, fixed schema, raw token/개인정보 로그 없음 |
+| transport | HTTPS/same-origin/독립 창/관리자 헤더·쿠키 미전송/no-store; 401/403/503/429/404, 잘못된 content type, disconnect/abort/timeout; 구버전·flag OFF |
+| scheduler | ready 후 GET, 신호 100개 burst, single flight+trailing, 주기 정합성, reconnect, tab 숨김/복귀, StrictMode·logout/만료 cleanup, 지급/초기화 중 일시 중단 |
+| UI | 기존 학생·일반·공통 QR 행, 미관측/잘못된 judge 증빙 격리, 페이지 251+ 중복/커서/실패, 신규 알림 누적, 마지막 성공 유지; 명시적 preview/confirm만 수행, 409 업무 상한 유지 |
+| E2E | fake SSE/GET 라우팅으로 실제 /admin 및 360~430px/PC, 연결 실패 polling 복구, 토큰 비노출, 쓰기 요청 자동 0건 |
+| 실환경 | BE #220/Infra #32의 승인된 두 WAS·300명·6페이지 이상 및 관리자 1~2명 10분 비교. 변경→성공한 전체 관측 지연, GET/DB·429/5xx·timeout·누락/중복 및 기존 금융 경계 |
+
+부하 목표 p95 2초는 제안 SLO이며 실제 보장 아님. 300명 동시 heartbeat에서 불필요한 full GET 절감, 15/60초 시간 전환 정확성 및 수렴을 확인한다. 실환경/CI/팀 승인 결과를 기록하기 전 기능 ON 금지.
+
+## 5. 순서 및 롤백
+
+#285 병합 완료 → BE #220/#221 계약 합의 및 격리 전달 검증(동시에 FE 순수 파서/스케줄러 단위 개발 가능) → 실제 스트림 연동 → Infra #32 Gateway/연결/부하 확인 → 팀 승인 후 운영 플래그 ON. 장애 시 FE SSE flag OFF 및 이전 정상 버전으로 돌아가 기존 polling 유지. 신규 패키지, DB/인프라 설정, 사용자 데이터/금융 코드 변경 없음. 이 문서 PR은 실행 가능한 실시간 기능이 아니라 후속 구현을 위한 설계·인수 기준이며 CI/실제 화면/운영 검증은 미수행.
