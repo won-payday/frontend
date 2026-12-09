@@ -5,8 +5,8 @@ import { adminApi, AdminApiError, type AdminPage, type AdminPreview, type AdminR
 import { AdminInfoTip } from './AdminInfoTip';
 import { AdminResetPanel } from './AdminResetPanel';
 import { AdminJudgePanel } from './AdminJudgePanel';
-import { useAdminRealtime, type RealtimeMode, type RefreshOutcome, realtimeRefreshFloorMs } from './useAdminRealtime';
-import { audienceLabels, describeSelection, filterAdminUsers, filterOptions, groups, matchesAudience, presence, rosterRefreshMs, salary, scopeLabel, setupLabels, sortOptions, toggleVisibleIds, type Audience } from './adminUserView';
+import { useAdminRealtime, type RealtimeMode, type RefreshOutcome, realtimeRefreshFloorMs, realtimePollingMs } from './useAdminRealtime';
+import { audienceLabels, describeSelection, filterAdminUsers, filterOptions, groups, matchesAudience, presence, salary, scopeLabel, setupLabels, sortOptions, toggleVisibleIds, type Audience } from './adminUserView';
 import './admin-console.css';
 
 const candidates = { READY:'지급 가능', ALREADY_PAID:'기지급', BLOCKED:'차단', NOT_APPROVED:'미승인', NO_APPROVED_SOURCE:'원천 없음', UNKNOWN:'미확인' };
@@ -134,11 +134,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const [resetBusy,setResetBusy]=useState(false);
   const [resetUnknown,setResetUnknown]=useState(false);
   const [realtimeMode,setRealtimeMode]=useState<RealtimeMode>('off');
+  const sseEnabled=import.meta.env.VITE_ADMIN_SSE_ENABLED==='true';
   const queryClient=useQueryClient();
   const query=useQuery({
     queryKey:['admin-users'], queryFn:({signal})=>adminApi.users(token,signal),
     enabled:!expired&&!paused&&!resetOpen,
-    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error?(realtimeMode==='ready'?30000:rosterRefreshMs(q.state.data?.users.length??0)):false,
+    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error?(realtimeMode==='ready'?Math.max(30000,realtimePollingMs(q.state.data?.users.length??0,sseEnabled)):realtimePollingMs(q.state.data?.users.length??0,sseEnabled)):false,
     refetchIntervalInBackground:false,
     refetchOnWindowFocus:q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error,
     refetchOnReconnect:false,
@@ -170,7 +171,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     setMessage(errorText(failure));
   },[]);
   useAdminRealtime({
-    enabled:import.meta.env.VITE_ADMIN_SSE_ENABLED==='true',
+    enabled:sseEnabled,
     active:!!query.data&&!expired&&!paused&&!busy&&!review&&!resetOpen&&!uncertain&&!resetUnknown&&!error,
     token,expiresAt:session.expiresAtEpochSeconds,refresh:refreshRealtime,onMode:setRealtimeMode,onStop:stopRealtime,
   });
@@ -246,7 +247,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const refreshDisabled=query.isFetching||expired||fatal||!!busy||!!review||resetOpen;
   const refreshLabel=unknownDisplay?'자동 조회 중지':busy||review||resetOpen?'자동 조회 일시 중단':query.isFetching?'조회 중':
     realtimeMode==='ready'?'실시간 갱신':realtimeMode==='connecting'?'실시간 연결 중 · 자동 조회':
-    (rosterRefreshMs(rows.length)/1000)+'초 자동 조회'+(realtimeMode==='fallback'?' · 연결 복구':'');
+    (realtimePollingMs(rows.length,sseEnabled)/1000)+'초 자동 조회'+(realtimeMode==='fallback'?' · 연결 복구':'');
   if(expired||fatal)return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
     <h1>관리자 인증을 다시 확인해 주세요</h1>
     <p role="alert">{fatal?errorText(error):'운영 인증 또는 행사 시간이 만료됐어요.'}</p>
@@ -267,7 +268,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       <div className="ac-side-foot"><ShieldCheck size={19}/><div><b>실제 서버 연동</b><small>승인된 운영자 전용</small></div></div>
     </aside>
     <main className="ac-main" id="ac-top">
-      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className={'ac-preview ac-refresh-state '+(unknownDisplay?'stopped':busy||review||resetOpen?'paused':'running')}><i aria-hidden="true"/>{refreshLabel}</span><AdminInfoTip label="데이터 갱신" description="실시간 연결이 승인되면 서버 변경 신호를 모아 목록을 갱신하고 30초마다 정합성을 확인합니다. 연결 장애나 미지원 시 기본 5초 또는 인원에 따른 자동 조회로 복귀합니다. 오류, 확인창, 지급 중에는 멈춥니다. 마지막 성공 자료를 보존하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={refreshDisabled} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
+      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className={'ac-preview ac-refresh-state '+(unknownDisplay?'stopped':busy||review||resetOpen?'paused':'running')}><i aria-hidden="true"/>{refreshLabel}</span><AdminInfoTip label="데이터 갱신" description="실시간 연결이 승인되면 서버 변경 신호를 모아 목록을 갱신하고 최소 30초 간격으로 정합성을 확인합니다. 연결 장애나 스트림 슬롯 부족 시 기본 5초 또는 인원에 따른 자동 조회로 복귀합니다. 공통 요청 한도 초과·오류·확인창·지급 중에는 멈춥니다. 마지막 성공 자료를 보존하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={refreshDisabled} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
       <div className="ac-page-heading"><div><h1>시연 운영 콘솔</h1><p>모의 DB의 가입자 현황과 승인된 월급 지급을 관리합니다.</p></div><div className="ac-heading-meta"><Clock3 size={14}/>{data?'마지막 성공 · '+time(data.observedAt):'조회 전'}</div></div>
       {(expired||error||paused||uncertain||resetUnknown)&&<div className="ac-live-warning" role="alert">{expired?'행사 인증이 만료됐어요. 다시 인증해 주세요.':error?errorText(error):paused?'자동 조회가 중지됐어요. 수동 갱신으로 확인해 주세요.':''} {data?'표시된 값은 마지막 성공 자료입니다.':''} {uncertain?'미확인 지급 건은 원장·운영 결과를 대조하기 전 재지급하지 마세요.':''} {resetUnknown?'초기화 결과 미확인 · 저널 확인 전 지급과 초기화를 다시 실행하지 마세요.':''}</div>}
       {message&&<p className="ac-live-warning" role="status">{message}</p>}

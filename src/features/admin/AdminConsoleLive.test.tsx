@@ -488,3 +488,44 @@ it('stops automatic refresh and financial actions on SSE rate-limit failure inst
   expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });
+
+it('recovers quietly from explicit stream capacity with a slower 300-row fallback and preserves financial approval',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockResolvedValue('capacity');
+  const rows:AdminUser[]=[user,...Array.from({length:299},(_,index)=>({
+    ...user,userId:'user_'+(index+2),displayName:'ZZ'+String(index+2).padStart(3,'0'),
+    role:'MEMBER' as const,payrollStatus:'NO_APPROVED_SOURCE' as const,amountKrw:null,
+  }))];
+  vi.mocked(adminApi.users).mockResolvedValue({...page,registeredUsers:300,users:rows});
+  await login();
+  await screen.findByText('9초 자동 조회 · 연결 복구');
+  expect(stream).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('자동 조회 중지')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('row',{name:/STUONE/})).getByRole('button',{name:'월급 지급'})).toBeEnabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('stops on actual roster 429 after an SSE signal without retry or automatic writes',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  let deliver:(event:realtime.AdminStreamEvent)=>void=()=>{};
+  let signal:AbortSignal|undefined;
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockImplementation((_token,abort,onEvent)=>{
+    deliver=onEvent;signal=abort;
+    return new Promise(resolve=>abort.addEventListener('abort',()=>resolve('retry'),{once:true}));
+  });
+  await login();
+  await waitFor(()=>expect(stream).toHaveBeenCalledTimes(1));
+  vi.mocked(adminApi.users).mockRejectedValueOnce(new AdminApiError(429));
+  act(()=>deliver('ready'));
+  await screen.findByText('자동 조회 중지');
+  await waitFor(()=>expect(signal?.aborted).toBe(true));
+  expect(adminApi.users).toHaveBeenCalledTimes(2);
+  expect(stream).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});

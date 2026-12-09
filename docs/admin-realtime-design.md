@@ -63,3 +63,9 @@ GET /api/v1/internal/admin/events, same-origin HTTPS fetch stream, Authorization
 - 이번 빌드 계약 변경으로 기존 head 0638d99의 CI PASS를 새 head의 PASS로 간주하지 않는다. 플래그 3개 유효 조합 및 SSE 단독/잘못된 값 거절, Docker/Job 실제 적용, DEV /admin과 스트림, 300명 부하·PRD 경계 검증 필요.
 
 - Docker build 단계의 테스트 실행은 두 flag를 false로 격리하고, SSE ON 회귀는 기존 vi.stubEnv 테스트에서 명시한다. 실제 Vite production build에는 승인된 ARG/ENV 그대로 적용. 운영 true 빌드에서 기본 OFF 테스트가 의도치 않게 실시간 요청을 시작하는 것을 방지한다.
+
+## 9. 12/09 #221 슬롯 한도 및 읽기 예산 리뷰 후속 (현재 계약 우선)
+
+- BE #221의 429 `ADMIN_SSE_STREAM_LIMIT`(인증/공통 GET 제한 후 writer 4개 슬롯 포화)만 정확한 오류 envelope로 판별해 기존 polling으로 조용히 복귀, 15~30초+jitter 후 제한 재연결. 일반 `ADMIN_RATE_LIMIT`, Gateway/미확인 429, 실제 GET /users 429는 기존 자동 조회 정지·수동 확인/금융 작업 차단. 이 두 종류를 동일하게 fallback 처리하지 않아 공통 요청 한도를 우회하지 않는다. 서버 오류 원문·토큰 비노출.
+- SSE build에서 연결 중/미지원/장애/슬롯 포화 polling도 기존 5초/페이지 적응과 페이지당 1.5초 하한 중 큰 값을 사용. 기본 OFF build는 기존 300행 6초 polling 그대로. 300행(50행×6페이지)에서 SSE 연속 갱신/복구 polling 후보 9초, 두 관리자 지속 순회 약 80 GET/min. 공통 GET 120/min에는 세션/스트림/수동·최초 조회 및 reconciliation, 여러 탭과 minute-window burst도 포함될 수 있으므로 절대 한도 보장 아님. 실제 300명 혼합 부하/동시 1~2 관리자 실측과 Gateway 한도 검증 필요. 30초 정합 조회도 페이지 수 하한을 준수. FE 429 자동 차단 유지.
+- BE 유휴 keepalive 5초로 단축되었으나 FE watchdog 25초 유지(중간 프록시/지연 내성), 실제 disconnect 감지/슬롯 반환 시간 보장은 아님. transport의 정확 코드 및 실패 분기, 300명 간격, fake timer 15초 대기/cleanup, 실제 컴포넌트의 슬롯 포화 vs 공통 GET 429/금융 경계 회귀 추가. 실제 브라우저 강제 종료/Gateway/부하 검증은 #33에 남겨 둔다.

@@ -51,7 +51,7 @@ export class AdminEventParser {
   }
 }
 
-export type StreamEnd='retry'|'unsupported';
+export type StreamEnd='retry'|'unsupported'|'capacity';
 
 /** 기존 admin 인증 경계에서 GET만 전송. EventSource 대신 명시 헤더를 지원하는 fetch. */
 export async function streamAdminEvents(token:string,signal:AbortSignal,onEvent:(event:AdminStreamEvent)=>void):Promise<StreamEnd>{
@@ -83,12 +83,15 @@ export async function streamAdminEvents(token:string,signal:AbortSignal,onEvent:
       if(current.expiresAtEpochSeconds<=Date.now()/1000)throw new AdminApiError(503);
       return 'unsupported';
     }
-    if(response.status===409){
+    if(response.status===409||response.status===429){
       const failure:unknown=await response.json().catch(()=>null);
-      if(failure&&typeof failure==='object'&&'success' in failure&&failure.success===false
-        &&'error' in failure&&failure.error&&typeof failure.error==='object'
-        &&'code' in failure.error&&failure.error.code==='ADMIN_SSE_UNAVAILABLE')return 'retry';
-      throw new AdminApiError(409);
+      const code=failure&&typeof failure==='object'&&'success' in failure&&failure.success===false
+        &&'error' in failure&&failure.error&&typeof failure.error==='object'&&'code' in failure.error
+        ?failure.error.code:null;
+      if(response.status===409&&code==='ADMIN_SSE_UNAVAILABLE')return 'retry';
+      // 슬롯 부족만 읽기 예산 초과와 분리한다. 일반/Gateway/미확인 429는 기존 정지 유지.
+      if(response.status===429&&code==='ADMIN_SSE_STREAM_LIMIT')return 'capacity';
+      throw new AdminApiError(response.status);
     }
     if(!response.ok){
       if(response.body)void response.body.cancel().catch(()=>undefined);

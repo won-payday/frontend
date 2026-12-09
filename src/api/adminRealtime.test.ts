@@ -71,6 +71,17 @@ it('recognizes only the dedicated listener-unavailable 409 as fallback and refus
   await expect(streamAdminEvents(token,signal,vi.fn())).rejects.toMatchObject({status:409});
   await expect(streamAdminEvents(token,signal,vi.fn())).rejects.toThrow();
 });
+it('recovers only the explicit SSE capacity 429; common or unknown 429 still stops',async()=>{
+  const failure=(code:string)=>new Response(JSON.stringify({success:false,error:{code}}),{status:429});
+  const fetchMock=vi.fn().mockResolvedValueOnce(failure('ADMIN_SSE_STREAM_LIMIT'))
+    .mockResolvedValueOnce(failure('ADMIN_RATE_LIMIT')).mockResolvedValueOnce(failure('OTHER'))
+    .mockResolvedValueOnce(new Response('gateway limited',{status:429}))
+    .mockResolvedValueOnce(new Response(JSON.stringify({success:true,error:{code:'ADMIN_SSE_STREAM_LIMIT'}}),{status:429}));
+  vi.stubGlobal('fetch',fetchMock);
+  const signal=new AbortController().signal;
+  await expect(streamAdminEvents(token,signal,vi.fn())).resolves.toBe('capacity');
+  for(let i=0;i<4;i++)await expect(streamAdminEvents(token,signal,vi.fn())).rejects.toMatchObject({status:429});
+});
 it('cancels an open reader on logout or the initial ready watchdog',async()=>{
   vi.useFakeTimers();
   const cancelled=vi.fn();
