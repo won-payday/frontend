@@ -3,7 +3,7 @@ import { assertRealApiAllowed } from '../app/serviceMode';
 
 // 백엔드 신규 계약: 기존 API와 동일한 JWT 및 응답 envelope 사용.
 // 선택 기능이므로 일반 API의 전역 로딩/401 로그아웃 인터셉터와 분리한다.
-export type PushConfig = { enabled: boolean; vapidPublicKey: string | null };
+export type PushConfig = { enabled: boolean; vapidPublicKey: string | null; inAppEnabled?: boolean };
 export type PushSubscriptionInput = {
   deviceId: string;
   endpoint: string;
