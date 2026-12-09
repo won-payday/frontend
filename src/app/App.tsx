@@ -57,6 +57,7 @@ import {
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { SignupPage } from '../features/auth/SignupPage';
 import { LoginRoute, RequireAuth } from './RequireAuth';
+import { RequireQrSetup } from './RequireQrSetup';
 import { SessionContext } from './SessionContext';
 import { isLogoutPending, markLogoutPending } from './logoutPending';
 import { clearRunReferences } from '../features/allocation/runReference';
@@ -366,8 +367,11 @@ function ServiceApp({
   const completeJudge = useCallback((next: LoginData) => {
     setJudgeOtherSession(false);
     setJudgeManual(false);
+    // QR 재인증(초기화 후 복구 포함)은 이전 캘린더/분석 URL을 재사용하지 않는다.
+    // 신규/복구 여부를 클라이언트에서 추정하지 않고 서버 진입 상태로 진행한다.
+    routerWindow.history.replaceState(null, '', student ? '/student/payday/entry' : '/judge/payday/entry');
     signIn(next);
-  }, [signIn]);
+  }, [routerWindow, student, signIn]);
   const switchJudge = useCallback(async () => {
     await logoutBrowserSession();
     clearSession();
@@ -453,6 +457,7 @@ function ServiceApp({
                   element={<PlaceholderPage title="페이지를 찾을 수 없어요" />}
                 />
               </Route>
+              <Route element={<RequireQrSetup />}>
               <Route element={<PaydayShell pushSettingsRef={setPushSettingsHost} />}>
                 <Route
                   path="dashboard"
@@ -486,6 +491,7 @@ function ServiceApp({
                 ].map((path) => (
                   <Route key={path} path={path} element={teamPreview && !publicDemo ? journey : path === 'payday' ? <LiveSalaryPage /> : path === 'execution' ? <LiveExecutionPage /> : <LiveRunPage />} />
                 ))}
+              </Route>
               </Route>
             </Route>
           </Routes>
