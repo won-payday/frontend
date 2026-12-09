@@ -12,24 +12,20 @@ import './route-loading-overlay.css';
 export function RouteLoadingOverlay() {
   const { pathname, search, hash } = useLocation();
   const locationKey = `${pathname}${search}${hash}`;
+
+  return <RouteLoadingForLocation key={locationKey} />;
+}
+
+function RouteLoadingForLocation() {
   const pendingInitialQueries = useIsFetching({
     predicate: query => query.state.data === undefined,
   });
   const hasPendingInitialQueries = pendingInitialQueries > 0;
-
-  const [trackedLocation, setTrackedLocation] = useState(locationKey);
   const [tracking, setTracking] = useState(true);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (trackedLocation === locationKey) return;
-    setTrackedLocation(locationKey);
-    setTracking(true);
-    setVisible(false);
-  }, [locationKey, trackedLocation]);
-
-  useEffect(() => {
-    if (!tracking || trackedLocation !== locationKey) return;
+    if (!tracking) return;
 
     // Ignore fast navigation. Once shown, wait for a brief quiet period so
     // dependent initial queries can start before revealing the page.
@@ -43,7 +39,7 @@ export function RouteLoadingOverlay() {
     }, hasPendingInitialQueries ? 180 : visible ? 180 : 250);
 
     return () => window.clearTimeout(timer);
-  }, [hasPendingInitialQueries, locationKey, tracking, trackedLocation, visible]);
+  }, [hasPendingInitialQueries, tracking, visible]);
 
   if (!visible) return null;
 
