@@ -225,6 +225,6 @@ test('모드별 설치 시작 주소와 scope가 일치하고 일반 설치 주�
   await page.goto('/judge');
   await expect(page).toHaveURL(/\/judge\/$/);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-judge.webmanifest');
-  await expect(page.getByRole('heading', { name: '심사위원 전용 접속' })).toBeVisible();
-  await expect(page.getByLabel('접속 코드')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '페이데이 체험' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '브라우저에서 계속하기' })).toBeVisible();
 });

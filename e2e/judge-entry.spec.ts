@@ -11,6 +11,7 @@ async function fixture(page: Page, initial: 'judge' | 'other' | null = null, fai
     session = null;
     return route.fulfill({ json: { success: true, data: null, error: null } });
   });
+  await page.route('**/api/v1/auth/judge/prepare', route => route.fulfill({ json: { success: true, data: null, error: null } }));
   await page.route('**/api/v1/auth/judge/enter', route => {
     requests.push(route.request().postDataJSON());
     expect(route.request().headers().authorization).toBeUndefined();

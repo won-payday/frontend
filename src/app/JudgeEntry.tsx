@@ -4,17 +4,18 @@ import './demo-mode.css';
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 type Props = {
+  manual?: boolean;
   existing: 'judge' | 'other' | null;
   onDiscard: () => void;
   onComplete: (next: LoginData) => void;
   onSwitch: () => Promise<void>;
 };
 
-export function JudgeEntry({ existing, onDiscard, onComplete, onSwitch }: Props) {
+export function JudgeEntry({ manual = false, existing, onDiscard, onComplete, onSwitch }: Props) {
   const [standalone] = useState(() => window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true);
   const [install, setInstall] = useState<InstallEvent | null>(null);
-  const [started, setStarted] = useState(standalone);
+  const [started, setStarted] = useState(standalone && !manual);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -55,6 +56,7 @@ export function JudgeEntry({ existing, onDiscard, onComplete, onSwitch }: Props)
       }}>기존 로그인 종료 후 계속</button>
       : started ? <><p role="status">{busy ? '체험 계정을 준비하고 있어요.' : '접속 정보를 확인하고 있어요.'}</p>
         {message && <button type="button" className="button button--primary" disabled={busy} onClick={() => { running.current = false; setAttempt(value => value + 1); }}>다시 시도</button>}</>
+      : manual ? <button type="button" className="button button--primary" onClick={() => setStarted(true)}>다시 접속하기</button>
       : <><p>홈 화면에 앱을 추가하고 실행해 주세요.</p>
         {install ? <button type="button" className="button button--primary" onClick={() => { void install.prompt().catch(() => setMessage('브라우저 메뉴에서 홈 화면에 추가해 주세요.')); setInstall(null); }}>앱 설치하기</button>
           : <p>브라우저 공유 또는 메뉴에서 ‘홈 화면에 추가’를 선택해 주세요.</p>}

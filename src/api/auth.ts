@@ -174,7 +174,14 @@ export async function getServiceEntry(signal: AbortSignal) {
 export async function enterJudge(signal: AbortSignal) {
   const base = apiClient.defaults.baseURL || '/api/v1';
   if (!window.isSecureContext || new URL(base, window.location.href).origin !== window.location.origin) throw new Error('Secure same-origin connection required');
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/judge/enter', {}, { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', Authorization: null } });
+  const config = { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', Authorization: null } };
+  const session = await restoreBrowserSession(signal, true);
+  if (session?.demoInvite && session.tokenType === 'Cookie') return session;
+  if (session) throw new Error('Existing session conflict');
+  await logoutBrowserSession();
+  const prepared = await apiClient.post<ApiResponse<null>>('/auth/judge/prepare', {}, config);
+  if (prepared.data.success !== true) throw new Error('Judge preparation failed');
+  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/judge/enter', {}, config);
   const result = readLoginData(data, 'Invalid judge response');
   if (result.tokenType !== 'Cookie') throw new Error('Invalid judge session');
   return result;
