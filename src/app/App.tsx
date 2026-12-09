@@ -129,7 +129,7 @@ export function App(props: AppProps = {}) {
   // 진입 문서의 모드를 고정한다. 다른 모드로 전환할 때는 새 문서를 열어야 한다.
   const routerWindow = getRouterWindow();
   const [mode] = useState(() => getDocumentMode(routerWindow.location.pathname));
-  return <ServiceApp {...props} publicDemo={mode === 'demo'} judge={mode === 'judge'} routerWindow={routerWindow} />;
+  return <ServiceApp {...props} publicDemo={mode === 'demo'} judge={mode === 'judge'} student={mode === 'student'} routerWindow={routerWindow} />;
 }
 
 function ServiceApp({
@@ -139,8 +139,9 @@ function ServiceApp({
   dashboardPreview = false,
   publicDemo,
   judge,
+  student,
   routerWindow,
-}: AppProps & { publicDemo: boolean; judge: boolean; routerWindow: Window }) {
+}: AppProps & { publicDemo: boolean; judge: boolean; student: boolean; routerWindow: Window }) {
   const teamPreview = publicDemo || developerPreview;
   const Router = developerPreview && !publicDemo ? MemoryRouter : BrowserRouter;
   const [pushSettingsHost, setPushSettingsHost] = useState<HTMLDivElement | null>(null);
@@ -264,7 +265,7 @@ function ServiceApp({
     routerWindow.location.replace('/demo/');
   };
   const signOut = () => {
-    if (judge) setJudgeManual(true);
+    if (judge || student) setJudgeManual(true);
     if (publicDemo) { resetDemo(); return; }
     clearRunReferences();
     const pushSession = !teamPreview && session && session !== true ? session : null;
@@ -309,18 +310,19 @@ function ServiceApp({
       : restoreBrowserSession(controller.signal);
     void restore.then((next) => {
       if (controller.signal.aborted) return;
-      if (judge) {
-        setJudgeOtherSession(Boolean(next && !next.demoInvite));
-        if (next?.demoInvite && next.tokenType === 'Cookie') restoreSession(next);
+      if (judge || student) {
+        const matching = next?.tokenType === 'Cookie' && (judge ? next.demoInvite === true : next.student === true && !next.demoInvite);
+        setJudgeOtherSession(Boolean(next && !matching));
+        if (matching) restoreSession(next);
         setRestoring(false);
         return;
       }
       if (!initialRouteChecked.current) {
         initialRouteChecked.current = true;
-        // 최초 문서 진입은 홈을 경유하되, 학생 QR에서는 기존 로그인 안내를 먼저 보여 준다.
+        // 최초 실제 일반 문서 진입은 홈을 경유한다. 학생/심사위원 모드는 위에서 분리한다.
         // 이미 열린 SPA의 화면 이동 및 재인증은 건드리지 않는다.
         const path = routerWindow.location.pathname;
-        if (next && path !== '/' && !/^\/student\/signup\/?$/i.test(path)) {
+        if (next && path !== '/') {
           routerWindow.history.replaceState(null, '', '/');
         }
       }
@@ -333,7 +335,7 @@ function ServiceApp({
       setRestoring(false);
     });
     return () => controller.abort();
-  }, [teamPreview, restoreSession, restoreAttempt, routerWindow, judge]);
+  }, [teamPreview, restoreSession, restoreAttempt, routerWindow, judge, student]);
 
   useEffect(() => {
     if (teamPreview) return;
@@ -397,18 +399,18 @@ function ServiceApp({
     </main>
   );
 
-  if (judge && !isAuthenticated) return <JudgeEntry manual={judgeManual || sessionExpired} existing={judgeOtherSession} onComplete={completeJudge} onSwitch={switchJudge} />;
+  if ((judge || student) && !isAuthenticated) return <JudgeEntry audience={student ? 'student' : 'judge'} manual={judgeManual || sessionExpired} existing={judgeOtherSession} onComplete={completeJudge} onSwitch={switchJudge} />;
 
   return (
     <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, publicDemo, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: publicDemo ? demoIdentity : session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
-        <Router window={routerWindow} basename={publicDemo ? '/demo' : judge ? '/judge' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
+        <Router window={routerWindow} basename={publicDemo ? '/demo' : judge ? '/judge' : student ? '/student' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
           {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
-            <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <LoginRoute />} />
-            <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage key="regular" />} />
-            <Route path="/student/signup" element={publicDemo || judge ? <Navigate to="/" replace /> : <SignupPage key="student" student />} />
+            <Route path="/login" element={publicDemo || student ? <Navigate to="/" replace /> : <LoginRoute />} />
+            <Route path="/signup" element={publicDemo || student ? <Navigate to="/" replace /> : <SignupPage key="regular" />} />
+            <Route path="/student/signup" element={<Navigate to="/" replace />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage mockAccounts={mockHomeAccounts} />} />
