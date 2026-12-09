@@ -82,3 +82,14 @@
 .ios-install .ios-install-done, .judge-entry .ios-install-browser { width: 100%; border: 1px solid #c7d9e9; background: #fff; color: var(--woori-blue-dark); }
 .ios-install-done { margin-top: 16px; }
 @media (max-width: 360px) { .ios-install-panel { padding: 12px; } .ios-install-heading h2 { font-size: 16px; } }
+
+/* 설치 전 브라우저 계정 발급을 피하기 위한 안내 및 명시적 대체 진입. */
+.ios-install-first { padding: 12px; border-radius: 12px; background: #eaf3fb; color: #254762; font-size: 14px; word-break: keep-all; }
+.ios-install-first strong { display: block; margin-bottom: 3px; }
+.ios-inline-icon { display: inline-block; vertical-align: -.2em; color: #0d4f87; }
+.ios-browser-confirm { margin-top: 12px; padding: 14px; border: 1px solid #dce6ef; border-radius: 14px; background: #f7faff; }
+.ios-browser-confirm[hidden] { display: none; }
+.ios-browser-confirm p { margin: 0 0 10px; font-size: 14px; color: #43556b; word-break: keep-all; overflow-wrap: anywhere; }
+.ios-browser-confirm-actions { display: grid; gap: 8px; }
+.ios-browser-confirm-actions .button { width: 100%; min-height: 44px; margin: 0; }
+.ios-browser-confirm-actions .ios-install-done { border: 1px solid #c7d9e9; background: #fff; color: var(--woori-blue-dark); }

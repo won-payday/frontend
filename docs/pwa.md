@@ -43,3 +43,11 @@ Node 24에서 `npm ci`, `npm run build`, `npm run preview -- --host 127.0.0.1` �
 공식 참고: [Apple](https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios), [Google Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DiOS&hl=ko). iOS의 시스템 설치 팝업 직접 호출 또는 설치 완료를 자동 보장하지 않는다. Android 기존 prompt, standalone 진입, 기존 계정 전환/재시도, 서비스 워커 및 manifest는 유지한다. 학생·일반 페이지는 이번 심사위원 진입 Hotfix 범위 밖. #296의 develop 역반영 시 이 컴포넌트와 #299를 함께 조율한다.
 
 CI는 기존 Chromium 전체 회귀에 WebKit의 ios-install.spec.ts만 추가 실행한다. 기존 Playwright 의존성을 사용하며 추가 패키지 없음. 로컬 기본 E2E는 Chromium만 사용하고 WebKit은 `npx playwright install webkit` 후 PAYDAY_WEBKIT_TEST=true로 선택(Windows PowerShell: `$env:PAYDAY_WEBKIT_TEST = 'true'; npm run test:e2e -- --project=webkit-ios`). WebKit과 합성 UA는 브라우저 UI 검증이며 실제 iOS 공유 시트/홈 화면 추가/설치 후 HTTPS 인증을 대체하지 않는다. 실기기 및 실제 배포 결과는 별도 기록한다.
+
+#### 설치 먼저, 체험은 홈 화면 앱에서 시작 (리뷰 후속)
+
+- WebKit [Safari 17.2 공식 설명](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/): 최초 웹 앱 설치 시 브라우저 쿠키를 복사할 수 있지만 설치 후 저장소는 독립적이다. 무조건 쿠키가 분리된 상태로 시작한다고 단정하지 않는다. [iOS 26 Apple 안내](https://support.apple.com/guide/iphone/iphea86e5236/26/ios/26): 간결한 탭 레이아웃의 More → Share와 상단/하단 탭의 직접 공유 버튼을 구분한다. Safari 가이드에 두 경우와 아이콘을 함께 표시한다. iOS 18 및 iPad 레이아웃도 기존 공유 안내로 대응하며 실제 캡처는 별도 필요하다.
+- [BE 공통 QR 계약](https://github.com/won-payday/backend/blob/main/docs/api/JUDGE_COMMON_QR.md): 유효한 로그인 세션은 복원, 복구 쿠키가 유효하면 기존 계정 재사용, 둘 다 없으면 새 계정이 발급될 수 있다. 기기 자격 4시간 및 발급 한도 유지. 쿠키 유실 상태의 동일인 식별을 공통 QR로 보장하지 않는다. 브라우저에서 먼저 발급하면 별도 저장소에서 신규 발급/정원 소모/현황판 초과 경고 및 설정·분석 불연속 위험이 있다.
+- iOS 미인증 초기 화면에서 먼저 설치 → 홈 화면 아이콘 실행 → 기존 #296 자동 진입을 권장한다. 브라우저 대체 진입은 계정 분리 위험 고지 후 명시적 확인을 요구한다. 일반 계정 전환, 이미 시작한 세션 복원, Android 및 실제 인증/쿠키/manifest/서버 발급 정책은 변경하지 않는다. 브라우저 사용 이후 다른 저장소의 동일 계정 복구를 새로 보장하는 기능은 아니다.
+- 실기기 인수(승인된 격리 DEV/별도 테스트 행사, 실제 발표 발급 한도 소모 금지): iOS 26/18 Safari 및 iOS Chrome에서 미가입 QR → 설치 → standalone 첫 실행 전후 계정 집계/합성 내부 사용자 식별값 및 설정·분석 연속성 확인. 앱 재실행 시 동일 계정인지 확인. 별도 승인된 테스트에서는 브라우저 선발급 → 홈 화면 설치·실행 시 동일 ID/발급 수인지, 로그인·복구 쿠키 유실 시 신규 발급/한도 차단 여부를 기록한다. 쿠키 원문·토큰·실제 개인 정보는 출력하지 않는다. 실제 OS 공유 메뉴 캡처와 설치/재실행 결과를 기록하기 전 완료 처리하지 않는다.
+- 새 judgeAuth.test.ts는 HTTPS jsdom/MSW에서 쿠키가 전달된 상태와 유실된 상태의 응답·FE 호출 순서를 모사한다. 실제 쿠키 복사 및 DB 발급은 검증하지 않는다. WebKit E2E는 Safari 18/26 UA, Chrome 및 안내·대체 확인/취소 시 계정 발급 API 미호출을 검증한다.

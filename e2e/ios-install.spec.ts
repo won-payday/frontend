@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 const chrome = safari.replace('Version/26.0', 'CriOS/141.0.7390.48');
+const safari18 = safari.replace('OS 26_0', 'OS 18_7').replace('Version/26.0', 'Version/18.7');
 const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
 const android = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36';
 
@@ -45,14 +46,19 @@ for (const [browser, ua] of [['Safari', safari], ['Chrome', chrome]] as const) {
       await expect(guide.getByRole('group', { name: '설치 안내 브라우저' })).toHaveCount(0);
       await expect(guide.getByRole('button', { name: 'Safari', exact: true })).toHaveCount(0);
       await expect(guide.getByRole('button', { name: 'Chrome', exact: true })).toHaveCount(0);
-      await expect(guide).not.toContainText(browser === 'Safari' ? '주소 표시줄 오른쪽' : '페이지 메뉴에서 공유');
-      await expect(guide).toContainText(browser === 'Safari' ? '페이지 메뉴에서 공유' : '주소 표시줄 오른쪽');
+      await expect(guide).not.toContainText(browser === 'Safari' ? '주소 표시줄 오른쪽' : '간결한 탭 바');
+      await expect(guide).toContainText(browser === 'Safari' ? '간결한 탭 바' : '주소 표시줄 오른쪽');
       await expect(guide).toContainText('웹 앱으로 열기');
+      await expect(page.getByText('먼저 앱을 설치해 주세요.', { exact: true })).toBeVisible();
+      await expect(guide).toContainText('체험을 시작하기 전에 홈 화면');
       await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-judge.webmanifest');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.screenshot({ path: info.outputPath('brand-ios-' + browser.toLowerCase() + '-' + width + 'x' + height + '.png'), fullPage: true });
       if (browser === 'Safari') {
         await expect(guide).toContainText('동작 편집');
+        await expect(guide).toContainText('iOS 26');
+        await expect(guide).toContainText('iOS 18');
+        await expect(guide).toContainText('상단·하단 탭 바');
         await expect(guide).not.toContainText('Safari에서 같은 주소');
       } else {
         await expect(guide).toContainText('Safari에서 같은 주소');
@@ -61,11 +67,31 @@ for (const [browser, ua] of [['Safari', safari], ['Chrome', chrome]] as const) {
       await guide.getByRole('button', { name: '확인했어요' }).click();
       await expect(guide).toHaveCount(0);
       await expect(install).toBeFocused();
-      await expect(page.getByRole('button', { name: '브라우저에서 계속하기' })).toBeVisible();
+      const continueBrowser = page.getByRole('button', { name: '브라우저에서 계속하기' });
+      await expect(continueBrowser).toBeVisible();
+      await continueBrowser.click();
+      const confirmation = page.getByRole('region', { name: '브라우저 체험 확인' });
+      await expect(confirmation).toContainText('계정이 새로 만들어져 진행 내용이 이어지지 않을 수 있어요');
+      await expect(confirmation.getByRole('button', { name: '설치하지 않고 시작하기' })).toBeVisible();
+      await confirmation.getByRole('button', { name: '취소' }).click();
+      await expect(confirmation).toHaveCount(0);
+      await expect(continueBrowser).toBeFocused();
     }
     verify();
   });
 }
+
+test('iOS 18 Safari에서도 기존 공유 버튼과 먼저 설치하는 안내를 표시한다', async ({ page }, info) => {
+  const verify = await prepare(page, safari18);
+  await page.goto('/judge/');
+  await page.getByRole('button', { name: '앱 설치하기' }).click();
+  const guide = page.getByRole('region', { name: '홈 화면에 페이데이 추가하기' });
+  await expect(guide).toContainText('iOS 18');
+  await expect(guide).toContainText('공유 버튼을 직접');
+  await expect(guide.getByRole('group', { name: '설치 안내 브라우저' })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('brand-ios-safari18.png'), fullPage: true });
+  verify();
+});
 
 test('iPad 데스크톱 UA 및 인앱 브라우저에 적절한 안내를 제공한다', async ({ page }) => {
   const verify = await prepare(page, ipad, 'MacIntel');
@@ -74,7 +100,7 @@ test('iPad 데스크톱 UA 및 인앱 브라우저에 적절한 안내를 제공
   const guide = page.getByRole('region', { name: '홈 화면에 페이데이 추가하기' });
   await expect(guide).toContainText('iPhone · iPad · Safari');
   await expect(guide.getByRole('group', { name: '설치 안내 브라우저' })).toHaveCount(0);
-  await expect(guide).toContainText('페이지 메뉴에서 공유');
+  await expect(guide).toContainText('간결한 탭 바');
   verify();
 });
 
@@ -88,7 +114,7 @@ test('iOS 인앱 브라우저는 외부 브라우저 안내와 수동 선택을 
   await expect(page.getByRole('button', { name: 'Chrome', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/주소 표시줄 오른쪽의 공유 버튼/)).toBeVisible();
   await page.getByRole('button', { name: 'Safari', exact: true }).click();
-  await expect(page.getByText(/페이지 메뉴에서 공유/)).toBeVisible();
+  await expect(page.getByText(/간결한 탭 바/)).toBeVisible();
   verify();
 });
 
