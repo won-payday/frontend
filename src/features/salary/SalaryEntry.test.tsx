@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { SalaryEntry } from './SalaryEntry';
@@ -84,7 +85,20 @@ it('입력칸에 포커스한 상태에서도 쉼표와 원을 유지한다', ()
   expect(field).toHaveValue('2,300,000원');
   fireEvent.change(field, { target: { value: '1234567' } });
   expect(field).toHaveValue('1,234,567원');
-  expect(field).toHaveValue('1,234,567원');
+});
+
+it('원 뒤에서 Backspace를 눌러도 커서를 복원하고 다음 숫자를 지운다', async () => {
+  const user = userEvent.setup();
+  const { field } = setup(0);
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+
+  await user.keyboard('{Backspace}');
+  expect(field).toHaveValue('2,300,000원');
+  expect(field.selectionStart).toBe('2,300,000'.length);
+
+  await user.keyboard('{Backspace}');
+  expect(field).toHaveValue('230,000원');
 });
 
 it('0원은 안내 문구로 표시하고 0 또는 00만으로 금액을 만들지 않는다', () => {
