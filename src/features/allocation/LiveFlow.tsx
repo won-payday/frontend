@@ -98,7 +98,6 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const [selectingCandidateId, setSelectingCandidateId] = useState<string | null>(null);
   const selectionRequestActive = useRef(false);
   const [applyingPlan, setApplyingPlan] = useState<'original' | 'preview' | null>(null);
-  const applyingPlanActive = useRef(false);
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
@@ -207,9 +206,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
     );
   }
   function apply(preview: boolean) {
-    if (!selected || !r || !salaryId || busy || applyingPlanActive.current) return;
-    applyingPlanActive.current = true;
-    setApplyingPlan(preview ? 'preview' : 'original');
+    if (!selected || !r || !salaryId || busy) return;
     const body = {
       salaryId,
       expectedPlanVersion: r.planVersion,
@@ -222,19 +219,21 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
         : {}),
     };
     void action.submit(JSON.stringify(body), async (opts) => {
-      const plan = await workflowApi.apply(id, body, opts);
-      removeRunReference(userId, salaryId, id);
-      client.removeQueries({
-        queryKey: ['payday', 'active-run', salaryId],
-        exact: true,
-      });
-      void client.invalidateQueries({ queryKey: ['dashboard'] });
-      navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
-        replace: true,
-      });
-    }).finally(() => {
-      applyingPlanActive.current = false;
-      setApplyingPlan(null);
+      setApplyingPlan(preview ? 'preview' : 'original');
+      try {
+        const plan = await workflowApi.apply(id, body, opts);
+        removeRunReference(userId, salaryId, id);
+        client.removeQueries({
+          queryKey: ['payday', 'active-run', salaryId],
+          exact: true,
+        });
+        void client.invalidateQueries({ queryKey: ['dashboard'] });
+        navigate('/execution?planId=' + encodeURIComponent(plan.planId), {
+          replace: true,
+        });
+      } finally {
+        setApplyingPlan(null);
+      }
     });
   }
   return (
