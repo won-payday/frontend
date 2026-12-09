@@ -46,3 +46,10 @@ GET /api/v1/internal/admin/events, same-origin HTTPS fetch stream, Authorization
 ## 5. 순서 및 롤백
 
 #285 병합 완료 → BE #220/#221 계약 합의 및 격리 전달 검증(동시에 FE 순수 파서/스케줄러 단위 개발 가능) → 실제 스트림 연동 → Infra #32 Gateway/연결/부하 확인 → 팀 승인 후 운영 플래그 ON. 장애 시 FE SSE flag OFF 및 이전 정상 버전으로 돌아가 기존 polling 유지. 신규 패키지, DB/인프라 설정, 사용자 데이터/금융 코드 변경 없음. 이 문서 PR은 실행 가능한 실시간 기능이 아니라 후속 구현을 위한 설계·인수 기준이며 CI/실제 화면/운영 검증은 미수행.
+
+## 6. #295 최초 구현 후보 (이 섹션이 이전 제안과 다르면 우선)
+
+- VITE_ADMIN_SSE_ENABLED=true인 승인 빌드에서만 src/api/adminRealtime.ts의 기존 인증 GET 스트림. flag 공란/false는 기존 5초/페이지 적응 polling 그대로. strict ready/invalidate/keepalive + {"v":1}, 1KiB frame/64KiB chunk, UTF-8·CRLF/LF, 초기 20초/후속 25초 watchdog 및 cleanup. 404/405 및 구버전 denyAll 403은 기존 /session 성공·유효기간 확인 후 기존 polling만 허용; stream 자체의 권한 우회 없음. 401/429/503 및 /session 실패는 기존 정지/재인증. 전용 ADMIN_SSE_UNAVAILABLE 409, 일반 네트워크/EOF/프레임 오류는 polling fallback.
+- src/features/admin/useAdminRealtime.ts: 활성 탭/유효 세션 단일 연결, 변경 250ms 합치기, TanStack Query 실제 in-flight 확인·trailing dirty, 완료 후 페이지 수×1.5초 최소 간격(최소 1.5초). 두 관리자 같은 WAS에서 지속 변경 시 제안 약 80 GET/min에 맞춘 보수적 후보; 기존 polling/수동 조회/연결 부하 포함 실측 필요. 300행이면 최대 6 GET/순회 및 지속 변경 시 다음 SSE 조회까지 최소 9초. 따라서 300명 burst에서도 p95 2초를 보장할 수 없다. 실부하 후 rate limit·부분 갱신 설계 및 SLO 조정 필요. 30초 정합 polling, 1~15초+jitter backoff, unsupported는 현재 활성 구간 재연결 중지.
+- AdminConsoleLive.tsx: ready 후 새 GET 성공 전까지 기본 polling, 이후 실시간 갱신 표시. 연결 장애/미지원은 기존 조회 복귀, 확인창/지급/초기화/숨김/종료/오류는 stream 취소. 기존 query·승인/확인권·미관측·누적 알림 보존. SSE는 GET만 수행, 재조회로 지급/초기화 요청 없음.
+- API parser/transport/timeout/구버전·권한 회귀 및 컴포넌트 burst/in-flight/trailing·금융 작업 중단·미지원·429 회귀 추가. 신규 CI 및 실제 HTTPS 브라우저·BE/두 WAS/Gateway·300명 실측/팀 승인 미수행. 기존 운영 플래그/의존성/DB/인프라 변경 없음.
