@@ -187,6 +187,15 @@ export function SalaryEntry({
           ) {
             event.preventDefault();
             moveCaretToEnd();
+            return;
+          }
+          if (event.key === 'Backspace') {
+            event.preventDefault();
+            const next = String(amount).slice(0, -1);
+            caretDigits.current = next.length;
+            setAmount(next ? Number(next) : 0);
+            setFresh(false);
+            setEditRevision((revision) => revision + 1);
           }
         }}
       />
