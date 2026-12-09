@@ -189,7 +189,13 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
     page.getByRole('complementary', { name: '자동납입·정기이체 유의사항' }),
   ).toContainText('200,000원');
   await page.getByRole('button', { name: '바로 실행하기' }).click();
-  const scheduleButton = page.getByRole('button', { name: '일정 보기' }).first();
+  const scheduleButton = page
+    .locator('.exec-group')
+    .filter({ has: page.getByRole('heading', { name: /실행 예정 항목/ }) })
+    .locator('.plan-detail-row')
+    .first()
+    .getByRole('button');
+  await expect(scheduleButton).toHaveText('일정 보기');
   await scheduleButton.click();
   await expect(scheduleButton).toHaveText('불러오는 중…');
   await expect(scheduleButton).toBeDisabled();
