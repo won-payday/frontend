@@ -92,3 +92,70 @@ describe('administrator transport',()=>{
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+it('preserves the common QR event and judge details across all roster pages, without inferring identities from IDs',async()=>{
+  const event={registeredAccounts:1,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const judge={...mockUser(51),role:'JUDGE',displayName:'심사위원01',judge:{registeredAt:'2026-12-09T06:59:00+09:00',analysisStatus:'READY',confirmedPlan:true}};
+  const fetchMock=vi.fn()
+    .mockResolvedValueOnce(wrap({...roster(1,50,51,'user_50'),judgeEvent:event}))
+    .mockResolvedValueOnce(wrap({...base,registeredUsers:51,users:[judge],judgeEvent:null}));
+  vi.stubGlobal('fetch',fetchMock);
+  const value=await adminApi.users(token);
+  expect(value.judgeEvent).toEqual(event);
+  expect(value.users[50].judge).toEqual(judge.judge);
+  expect(value.users[0].judge).toBeUndefined();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+it('isolates malformed or inconsistent judge evidence without discarding valid roster and payroll fields',async()=>{
+  const event={registeredAccounts:1,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const detail={registeredAt:'2026-12-09T06:59:00+09:00',analysisStatus:'READY',confirmedPlan:false};
+  const judge={...mockUser(2),displayName:'심사위원01',role:'JUDGE',judge:detail};
+  const student={...mockUser(1),role:'STUDENT',payrollStatus:'CHECK_REQUIRED',amountKrw:3200000};
+  const cases=[
+    {...base,judgeEvent:event,users:[{...student,judge:detail},judge]},
+    {...base,judgeEvent:null,users:[student,judge]},
+    {...base,judgeEvent:event,users:[student,{...judge,judge:{...detail,registeredAt:event.endsAt}}]},
+    {...base,judgeEvent:{...event,maxAccounts:0},users:[student,judge]},
+    {...base,judgeEvent:event,users:[student,{...judge,judge:{...detail,analysisStatus:'INVALID'}}]},
+  ];
+  const fetchMock=vi.fn();
+  for(const data of cases)fetchMock.mockResolvedValueOnce(wrap(data));
+  vi.stubGlobal('fetch',fetchMock);
+  for(const data of cases){
+    const result=await adminApi.users(token);
+    expect(result.judgeEvent).toBeNull();
+    expect(result.judgeEvidenceInvalid).toBe(true);
+    expect(result.users.map(({judge,...u})=>{expect(judge).toBeNull();return u;}))
+      .toEqual(data.users.map(u=>{const {judge,...rest}=u as typeof student&{judge?:unknown};void judge;return rest;}));
+    expect(result.users[0].payrollStatus).toBe('CHECK_REQUIRED');
+    expect(result.users[0].amountKrw).toBe(3200000);
+  }
+});
+it('discards all judge evidence if a subsequent page has an out-of-window detail but retains full keyset roster',async()=>{
+  const event={registeredAccounts:2,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const judge=(id:number,registeredAt:string)=>({...mockUser(id),role:'JUDGE',displayName:'심사위원01',judge:{registeredAt,analysisStatus:'READY',confirmedPlan:true}});
+  const first=roster(1,50,51,'user_50');
+  first.users[0]=judge(1,event.startsAt);
+  const fetchMock=vi.fn().mockResolvedValueOnce(wrap({...first,judgeEvent:event}))
+    .mockResolvedValueOnce(wrap({...base,registeredUsers:51,users:[judge(51,event.endsAt)],judgeEvent:null}));
+  vi.stubGlobal('fetch',fetchMock);
+  const result=await adminApi.users(token);
+  expect(result.users).toHaveLength(51);
+  expect(result.users.every(u=>u.judge===null)).toBe(true);
+  expect(result.judgeEvent).toBeNull();
+  expect(result.judgeEvidenceInvalid).toBe(true);
+});
+it('still fails closed on malformed basic roster rows even when judge evidence is invalid',async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(wrap({...base,judgeEvent:{},users:[{...mockUser(1),payrollStatus:'INVALID'}]})));
+  await expect(adminApi.users(token)).rejects.toMatchObject({status:0});
+});
+
+it('maps only the known ALL preview batch limit to selection guidance, preserving other HTTP failures',async()=>{
+  const fetchMock=vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({success:false,data:null,error:{code:'ADMIN_BATCH_LIMIT',message:'ignored'}}),{status:409}))
+    .mockResolvedValueOnce(new Response('gateway conflict',{status:409}));
+  vi.stubGlobal('fetch',fetchMock);
+  await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({
+    status:409,code:'ADMIN_BATCH_LIMIT',message:'전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.'});
+  await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({status:409,code:undefined});
+});

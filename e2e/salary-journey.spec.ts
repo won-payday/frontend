@@ -77,11 +77,13 @@ test('대시보드의 모의 급여 신호부터 승인·실행까지', async ({
   await expect(amount).toHaveAttribute('inputmode', 'numeric');
   await expect(page.locator('.salary-keys')).toBeHidden();
   await amount.fill('0');
+  await expect(amount).toHaveValue('');
+  await expect(amount).toHaveAttribute('placeholder', '금액을 입력하세요.');
   await expect(
     page.getByRole('button', { name: '내 월급 나눠 보기' }),
   ).toBeDisabled();
   await amount.fill('-200');
-  await expect(amount).toHaveValue('0');
+  await expect(amount).toHaveValue('200원');
   await amount.fill('3200000');
   await amount.press('Enter');
   await expect(amount).toHaveValue('3,200,000원');
