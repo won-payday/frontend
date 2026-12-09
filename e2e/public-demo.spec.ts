@@ -219,9 +219,12 @@ test('모드별 설치 시작 주소와 scope가 일치하고 일반 설치 주�
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-demo.webmanifest');
   await expect(page.getByRole('region', { name: '대표 계좌' }).getByText('3,450,000원', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '체험 안내' })).toHaveCount(0);
+  verify();
+  await page.unroute(isApiUrl);
+  await page.route('**/api/v1/auth/session', route => route.fulfill({ status: 401, json: { success: false, data: null, error: { code: 'COMMON_401' } } }));
   await page.goto('/judge');
   await expect(page).toHaveURL(/\/judge\/$/);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-judge.webmanifest');
   await expect(page.getByRole('heading', { name: '심사위원 전용 접속' })).toBeVisible();
-  verify();
+  await expect(page.getByLabel('접속 코드')).toBeVisible();
 });

@@ -28,4 +28,4 @@ Node 24에서 `npm ci`, `npm run build`, `npm run preview -- --host 127.0.0.1` �
 - 학생 체험에는 실제 알림 구독이나 heartbeat를 시작하지 않는다. 기존 실제 세션의 OS 알림은 남을 수 있으나 알림 클릭으로 /demo 또는 /judge 창을 실제 서비스로 바꾸지 않는다.
 - 기존 서비스 워커의 네트워크 우선 및 no-store 정책을 유지한다. 오프라인 안내는 해당 모드로 복귀하며 인증 토큰을 포함하지 않는다.
 
-- 모드별 manifest의 ID, scope, start_url은 /demo/ 및 /judge/로 일치시킨다. 슬래시 없는 공개 진입 주소는 문서 로딩 시 정규화하며 기존 검색·fragment를 보존한다. 초대 교환 및 fragment 제거는 #150에서 처리한다.
+- 모드별 manifest의 ID, scope, start_url은 /demo/ 및 /judge/로 일치시킨다. 슬래시 없는 공개 진입 주소는 문서 로딩 시 정규화하며 기존 검색·fragment를 보존한다. #150에서 초대 교환 및 fragment 제거, /judge basename 및 서버 검증 세션 복원을 연결한다. 별도 PWA 설치 컨텍스트에서 쿠키가 공유되지 않으면 사용된 QR을 자동 재전송하지 않고 운영자에게 새 자격을 요청한다. 데스크톱 QR은 자격의 iframe 주소 복사를 막기 위해 최상위 문서에서 처리하고, 일반 PC 코드 진입은 기존 프레임을 유지한다.

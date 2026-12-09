@@ -1,8 +1,11 @@
 import { StrictMode, Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { takeJudgeInvite } from './app/judgeInvite';
 import './styles/global.css';
 import './styles/payday.css';
+// QR 자격은 iframe src에 복사되기 전에 최상위 문서에서 제거한다.
+const initialJudgeInvite = takeJudgeInvite(window);
 const previewPath = window.location.pathname.replace(/\/$/, '');
 // 운영 콘솔은 서버 인증/계약 합의 전 개발용 시안만 허용한다.
 const AdminPreview = import.meta.env.DEV && previewPath === '/preview/admin'
@@ -36,12 +39,12 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {AdminPreview ? (
       <Suspense fallback={<p role="status">운영 콘솔 시안을 불러오는 중이에요.</p>}><AdminPreview /></Suspense>
-    ) : window.self === window.top &&
+    ) : initialJudgeInvite === null && window.self === window.top &&
     !window.matchMedia('(display-mode: standalone)').matches &&
     window.matchMedia('(min-width: 431px) and (pointer: fine)').matches ? (
       <PhonePreview />
     ) : (
-      <App teamPreview={teamPreview} salaryOnly={salaryOnly} dashboardPreview={dashboardPreview} />
+      <App initialJudgeInvite={initialJudgeInvite} teamPreview={teamPreview} salaryOnly={salaryOnly} dashboardPreview={dashboardPreview} />
     )}
   </StrictMode>,
 );
