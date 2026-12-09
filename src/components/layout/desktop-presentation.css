@@ -1,0 +1,88 @@
+/* 첨부 PC 체험 시안의 스타일을 최상위 프레임에만 적용한다. */
+.desktop-presentation {
+  --desktop-blue: #0067ac;
+  --desktop-bezel: 8px;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f7fbff 0%, #eaf4fd 55%, #d8ebfb 100%);
+  color: #112f48;
+  isolation: isolate;
+}
+.desktop-presentation__glow {
+  position: absolute;
+  z-index: -1;
+  width: 900px;
+  height: 900px;
+  left: 57%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #cfe6fb 0, #e4f1fd66 40%, transparent 70%);
+  pointer-events: none;
+}
+.desktop-presentation__intro {
+  display: none;
+  align-self: stretch;
+  justify-self: end;
+  width: min(100%, 440px);
+  min-width: 0;
+  grid-template-rows: auto 1fr;
+  padding-block: clamp(18px, 3vh, 36px);
+  padding-inline-end: clamp(24px, 4vw, 64px);
+}
+.desktop-presentation__team { display: flex; align-items: center; gap: 10px; }
+.desktop-presentation__woori { display: block; flex: none; width: auto; height: 20px; }
+.desktop-presentation__separator { width: 1px; height: 24px; background: #c5d9ea; margin-inline: 6px; flex: none; }
+.desktop-presentation__mark { width: 32px; height: 24px; flex: none; }
+.desktop-presentation__wordmark { color: var(--desktop-blue); font-size: 17px; font-weight: 900; letter-spacing: .01em; white-space: nowrap; line-height: 1; }
+.desktop-presentation__wordmark > span:last-child { font-weight: 800; color: #22b8ee; margin-left: 4px; }
+.desktop-presentation__wordmark-o { position: relative; }
+.desktop-presentation__wordmark-o::after { content: ''; position: absolute; width: .22em; height: .22em; border-radius: 50%; background: #22c0f2; box-shadow: 0 0 0 .06em #fff; right: .2em; top: .3em; }
+.desktop-presentation__hero { align-self: center; min-width: 0; }
+.desktop-presentation__eyebrow { display: inline-block; font-size: 14px; font-weight: 800; color: var(--desktop-blue); background: #e3f1fd; border-radius: 999px; padding: 6px 12px; }
+.desktop-presentation__hero h1 { margin: 28px 0 0; font-size: clamp(26px, 2.3vw, 36px); line-height: 1.35; font-weight: 750; letter-spacing: -.03em; color: #2a4a63; word-break: keep-all; }
+.desktop-presentation__hero h1 em { font-style: normal; color: var(--desktop-blue); font-weight: 850; }
+.desktop-presentation__brand { margin: 26px 0 0; font-size: clamp(30px, 2.9vw, 46px); line-height: 1.1; font-weight: 900; letter-spacing: -.045em; color: var(--desktop-blue); word-break: keep-all; }
+.desktop-presentation__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; }
+.desktop-presentation__tags span { padding: 5px 10px; border-radius: 999px; background: #d9ebfb; color: #1b4f7a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.desktop-presentation__trio { display: flex; gap: clamp(12px, 1.7vw, 24px); margin-top: 40px; padding-left: 4px; }
+.desktop-presentation__trio img { display: block; width: clamp(76px, 5.6vw, 104px); height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 12px 14px #0b3a6626); animation: desktop-presentation-float 3.6s ease-in-out var(--float-delay) infinite; }
+@keyframes desktop-presentation-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-presentation__trio img { animation: none; }
+}
+
+/* 390×844 앱 viewport와 기존 scale을 보존하고 바깥에 베젤만 추가한다. */
+.desktop-presentation__phone {
+  position: relative;
+  width: calc(390px * var(--preview-scale, 1) + 2 * var(--desktop-bezel));
+  height: calc(844px * var(--preview-scale, 1) + 2 * var(--desktop-bezel));
+  border-radius: 36px;
+  background: #10243a;
+  box-shadow: 0 40px 80px #0e2d4a40, 0 2px 0 #ffffff40 inset;
+}
+.desktop-presentation__phone iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 390px;
+  height: 844px;
+  transform: translate(-50%, -50%) scale(var(--preview-scale, 1));
+  border: 0;
+  border-radius: 28px;
+  background: #fff;
+  overflow: hidden;
+}
+@media (min-width: 1101px) and (min-height: 540px) {
+  .desktop-presentation { grid-template-columns: minmax(0, 1fr) auto minmax(0, .7fr); padding-inline: 32px; }
+  .desktop-presentation__intro { display: grid; }
+  .desktop-presentation__phone { grid-column: 2; }
+}
