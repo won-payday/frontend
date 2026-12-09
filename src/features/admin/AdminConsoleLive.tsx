@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { adminApi, AdminApiError, type AdminPage, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
 import { AdminInfoTip } from './AdminInfoTip';
 import { AdminResetPanel } from './AdminResetPanel';
 import { AdminJudgePanel } from './AdminJudgePanel';
+import { useAdminRealtime, type RealtimeMode, type RefreshOutcome, realtimeRefreshFloorMs } from './useAdminRealtime';
 import { audienceLabels, describeSelection, filterAdminUsers, filterOptions, groups, matchesAudience, presence, rosterRefreshMs, salary, scopeLabel, setupLabels, sortOptions, toggleVisibleIds, type Audience } from './adminUserView';
 import './admin-console.css';
 
@@ -132,10 +133,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const [resetOpen,setResetOpen]=useState(false);
   const [resetBusy,setResetBusy]=useState(false);
   const [resetUnknown,setResetUnknown]=useState(false);
+  const [realtimeMode,setRealtimeMode]=useState<RealtimeMode>('off');
+  const queryClient=useQueryClient();
   const query=useQuery({
     queryKey:['admin-users'], queryFn:({signal})=>adminApi.users(token,signal),
     enabled:!expired&&!paused&&!resetOpen,
-    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error?rosterRefreshMs(q.state.data?.users.length??0):false,
+    retry:false, refetchInterval: q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error?(realtimeMode==='ready'?30000:rosterRefreshMs(q.state.data?.users.length??0)):false,
     refetchIntervalInBackground:false,
     refetchOnWindowFocus:q=>!paused&&!expired&&!busy&&!review&&!resetOpen&&!q.state.error,
     refetchOnReconnect:false,
@@ -152,6 +155,25 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     return ()=>window.removeEventListener('beforeunload',warn);
   },[busy,resetBusy]);
   const error=query.error;
+  const refreshRealtime=useCallback(async():Promise<RefreshOutcome>=>{
+    if(operation.current||document.visibilityState==='hidden')return {kind:'busy'};
+    const before=queryClient.getQueryState<AdminPage>(['admin-users']);
+    if(!before||before.fetchStatus!=='idle')return {kind:'busy'};
+    await queryClient.refetchQueries({queryKey:['admin-users'],exact:true,type:'active'},{cancelRefetch:false});
+    const after=queryClient.getQueryState<AdminPage>(['admin-users']);
+    if(!after||after.status!=='success')return {kind:'stop'};
+    return {kind:'success',minIntervalMs:realtimeRefreshFloorMs(after.data?.users.length??0)};
+  },[queryClient]);
+  const stopRealtime=useCallback((failure:AdminApiError)=>{
+    if(authorizationLost(failure))setExpired(true);
+    else setPaused(true);
+    setMessage(errorText(failure));
+  },[]);
+  useAdminRealtime({
+    enabled:import.meta.env.VITE_ADMIN_SSE_ENABLED==='true',
+    active:!!query.data&&!expired&&!paused&&!busy&&!review&&!resetOpen&&!uncertain&&!resetUnknown&&!error,
+    token,expiresAt:session.expiresAtEpochSeconds,refresh:refreshRealtime,onMode:setRealtimeMode,onStop:stopRealtime,
+  });
   const fatal=authorizationLost(error);
   const data=expired||fatal?undefined:query.data;
   const rows=data?.users??[];
@@ -222,6 +244,9 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const selectedButton=blocked||selection.missing.length>0||!currentSelection.length||!currentSelection.some(id=>check.some(r=>r.userId===id));
   const unknownDisplay=Boolean(error)||paused||expired;
   const refreshDisabled=query.isFetching||expired||fatal||!!busy||!!review||resetOpen;
+  const refreshLabel=unknownDisplay?'자동 조회 중지':busy||review||resetOpen?'자동 조회 일시 중단':query.isFetching?'조회 중':
+    realtimeMode==='ready'?'실시간 갱신':realtimeMode==='connecting'?'실시간 연결 중 · 자동 조회':
+    (rosterRefreshMs(rows.length)/1000)+'초 자동 조회'+(realtimeMode==='fallback'?' · 연결 복구':'');
   if(expired||fatal)return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
     <h1>관리자 인증을 다시 확인해 주세요</h1>
     <p role="alert">{fatal?errorText(error):'운영 인증 또는 행사 시간이 만료됐어요.'}</p>
@@ -242,7 +267,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
       <div className="ac-side-foot"><ShieldCheck size={19}/><div><b>실제 서버 연동</b><small>승인된 운영자 전용</small></div></div>
     </aside>
     <main className="ac-main" id="ac-top">
-      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className={'ac-preview ac-refresh-state '+(unknownDisplay?'stopped':busy||review||resetOpen?'paused':'running')}><i aria-hidden="true"/>{unknownDisplay?'자동 조회 중지':busy||review||resetOpen?'자동 조회 일시 중단':query.isFetching?'조회 중':(rosterRefreshMs(rows.length)/1000)+'초 자동 조회'}</span><AdminInfoTip label="데이터 갱신" description="활성 탭에서 기본 5초마다 조회합니다. 인원이 많아 서버 페이지가 늘어나면 요청 한도를 고려해 간격을 늘립니다. 오류, 확인창, 지급 중에는 멈춥니다. 실패 시 마지막 성공 자료를 유지하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={refreshDisabled} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
+      <header className="ac-header"><div className="ac-breadcrumb"><span>워크스페이스</span><span>/</span><strong>시연 운영</strong></div><div className="ac-header-right"><span className={'ac-preview ac-refresh-state '+(unknownDisplay?'stopped':busy||review||resetOpen?'paused':'running')}><i aria-hidden="true"/>{refreshLabel}</span><AdminInfoTip label="데이터 갱신" description="실시간 연결이 승인되면 서버 변경 신호를 모아 목록을 갱신하고 30초마다 정합성을 확인합니다. 연결 장애나 미지원 시 기본 5초 또는 인원에 따른 자동 조회로 복귀합니다. 오류, 확인창, 지급 중에는 멈춥니다. 마지막 성공 자료를 보존하며 월급 지급은 자동 실행하지 않습니다."/><button className="ac-icon-button" aria-label="수동 갱신" disabled={refreshDisabled} onClick={()=>void refresh()}><RefreshCw size={17}/></button><button className="ac-icon-button" aria-label="관리자 로그아웃" disabled={!!busy||resetBusy} onClick={logout}><LogOut size={17}/></button></div></header>
       <div className="ac-page-heading"><div><h1>시연 운영 콘솔</h1><p>모의 DB의 가입자 현황과 승인된 월급 지급을 관리합니다.</p></div><div className="ac-heading-meta"><Clock3 size={14}/>{data?'마지막 성공 · '+time(data.observedAt):'조회 전'}</div></div>
       {(expired||error||paused||uncertain||resetUnknown)&&<div className="ac-live-warning" role="alert">{expired?'행사 인증이 만료됐어요. 다시 인증해 주세요.':error?errorText(error):paused?'자동 조회가 중지됐어요. 수동 갱신으로 확인해 주세요.':''} {data?'표시된 값은 마지막 성공 자료입니다.':''} {uncertain?'미확인 지급 건은 원장·운영 결과를 대조하기 전 재지급하지 마세요.':''} {resetUnknown?'초기화 결과 미확인 · 저널 확인 전 지급과 초기화를 다시 실행하지 마세요.':''}</div>}
       {message&&<p className="ac-live-warning" role="status">{message}</p>}
