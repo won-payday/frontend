@@ -16,6 +16,7 @@ export function JudgeEntry({ manual, existing, onComplete, onSwitch }: Props) {
   const [confirmBrowser, setConfirmBrowser] = useState(false);
   const browserConfirmId = useId();
   const browserTrigger = useRef<HTMLButtonElement>(null);
+  const browserDialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -41,8 +42,13 @@ export function JudgeEntry({ manual, existing, onComplete, onSwitch }: Props) {
       finally { setBusy(false); }
     });
   }, [started, existing, attempt, onComplete]);
-  return <main className="demo-mode-panel judge-entry" aria-labelledby="judge-title">
+  const iosEntry = Boolean(ios && !manual && !existing && !started);
+  return <main className={'demo-mode-panel judge-entry' + (iosEntry ? ' judge-entry--ios' : '')} aria-labelledby="judge-title">
     <PaydayLogo className="payday-brand-entry" />
+    {iosEntry && <div className="ios-entry-hero" aria-hidden="true">
+      <span className="ios-entry-app"><img src="/brand/apple-touch-icon.png" alt="" width={88} height={88} /></span>
+      <span className="ios-entry-plus">+</span>
+    </div>}
     <h1 id="judge-title">심사위원 전용 접속</h1>
     {existing ? <>
       <p>기존 로그인 정보가 있어요. 체험 계정으로 전환하려면 기존 로그인을 종료해 주세요.</p>
@@ -57,23 +63,28 @@ export function JudgeEntry({ manual, existing, onComplete, onSwitch }: Props) {
         setAttempt(value => value + 1);
       }}>다시 시도</button>}
     </> : <>
-      <p>별도 회원가입 없이 페이데이를 체험할 수 있어요.</p>
-      {ios && !manual && <p className="ios-install-first"><strong>먼저 앱을 설치해 주세요.</strong> 홈 화면에 추가한 뒤 페이데이 아이콘으로 시작하면 체험 계정을 만들어요.</p>}
+      {iosEntry ? <p className="ios-entry-copy">홈 화면에 앱을 추가하고<br />앱에서 체험을 시작해 주세요.</p>
+        : <p>별도 회원가입 없이 페이데이를 체험할 수 있어요.</p>}
       {!manual && (ios ? <IosInstallGuide detected={ios} /> : install ? <button type="button" className="button button--primary" onClick={() => {
         void install.prompt().catch(() => setMessage('브라우저 메뉴에서 홈 화면에 추가해 주세요.'));
         setInstall(null);
       }}>앱 설치하기</button> : <p>앱으로 체험하려면 Safari 공유 메뉴 또는 Chrome 메뉴에서 홈 화면에 추가를 선택해 주세요.</p>)}
       {ios && !manual ? <>
         <button ref={browserTrigger} type="button" className="button ios-install-browser" aria-expanded={confirmBrowser}
-          aria-controls={browserConfirmId} onClick={() => setConfirmBrowser(value => !value)}>브라우저에서 계속하기</button>
-        <section id={browserConfirmId} hidden={!confirmBrowser} className="ios-browser-confirm" aria-label="브라우저 체험 확인">
-          <p><strong>브라우저에서 먼저 체험할까요?</strong></p>
-          <p>나중에 홈 화면 앱을 열면 계정이 새로 만들어져 진행 내용이 이어지지 않을 수 있어요. 체험을 시작한 뒤에는 같은 브라우저 또는 앱에서 계속해 주세요.</p>
+          aria-controls={browserConfirmId} aria-haspopup="dialog" onClick={() => {
+            browserDialog.current?.showModal();
+            setConfirmBrowser(true);
+          }}>브라우저에서 계속하기</button>
+        <dialog ref={browserDialog} id={browserConfirmId} className="ios-sheet ios-browser-confirm"
+          aria-label="브라우저 체험 확인" onClose={() => { setConfirmBrowser(false); browserTrigger.current?.focus(); }}>
+          <div className="ios-sheet-handle" aria-hidden="true" />
+          <h2>설치 없이 시작할까요?</h2>
+          <p>나중에 앱을 열면 계정이 달라져<br />체험 기록이 이어지지 않을 수 있어요.</p>
           <div className="ios-browser-confirm-actions">
-            <button type="button" className="button ios-install-done" onClick={() => { setConfirmBrowser(false); browserTrigger.current?.focus(); }}>취소</button>
-            <button type="button" className="button button--primary" onClick={() => setStarted(true)}>설치하지 않고 시작하기</button>
+            <button type="button" className="button ios-install-done" onClick={() => browserDialog.current?.close()}>취소</button>
+            <button type="button" className="button button--primary" onClick={() => { browserDialog.current?.close(); setStarted(true); }}>설치하지 않고 시작하기</button>
           </div>
-        </section>
+        </dialog>
       </> : <button type="button" className="button button--primary" onClick={() => setStarted(true)}>{manual ? '다시 접속하기' : '브라우저에서 계속하기'}</button>}
     </>}
     {message && <p role="alert">{message}</p>}
