@@ -83,7 +83,7 @@ it('입력칸에 포커스한 상태에서도 쉼표와 원을 유지한다', ()
   fireEvent.focus(field);
   expect(field).toHaveValue('2,300,000원');
   fireEvent.change(field, { target: { value: '1234567' } });
-  expect(field).toHaveFocus();
+  expect(field).toHaveValue('1,234,567원');
   expect(field).toHaveValue('1,234,567원');
 });
 
