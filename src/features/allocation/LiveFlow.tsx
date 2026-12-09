@@ -95,6 +95,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   }
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
+  const [selectingCandidateId, setSelectingCandidateId] = useState<string | null>(null);
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
