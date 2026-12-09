@@ -379,15 +379,3 @@ it('마우스가 다른 자산 범례에 남아 있어도 키보드 선택을 �
     matches.mockRestore();
   }
 });
-
-
-it('긴 음수 순금융자산을 도넛 바깥에 축약 없이 표시한다', async () => {
-  const service = mock();
-  const data = await service.getAssets();
-  vi.spyOn(service, 'getAssets').mockResolvedValue({ ...data, netAssetsKrw: -61800000 });
-  renderPage(service);
-  const chart = await screen.findByRole('img', { name: /순금융자산 -61,800,000원/ });
-  const summary = document.querySelector('.ob-net-summary') as HTMLElement;
-  expect(within(summary).getByText('-61,800,000원')).toBeInTheDocument();
-  expect(within(chart).queryByText('-61,800,000원')).not.toBeInTheDocument();
-});

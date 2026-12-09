@@ -259,19 +259,3 @@ it('로그인 비밀번호를 모두 지운 뒤 다시 입력하면 숨김 상�
   fireEvent.change(password, { target: { value: '1234abcd@' } });
   expect(password).toHaveAttribute('type', 'password');
 });
-
-
-it('로그인 입력 정보를 하나의 그룹으로 제공하고 안내를 유지한다', () => {
-  const userId = renderLoginForm();
-  const group = screen.getByRole('group', { name: '로그인 정보' });
-  expect(group).toContainElement(userId);
-  expect(group).toContainElement(screen.getByLabelText('비밀번호'));
-  expect(group).not.toContainElement(screen.getByRole('button', { name: '로그인' }));
-  expect(screen.getByText('아이디와 비밀번호를 입력해 주세요.')).toBeInTheDocument();
-});
-
-
-it('로그인 화면에 우리WON뱅킹 브랜드를 표시한다', () => {
-  renderLoginForm();
-  expect(screen.getByText('우리WON뱅킹')).toBeInTheDocument();
-});

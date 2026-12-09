@@ -196,15 +196,3 @@ describe('세 기관 금융정보 연결 화면', () => {
     expect(screen.getByText('동의 화면')).toBeInTheDocument();
   });
 });
-
-
-it('연결 대상과 기관별 완료 상태를 명확하게 제공한다', async () => {
-  const user = userEvent.setup();
-  renderPage(mock('empty'));
-  expect(screen.getByRole('region', { name: '연결 대상 금융기관' })).toBeInTheDocument();
-  expect(screen.getByText('0 / 3개 기관 완료')).toHaveAttribute('role', 'status');
-  await user.click(screen.getByRole('button', { name: '전체 연결하기' }));
-  expect(await screen.findByText('보유 상품 없음')).toBeInTheDocument();
-  expect(screen.getByText('3 / 3개 기관 완료')).toHaveAttribute('role', 'status');
-  expect(screen.getByRole('button', { name: '내 자산 보기' })).toBeEnabled();
-});

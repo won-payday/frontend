@@ -87,7 +87,7 @@ export function FinancialCalendar({ today, asOf, paydays, service, groupEstimate
 
   return (
     <section className="pd-card cal-card" aria-labelledby="calendarTitle">
-      <div className="cal-section-head"><h2 id="calendarTitle">금융 캘린더</h2><button className="cal-today-reset" type="button" aria-disabled={month === today.slice(0, 7) && selected === today} onClick={() => { if (month === today.slice(0, 7) && selected === today) return; setMonth(today.slice(0, 7)); setSelected(today); }}>오늘</button></div>
+      <h2 id="calendarTitle">금융 캘린더</h2>
       <div className="calhead">
         <button className="cal-nav" onClick={() => moveMonth(-1)} aria-label="이전 달" type="button"><ChevronLeft aria-hidden="true" size={18} /></button>
         <b>{y}년 {m}월</b>

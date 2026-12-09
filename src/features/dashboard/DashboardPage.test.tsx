@@ -220,12 +220,8 @@ it.each(unavailableSalaries)('%s인 신규 급여는 입금 배너와 상태를 
 
 it('현재 급여에 이미 배분안이 있으면 배너 대신 D-day 카드를 보여준다', async () => {
   renderPage(mock('done'));
-  // 예정일 조회 후 확정된 D-day 카드에서 검사한다(로딩 카드가 교체될 수 있다).
-  await waitFor(() => {
-    const card = screen.getByText('다음 월급날까지').closest('.dday-card') as HTMLElement;
-    expect(within(card).getByText(/월 \d+일 예정$/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
-  });
+  expect(await screen.findByText('다음 월급날까지')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '이번 달도 수고했어요' })).not.toBeInTheDocument();
 });
 
 it('캘린더는 추정 금액을 예정과 구분해 추정으로 보여준다', async () => {

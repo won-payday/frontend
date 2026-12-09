@@ -17,3 +17,21 @@
 .live-edit-form label { display: grid; gap: 6px; }
 .live-edit-form input { border: 1px solid var(--c-line-strong); border-radius: 10px; min-height: 44px; }
 .live-edit-form input:read-only { background: var(--c-fill); }
+
+/* Report-only visual hierarchy; does not affect the meeting or introduction. */
+.live-flow .allocation-report { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 20px; padding: 14px; gap: 16px; }
+.report-hero { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: var(--tint, var(--c-soft-blue)); }
+.report-identity { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.report-identity > div { min-width: 0; }
+.report-identity small { color: var(--c-text-2); font-size: 13px; font-weight: 600; }
+.report-identity h2 { margin: 4px 0 0; color: var(--c-text); font-size: 20px; line-height: 1.4; word-break: keep-all; }
+.report-identity img { width: 64px; height: 64px; flex: none; object-fit: contain; }
+.report-principal { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid rgb(17 24 39 / 10%); }
+.report-principal span { color: var(--c-text-2); font-size: 13px; }
+.report-principal strong { color: var(--c-text); font-size: clamp(24px, 7vw, 30px); font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.allocation-report .live-plan-line { background: var(--c-surface-sub); border-radius: 14px; padding: 14px; }
+.live-flow .allocation-report .live-plan-line + .live-plan-line { border-top: 0; padding-top: 14px; }
+.allocation-report .live-plan-line > .live-money-row > span { color: var(--c-text); font-weight: 700; }
+.allocation-report .live-plan-line > .live-money-row > strong { font-size: 18px; }
+.allocation-report .live-plan-line > small { font-size: 13px; line-height: 1.5; }
+.allocation-report .live-tradeoff { padding: 12px; border-radius: 12px; background: var(--c-surface-sub); line-height: 1.5; }
