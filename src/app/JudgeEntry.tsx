@@ -1,6 +1,8 @@
 import { PaydayLogo } from '../components/brand/PaydayLogo';
 import { useEffect, useRef, useState } from 'react';
 import { enterJudge, type LoginData } from '../api/auth';
+import { getIosInstallBrowser } from '../pwa/iosInstall';
+import { IosInstallGuide } from '../pwa/IosInstallGuide';
 import './demo-mode.css';
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
@@ -10,18 +12,21 @@ export function JudgeEntry({ manual, existing, onComplete, onSwitch }: Props) {
   const [started, setStarted] = useState(() => !manual && (window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true));
   const [install, setInstall] = useState<InstallEvent | null>(null);
+  const [ios] = useState(() => getIosInstallBrowser(navigator));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
   const running = useRef(false);
   useEffect(() => {
+    // iOS에서는 네이티브 설치 프롬프트 대신 브라우저별 가이드를 사용한다.
+    if (ios) return;
     function capture(event: Event) {
       event.preventDefault();
       setInstall(event as InstallEvent);
     }
     window.addEventListener('beforeinstallprompt', capture);
     return () => window.removeEventListener('beforeinstallprompt', capture);
-  }, []);
+  }, [ios]);
   useEffect(() => {
     if (!started || existing || running.current) return;
     running.current = true;
@@ -50,11 +55,11 @@ export function JudgeEntry({ manual, existing, onComplete, onSwitch }: Props) {
       }}>다시 시도</button>}
     </> : <>
       <p>별도 회원가입 없이 페이데이를 체험할 수 있어요.</p>
-      {!manual && (install ? <button type="button" className="button button--primary" onClick={() => {
+      {!manual && (ios ? <IosInstallGuide detected={ios} /> : install ? <button type="button" className="button button--primary" onClick={() => {
         void install.prompt().catch(() => setMessage('브라우저 메뉴에서 홈 화면에 추가해 주세요.'));
         setInstall(null);
       }}>앱 설치하기</button> : <p>앱으로 체험하려면 Safari 공유 메뉴 또는 Chrome 메뉴에서 홈 화면에 추가를 선택해 주세요.</p>)}
-      <button type="button" className="button button--primary" onClick={() => setStarted(true)}>{manual ? '다시 접속하기' : '브라우저에서 계속하기'}</button>
+      <button type="button" className={ios && !manual ? "button ios-install-browser" : "button button--primary"} onClick={() => setStarted(true)}>{manual ? '다시 접속하기' : '브라우저에서 계속하기'}</button>
     </>}
     {message && <p role="alert">{message}</p>}
   </main>;

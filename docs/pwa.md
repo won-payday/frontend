@@ -35,3 +35,11 @@ Node 24에서 `npm ci`, `npm run build`, `npm run preview -- --host 127.0.0.1` �
 ### 발표 시연 기기 설치 준비 (#287)
 
 신규 브랜드 이미지 배포 및 manifest 응답을 확인한 뒤 기존에 설치한 PWA를 홈 화면에서 제거하고 같은 모드 주소(/, /demo/, /judge/)에서 다시 설치한다. OS 캐시 때문에 새 아이콘의 즉시 반영은 보장되지 않는다. 모드별 표시 이름·설치 경로·로그인/재접속·필요한 푸시 권한을 확인하고 실제 Android/iOS 설치 화면을 캡처한다. 설치 앱 제거는 고객 DB 초기화가 아니며 기기의 로컬 세션/권한은 재확인한다. 실제 재설치 검증은 미수행 상태다.
+
+### iPhone/iPad 설치 안내 (#311)
+
+실제 main /judge/ 미인증 QR 진입에서 iOS Safari/Chrome 모두 '앱 설치하기'를 누르면 브라우저별 홈 화면 추가 방법을 표시한다. Safari는 공유 또는 페이지 메뉴 → 공유 → 홈 화면에 추가(없으면 동작 편집), Chrome은 주소 표시줄 오른쪽 공유 → 홈 화면에 추가. '웹 앱으로 열기' 옵션이 있으면 켜고 추가 후 홈 화면 아이콘에서 실행한다. Chrome 메뉴 미지원/일반 브라우저로만 열리는 경우 Safari 재시도 안내. 다른/인앱 브라우저는 Safari/Chrome에서 다시 열도록 안내하고 사용자가 브라우저별 설명을 수동 선택할 수 있다. iPad 데스크톱 UA도 감지 후보에 포함하되 감지는 안내용이며 인증 판정은 아니다.
+
+공식 참고: [Apple](https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios), [Google Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DiOS&hl=ko). iOS의 시스템 설치 팝업 직접 호출 또는 설치 완료를 자동 보장하지 않는다. Android 기존 prompt, standalone 진입, 기존 계정 전환/재시도, 서비스 워커 및 manifest는 유지한다. 학생·일반 페이지는 이번 심사위원 진입 Hotfix 범위 밖. #296의 develop 역반영 시 이 컴포넌트와 #299를 함께 조율한다.
+
+CI는 기존 Chromium 전체 회귀에 WebKit의 ios-install.spec.ts만 추가 실행한다. 기존 Playwright 의존성을 사용하며 추가 패키지 없음. 로컬 기본 E2E는 Chromium만 사용하고 WebKit은 `npx playwright install webkit` 후 PAYDAY_WEBKIT_TEST=true로 선택(Windows PowerShell: `$env:PAYDAY_WEBKIT_TEST = 'true'; npm run test:e2e -- --project=webkit-ios`). WebKit과 합성 UA는 브라우저 UI 검증이며 실제 iOS 공유 시트/홈 화면 추가/설치 후 HTTPS 인증을 대체하지 않는다. 실기기 및 실제 배포 결과는 별도 기록한다.
