@@ -1,9 +1,10 @@
 // @vitest-environment-options {"url":"https://admin.example.invalid/admin"}
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { adminApi, AdminApiError, type AdminUser, type AdminPage, type AdminPreview, type ResetRow, type ResetPreview } from '../../api/admin';
 import AdminConsoleLive from './AdminConsoleLive';
 import { focusManager } from '@tanstack/react-query';
+import * as realtime from '../../api/adminRealtime';
 
 const token='T'.repeat(43);
 const user:AdminUser={userId:'user_1',displayName:'STUONE',role:'STUDENT',persona:'P01',accountActive:true,presence:'UNKNOWN',lastSeenAt:null,setupEvidence:'RECORDED_COMPLETE',salaryNotifications:null,devicePushRegistered:false,payrollStatus:'CHECK_REQUIRED',amountKrw:3200000,notificationStatus:'NOT_APPLICABLE'};
@@ -17,7 +18,7 @@ beforeEach(()=>{
   vi.spyOn(adminApi,'confirm').mockResolvedValue({operationId,demoDate:'2026-12-09',results:[{userId:'user_1',state:'PAID',reason:null,amountKrw:3200000,salaryId:'synthetic',creditedAt:'2026-12-09T07:01:00+09:00',notificationStatus:'NOT_OPTED_IN'}]});
   if(!HTMLDialogElement.prototype.showModal)Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.setAttribute('open','');}});
 });
-afterEach(()=>vi.restoreAllMocks());
+afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();});
 
 async function login(){
   render(<AdminConsoleLive/>);
@@ -421,5 +422,110 @@ it('keeps ordinary roster and selected payroll available when only judge evidenc
   fireEvent.click(single);
   await screen.findByRole('dialog');
   expect(adminApi.preview).toHaveBeenLastCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('coalesces SSE bursts, keeps one in-flight GET with a trailing refresh, and pauses for payment review',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  let deliver:(event:realtime.AdminStreamEvent)=>void=()=>{};
+  let signal:AbortSignal|undefined;
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockImplementation((_token,abort,onEvent)=>{
+    deliver=onEvent;signal=abort;
+    return new Promise(resolve=>{
+      if(abort.aborted)resolve('retry');
+      else abort.addEventListener('abort',()=>resolve('retry'),{once:true});
+    });
+  });
+  await login();
+  await waitFor(()=>expect(stream).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText('실시간 갱신')).not.toBeInTheDocument();
+  act(()=>deliver('ready'));
+  await screen.findByText('실시간 갱신');
+  expect(adminApi.users).toHaveBeenCalledTimes(2);
+
+  let finish:(value:AdminPage)=>void=()=>{};
+  const delayed=new Promise<AdminPage>(resolve=>{finish=resolve;});
+  vi.mocked(adminApi.users).mockImplementationOnce(()=>delayed);
+  act(()=>{for(let i=0;i<20;i++)deliver('invalidate');});
+  await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(3),{timeout:3000});
+  act(()=>{for(let i=0;i<20;i++)deliver('invalidate');});
+  expect(adminApi.users).toHaveBeenCalledTimes(3);
+  const changed={...page,registeredUsers:14,observedAt:'2026-12-09T07:00:05+09:00'};
+  vi.mocked(adminApi.users).mockResolvedValue(changed);
+  await act(async()=>finish(changed));
+  await screen.findByRole('region',{name:'사용자 변화 알림'});
+  await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(4),{timeout:3500});
+  await screen.findByText('실시간 갱신');
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+
+  fireEvent.click(within(screen.getByRole('row',{name:/STUONE/})).getByRole('button',{name:'월급 지급'}));
+  await screen.findByRole('dialog');
+  await waitFor(()=>expect(signal?.aborted).toBe(true));
+  expect(adminApi.preview).toHaveBeenLastCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+},12000);
+
+it('keeps polling and ordinary user management when the SSE endpoint is unsupported',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockResolvedValue('unsupported');
+  await login();
+  await screen.findByText('5초 자동 조회 · 연결 복구');
+  expect(stream).toHaveBeenCalledTimes(1);
+  expect(within(screen.getByRole('row',{name:/STUONE/})).getByRole('button',{name:'월급 지급'})).toBeEnabled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('stops automatic refresh and financial actions on SSE rate-limit failure instead of reconnecting repeatedly',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockRejectedValue(new AdminApiError(429));
+  await login();
+  await screen.findByText('자동 조회 중지');
+  expect(stream).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('recovers quietly from explicit stream capacity with a slower 300-row fallback and preserves financial approval',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockResolvedValue('capacity');
+  const rows:AdminUser[]=[user,...Array.from({length:299},(_,index)=>({
+    ...user,userId:'user_'+(index+2),displayName:'ZZ'+String(index+2).padStart(3,'0'),
+    role:'MEMBER' as const,payrollStatus:'NO_APPROVED_SOURCE' as const,amountKrw:null,
+  }))];
+  vi.mocked(adminApi.users).mockResolvedValue({...page,registeredUsers:300,users:rows});
+  await login();
+  await screen.findByText('9초 자동 조회 · 연결 복구');
+  expect(stream).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('자동 조회 중지')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('row',{name:/STUONE/})).getByRole('button',{name:'월급 지급'})).toBeEnabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('stops on actual roster 429 after an SSE signal without retry or automatic writes',async()=>{
+  vi.stubEnv('VITE_ADMIN_SSE_ENABLED','true');
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  let deliver:(event:realtime.AdminStreamEvent)=>void=()=>{};
+  let signal:AbortSignal|undefined;
+  const stream=vi.spyOn(realtime,'streamAdminEvents').mockImplementation((_token,abort,onEvent)=>{
+    deliver=onEvent;signal=abort;
+    return new Promise(resolve=>abort.addEventListener('abort',()=>resolve('retry'),{once:true}));
+  });
+  await login();
+  await waitFor(()=>expect(stream).toHaveBeenCalledTimes(1));
+  vi.mocked(adminApi.users).mockRejectedValueOnce(new AdminApiError(429));
+  act(()=>deliver('ready'));
+  await screen.findByText('자동 조회 중지');
+  await waitFor(()=>expect(signal?.aborted).toBe(true));
+  expect(adminApi.users).toHaveBeenCalledTimes(2);
+  expect(stream).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });
