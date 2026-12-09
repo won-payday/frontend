@@ -26,7 +26,7 @@ self.addEventListener('push', event => {
   if (data?.type !== 'SALARY_DEPOSIT' || typeof data.notificationId !== 'string' || !data.notificationId) return;
   event.waitUntil(self.registration.showNotification('월급이 들어왔어요!', {
     body: '이번 달 월급을 나눠볼까요?',
-    icon: '/icons/pwa-192.png',
+    icon: '/brand/app-icon-192.png',
     tag: 'payday-salary-' + data.notificationId,
     data: { type: 'SALARY_DEPOSIT' },
   }));

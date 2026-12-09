@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../../components/brand/PaydayLogo';
 import { useNavigate } from 'react-router-dom';
 import doojiArt from '../../assets/characters/dooji.svg';
 import puddingArt from '../../assets/characters/pudding.svg';
@@ -64,7 +65,7 @@ export function PaydayIntroPage() {
   return (
     <div className="payday-scope brand-intro">
       <div className="brand-copy">
-        <span className="brand-chip"><span className="brand-mark" aria-hidden="true">W</span>우리WON 페이데이</span>
+        <PaydayLogo className="brand-intro-logo" decorative />
         <h1>
           <span className="bi-in"><em>월급날</em>이</span>
           <br />

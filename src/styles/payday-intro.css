@@ -42,8 +42,8 @@
    아래 앱 셸 여백(하단 내비게이션 자리)도 하단 버튼 영역 색으로 이어 흰 틈이 보이지 않게 한다. */
 .app-main.app-main--brand { display: flex; flex-direction: column; padding: 0; }
 .app-shell:has(> .app-main--brand) { background: #d6eafc; }
-/* 소개 첫 화면: 상단 작은 배지는 숨기고(헤더에 서비스명이 있음) 제목이 위 여백 바로 아래에서 시작하게 한다. */
-.brand-intro .brand-chip { display: none; }
+/* 신규 브랜드 로고: 기존 제목·캐릭터·하단 CTA 레이아웃은 유지한다. */
+.brand-intro .brand-intro-logo { margin: 0 auto 12px; }
 .app-main .brand-intro .brand-copy h1 { margin-top: 0; }
 /* 하단 버튼 영역: 위 구분선·그림자 없이 본문 하단 하늘색과 같은 색으로 잇고, 버튼은 gutter 안에서 꽉 차게 가운데 정렬한다. */
 /* 위 구분선처럼 보이던 경계는 본문 그라데이션과 단색 버튼 영역의 색 차이(스크롤될 때 커짐)였다.
@@ -52,10 +52,8 @@
 /* 제목·설명·캐릭터 묶음을 간격 그대로 20px 아래로 옮긴다(배치 흐름·스크롤 길이는 그대로, 헤더·버튼 위치 유지). */
 .brand-intro .brand-copy, .brand-intro .brand-stage { position: relative; top: 20px; }
 .brand-intro .payday-cta .pd-primary { display: flex; width: 100%; margin: 0; align-items: center; justify-content: center; text-align: center; }
-.brand-intro { display: flex; flex: 1; flex-direction: column; min-height: calc(100dvh - 50px - var(--payday-header-top)); padding-bottom: 96px; background: linear-gradient(180deg, #fff 0%, #f3f9ff 42%, #d6eafc 100%); }
-.brand-copy { flex-shrink: 0; padding: 34px var(--pd-gutter) 0; text-align: center; }
-.brand-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--pd-line); color: var(--pd-primary); font-size: 13px; font-weight: 700; }
-.brand-mark { display: inline-grid; width: 20px; height: 20px; place-items: center; border-radius: 6px; background: linear-gradient(145deg, var(--pd-accent), var(--pd-primary)); color: #fff; font: italic 800 13px Arial, sans-serif; }
+.brand-intro { display: flex; flex: 1; flex-direction: column; min-height: calc(100dvh - 50px - var(--payday-header-top)); padding-bottom: calc(96px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, #fff 0%, #f3f9ff 42%, #d6eafc 100%); }
+.brand-copy { flex-shrink: 0; padding: 12px var(--pd-gutter) 0; text-align: center; }
 .app-main .brand-copy h1 { margin: 18px 0 10px; font-size: 32px; font-weight: 800; line-height: 1.3; letter-spacing: -.04em; }
 .brand-copy h1 em { font-style: normal; color: var(--pd-primary); }
 .app-main .brand-copy p { margin: 0; color: var(--pd-text-2); font-size: 16px; line-height: 1.6; }
@@ -91,6 +89,16 @@
 .bi-coin.b { top: 36%; right: 14%; width: 14px; height: 14px; animation-delay: 2.3s; animation-duration: 5.2s; }
 .payday-cta { position: fixed; z-index: 8; bottom: 0; background: #d6eafc; left: 50%; width: min(100%, 480px); padding: 10px max(var(--pd-gutter), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--pd-gutter), env(safe-area-inset-left)); transform: translateX(-50%); }
 @media (min-width: 560px) { .payday-cta { position: absolute; } }
+/* Short/narrow phones: keep the logo, heading, crew and fixed CTA separate.
+   The 20px translation is a baseline decoration only; do not spend scarce height on it. */
+@media (max-width: 360px), (max-height: 720px) {
+  .brand-intro .brand-copy, .brand-intro .brand-stage { top: 0; }
+  .brand-intro .brand-intro-logo { width: min(100%, 190px); margin-bottom: 8px; }
+  .brand-intro .brand-copy { padding-top: 12px; }
+  .app-main .brand-intro .brand-copy h1 { font-size: 28px; line-height: 1.25; margin-bottom: 8px; }
+  .app-main .brand-intro .brand-copy p { font-size: 14px; line-height: 1.5; }
+  .brand-intro .brand-stage { min-height: clamp(155px, 30dvh, 210px); }
+}
 
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.5); } 50% { opacity: .95; transform: scale(1); } }
 @keyframes biRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

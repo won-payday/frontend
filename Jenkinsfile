@@ -33,7 +33,20 @@ pipeline {
         stage('Build & Test') {
             steps {
                 sh 'test -f Dockerfile'
-                sh 'docker build --platform linux/amd64 -t "$IMAGE" .'
+                // 기존 DEV Jenkins Job의 지속 환경 설정만 사용한다. 미설정은 OFF.
+                sh '''#!/usr/bin/env bash
+set -euo pipefail
+admin=${WLP_DEV_ADMIN_CONSOLE_ENABLED:-false}
+sse=${WLP_DEV_ADMIN_SSE_ENABLED:-false}
+case "$admin:$sse" in
+    false:false|true:false|true:true) ;;
+    *) printf 'Invalid DEV admin build flags (SSE requires admin console).\\n' >&2; exit 1 ;;
+esac
+docker build --platform linux/amd64 \\
+    --build-arg "VITE_ADMIN_CONSOLE_ENABLED=$admin" \\
+    --build-arg "VITE_ADMIN_SSE_ENABLED=$sse" \\
+    -t "$IMAGE" .
+'''
             }
         }
         stage('Push Image') {
