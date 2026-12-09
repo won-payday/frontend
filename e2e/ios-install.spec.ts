@@ -60,13 +60,15 @@ for (const [browser, ua] of [['Safari', safari], ['Chrome', chrome]] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.screenshot({ path: info.outputPath('brand-ios-' + browser.toLowerCase() + '-' + width + 'x' + height + '.png'), fullPage: true });
       if (browser === 'Safari') {
-        await expect(guide).toContainText('공유 메뉴 맨 아래 ‘동작 편집’에서 ‘홈 화면에 추가’를 선택해 주세요.');
+        await expect(guide).toContainText('안 보이면 ‘더 보기’를 누르세요.');
+        await expect(guide).toContainText('그래도 없으면 ‘동작 편집’에서 추가하세요.');
         await expect(guide).toContainText('iOS 26');
         await expect(guide).toContainText('iOS 18');
         await expect(guide).toContainText('상단/하단 탭');
         await expect(guide).not.toContainText('Safari에서 설치');
       } else {
         await expect(guide).toContainText('Safari에서 설치');
+        await expect(guide).not.toContainText('더 보기');
         await expect(guide).not.toContainText('동작 편집');
       }
       await guide.getByRole('button', { name: '확인했어요' }).click();
