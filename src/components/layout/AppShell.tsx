@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../brand/PaydayLogo';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Bot, ChartPie, ChevronLeft, House, IdCard, Menu, Search, Settings, ShoppingBag } from 'lucide-react';
 import { PaydayHomeLink } from './PaydayHomeLink';
@@ -87,7 +88,7 @@ export function AppShell() {
             <div className="header-leading">
               {!isBankArea && <button className="header-icon" aria-label="뒤로가기" onClick={goBack} type="button"><span aria-hidden="true">‹</span></button>}
               <Link className="app-brand" to="/" aria-label="우리WON뱅킹 홈으로">
-                {isPaydayArea ? <img className="won-icon" src="/payday/won_bank.png" alt="" aria-hidden="true" /> : <span className="woori-symbol" aria-hidden="true">W</span>}<span>{title}</span>
+                {isPaydayArea ? <PaydayLogo variant="symbol" decorative /> : <span className="woori-symbol" aria-hidden="true">W</span>}<span>{title}</span>
               </Link>
             </div>
             <div className="header-actions">

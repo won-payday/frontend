@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../components/brand/PaydayLogo';
 import { useEffect, useRef, useState } from 'react';
 import { enterJudge, type LoginData } from '../api/auth';
 import './demo-mode.css';
@@ -33,6 +34,7 @@ export function JudgeEntry({ manual, existing, onComplete, onSwitch }: Props) {
     });
   }, [started, existing, attempt, onComplete]);
   return <main className="demo-mode-panel judge-entry" aria-labelledby="judge-title">
+    <PaydayLogo className="payday-brand-entry" />
     <h1 id="judge-title">심사위원 전용 접속</h1>
     {existing ? <>
       <p>기존 로그인 정보가 있어요. 체험 계정으로 전환하려면 기존 로그인을 종료해 주세요.</p>

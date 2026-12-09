@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../brand/PaydayLogo';
 import type { CSSProperties } from 'react';
 import './desktop-presentation.css';
 
@@ -13,19 +14,7 @@ export function DesktopPresentation({ source, scale }: { source: string; scale: 
         <div className="desktop-presentation__team">
           <img className="desktop-presentation__woori" src="/payday/woori-group-ci.png" alt="우리금융그룹" width={350} height={60} />
           <span className="desktop-presentation__separator" aria-hidden="true" />
-          <svg className="desktop-presentation__mark" viewBox="0 0 66 50" aria-hidden="true">
-            <defs>
-              <linearGradient id="desktop-wl1" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stopColor="#3fd0f7" /><stop offset="1" stopColor="#20b4ec" /></linearGradient>
-              <linearGradient id="desktop-wl2" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stopColor="#2ab8ee" /><stop offset="1" stopColor="#0a8fd6" /></linearGradient>
-              <linearGradient id="desktop-wl3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0083ca" /><stop offset="1" stopColor="#1aa6e6" /></linearGradient>
-            </defs>
-            <path d="M9 11 L19.5 39" stroke="url(#desktop-wl1)" strokeWidth="12" strokeLinecap="round" fill="none" />
-            <path d="M30 15 L40.5 39" stroke="url(#desktop-wl3)" strokeWidth="12" strokeLinecap="round" fill="none" />
-            <path d="M19.5 39 L30 15" stroke="url(#desktop-wl2)" strokeWidth="12" strokeLinecap="round" fill="none" />
-            <path d="M40.5 39 L49 19" stroke="url(#desktop-wl1)" strokeWidth="12" strokeLinecap="round" fill="none" />
-            <circle cx="58" cy="8" r="5.6" fill="#20c4f4" />
-          </svg>
-          <span className="desktop-presentation__wordmark">W<span className="desktop-presentation__wordmark-o">O</span>N<span>PAYDAY</span></span>
+          <PaydayLogo className="desktop-presentation__payday-logo" decorative />
         </div>
         <div className="desktop-presentation__hero">
           <span className="desktop-presentation__eyebrow">오늘은 페이데이!</span>

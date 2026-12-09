@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../../components/brand/PaydayLogo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Activity, ArrowRight, Bell, Check, ChevronDown, CircleHelp, Clock3, Database, LayoutDashboard, Radio, Search, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { type Activity as Log, type Audience, type Entry, GROUPS, PRESENCE, SALARY, formatKrw, initialEntries, isPayrollReady, isStudent, matchesAudience, payPreview, resetPreview } from './adminPreviewModel';
@@ -75,7 +76,7 @@ export default function AdminConsolePreview() {
 
   return <div className="ac-console">
     <aside className="ac-side" aria-label="관리자 메뉴">
-      <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+      <div className="ac-brand"><PaydayLogo variant="symbol" className="ac-brand-symbol" decorative /><div><b>우리WON</b><strong>페이데이</strong></div></div>
       <div className="ac-workspace-label"><span className="ac-workspace-dot"/><div><strong>시연 운영</strong><small>관리자 워크스페이스</small></div></div>
       <div className="ac-side-section">운영 관리</div>
       <button className={'ac-nav ' + (activeSection === 'ac-top' ? 'active' : '')} onClick={() => scrollTo('ac-top')}><LayoutDashboard size={18}/> 운영 현황</button>

@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../../components/brand/PaydayLogo';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function AdminConsoleLive() {
     finally { loginLock.current=false;setBusy(false); }
   }
   if (!credentials) return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
-    <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+    <div className="ac-brand"><PaydayLogo variant="symbol" className="ac-brand-symbol" decorative /><div><b>우리WON</b><strong>페이데이</strong></div></div>
     <h1>시연 운영 콘솔</h1><p>승인된 운영자만 사용할 수 있어요. 관리자 전용 자격을 입력해 주세요.</p>
     {window.location.protocol !== 'https:' || window.self !== window.top ? <p role="alert">승인된 HTTPS 주소의 독립 창에서 접속해 주세요.</p> : <form onSubmit={login}>
       <label htmlFor="admin-credential">관리자 자격</label><input id="admin-credential" ref={input} type="password" required pattern="[A-Za-z0-9_-]{43}" autoComplete="off" maxLength={43} disabled={busy}/>
@@ -224,7 +225,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   </main></div>;
   return <div className="ac-console">
     <aside className="ac-side" aria-label="관리자 메뉴">
-      <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+      <div className="ac-brand"><PaydayLogo variant="symbol" className="ac-brand-symbol" decorative /><div><b>우리WON</b><strong>페이데이</strong></div></div>
       <div className="ac-workspace-label"><span className="ac-workspace-dot"/><div><strong>시연 운영</strong><small>관리자 워크스페이스</small></div></div>
       <div className="ac-side-section">운영 관리</div>
       <button className={navClass('ac-top')} aria-current={activeSection==='ac-top'?'location':undefined} onClick={()=>scroll('ac-top')}><LayoutDashboard size={18}/> 운영 현황</button>

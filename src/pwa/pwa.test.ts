@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+import { inflateSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
@@ -7,17 +9,92 @@ import { expect, it, vi } from 'vitest';
 const read = (path: string) => readFileSync(resolve(process.cwd(), path));
 const origin = 'https://payday.example.test';
 
-it('manifest 및 설치 아이콘 크기와 시작 경로를 확인한다', () => {
-  const manifest = JSON.parse(read('public/manifest.webmanifest').toString());
-  expect(manifest.start_url).toBe('/');
-  expect(manifest.scope).toBe('/');
-  expect(manifest.display).toBe('standalone');
-  for (const size of [192, 512]) {
-    const icon = manifest.icons.find((item: { sizes: string }) => item.sizes === size + 'x' + size);
-    const bytes = read('public' + icon.src);
-    expect(bytes.readUInt32BE(16)).toBe(size);
-    expect(bytes.readUInt32BE(20)).toBe(size);
+function checkBrandPng(path: string, size: number) {
+  const bytes = read('public' + path);
+  expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect(bytes.readUInt32BE(16)).toBe(size);
+  expect(bytes.readUInt32BE(20)).toBe(size);
+  // Verify the 8-bit RGB raster, not only the PNG header.
+  expect(bytes[24]).toBe(8);
+  expect(bytes[25]).toBe(2);
+  const data: Buffer[] = [];
+  let offset = 8;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const kind = bytes.toString('ascii', offset + 4, offset + 8);
+    expect(offset + 12 + length).toBeLessThanOrEqual(bytes.length);
+    if (kind === 'IDAT') data.push(bytes.subarray(offset + 8, offset + 8 + length));
+    offset += length + 12;
+    if (kind === 'IEND') break;
   }
+  expect(data.length).toBeGreaterThan(0);
+  const raster = inflateSync(Buffer.concat(data));
+  expect(raster.length).toBe((size * 3 + 1) * size);
+  return raster;
+}
+
+it.each([
+  ['manifest.webmanifest', '/'],
+  ['manifest-demo.webmanifest', '/demo/'],
+  ['manifest-judge.webmanifest', '/judge/'],
+])('설치 manifest %s의 모드와 신규 브랜드 아이콘을 검증한다', (name, route) => {
+  const manifest = JSON.parse(read('public/' + name).toString());
+  expect(manifest.id).toBe(route);
+  expect(manifest.start_url).toBe(route);
+  expect(manifest.scope).toBe(route);
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.icons).toEqual([
+    { src: '/brand/app-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/brand/app-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/brand/app-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ]);
+});
+
+it.each([
+  ['/brand/app-icon-192.png', 192],
+  ['/brand/app-icon-512.png', 512],
+  ['/brand/app-icon-maskable-512.png', 512],
+  ['/brand/apple-touch-icon.png', 180],
+  ['/brand/favicon.png', 48],
+] as const)('브랜드 PNG %s는 정상적으로 디코딩된다', (path, size) => {
+  checkBrandPng(path, size);
+});
+
+it('벡터 원본 후보는 래스터 이미지를 내장하지 않고 확대 가능한 경로를 사용한다', () => {
+  for (const name of ['symbol.svg', 'app-icon-source.svg', 'app-icon-maskable-source.svg']) {
+    const svg = read('public/brand/' + name).toString();
+    expect(svg).toContain('<path');
+    expect(svg).toContain('<linearGradient');
+    expect(svg).not.toMatch(/<image\b|data:image\//i);
+  }
+});
+
+it('maskable 로고는 중앙 지름 80%의 안전 원 안에 들어간다', () => {
+  const size = 512;
+  const raw = checkBrandPng('/brand/app-icon-maskable-512.png', size);
+  const stride = size * 3 + 1;
+  // The current vector-generated PNG uses RGB rows without predictive filters.
+  // If the encoder changes, decode its filters before comparing pixel colors.
+  let foreground = 0;
+  let outside = 0;
+  for (let y = 0; y < size; y++) {
+    expect(raw[y * stride]).toBe(0);
+    for (let x = 0; x < size; x++) {
+      const offset = y * stride + 1 + x * 3;
+      const isBackground = raw[offset] === 0 && raw[offset + 1] === 103 && raw[offset + 2] === 172;
+      if (isBackground) continue;
+      foreground++;
+      if (Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) > size * 0.4) outside++;
+    }
+  }
+  expect(foreground).toBeGreaterThan(1000);
+  expect(outside).toBe(0);
+});
+
+it('브라우저 탭과 Apple 홈 화면 아이콘을 지정한다', () => {
+  const html = read('index.html').toString();
+  expect(html).toContain('rel="icon" type="image/png" href="/brand/favicon.png"');
+  expect(html).toContain('rel="apple-touch-icon" href="/brand/apple-touch-icon.png"');
 });
 
 function worker(network: typeof fetch) {
@@ -64,7 +141,7 @@ it('정상 급여 push만 개인정보 없는 시스템 알림으로 표시한�
   expect(showNotification).not.toHaveBeenCalled();
   dispatch({ type: 'SALARY_DEPOSIT', notificationId: 'n1', amountKrw: 3000000, account: 'private' });
   expect(showNotification).toHaveBeenCalledWith('월급이 들어왔어요!', {
-    body: '이번 달 월급을 나눠볼까요?', icon: '/icons/pwa-192.png',
+    body: '이번 달 월급을 나눠볼까요?', icon: '/brand/app-icon-192.png',
     tag: 'payday-salary-n1', data: { type: 'SALARY_DEPOSIT' },
   });
   await waitUntil.mock.calls[0][0];
