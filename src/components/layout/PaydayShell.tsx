@@ -1,3 +1,4 @@
+import { PaydayLogo } from '../brand/PaydayLogo';
 import { useState, type Ref } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -32,7 +33,7 @@ export function PaydayShell({ pushSettingsRef }: { pushSettingsRef?: Ref<HTMLDiv
           const request = new Event('payday-analysis-back', { cancelable: true });
           if (!window.dispatchEvent(request)) event.preventDefault();
         }}><ChevronLeft size={22} /></Link>
-        <img className="won-icon" src="/payday/won_bank.png" alt="" aria-hidden="true" />
+        <PaydayLogo variant="symbol" decorative />
         <strong>우리WON 페이데이</strong>
         <PaydayHomeLink />
       </header>

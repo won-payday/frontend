@@ -30,3 +30,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke test
         run: npm run test:e2e
+      - name: Upload brand visual QA screenshots
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: payday-brand-visual-qa
+          path: test-results/**/brand-*.png
+          if-no-files-found: warn
+          retention-days: 3
