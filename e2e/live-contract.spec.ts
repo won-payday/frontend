@@ -271,7 +271,7 @@ for (const execution of [
       const choose = page
         .locator('section.pd-card')
         .filter({ has: page.getByRole('heading', { name: '위비의 배분안' }) })
-        .getByText('이 배분안 선택');
+        .locator('button.live-primary-action');
       await choose.evaluate((b: HTMLButtonElement) => {
         b.click();
         b.click();
@@ -282,6 +282,7 @@ for (const execution of [
         ).toHaveCount(1);
         await expect(page.getByRole('progressbar', { name: '처리 중' })).toHaveCount(0);
         await expect(choose).toBeDisabled();
+        await expect(choose).toHaveText('배분안을 선택하는 중…');
         expect(selections).toBe(1);
       } finally {
         release();
