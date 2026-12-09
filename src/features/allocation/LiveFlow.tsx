@@ -96,6 +96,7 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
   const [selectingCandidateId, setSelectingCandidateId] = useState<string | null>(null);
+  const selectionRequestActive = useRef(false);
   const action = useLiveAction(async () => {
     setEditing(false);
     setAmount('');
@@ -333,6 +334,8 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                 <button className="live-primary-action"
                   disabled={!c.selectable}
                   onClick={() => {
+                    if (selectionRequestActive.current) return;
+                    selectionRequestActive.current = true;
                     const body = { ...version, candidateId: c.candidateId };
                     setSelectingCandidateId(c.candidateId);
                     void action.submit(
@@ -355,7 +358,10 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         void run.refetch();
                       },
                       false,
-                    ).finally(() => setSelectingCandidateId(null));
+                    ).finally(() => {
+                      selectionRequestActive.current = false;
+                      setSelectingCandidateId(null);
+                    });
                   }}
                   aria-busy={selectingCandidateId === c.candidateId || undefined}
                 >
