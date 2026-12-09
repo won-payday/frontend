@@ -160,8 +160,6 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
   const ready = allLinked && revealing.length === 0 && !starting && !error && sync?.state === 'COMPLETED' && settled.length > 0 && canContinue(settled);
   const hasProblem = allLinked && revealing.length === 0 && !starting && !isRunning && settled.length > 0 && !ready;
   const connecting = revealing.length > 0;
-  const checkingAll = allLinked && !error && (connecting || starting || isRunning);
-  const completedCount = INSTITUTIONS.filter(code => { const state = rowState(code); return state === 'SUCCESS' || state === 'EMPTY'; }).length;
 
   if (!consentIds) return <Navigate to="/payday/consent" replace />;
 
@@ -179,15 +177,10 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
         <img alt="" src={wibeeArt} />
       </div>
 
-      {(!allLinked || checkingAll) ? (
-        <button className="button connect-all" disabled={connecting || checkingAll} onClick={() => link(INSTITUTIONS)} type="button">
-          {connecting || checkingAll ? '연결하는 중…' : '전체 연결하기'}
+      {(!allLinked || connecting) && (
+        <button className="button connect-all" disabled={connecting} onClick={() => link(INSTITUTIONS)} type="button">
+          {connecting ? '연결하는 중…' : '전체 연결하기'}
         </button>
-      ) : (
-        <div className="connect-all-summary" role="status">
-          {ready && <Check size={18} aria-hidden="true" />}
-          {ready ? '3개 기관 연결 완료' : `${completedCount} / ${INSTITUTIONS.length}개 기관 연결 완료`}
-        </div>
       )}
 
       {error && (
@@ -209,7 +202,6 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
             onToggle={() => setOpened((current) => (current.includes(view.code) ? current.filter((code) => code !== view.code) : [...current, view.code]))}
             open={opened.includes(view.code)}
             state={rowState(view.code)}
-            retrying={starting || (isRunning && !error)}
             assetSyncId={requireConsent || publicDemo ? sync?.syncId : undefined}
             view={view}
           />
@@ -232,7 +224,6 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
 
 type RowProps = {
   assetSyncId?: string;
-  retrying: boolean;
   view: InstitutionView;
   state: RowState;
   open: boolean;
@@ -249,7 +240,7 @@ const STATE_TEXT: Partial<Record<RowState, string>> = {
   NOT_CONNECTED: '연결되지 않았어요',
 };
 
-function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, onReconnect, onToggle, retrying }: RowProps) {
+function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, onReconnect, onToggle }: RowProps) {
   const { Icon } = view;
   const done = state === 'SUCCESS' || state === 'EMPTY';
   const panelId = `connect-detail-${view.code}`;
@@ -263,7 +254,7 @@ function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, on
           {done && <span className="connect-check" aria-label="연결 완료"><Check size={13} strokeWidth={3} aria-hidden="true" /></span>}
         </div>
         {state === 'IDLE' && <button className="connect-button" onClick={onConnect} type="button" aria-label={`${view.name} 연결하기`}>연결하기</button>}
-        {(state === 'PARTIAL' || state === 'FAILED') && <button className="connect-button" disabled={retrying} onClick={onRetry} type="button" aria-label={`${view.name} 다시 조회`}>다시 조회</button>}
+        {(state === 'PARTIAL' || state === 'FAILED') && <button className="connect-button" onClick={onRetry} type="button" aria-label={`${view.name} 다시 조회`}>다시 조회</button>}
         {state === 'NOT_CONNECTED' && <button className="connect-button" onClick={onReconnect} type="button" aria-label={`${view.name} 다시 연결`}>다시 연결</button>}
       </div>
 
@@ -304,13 +295,13 @@ function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, on
 
 function ConnectedAccounts({ institution, syncId }: { institution: InstitutionCode; syncId: string }) {
   const assets = useQuery({ queryKey: assetsKey(syncId), queryFn: ({ signal }) => apiOnboardingService.getAssets(signal) });
-  if (assets.isPending) return <QuerySkeleton label="계좌 정보를 확인하고 있어요." variant="list" />;
-  if (assets.isError) return <div className="connect-account-error" role="alert">
+  if (assets.isPending) return <QuerySkeleton label="계좌 정보를 확인하고 있어요." variant="page" />;
+  if (assets.isError) return <div role="alert">
     <p>계좌 정보를 불러오지 못했어요.</p>
-    <button className="connect-button" type="button" disabled={assets.isFetching} onClick={() => void assets.refetch({ cancelRefetch: false })}>{assets.isFetching ? '불러오는 중…' : '다시 불러오기'}</button>
+    <button type="button" disabled={assets.isFetching} onClick={() => void assets.refetch({ cancelRefetch: false })}>다시 불러오기</button>
   </div>;
   const accounts = assets.data.accounts.filter(account => account.institution === institution);
-  if (!accounts.length) return <p className="connect-empty">조회된 계좌 정보가 없어요.</p>;
+  if (!accounts.length) return <p>조회된 계좌 정보가 없어요.</p>;
   return <dl>{accounts.map(account => (
     <div className="connect-detail-row" key={account.accountRef}>
       <dt>{accountName(account)}<small>{accountGrade(account)}</small></dt>

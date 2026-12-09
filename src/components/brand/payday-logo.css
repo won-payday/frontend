@@ -1,0 +1,10 @@
+/* Local brand layout; does not change shared typography or financial colors. */
+.payday-brand-logo { flex: none; max-width: 100%; }
+.payday-brand-logo--symbol { display: block; width: 30px; height: 24px; object-fit: contain; }
+.payday-brand-logo--horizontal { display: flex; align-items: center; width: min(100%, 220px); gap: 3%; }
+.payday-brand-logo--horizontal .payday-brand-part-symbol { display: block; width: 20%; height: auto; }
+.payday-brand-logo--horizontal .payday-brand-part-wordmark { display: block; width: 77%; height: auto; }
+.payday-brand-logo--stacked { display: flex; flex-direction: column; align-items: center; width: min(100%, 116px); gap: 5px; }
+.payday-brand-logo--stacked .payday-brand-part-symbol { display: block; width: 74%; height: auto; }
+.payday-brand-logo--stacked .payday-brand-part-wordmark { display: block; width: 100%; height: auto; }
+.payday-brand-entry { margin: 0 0 16px; }

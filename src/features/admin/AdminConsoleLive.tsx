@@ -1,9 +1,11 @@
+import { PaydayLogo } from '../../components/brand/PaydayLogo';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { adminApi, AdminApiError, type AdminPage, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
 import { AdminInfoTip } from './AdminInfoTip';
 import { AdminResetPanel } from './AdminResetPanel';
+import { AdminJudgePanel } from './AdminJudgePanel';
 import { audienceLabels, describeSelection, filterAdminUsers, filterOptions, groups, matchesAudience, presence, rosterRefreshMs, salary, scopeLabel, setupLabels, sortOptions, toggleVisibleIds, type Audience } from './adminUserView';
 import './admin-console.css';
 
@@ -94,7 +96,7 @@ export default function AdminConsoleLive() {
     finally { loginLock.current=false;setBusy(false); }
   }
   if (!credentials) return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
-    <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+    <div className="ac-brand"><PaydayLogo variant="symbol" className="ac-brand-symbol" decorative /><div><b>우리WON</b><strong>페이데이</strong></div></div>
     <h1>시연 운영 콘솔</h1><p>승인된 운영자만 사용할 수 있어요. 관리자 전용 자격을 입력해 주세요.</p>
     {window.location.protocol !== 'https:' || window.self !== window.top ? <p role="alert">승인된 HTTPS 주소의 독립 창에서 접속해 주세요.</p> : <form onSubmit={login}>
       <label htmlFor="admin-credential">관리자 자격</label><input id="admin-credential" ref={input} type="password" required pattern="[A-Za-z0-9_-]{43}" autoComplete="off" maxLength={43} disabled={busy}/>
@@ -189,7 +191,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     try{
       const value=await adminApi.preview(token,input);
       setReview({value,names:Object.fromEntries(rows.map(r=>[r.userId,r.displayName])),scope:scopeLabel(input,'전체 승인 계정')});
-    }catch(e){setPaused(true);if(authorizationLost(e))setExpired(true);setMessage(errorText(e));}
+    }catch(e){
+      if(!(e instanceof AdminApiError&&e.status===409&&e.code==='ADMIN_BATCH_LIMIT')){
+        setPaused(true);if(authorizationLost(e))setExpired(true);
+      }
+      setMessage(errorText(e));
+    }
     finally{operation.current=false;setBusy(null);}
   }
   async function pay(){
@@ -224,10 +231,11 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   </main></div>;
   return <div className="ac-console">
     <aside className="ac-side" aria-label="관리자 메뉴">
-      <div className="ac-brand"><span className="ac-logo">W</span><div><b>우리WON</b><strong>페이데이</strong></div></div>
+      <div className="ac-brand"><PaydayLogo variant="symbol" className="ac-brand-symbol" decorative /><div><b>우리WON</b><strong>페이데이</strong></div></div>
       <div className="ac-workspace-label"><span className="ac-workspace-dot"/><div><strong>시연 운영</strong><small>관리자 워크스페이스</small></div></div>
       <div className="ac-side-section">운영 관리</div>
       <button className={navClass('ac-top')} aria-current={activeSection==='ac-top'?'location':undefined} onClick={()=>scroll('ac-top')}><LayoutDashboard size={18}/> 운영 현황</button>
+      <button className={navClass('ac-judges')} aria-current={activeSection==='ac-judges'?'location':undefined} onClick={()=>scroll('ac-judges')}><Users size={18}/> 심사위원 현황</button>
       <button className={navClass('ac-users')} aria-current={activeSection==='ac-users'?'location':undefined} onClick={()=>scroll('ac-users')}><Users size={18}/> 사용자 관리</button>
       <button className={navClass('ac-payroll')} aria-current={activeSection==='ac-payroll'?'location':undefined} onClick={()=>scroll('ac-payroll')}><Wallet size={18}/> 월급 지급</button>
       <button className={navClass('ac-history')} aria-current={activeSection==='ac-history'?'location':undefined} onClick={()=>scroll('ac-history')}><Activity size={18}/> 운영 내역</button>
@@ -247,6 +255,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
         <Stat icon={<Wallet size={19}/>} label="월급 검산 필요" value={data?check.length:'—'} note="지급 가능은 서버 미리보기에서 확정" tip="CHECK_REQUIRED는 실제 지급 가능 확정이 아닙니다. 설정, 계좌, 금액, 중복을 서버가 검산합니다."/>
         <Stat icon={<Bell size={19}/>} label="알림 동의" value={data?rows.filter(r=>r.salaryNotifications===true).length:'—'} note="조회된 상세 계정 기준" tip="조회된 상세 계정의 수신 동의만 집계합니다. 미동의와 미설정을 구분하며, 실제 알림 전달 결과와는 다릅니다."/>
       </div>
+      <AdminJudgePanel page={data} stale={unknownDisplay} onView={()=>{clearFilters();setAudience('real');scroll('ac-users');}}/>
       <section className="ac-hero" id="ac-payroll"><div className="ac-hero-copy"><span className="ac-hero-eyebrow"><Wallet size={16}/> 월급 체험</span><h2>시연 준비 현황</h2><p>검산 필요 {data?check.length:'—'}명 · 지급 기록 {data?paid.length:'—'}명 · 원천 없음 {data?rows.length-check.length-paid.length:'—'}명</p></div><div className="ac-safe"><ShieldCheck size={16}/> 전체 월급 지급은 현재 검색 조건과 무관하게 승인 대상 전체를 검산합니다.</div><button className="ac-primary ac-hero-btn" disabled={blocked||!check.length} onClick={all}>전체 월급 지급 <ArrowRight size={17}/></button></section>
       <div className="ac-workspace ac-live-no-aside">
         <section className="ac-panel ac-users" id="ac-users">

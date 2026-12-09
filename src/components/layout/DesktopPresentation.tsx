@@ -42,7 +42,9 @@ export function DesktopPresentation({ source, scale }: { source: string; scale: 
         </div>
       </section>
       <div className="desktop-presentation__phone" style={{ '--preview-scale': scale } as CSSProperties}>
-        <iframe data-payday-phone-frame title="페이데이 휴대폰 화면" src={source} />
+        <div className="desktop-presentation__screen">
+          <iframe data-payday-phone-frame title="페이데이 휴대폰 화면" src={source} />
+        </div>
       </div>
     </main>
   );

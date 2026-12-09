@@ -1,5 +1,10 @@
-/** @deprecated The header now uses a fixed service title. Remove legacy callers during feature cleanup. */
-export function usePaydayLabel(_label: string) {
-  // Compatibility for existing screens while their changes are reviewed independently.
-  void _label;
+import { useEffect } from 'react';
+import { useOutletContext } from 'react-router-dom';
+
+export function usePaydayLabel(label: string) {
+  const setLabel = useOutletContext<((value: string | null) => void) | null>();
+  useEffect(() => {
+    setLabel?.(label);
+    return () => setLabel?.(null);
+  }, [label, setLabel]);
 }

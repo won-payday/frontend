@@ -2,11 +2,10 @@ import { StatusPanel } from '../../components/ui/StatusPanel';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ChevronDown, Coins } from 'lucide-react';
+import { CheckCircle2, Coins } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiDashboardService, canRecommendSalary, type DashboardService, type HistoryRow, type PlanLine, type ExecutionReceipt, type Home, type PendingAction, type Salary } from '../../api/dashboard';
 import { formatWon, toKstDate } from '../../utils/format';
-import { certaintyLabel, taxBasisLabel } from '../../utils/financialLabels';
 import { HISTORY_STATUS, LINE_LABEL, lineStatus, receiptsForLine, PENDING_STATUS, pendingButton } from './dashboardView';
 import { FinancialCalendar, calendarQueryOptions } from './FinancialCalendar';
 import { nextPaydayInMonth, followingMonth } from './calendarQueries';
@@ -148,7 +147,7 @@ export function DashboardPage({ useCurrentCalendarDate = false, service, top, pr
           <PendingSection items={home.data.pending} today={today} preview={preview} onOpen={(item) => preview ? openPreviewPlan(item.planId) : navigate('/execution', { state: { planId: item.planId, lineId: item.lineId } })} />
           <FinancialCalendar groupEstimates={preview} key={calendarDate} today={calendarDate} asOf={home.data.asOf} paydays={paydays} service={dashboard} />
           <HistorySection previewPlanRequest={previewPlanRequest} rows={history.data?.items ?? []} isPending={history.isPending} refreshing={history.isFetching && !history.isFetchingNextPage && !history.isPending} isError={history.isError} onRetry={() => history.refetch()} service={dashboard} />
-          {history.hasNextPage && <button className="button button--secondary history-more" type="button" disabled={history.isFetchingNextPage} aria-busy={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>{history.isFetchingNextPage ? '기록을 불러오는 중…' : '이전 배분 기록 더 보기'}</button>}
+          {history.hasNextPage && <button type="button" disabled={history.isFetchingNextPage} onClick={()=>void history.fetchNextPage()}>이전 배분 기록 더 보기</button>}
         </>
       ) : (
         <>
@@ -281,7 +280,6 @@ function HistoryItem({ row, service, initiallyOpen = false }: { row: HistoryRow;
         <span className="history-icon" aria-hidden="true"><Coins size={18} /></span>
         <span className="history-name"><b>{month}월 {day}일 월급</b><small>{HISTORY_STATUS[row.status]}</small><small>{open ? '접기' : '자세히 보기'}</small></span>
         <strong>{formatWon(row.principalKrw)}</strong>
-        <ChevronDown className="history-chevron" size={16} aria-hidden="true" />
       </summary>
       <div className="history-detail">
         {detail.isFetching && detail.data && <small role="status">실행 내역을 업데이트하고 있어요.</small>}
@@ -336,7 +334,7 @@ function HistoryLineDetails({ line, executions }: { line: PlanLine; executions: 
       {!receipts.length && <small>실행 기록 없음</small>}
     </>}
     {effects.map((effect, index) => <div key={index}>
-      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'} ({certaintyLabel(effect.certainty)}) · {taxBasisLabel(effect.taxBasis)}</small>
+      <small>{String(effect.label)} · {typeof effect.amountKrw === 'number' ? formatWon(effect.amountKrw) : '확인 필요'}{effect.certainty === 'CONDITIONAL' ? ' (조건부)' : effect.certainty === 'ESTIMATED' ? ' (추정)' : effect.certainty === 'CONFIRMED' ? ' (확인)' : ' (미확인)'} · {effect.taxBasis === 'PRE_TAX' ? '세전' : effect.taxBasis === 'AFTER_TAX' ? '세후' : '세금 기준 미확인'}</small>
       <small>{typeof effect.comparisonEndDate === 'string' ? '비교 기준일 ' + effect.comparisonEndDate : '비교일 미확인'}</small>
       {typeof effect.evidenceSummary === 'string' && <small>{effect.evidenceSummary}</small>}
     </div>)}

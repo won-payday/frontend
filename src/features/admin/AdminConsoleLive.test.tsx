@@ -355,3 +355,71 @@ it('accumulates observed changes until dismissed, counting reconnections as tran
   expect(adminApi.preview).not.toHaveBeenCalled();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });
+
+it('shows only current common QR judge evidence, event counts, status and four-account target',async()=>{
+  const event={registeredAccounts:3,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const detail={registeredAt:'2026-12-09T06:59:00+09:00',analysisStatus:'READY' as const,confirmedPlan:true};
+  const common:AdminUser={...user,userId:'user_11',displayName:'심사위원01',role:'JUDGE',persona:'P03',
+    presence:'ONLINE',judge:detail,payrollStatus:'NO_APPROVED_SOURCE',amountKrw:null};
+  const other:AdminUser={...user,userId:'user_12',displayName:'FIXEDJUDGE',role:'JUDGE'};
+  const second:AdminUser={...common,userId:'user_13',displayName:'심사위원02',presence:'UNKNOWN',
+    setupEvidence:'NOT_RECORDED',judge:{...detail,analysisStatus:'RUNNING',confirmedPlan:false}};
+  vi.mocked(adminApi.users).mockResolvedValue({...page,presenceEnabled:true,onlineUsers:1,judgeEvent:event,users:[user,common,other,second]});
+  await login();
+  const region=screen.getByRole('region',{name:/심사위원 체험 현황/});
+  expect(within(region).getByText('발표용 공통 QR 1개 · 예상 심사위원 4명')).toBeInTheDocument();
+  expect(within(region).getByText(/발급 기록과 확인된 상세 수가 달라요/)).toBeInTheDocument();
+  const first=within(region).getByRole('article',{name:'심사위원01 체험 현황'});
+  expect(within(first).getByText('접속 중')).toBeInTheDocument();
+  expect(within(first).getByText('분석 준비 완료')).toBeInTheDocument();
+  expect(within(first).getByText('확정 기록 있음')).toBeInTheDocument();
+  const secondCard=within(region).getByRole('article',{name:'심사위원02 체험 현황'});
+  expect(within(secondCard).getByText('미확인',{selector:'span.ac-presence'})).toBeInTheDocument();
+  expect(within(region).getByText('미관측 1명')).toBeInTheDocument();
+  expect(within(region).queryByText('FIXEDJUDGE')).not.toBeInTheDocument();
+  fireEvent.click(within(region).getByRole('button',{name:'사용자 관리 보기'}));
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('does not invent judge counts when event information is missing or presence is disabled',async()=>{
+  await login();
+  const region=screen.getByRole('region',{name:/심사위원 체험 현황/});
+  expect(within(region).getByText(/현재 행사 정보가 없어요/)).toBeInTheDocument();
+  const event={registeredAccounts:0,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  vi.mocked(adminApi.users).mockResolvedValue({...page,judgeEvent:event,observedAt:'2026-12-09T07:00:05+09:00'});
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await within(region).findByText('확인된 공통 QR 체험 계정이 아직 없어요.');
+  expect(within(region).getByText('미확인')).toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('keeps the administrator session and individual preview usable after the ALL batch limit',async()=>{
+  vi.mocked(adminApi.preview).mockRejectedValueOnce(new AdminApiError(409,'ADMIN_BATCH_LIMIT'));
+  await login();
+  fireEvent.click(screen.getByRole('button',{name:/전체 월급 지급/}));
+  await screen.findByText('전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
+  const row=screen.getByRole('row',{name:/STUONE/});
+  const single=within(row).getByRole('button',{name:'월급 지급'});
+  await waitFor(()=>expect(single).toBeEnabled());
+  fireEvent.click(single);
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenLastCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('keeps ordinary roster and selected payroll available when only judge evidence is unconfirmed',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,judgeEvent:null,judgeEvidenceInvalid:true});
+  await login();
+  const region=screen.getByRole('region',{name:/심사위원 체험 현황/});
+  expect(within(region).getByText(/심사위원 행사 증빙을 확인하지 못했어요/)).toBeInTheDocument();
+  expect(within(region).queryByText('발급 기록')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
+  const single=within(screen.getByRole('row',{name:/STUONE/})).getByRole('button',{name:'월급 지급'});
+  await waitFor(()=>expect(single).toBeEnabled());
+  fireEvent.click(single);
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenLastCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});

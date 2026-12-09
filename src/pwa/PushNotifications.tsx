@@ -14,7 +14,7 @@ export function PushNavigation() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   useEffect(() => {
-    if (!pushEnvironment() || !('serviceWorker' in navigator)) return;
+    if (!pushEnvironment()) return;
     const receive = (event: MessageEvent) => {
       if (event.data?.type === 'PAYDAY_PUSH_OPEN' && event.source instanceof ServiceWorker) {
         void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -123,7 +123,7 @@ export function PushNotifications({ token, userId, settingsHost = null }: { toke
     }
     refresh.current = () => void tick();
     void pushApi.config(token, controller.signal).then(async result => {
-      if (controller.signal.aborted || (result.inAppEnabled ?? result.enabled) !== true) return;
+      if (controller.signal.aborted || result.enabled !== true) return;
       id = await preparePushDevice(userId, token);
       if (controller.signal.aborted) return;
       if (!id) { setConfigError(true); return; }
@@ -199,7 +199,7 @@ export function PushNotifications({ token, userId, settingsHost = null }: { toke
   }
 
   if (!config) return configError && isDashboard && settingsHost ? createPortal(<aside className="payday-push-settings" role="status"><span>기기 알림 설정을 확인하지 못했어요.</span><button type="button" onClick={() => { setConfigError(false); setConfigAttempt(value => value + 1); }}>다시 확인</button></aside>, settingsHost) : null;
-  const showSettings = location.pathname === '/dashboard' && config.enabled === true && supportsSystemPush() && !!config.vapidPublicKey && (notificationsEnabled || subscribed);
+  const showSettings = location.pathname === '/dashboard' && supportsSystemPush() && !!config.vapidPublicKey && (notificationsEnabled || subscribed);
   return <>
     {showSettings && settingsHost && createPortal(<aside className="payday-push-settings" aria-label="기기 푸시 알림 설정">
       <span className="payday-push-label"><Bell size={17} aria-hidden="true" />기기 푸시 알림</span>
