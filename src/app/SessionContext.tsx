@@ -5,6 +5,7 @@ type SessionContextValue = {
   isAuthenticated: boolean;
   liveAuth?: boolean;
   publicDemo?: boolean;
+  fixedPayroll?: boolean;
   sessionExpired?: boolean;
   expiryNoticeAcknowledged?: boolean;
   acknowledgeExpiryNotice?: () => void;

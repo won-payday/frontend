@@ -402,7 +402,7 @@ function ServiceApp({
   if ((judge || student) && !isAuthenticated) return <JudgeEntry audience={student ? 'student' : 'judge'} manual={judgeManual || sessionExpired} existing={judgeOtherSession} onComplete={completeJudge} onSwitch={switchJudge} />;
 
   return (
-    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, publicDemo, sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: publicDemo ? demoIdentity : session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
+    <SessionContext.Provider value={{ isAuthenticated, liveAuth: !teamPreview, publicDemo, fixedPayroll: (judge || student) && !!session && session !== true && (judge ? session.demoInvite === true : session.student === true && !session.demoInvite), sessionExpired, expiryNoticeAcknowledged, acknowledgeExpiryNotice, userId: publicDemo ? demoIdentity : session && session !== true ? session.user.id : undefined, expiredUserId, signIn, signOut }}>
       <QueryClientProvider client={queryClient}>
         <Router window={routerWindow} basename={publicDemo ? '/demo' : judge ? '/judge' : student ? '/student' : undefined} initialEntries={startAtSalary ? ['/dashboard'] : undefined}>
           {!teamPreview && <PushNavigation />}
