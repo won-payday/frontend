@@ -15,6 +15,12 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
+    // 기존 Chromium 전체 회귀는 유지하고 iOS 안내만 WebKit에서도 실행한다.
+    ...(process.env.CI || process.env.PAYDAY_WEBKIT_TEST === 'true' ? [{
+      name: 'webkit-ios',
+      testMatch: '**/ios-install.spec.ts',
+      use: { ...devices['iPhone 13'], defaultBrowserType: 'webkit' as const },
+    }] : []),
   ],
   webServer: manualServer
     ? undefined
