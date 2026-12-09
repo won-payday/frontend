@@ -174,10 +174,16 @@ export function SalaryEntry({
             moveCaretToEnd();
             return;
           }
+          const caretAtEnd =
+            input.selectionStart === input.value.length &&
+            input.selectionEnd === input.value.length;
+          const caretBeforeWon =
+            input.value.endsWith('원') &&
+            input.selectionStart === input.value.length - 1 &&
+            input.selectionEnd === input.value.length - 1;
           if (
             ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) ||
-            input.selectionStart !== input.value.length ||
-            input.selectionEnd !== input.value.length
+            (!caretAtEnd && !caretBeforeWon)
           ) {
             event.preventDefault();
             moveCaretToEnd();
