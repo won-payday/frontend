@@ -101,10 +101,13 @@ export async function logoutBrowserSession() {
 export type SignupInput = { loginId: string; password: string; name: string };
 
 // 비밀번호 확인 값은 화면에서만 비교하고 서버로 보내지 않는다.
-export async function signup(input: SignupInput, signal: AbortSignal): Promise<LoginData> {
+export async function signup(input: SignupInput, signal: AbortSignal, student = false): Promise<LoginData> {
   const body: SignupInput = { loginId: input.loginId, password: input.password, name: input.name.trim() };
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/signup', body, { signal, headers: authRequestHeaders() });
-  return readLoginData(data, 'Invalid signup response');
+  const headers = student ? { 'X-Payday-Student': '1', 'X-Payday-Browser': '1' } : authRequestHeaders();
+  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/signup', body, { signal, headers });
+  const session = readLoginData(data, 'Invalid signup response');
+  if (student && session.tokenType !== 'Cookie') throw new Error('Invalid student session');
+  return session;
 }
 
 export type SignupFailure =
