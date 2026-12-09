@@ -57,7 +57,7 @@ export function JudgeEntry({ audience = 'judge', manual, existing, onComplete, o
         void onSwitch().then(() => setStarted(true)).catch(() => setMessage('기존 로그인을 종료하지 못했어요.')).finally(() => setBusy(false));
       }}>기존 로그인 종료 후 계속</button>
     </> : started ? <>
-      <p role="status">{busy || !message ? '체험 계정을 준비하고 있어요.' : '접속을 확인해 주세요.'}</p>
+      <p role="status">{busy || !message ? (audience === 'student' ? '체험 계정을 준비하고 있어요. 동시 접속이 많으면 자동으로 다시 시도해요.' : '체험 계정을 준비하고 있어요.') : '접속을 확인해 주세요.'}</p>
       {message && <button type="button" className="button button--primary" disabled={busy} onClick={() => {
         running.current = false;
         setAttempt(value => value + 1);

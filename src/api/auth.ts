@@ -172,6 +172,52 @@ export async function enterJudge(signal: AbortSignal): Promise<LoginData> {
   return { ...next, demoInvite: true };
 }
 
+// 학생 80명 동시 진입: 브라우저에서만 제한된 지터 재시도, 서버 동시 처리량·공동 정원 유지.
+const STUDENT_RETRY_BUDGET_MS = 90_000;
+const STUDENT_MAX_ATTEMPTS = 24;
+
+function studentRetryable(error: unknown, entry: boolean) {
+  if (!isAxiosError<ApiResponse<unknown>>(error)) return false;
+  const status = error.response?.status;
+  const code = error.response?.data?.error?.code;
+  if (status === 429) return !code || code === 'SIGNUP_RATE_LIMIT';
+  return entry && status === 503;
+}
+
+async function studentRetryWait(error: unknown, attempt: number, deadline: number, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const jitter = 1000 + Math.random() * Math.min(4000, 1000 * (attempt + 1));
+  const raw = isAxiosError(error) ? error.response?.headers?.['retry-after'] : undefined;
+  const seconds = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : 0;
+  const delay = Math.max(jitter, seconds * 1000);
+  if (Date.now() + delay >= deadline) throw error;
+  await new Promise<void>((resolve, reject) => {
+    const abort = () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+      reject(signal.reason);
+    };
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', abort);
+      resolve();
+    }, delay);
+    signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) abort();
+  });
+}
+
+async function retryStudent<T>(work: (attempt: number) => Promise<T>, signal: AbortSignal, deadline: number, entry: boolean): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted();
+    try {
+      return await work(attempt);
+    } catch (error) {
+      if (attempt + 1 >= STUDENT_MAX_ATTEMPTS || !studentRetryable(error, entry)) throw error;
+      await studentRetryWait(error, attempt, deadline, signal);
+    }
+  }
+}
+
 /** 학생 공통 QR: 심사위원 권한 없이 서버에서 발급한 독립 학생 세션만 복원한다. */
 export async function enterStudent(signal: AbortSignal): Promise<LoginData> {
   const base = apiClient.defaults.baseURL || '/api/v1';
@@ -184,13 +230,25 @@ export async function enterStudent(signal: AbortSignal): Promise<LoginData> {
   await logoutBrowserSession();
   signal.throwIfAborted();
   const config = { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', 'X-Payday-Student': '1', Authorization: null } };
-  const prepared = await apiClient.post<ApiResponse<null>>('/auth/student/prepare', {}, config);
+  const deadline = Date.now() + STUDENT_RETRY_BUDGET_MS;
+  const prepared = await retryStudent(() => apiClient.post<ApiResponse<null>>('/auth/student/prepare', {}, config), signal, deadline, false);
   if (prepared.data.success !== true) throw new Error('Student preparation failed');
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/student/enter', {}, config);
-  const next = readLoginData(data, 'Invalid student response');
-  if (next.tokenType !== 'Cookie' || next.demoInvite) throw new Error('Invalid student session');
-  const confirmed = await restoreBrowserSession(signal);
-  if (!confirmed?.student || confirmed.demoInvite || confirmed.tokenType !== 'Cookie' || confirmed.user.id !== next.user.id)
-    throw new Error('Student session not confirmed');
-  return { ...next, student: true };
+  // 준비 쿠키를 새로 발급하지 않는다. 재시도 시 현재 세션을 다시 확인하고 동일 복구 자격으로 입장한다.
+  let issuedId: string | undefined;
+  return retryStudent(async attempt => {
+    if (attempt > 0) {
+      const current = await restoreBrowserSession(signal);
+      if (current?.student && !current.demoInvite && current.tokenType === 'Cookie' &&
+          (!issuedId || issuedId === current.user.id)) return current;
+      if (current) throw new Error('Existing session conflict');
+    }
+    const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/student/enter', {}, config);
+    const next = readLoginData(data, 'Invalid student response');
+    if (next.tokenType !== 'Cookie' || next.demoInvite || (issuedId && issuedId !== next.user.id)) throw new Error('Invalid student session');
+    issuedId = next.user.id;
+    const confirmed = await restoreBrowserSession(signal);
+    if (!confirmed?.student || confirmed.demoInvite || confirmed.tokenType !== 'Cookie' || confirmed.user.id !== next.user.id)
+      throw new Error('Student session not confirmed');
+    return { ...next, student: true };
+  }, signal, deadline, true);
 }

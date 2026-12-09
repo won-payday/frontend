@@ -103,3 +103,66 @@ it('학생 준비가 꺼져 있으면 일반 가입이나 심사위원 API로 �
   await expect(enterStudent(new AbortController().signal)).rejects.toBeDefined();
   expect(calls).toEqual([]);
 });
+
+it('일시적 429/503은 같은 준비 자격으로 재시도하고 새 prepare나 로그아웃을 하지 않는다', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    let prepared = 0;
+    let entered = 0;
+    let logout = 0;
+    const userId = 'student_retry';
+    server.use(
+      http.get(base + '/auth/session', () => entered >= 3
+        ? HttpResponse.json({ success: true, data: { userId, student: true }, error: null })
+        : new HttpResponse(null, { status: 401 })),
+      http.post(base + '/auth/logout', () => {
+        logout++;
+        return HttpResponse.json({ success: true, data: null, error: null });
+      }),
+      http.post(base + '/auth/student/prepare', () => {
+        prepared++;
+        return HttpResponse.json({ success: true, data: null, error: null });
+      }),
+      http.post(base + '/auth/student/enter', () => {
+        entered++;
+        if (entered === 1) return HttpResponse.json({ success: false, data: null, error: { code: 'SIGNUP_RATE_LIMIT' } }, { status: 429 });
+        if (entered === 2) return new HttpResponse(null, { status: 503 });
+        return HttpResponse.json({ success: true, data: { accessToken: null, tokenType: 'Cookie', expiresIn: 3600, user: { id: userId, name: '학생' } }, error: null });
+      }),
+    );
+    await expect(enterStudent(new AbortController().signal)).resolves.toMatchObject({ student: true, user: { id: userId } });
+    expect({ prepared, entered, logout }).toEqual({ prepared: 1, entered: 3, logout: 1 });
+  } finally { vi.restoreAllMocks(); }
+}, 10_000);
+
+it('전체 가입 정원 소진은 자동 재시도하지 않는다', async () => {
+  let enters = 0;
+  server.use(
+    http.get(base + '/auth/session', () => new HttpResponse(null, { status: 401 })),
+    http.post(base + '/auth/logout', () => HttpResponse.json({ success: true, data: null, error: null })),
+    http.post(base + '/auth/student/prepare', () => HttpResponse.json({ success: true, data: null, error: null })),
+    http.post(base + '/auth/student/enter', () => {
+      enters++;
+      return HttpResponse.json({ success: false, data: null, error: { code: 'SIGNUP_LIMIT_REACHED' } }, { status: 429 });
+    }),
+  );
+  await expect(enterStudent(new AbortController().signal)).rejects.toBeDefined();
+  expect(enters).toBe(1);
+});
+
+it('혼잡 대기 중 취소하면 후속 발급 요청을 보내지 않는다', async () => {
+  const controller = new AbortController();
+  let enters = 0;
+  server.use(
+    http.get(base + '/auth/session', () => new HttpResponse(null, { status: 401 })),
+    http.post(base + '/auth/logout', () => HttpResponse.json({ success: true, data: null, error: null })),
+    http.post(base + '/auth/student/prepare', () => HttpResponse.json({ success: true, data: null, error: null })),
+    http.post(base + '/auth/student/enter', () => {
+      enters++;
+      controller.abort();
+      return new HttpResponse(null, { status: 429 });
+    }),
+  );
+  await expect(enterStudent(controller.signal)).rejects.toBeDefined();
+  expect(enters).toBe(1);
+});
