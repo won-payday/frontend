@@ -355,10 +355,11 @@ function Run({ id, salaryId }: { id: string; salaryId: string }) {
                         void run.refetch();
                       },
                       false,
-                    );
+                    ).finally(() => setSelectingCandidateId(null));
                   }}
+                  aria-busy={selectingCandidateId === c.candidateId || undefined}
                 >
-                  이 배분안 선택
+                  {selectingCandidateId === c.candidateId ? '배분안을 선택하는 중…' : '이 배분안 선택'}
                 </button>
               </section>
             )) ?? <QuerySkeleton label="배분안을 불러오고 있어요." variant="card" />)
