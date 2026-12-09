@@ -3,10 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { SalaryEntry } from './SalaryEntry';
 
-function setup(requiredReserve: number | null | undefined, remainingMode = false) {
+function setup(requiredReserve: number | null | undefined, remainingMode = false, available = 2_300_000) {
   const onStart = vi.fn();
   render(<MemoryRouter><SalaryEntry salary={{ employer: '우리기획', creditedDate: '2026-12-08',
-    amount: 3_200_000, available: 2_300_000, requiredReserve }} remainingMode={remainingMode} onStart={onStart} /></MemoryRouter>);
+    amount: 3_200_000, available, requiredReserve }} remainingMode={remainingMode} onStart={onStart} /></MemoryRouter>);
   const field = screen.getByRole('textbox', { name: '나눌 금액' });
   const submit = screen.getByRole('button', { name: remainingMode ? '남은 돈 나눠 보기' : '내 월급 나눠 보기' });
   const enter = (amount: string) => {
@@ -77,3 +77,28 @@ it('10자리 금액을 생략하지 않고 표시하며 상한 초과는 차단�
   expect(field).toHaveValue('9,999,999,999원');
   expect(submit).toBeDisabled();
 });
+
+it('입력칸에 포커스한 상태에서도 쉼표와 원을 유지한다', () => {
+  const { field } = setup(0);
+  fireEvent.focus(field);
+  expect(field).toHaveValue('2,300,000원');
+  fireEvent.change(field, { target: { value: '1234567' } });
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue('1,234,567원');
+});
+
+it('0원은 안내 문구로 표시하고 0 또는 00만으로 금액을 만들지 않는다', () => {
+  const { field, submit } = setup(0, false, 0);
+  expect(field).toHaveValue('');
+  expect(field).toHaveAttribute('placeholder', '금액을 입력하세요.');
+
+  fireEvent.click(screen.getByRole('button', { name: '0' }));
+  fireEvent.click(screen.getByRole('button', { name: '00' }));
+  expect(field).toHaveValue('');
+
+  fireEvent.focus(field);
+  fireEvent.change(field, { target: { value: '00' } });
+  expect(field).toHaveValue('');
+  expect(submit).toBeDisabled();
+});
+
