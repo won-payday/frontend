@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useIsFetching } from '@tanstack/react-query';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { LoadingState } from './LoadingState';
 import './route-loading-overlay.css';
@@ -17,10 +17,16 @@ export function RouteLoadingOverlay() {
 }
 
 function RouteLoadingForLocation() {
+  const queryCache = useQueryClient().getQueryCache();
   const pendingInitialQueries = useIsFetching({
     type: 'active',
-    predicate: query => query.state.data === undefined,
+    predicate: query => query.state.data === undefined && query.queryKey[0] !== 'auth-profile',
   });
+  const hasFailedInitialQuery = useSyncExternalStore(
+    listener => queryCache.subscribe(listener),
+    () => queryCache.getAll().some(query => query.isActive() && query.state.data === undefined && query.state.status === 'error' && query.queryKey[0] !== 'auth-profile'),
+    () => false,
+  );
   const hasPendingInitialQueries = pendingInitialQueries > 0;
   const [tracking, setTracking] = useState(true);
   const [visible, setVisible] = useState(false);
@@ -42,7 +48,7 @@ function RouteLoadingForLocation() {
     return () => window.clearTimeout(timer);
   }, [hasPendingInitialQueries, tracking, visible]);
 
-  if (!visible) return null;
+  if (!visible || hasFailedInitialQuery) return null;
 
   return (
     <div className="app-route-loading" role="presentation">
@@ -50,3 +56,4 @@ function RouteLoadingForLocation() {
     </div>
   );
 }
+
