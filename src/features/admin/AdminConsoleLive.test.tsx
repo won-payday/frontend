@@ -1,0 +1,237 @@
+// @vitest-environment-options {"url":"https://admin.example.invalid/admin"}
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { adminApi, AdminApiError, type AdminUser, type AdminPage, type AdminPreview, type ResetRow, type ResetPreview } from '../../api/admin';
+import AdminConsoleLive from './AdminConsoleLive';
+import { focusManager } from '@tanstack/react-query';
+
+const token='T'.repeat(43);
+const user:AdminUser={userId:'user_1',displayName:'STUONE',role:'STUDENT',persona:'P01',accountActive:true,presence:'UNKNOWN',lastSeenAt:null,setupEvidence:'RECORDED_COMPLETE',salaryNotifications:null,devicePushRegistered:false,payrollStatus:'CHECK_REQUIRED',amountKrw:3200000,notificationStatus:'NOT_APPLICABLE'};
+const page:AdminPage={registeredUsers:13,onlineUsers:null,presenceEnabled:false,observedAt:'2026-12-09T07:00:00+09:00',nextCursor:null,users:[user]};
+const operationId='d2719b49-68f0-4b2b-bdd2-283046283b7c';
+const offer=():AdminPreview=>({operationId,demoDate:'2026-12-09',expiresAtEpochSeconds:Math.floor(Date.now()/1000)+120,candidates:[{userId:'user_1',role:'STUDENT',persona:'P01',status:'READY',reason:null,amountKrw:3200000}],eligibleCount:1,ticket:'synthetic-ticket'});
+beforeEach(()=>{
+  vi.spyOn(adminApi,'session').mockResolvedValue({authenticated:true,expiresAtEpochSeconds:Math.floor(Date.now()/1000)+3600});
+  vi.spyOn(adminApi,'users').mockResolvedValue(page);
+  vi.spyOn(adminApi,'preview').mockImplementation(async()=>offer());
+  vi.spyOn(adminApi,'confirm').mockResolvedValue({operationId,demoDate:'2026-12-09',results:[{userId:'user_1',state:'PAID',reason:null,amountKrw:3200000,salaryId:'synthetic',creditedAt:'2026-12-09T07:01:00+09:00',notificationStatus:'NOT_OPTED_IN'}]});
+  if(!HTMLDialogElement.prototype.showModal)Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.setAttribute('open','');}});
+});
+afterEach(()=>vi.restoreAllMocks());
+
+async function login(){
+  render(<AdminConsoleLive/>);
+  fireEvent.change(screen.getByLabelText('관리자 자격'),{target:{value:token}});
+  fireEvent.click(screen.getByRole('button',{name:'운영자 인증'}));
+  await screen.findByText('STUONE');
+}
+it('shows real server students and unknown presence, not preview records; preview and confirm are separate',async()=>{
+  await login();
+  expect(screen.getByText('상세 승인 학생 1명 포함')).toBeInTheDocument();
+  expect(screen.getByText('학생 · P01')).toBeInTheDocument();
+  expect(screen.getByText('미설정')).toBeInTheDocument();
+  expect(screen.getByText('검산 필요',{selector:'span.ac-status'})).toBeInTheDocument();
+  expect(screen.queryByText('심사위원 01')).not.toBeInTheDocument();
+  const row=screen.getByRole('row',{name:/STUONE/});
+  fireEvent.click(within(row).getByRole('button',{name:'월급 지급'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button',{name:'1명 월급 지급'}));
+  await screen.findByText(/서버 지급 결과를 확인했어요/);
+  expect(adminApi.confirm).toHaveBeenCalledTimes(1);
+  expect(adminApi.users).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText('실시간 공지')).not.toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'초기화 대상 조회'})).toBeInTheDocument();
+});
+it('keeps a last successful snapshot on a 429 and stops writes',async()=>{
+  await login();
+  vi.mocked(adminApi.users).mockRejectedValue(new AdminApiError(429));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'수동 갱신'})).toBeEnabled());
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByText(/요청 한도에 도달했어요/);
+  expect(screen.getByText('STUONE')).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('blocks another payment after response loss until operator checks the ledger',async()=>{
+  await login();
+  vi.mocked(adminApi.confirm).mockRejectedValue(new AdminApiError(0));
+  fireEvent.click(screen.getByRole('button',{name:'전체 월급 지급'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'ALL',userIds:[]});
+  fireEvent.click(within(dialog).getByRole('button',{name:'1명 월급 지급'}));
+  await screen.findByText(/지급 결과를 확인하지 못했어요/);
+  expect(screen.getByRole('button',{name:'전체 월급 지급'})).toBeDisabled();
+  expect(adminApi.confirm).toHaveBeenCalledTimes(1);
+});
+
+it('automatically refreshes the active administrator tab without another click',async()=>{
+  focusManager.setFocused(true);
+  try {
+    await login();
+    const latest={...page,registeredUsers:14,observedAt:'2026-12-09T07:00:05+09:00'};
+    vi.mocked(adminApi.users).mockResolvedValue(latest);
+    await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(2),{timeout:9000});
+    await waitFor(()=>expect(screen.getByText('14',{selector:'strong'})).toBeInTheDocument());
+    expect(adminApi.preview).not.toHaveBeenCalled();
+    expect(adminApi.confirm).not.toHaveBeenCalled();
+  } finally { focusManager.setFocused(undefined); }
+},15000);
+it('hides previously displayed private account details after administrator authorization is rejected',async()=>{
+  await login();
+  vi.mocked(adminApi.users).mockRejectedValue(new AdminApiError(401));
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByRole('heading',{name:'관리자 인증을 다시 확인해 주세요'});
+  expect(screen.queryByText('STUONE')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'전체 월급 지급'})).not.toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+const resetRow:ResetRow={userId:'user_2',displayName:'NORMAL01',status:'READY',baselineDate:'2026-12-09',generation:0};
+const unavailableRow:ResetRow={userId:'user_3',displayName:'NORMAL02',status:'NO_BASELINE',baselineDate:null,generation:null};
+const resetOffer=(rows:ResetRow[],ticket:string|null):ResetPreview=>({operationId,businessDate:'2026-12-09',expiresAtEpochSeconds:Math.floor(Date.now()/1000)+120,candidates:rows,eligibleCount:rows.filter(r=>r.status==='READY').length,ticket});
+function mockReset(){
+  vi.spyOn(adminApi,'resetUsers').mockResolvedValue({registeredUsers:2,businessDate:'2026-12-09',nextCursor:null,users:[resetRow,unavailableRow]});
+  vi.spyOn(adminApi,'resetPreview').mockResolvedValue(resetOffer([resetRow],'synthetic-reset-ticket'));
+  vi.spyOn(adminApi,'resetConfirm').mockResolvedValue({operationId,businessDate:'2026-12-09',results:[{userId:'user_2',generation:1,state:'RESET'}]});
+}
+it('allows an ordinary registered customer reset only after explicit confirmation',async()=>{
+  mockReset();await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  const row=await screen.findByRole('row',{name:/NORMAL01/});
+  fireEvent.click(within(row).getByRole('button',{name:'개인 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_2']});
+  const button=within(dialog).getByRole('button',{name:'1명 초기화 확정'});
+  expect(button).toBeDisabled();
+  expect(adminApi.resetConfirm).not.toHaveBeenCalled();
+  fireEvent.change(within(dialog).getByLabelText('초기화 확인 문구'),{target:{value:'초기화'}});
+  fireEvent.click(button);
+  await screen.findByText(/1명 초기화 완료. 해당 고객은 다시 로그인해야 해요/);
+  expect(adminApi.resetConfirm).toHaveBeenCalledWith(token,expect.objectContaining({ticket:'synthetic-reset-ticket'}),'초기화');
+});
+it('does not silently omit unregistered baseline accounts from an all reset',async()=>{
+  mockReset();vi.mocked(adminApi.resetPreview).mockResolvedValue(resetOffer([resetRow,unavailableRow],null));await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  await screen.findByText('NORMAL02');
+  fireEvent.click(screen.getByRole('button',{name:'전체 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'ALL',userIds:[]});
+  expect(within(dialog).getByText('최초 원본 미등록')).toBeInTheDocument();
+  expect(within(dialog).getByLabelText('초기화 확인 문구')).toBeDisabled();
+  expect(within(dialog).getByRole('button',{name:'2명 초기화 확정'})).toBeDisabled();
+  expect(adminApi.resetConfirm).not.toHaveBeenCalled();
+});
+it('passes selected reset customers explicitly and locks after response loss',async()=>{
+  mockReset();vi.mocked(adminApi.resetConfirm).mockRejectedValue(new AdminApiError(0));await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  await screen.findByText('NORMAL01');
+  fireEvent.click(screen.getByLabelText('NORMAL01 초기화 선택'));
+  fireEvent.click(screen.getByRole('button',{name:'선택 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_2']});
+  fireEvent.change(within(dialog).getByLabelText('초기화 확인 문구'),{target:{value:'초기화'}});
+  fireEvent.click(within(dialog).getByRole('button',{name:'1명 초기화 확정'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'전체 초기화'})).toBeDisabled());
+  expect(adminApi.resetConfirm).toHaveBeenCalledTimes(1);
+});
+
+const judge:AdminUser={...user,userId:'user_2',displayName:'JUDGE02',role:'JUDGE',persona:'P02',presence:'ONLINE',salaryNotifications:false};
+it('retains selected IDs through type, search and sorting changes',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user,judge]});
+  vi.mocked(adminApi.preview).mockImplementation(async()=>{const value=offer();return {...value,eligibleCount:2,candidates:[...value.candidates,{...value.candidates[0],userId:'user_2',role:'JUDGE',persona:'P02'}]};});
+  await login();
+  fireEvent.click(screen.getByLabelText('STUONE 선택'));
+  fireEvent.click(screen.getByRole('button',{name:/심사·발표 등/}));
+  expect(screen.getByText('필터 밖 선택 1명 포함')).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('JUDGE02 선택'));
+  fireEvent.change(screen.getByLabelText('사용자 정렬'),{target:{value:'presence'}});
+  fireEvent.change(screen.getByLabelText('사용자 검색'),{target:{value:'JUDGE02'}});
+  fireEvent.click(screen.getByRole('button',{name:'선택 월급 지급'}));
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_1','user_2']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('blocks a selected payment when a refreshed roster loses a selected account',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user,judge]});
+  await login();
+  fireEvent.click(screen.getByLabelText('STUONE 선택'));
+  fireEvent.click(screen.getByLabelText('JUDGE02 선택'));
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user]});
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await screen.findByText(/선택한 1명이 최신 승인 목록에 없어요/);
+  expect(screen.getByRole('button',{name:'선택 월급 지급'})).toBeDisabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'누락된 선택 해제'}));
+  fireEvent.click(screen.getByRole('button',{name:'선택 월급 지급'}));
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+});
+it('treats unknown presence and unset consent separately, and navigation does not request a payment',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user,judge]});
+  await login();
+  fireEvent.click(within(screen.getByRole('complementary',{name:'관리자 메뉴'})).getByRole('button',{name:'월급 지급'}));
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('상태 필터'),{target:{value:'unknown'}});
+  expect(screen.getByRole('row',{name:/STUONE/})).toBeInTheDocument();
+  expect(screen.queryByRole('row',{name:/JUDGE02/})).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('상태 필터'),{target:{value:'no-consent'}});
+  expect(screen.getByRole('row',{name:/JUDGE02/})).toBeInTheDocument();
+  expect(screen.queryByRole('row',{name:/STUONE/})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'전체 월급 지급'}));
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'ALL',userIds:[]});
+});
+
+it('keeps reset selections on other pages and previews the exact requested IDs',async()=>{
+  mockReset();
+  const next:ResetRow={...resetRow,userId:'user_4',displayName:'NORMAL04'};
+  vi.mocked(adminApi.resetUsers).mockImplementation(async(_token,cursor)=>({
+    registeredUsers:2,businessDate:'2026-12-09',nextCursor:cursor===null?'user_2':null,users:cursor===null?[resetRow]:[next],
+  }));
+  vi.mocked(adminApi.resetPreview).mockResolvedValue(resetOffer([resetRow,next],'synthetic-reset-ticket'));
+  await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  await screen.findByText('NORMAL01');
+  fireEvent.click(screen.getByLabelText('NORMAL01 초기화 선택'));
+  fireEvent.click(screen.getByRole('button',{name:'다음 페이지'}));
+  await screen.findByText('NORMAL04');
+  expect(screen.getByText('다른 페이지·필터 밖 1명 포함')).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('NORMAL04 초기화 선택'));
+  fireEvent.click(screen.getByRole('button',{name:'이전 페이지'}));
+  await screen.findByText('NORMAL01');
+  expect(screen.getByLabelText('NORMAL01 초기화 선택')).toBeChecked();
+  fireEvent.click(screen.getByRole('button',{name:'선택 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(within(dialog).getByText('선택 2명')).toBeInTheDocument();
+  expect(adminApi.resetPreview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_2','user_4']});
+  expect(adminApi.resetConfirm).not.toHaveBeenCalled();
+});
+it('requires an explicit selection change when a reset target becomes blocked',async()=>{
+  mockReset();await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  await screen.findByText('NORMAL01');
+  fireEvent.click(screen.getByLabelText('NORMAL01 초기화 선택'));
+  vi.mocked(adminApi.resetUsers).mockResolvedValue({registeredUsers:2,businessDate:'2026-12-09',nextCursor:null,users:[{...resetRow,status:'WORK_UNRESOLVED'},unavailableRow]});
+  fireEvent.click(screen.getByRole('button',{name:'대상 갱신'}));
+  await screen.findByText(/선택 계정 1명이 초기화 차단 상태로 바뀌었어요/);
+  expect(screen.getByRole('button',{name:'선택 초기화'})).toBeDisabled();
+  expect(adminApi.resetPreview).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'차단된 선택 해제'}));
+  expect(screen.getByLabelText('NORMAL01 초기화 선택')).not.toBeChecked();
+});
+it('keeps the successful reset result in this operator session after closing its roster',async()=>{
+  mockReset();await login();
+  fireEvent.click(screen.getByRole('button',{name:'초기화 대상 조회'}));
+  const row=await screen.findByRole('row',{name:/NORMAL01/});
+  fireEvent.click(within(row).getByRole('button',{name:'개인 초기화'}));
+  const dialog=await screen.findByRole('dialog');
+  fireEvent.change(within(dialog).getByLabelText('초기화 확인 문구'),{target:{value:'초기화'}});
+  fireEvent.click(within(dialog).getByRole('button',{name:'1명 초기화 확정'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'초기화 관리 닫기'})).toBeEnabled());
+  expect(adminApi.users).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button',{name:'초기화 관리 닫기'}));
+  expect(await screen.findByText('2026-12-09 · 데이터 초기화 · 1명')).toBeInTheDocument();
+  expect(screen.getByText('초기화 완료 · 재로그인 필요')).toBeInTheDocument();
+});
