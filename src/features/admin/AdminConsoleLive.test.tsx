@@ -290,7 +290,7 @@ it('announces increased registration and newly observed online accounts only aft
   vi.mocked(adminApi.users).mockResolvedValue(latest);
   fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
   const notice=await screen.findByRole('region',{name:'사용자 변화 알림'});
-  expect(within(notice).getByText('등록 사용자 수 1명 증가 · 새로 접속 중으로 관측된 계정 2명')).toBeInTheDocument();
+  expect(within(notice).getByText('등록 인원 증가 합계 1명 · 접속 중 전환 관측 2건')).toBeInTheDocument();
   expect(screen.getByText('MEMBER02')).toBeInTheDocument();
   const refresh=within(notice).getByRole('button',{name:'지금 새로고침'});
   await waitFor(()=>expect(refresh).toBeEnabled());
@@ -319,5 +319,39 @@ it('does not announce a false online event on first observation, presence enable
   fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
   await screen.findByText(/요청 한도에 도달했어요/);
   expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('accumulates observed changes until dismissed, counting reconnections as transitions rather than unique people',async()=>{
+  const initial:AdminPage={...page,presenceEnabled:true,onlineUsers:0,users:[{...user,presence:'OFFLINE'}]};
+  vi.mocked(adminApi.users).mockResolvedValue(initial);
+  await login();
+  const refreshTo=async(next:AdminPage)=>{
+    vi.mocked(adminApi.users).mockResolvedValue(next);
+    const button=screen.getByRole('button',{name:'수동 갱신'});
+    await waitFor(()=>expect(button).toBeEnabled());
+    const calls=vi.mocked(adminApi.users).mock.calls.length;
+    fireEvent.click(button);
+    await waitFor(()=>expect(adminApi.users).toHaveBeenCalledTimes(calls+1));
+    await waitFor(()=>expect(button).toBeEnabled());
+  };
+  const first:AdminPage={...initial,registeredUsers:14,onlineUsers:1,
+    observedAt:'2026-12-09T07:00:05+09:00',users:[{...user,presence:'ONLINE'}]};
+  await refreshTo(first);
+  const notice=await screen.findByRole('region',{name:'사용자 변화 알림'});
+  expect(within(notice).getByText('등록 인원 증가 합계 1명 · 접속 중 전환 관측 1건')).toBeInTheDocument();
+  // 이전 관측 또는 같은 관측의 재수신은 중복 집계하지 않는다.
+  await refreshTo({...first,registeredUsers:15});
+  expect(within(notice).getByText('등록 인원 증가 합계 1명 · 접속 중 전환 관측 1건')).toBeInTheDocument();
+  await refreshTo({...initial,registeredUsers:12,observedAt:'2026-12-09T07:00:10+09:00'});
+  expect(within(notice).getByText('등록 인원 증가 합계 1명 · 접속 중 전환 관측 1건')).toBeInTheDocument();
+  await refreshTo({...first,registeredUsers:14,observedAt:'2026-12-09T07:00:15+09:00'});
+  expect(within(notice).getByText('등록 인원 증가 합계 3명 · 접속 중 전환 관측 2건')).toBeInTheDocument();
+  fireEvent.click(within(notice).getByRole('button',{name:'사용자 변화 알림 닫기'}));
+  expect(screen.queryByRole('region',{name:'사용자 변화 알림'})).not.toBeInTheDocument();
+  await refreshTo({...first,registeredUsers:15,observedAt:'2026-12-09T07:00:20+09:00'});
+  const fresh=await screen.findByRole('region',{name:'사용자 변화 알림'});
+  expect(within(fresh).getByText('등록 인원 증가 합계 1명')).toBeInTheDocument();
+  expect(adminApi.preview).not.toHaveBeenCalled();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });

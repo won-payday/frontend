@@ -35,7 +35,17 @@ function detectRosterChange(previous:AdminPage,next:AdminPage):RosterChange|null
   return registeredIncrease||newlyOnline?{registeredIncrease,newlyOnline,observedAt:next.observedAt}:null;
 }
 
-/** 성공한 전체 목록 사이의 관측 변화만 안내한다. 실제 접속 이벤트나 즉시 전송을 의미하지 않는다. */
+function accumulateRosterChange(previous:RosterChange|null,change:RosterChange|null):RosterChange|null {
+  if(!change)return previous;
+  if(!previous)return change;
+  return {
+    registeredIncrease:previous.registeredIncrease+change.registeredIncrease,
+    newlyOnline:previous.newlyOnline+change.newlyOnline,
+    observedAt:change.observedAt,
+  };
+}
+
+/** 성공한 전체 목록 사이의 관측 변화를 닫기 전까지 누적한다. 실제 접속 이벤트나 즉시 전송을 의미하지 않는다. */
 function AdminRosterNotice({page,refreshDisabled,refreshing,onRefresh,onView}:{
   page:AdminPage;refreshDisabled:boolean;refreshing:boolean;onRefresh:()=>void;onView:()=>void;
 }) {
@@ -43,7 +53,7 @@ function AdminRosterNotice({page,refreshDisabled,refreshing,onRefresh,onView}:{
   if(page!==observation.received){
     const newer=Date.parse(page.observedAt)>Date.parse(observation.baseline.observedAt);
     setObservation({received:page,baseline:newer?page:observation.baseline,
-      notice:(newer?detectRosterChange(observation.baseline,page):null)??observation.notice});
+      notice:accumulateRosterChange(observation.notice,newer?detectRosterChange(observation.baseline,page):null)});
   }
   const notice=observation.notice;
   if(!notice)return null;
@@ -51,9 +61,9 @@ function AdminRosterNotice({page,refreshDisabled,refreshing,onRefresh,onView}:{
     <div className="ac-roster-notice-copy" role="status">
       <span className="ac-roster-notice-icon"><Bell size={19} aria-hidden="true"/></span>
       <div><strong>새로운 가입·접속 소식</strong>
-        <p>{[notice.registeredIncrease>0?'등록 사용자 수 '+notice.registeredIncrease+'명 증가':'',
-          notice.newlyOnline>0?'새로 접속 중으로 관측된 계정 '+notice.newlyOnline+'명':''].filter(Boolean).join(' · ')}</p>
-        <small>{time(notice.observedAt)} · 성공한 조회에서 감지했어요. 목록에는 이미 반영됐어요.</small>
+        <p>{[notice.registeredIncrease>0?'등록 인원 증가 합계 '+notice.registeredIncrease+'명':'',
+          notice.newlyOnline>0?'접속 중 전환 관측 '+notice.newlyOnline+'건':''].filter(Boolean).join(' · ')}</p>
+        <small>최근 변화 {time(notice.observedAt)} · 목록에 이미 반영됐어요. 닫기 전까지 관측된 증가·전환을 누적하며 재접속은 다시 집계해요.</small>
       </div>
     </div>
     <div className="ac-roster-notice-actions">
