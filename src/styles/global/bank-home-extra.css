@@ -9,7 +9,7 @@
 
 /* 추천서비스 영역: 실제 앱 비율(390px 기준 카드 폭 275px, 왼쪽 여백 16px, 카드 간격 12px) */
 .bank-home-page .home-recommendations .home-recommendation-list { gap: 12px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
-.bank-home-page .home-recommendation-card--stack { flex: 0 0 calc((100% + 32px) * .705); grid-template-rows: repeat(3, auto); align-content: center; row-gap: 24px; padding: 20px 16px; }
+.bank-home-page .home-recommendation-card--stack { flex: 0 0 calc((100% + 32px) * .705); grid-template-rows: repeat(3, minmax(44px, 1fr)); align-content: center; row-gap: 24px; padding: 20px 16px; }
 .bank-home-page .home-recommendation-card--stack .home-stack-row { min-height: 44px; gap: 8px; }
 .bank-home-page .home-recommendation-card--stack .home-stack-icon { width: 44px; height: 44px; }
 .bank-home-page .home-recommendation-card--stack .home-stack-icon img { width: 31px; height: 31px; }

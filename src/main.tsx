@@ -1,6 +1,7 @@
-import { StrictMode, Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
+import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { DesktopPresentation } from './components/layout/DesktopPresentation';
 import { takeJudgeInvite } from './app/judgeInvite';
 import './styles/global.css';
 import './styles/payday.css';
@@ -40,9 +41,7 @@ function PhoneFrame() {
     resize();
     return () => window.removeEventListener('resize', resize);
   }, []);
-  return <main className="phone-preview-stage">
-    <iframe data-payday-phone-frame title="페이데이 휴대폰 화면" src={source} style={{ '--preview-scale': scale } as CSSProperties} />
-  </main>;
+  return <DesktopPresentation source={source} scale={scale} />;
 }
 
 createRoot(document.getElementById('root')!).render(

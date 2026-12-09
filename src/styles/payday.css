@@ -188,27 +188,6 @@
 .payday-action-buttons:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }
 .payday-action-buttons > .button { width: 100%; }
 
-.phone-preview-stage {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: var(--c-bg);
-}
-.phone-preview-stage iframe {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: block;
-  width: 390px;
-  height: 844px;
-  transform: translate(-50%, -50%) scale(var(--preview-scale, 1));
-  border: 0;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 12px 40px #193b5a20;
-  overflow: hidden;
-}
-
 /* 겨울 WON 아이콘(won_bank.png). 원본 1024px 이미지 바깥에 체크무늬가 픽셀로 그려져 있어,
    둥근 사각형 본체(가로 122~921, 세로 109~886px)만 보이게 잘라 쓴다. 이미지는 원본 비율(정사각) 그대로.
    헤더: 보이는 본체가 약 24px이 되도록 31.4px로 두고(모서리 체크무늬가 남지 않게 본체 가장자리 1%를 함께 자름), 잘린 여백만큼 바깥 여백을 줄인다. */
