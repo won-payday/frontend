@@ -38,11 +38,7 @@
 .desktop-presentation__team { display: flex; align-items: center; gap: 10px; }
 .desktop-presentation__woori { display: block; flex: none; width: auto; height: 20px; }
 .desktop-presentation__separator { width: 1px; height: 24px; background: #c5d9ea; margin-inline: 6px; flex: none; }
-.desktop-presentation__mark { width: 32px; height: 24px; flex: none; }
-.desktop-presentation__wordmark { color: var(--desktop-blue); font-size: 17px; font-weight: 900; letter-spacing: .01em; white-space: nowrap; line-height: 1; }
-.desktop-presentation__wordmark > span:last-child { font-weight: 800; color: #22b8ee; margin-left: 4px; }
-.desktop-presentation__wordmark-o { position: relative; }
-.desktop-presentation__wordmark-o::after { content: ''; position: absolute; width: .22em; height: .22em; border-radius: 50%; background: #22c0f2; box-shadow: 0 0 0 .06em #fff; right: .2em; top: .3em; }
+.desktop-presentation__team .desktop-presentation__payday-logo { flex: 0 1 178px; min-width: 0; width: 178px; }
 .desktop-presentation__hero { align-self: center; min-width: 0; }
 .desktop-presentation__eyebrow { display: inline-block; font-size: 14px; font-weight: 800; color: var(--desktop-blue); background: #e3f1fd; border-radius: 999px; padding: 6px 12px; }
 .desktop-presentation__hero h1 { margin: 28px 0 0; font-size: clamp(26px, 2.3vw, 36px); line-height: 1.35; font-weight: 750; letter-spacing: -.03em; color: #2a4a63; word-break: keep-all; }
