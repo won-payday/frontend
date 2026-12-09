@@ -15,6 +15,7 @@ export function AdminJudgePanel({page,stale,onView}:{page:AdminPage|undefined;st
     .sort((a,b)=>a.displayName.localeCompare(b.displayName,'ko')||a.userId.localeCompare(b.userId));
   const incomplete=!!event&&rows.length!==event.registeredAccounts;
   const currentOnline=page?.presenceEnabled?rows.filter(row=>row.presence==='ONLINE').length:null;
+  const unobserved=page?.presenceEnabled?rows.filter(row=>row.presence==='UNKNOWN').length:null;
   const completed=rows.filter(row=>row.setupEvidence==='RECORDED_COMPLETE').length;
   const analyzed=rows.filter(row=>row.judge?.analysisStatus==='READY').length;
   return <section className="ac-panel ac-judge-panel" id="ac-judges" aria-labelledby="ac-judge-title">
@@ -24,10 +25,12 @@ export function AdminJudgePanel({page,stale,onView}:{page:AdminPage|undefined;st
         <p>발표용 공통 QR 1개 · 예상 심사위원 {EXPECTED_JUDGES}명</p></div>
       <span className={'ac-status '+(event&&!stale?'ready':'waiting')}>{stale?'마지막 성공 조회':event?'행사 설정 확인':'행사 미확인'}</span>
     </div>
-    {!event?<p className="ac-judge-empty">현재 행사 정보가 없어요. 공통 QR 운영이 비활성화되었거나 서버 설정 또는 연결을 확인해야 해요. 발급·접속 수를 0명으로 간주하지 않습니다.</p>:<>
+    {!event?<p className="ac-judge-empty" role="status">{page?.judgeEvidenceInvalid
+      ?'심사위원 행사 증빙을 확인하지 못했어요. 현황은 미확인으로 표시하고 일반 사용자 관리는 계속 이용할 수 있어요.'
+      :'현재 행사 정보가 없어요. 공통 QR 운영이 비활성화되었거나 서버 설정 또는 연결을 확인해야 해요. 발급·접속 수를 0명으로 간주하지 않습니다.'}</p>:<>
       <div className="ac-judge-metrics">
         <div><span><Users size={15}/> 발급 기록</span><strong>{event.registeredAccounts}<small> / {EXPECTED_JUDGES}명 목표</small></strong></div>
-        <div><span><Activity size={15}/> 현재 접속</span><strong>{currentOnline===null?'미확인':currentOnline+'명'}</strong></div>
+        <div><span><Activity size={15}/> 현재 접속</span><strong>{currentOnline===null?'미확인':currentOnline+'명'}</strong>{unobserved!==null&&<small className="ac-judge-unobserved">미관측 {unobserved}명</small>}</div>
         <div><span><CheckCircle2 size={15}/> 최초 설정 완료</span><strong>{completed}명</strong></div>
         <div><span><CheckCircle2 size={15}/> AI 분석 준비 완료</span><strong>{analyzed}명</strong></div>
       </div>

@@ -90,3 +90,10 @@ Node 24, 기존 의존성 그대로 npm ci 후 npm run dev, 브라우저에서 h
 
 - 전체 승인 후보가 50명 초과일 때 BE는 ALL preview를 409 ADMIN_BATCH_LIMIT로 거절하며 부분 확인권/지급 없음. 이 알려진 오류만 기존 인증 만료/503 및 불확실한 요청과 구분하여 '50명 이하씩 선택' 안내. 조회/관리자 세션을 유지하고 개인·선택 검산을 즉시 이용 가능. 서버의 오류 메시지 원문은 표시하지 않는다. 기타 오류는 기존 보수적 정지 유지. API·컴포넌트 회귀 각각 1건 추가. 기존 50명 선택 상한과 금융 확인권 불변.
 - 관리자 일반/학생 상세 범위 확대는 사용자 확정 요구에 따른 의도된 변경이며 미검증·비활성은 집계만 유지. 관리자 승인 HTTPS 경계와 팀의 모의 식별정보 최소화 합의/실제 300명 부하 게이트는 BE #210 문서 기준. #249의 API-33 학생 헤더 및 #283/#285의 STUDENT/nullable judgeEvent/judge 계약 정적 대조; 실제 통합 및 운영 승인 미수행.
+
+## 12/09 심사위원 전용 현황판 리뷰 후속
+
+- BE #210 f4c4d43 병합 완료. #217 이후 양쪽 실제 유한 행사 기간이 설정되어야 judgeEvent/행 judge를 제공한다. 관측 ON이라도 heartbeat 없는 UNKNOWN 계정이 존재한다. 확인된 행사 상세의 ONLINE 수와 UNKNOWN(미관측) 수를 별도 표시한다. 관측 OFF는 미확인, UNKNOWN을 OFFLINE으로 해석하지 않는다.
+- 기본 roster와 읽기 전용 심사위원 증빙을 별도 검증한다. judgeEvent/행 judge의 형식·role/자동 별칭/페르소나·기간 불일치가 하나라도 있으면 행사 및 모든 행의 judge를 제거하고 UI에 증빙 미확인 안내(judgeEvidenceInvalid는 FE 내부 표시 플래그, 서버 필드 아님). 기본 검증에 성공한 전체 사용자 목록·서버 역할·급여 상태는 보존. 인증/기본 행/schema/cursor/중복/등록 수/전송 실패와 preview/confirm 검증은 기존 fail closed 유지. 부분 행사 집계나 지급 승인 추론 없음.
+- 예상 심사위원 4명은 src/features/admin/AdminJudgePanel.tsx의 EXPECTED_JUDGES 상수(이번 행사 UI 목표값)에서 변경한다. 실제 서버 발급 한도 judgeEvent.maxAccounts와 별개이며 FE 상수로 정원/접근 권한을 제어하지 않는다. 변경 시 해당 목표 문구/경고 테스트도 함께 확인한다.
+- 이전 b92a8bc의 CI 성공과 사용자 로컬 가상 API 화면 확인은 이전 SHA의 이력이다. 최신 develop 병합 후 신규 CI 및 새 UI/실제 DEV 검증은 별도. 300명 부하 및 팀 운영 승인 조건 유지.

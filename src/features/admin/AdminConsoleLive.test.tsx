@@ -362,7 +362,7 @@ it('shows only current common QR judge evidence, event counts, status and four-a
   const common:AdminUser={...user,userId:'user_11',displayName:'심사위원01',role:'JUDGE',persona:'P03',
     presence:'ONLINE',judge:detail,payrollStatus:'NO_APPROVED_SOURCE',amountKrw:null};
   const other:AdminUser={...user,userId:'user_12',displayName:'FIXEDJUDGE',role:'JUDGE'};
-  const second:AdminUser={...common,userId:'user_13',displayName:'심사위원02',presence:'RECENT',
+  const second:AdminUser={...common,userId:'user_13',displayName:'심사위원02',presence:'UNKNOWN',
     setupEvidence:'NOT_RECORDED',judge:{...detail,analysisStatus:'RUNNING',confirmedPlan:false}};
   vi.mocked(adminApi.users).mockResolvedValue({...page,presenceEnabled:true,onlineUsers:1,judgeEvent:event,users:[user,common,other,second]});
   await login();
@@ -373,7 +373,9 @@ it('shows only current common QR judge evidence, event counts, status and four-a
   expect(within(first).getByText('접속 중')).toBeInTheDocument();
   expect(within(first).getByText('분석 준비 완료')).toBeInTheDocument();
   expect(within(first).getByText('확정 기록 있음')).toBeInTheDocument();
-  expect(within(region).getByRole('article',{name:'심사위원02 체험 현황'})).toBeInTheDocument();
+  const secondCard=within(region).getByRole('article',{name:'심사위원02 체험 현황'});
+  expect(within(secondCard).getByText('미확인',{selector:'span.ac-presence'})).toBeInTheDocument();
+  expect(within(region).getByText('미관측 1명')).toBeInTheDocument();
   expect(within(region).queryByText('FIXEDJUDGE')).not.toBeInTheDocument();
   fireEvent.click(within(region).getByRole('button',{name:'사용자 관리 보기'}));
   expect(adminApi.preview).not.toHaveBeenCalled();
@@ -400,6 +402,21 @@ it('keeps the administrator session and individual preview usable after the ALL 
   expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
   const row=screen.getByRole('row',{name:/STUONE/});
   const single=within(row).getByRole('button',{name:'월급 지급'});
+  await waitFor(()=>expect(single).toBeEnabled());
+  fireEvent.click(single);
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenLastCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+
+it('keeps ordinary roster and selected payroll available when only judge evidence is unconfirmed',async()=>{
+  vi.mocked(adminApi.users).mockResolvedValue({...page,judgeEvent:null,judgeEvidenceInvalid:true});
+  await login();
+  const region=screen.getByRole('region',{name:/심사위원 체험 현황/});
+  expect(within(region).getByText(/심사위원 행사 증빙을 확인하지 못했어요/)).toBeInTheDocument();
+  expect(within(region).queryByText('발급 기록')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
+  const single=within(screen.getByRole('row',{name:/STUONE/})).getByRole('button',{name:'월급 지급'});
   await waitFor(()=>expect(single).toBeEnabled());
   fireEvent.click(single);
   await screen.findByRole('dialog');

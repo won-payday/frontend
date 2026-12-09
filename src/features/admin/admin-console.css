@@ -391,3 +391,5 @@ body:has(.ac-console) { padding: 0; }
 .ac-judge-footer button { display:inline-flex; align-items:center; gap:5px; }
 @media (max-width:900px) { .ac-judge-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .ac-judge-rows { grid-template-columns:1fr; } }
 @media (max-width:430px) { .ac-judge-metrics,.ac-judge-meta,.ac-judge-warning,.ac-judge-rows { margin-inline:12px; } .ac-judge-metrics>div { padding:10px; } .ac-judge-metrics strong { font-size:20px; } .ac-judge-footer { padding-inline:12px; } }
+
+.ac-judge-unobserved { display:block; margin-top:5px; color:var(--ac-muted); font-size:12px; line-height:1.4; }

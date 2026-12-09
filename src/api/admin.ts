@@ -19,10 +19,13 @@ const row = z.object({
   salaryNotifications: z.boolean().nullable(), devicePushRegistered: z.boolean(),
   payrollStatus: z.enum(['NO_APPROVED_SOURCE','CHECK_REQUIRED','PAID_RECORDED']),
   amountKrw: money, notificationStatus: notification,
-  judge:judgeDetail.nullable().optional(),
-}).refine(r=>!r.judge||(r.role==='JUDGE'&&/^심사위원[0-9]{2}$/.test(r.displayName)&&/^P0[1-5]$/.test(r.persona??'')));
-const page = z.object({ registeredUsers: count, onlineUsers: count.nullable(), presenceEnabled: z.boolean(),
-  observedAt:dateTime, nextCursor:userId.nullable(), users:z.array(row).max(50), judgeEvent:judgeEvent.nullable().optional() });
+  judge:z.unknown().optional(),
+});
+const rawPage = z.object({ registeredUsers: count, onlineUsers: count.nullable(), presenceEnabled: z.boolean(),
+  observedAt:dateTime, nextCursor:userId.nullable(), users:z.array(row).max(50), judgeEvent:z.unknown().optional() });
+type RawUser=z.infer<typeof row>;
+type JudgeDetail=z.infer<typeof judgeDetail>;
+type JudgeEvent=z.infer<typeof judgeEvent>;
 const session = z.object({ authenticated: z.literal(true), expiresAtEpochSeconds: count });
 const candidate = z.object({ userId, role: z.string(), persona: z.string().nullable(),
   status: z.enum(['READY','ALREADY_PAID','BLOCKED','NOT_APPROVED','NO_APPROVED_SOURCE','UNKNOWN']),
@@ -42,8 +45,10 @@ export type ResetRoster=z.infer<typeof resetRoster>;
 export type ResetPreview=z.infer<typeof resetPreview>;
 export type ResetResult=z.infer<typeof resetResult>;
 
-export type AdminUser = z.infer<typeof row>;
-export type AdminPage = z.infer<typeof page>;
+export type AdminUser = Omit<RawUser,'judge'> & {judge?:JudgeDetail|null};
+export type AdminPage = Omit<z.infer<typeof rawPage>,'users'|'judgeEvent'> & {
+  users:AdminUser[];judgeEvent?:JudgeEvent|null;judgeEvidenceInvalid?:boolean;
+};
 export type AdminSession = z.infer<typeof session>;
 export type AdminPreview = z.infer<typeof preview>;
 export type AdminResult = z.infer<typeof result>;
@@ -104,8 +109,8 @@ async function request<T>(token: string, path: string, schema: z.ZodType<T>, sig
 export const adminApi = {
   session: (token: string, signal?: AbortSignal) => request(token,'/session',session,signal),
   async users(token: string, signal?: AbortSignal): Promise<AdminPage> {
-    const first = await request(token,'/users?size=50',page,signal);
-    const users: AdminUser[] = [];
+    const first = await request(token,'/users?size=50',rawPage,signal);
+    const users: RawUser[] = [];
     let current = first;
     let lastId: string | null = null;
     // keyset는 내부 bigint ID의 오름차순이다. Number 변환으로 큰 ID를 반올림하지 않는다.
@@ -127,15 +132,28 @@ export const adminApi = {
       if (cursor === null) break;
       if (current.users.length !== 50 || cursor !== lastId || users.length >= first.registeredUsers)
         throw new AdminApiError(0);
-      current = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),page,signal);
+      current = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),rawPage,signal);
     }
-    const event=first.judgeEvent;
-    for(const user of users){
-      if(!user.judge)continue;
-      if(!event||Date.parse(user.judge.registeredAt)<Date.parse(event.startsAt)
-        ||Date.parse(user.judge.registeredAt)>=Date.parse(event.endsAt))throw new AdminApiError(0);
-    }
-    return { ...first, nextCursor: null, users };
+    // 읽기 전용 행사 증빙은 기본 고객 목록·지급 승인과 분리한다.
+    // 하나라도 불일치하면 행사 집계 전체를 미확인으로 내리고 증빙을 모두 제거한다.
+    // 기본 행, 인증, cursor, 등록 수, 지급/확인권 검증은 기존처럼 실패 시 차단한다.
+    const parsedEvent=judgeEvent.nullable().optional().safeParse(first.judgeEvent);
+    const event=parsedEvent.success?parsedEvent.data:null;
+    let invalid=!parsedEvent.success;
+    const verified:AdminUser[]=users.map(({judge:rawJudge,...user})=>{
+      const parsed=judgeDetail.nullable().optional().safeParse(rawJudge);
+      if(!parsed.success){invalid=true;return {...user,judge:null};}
+      const detail=parsed.data;
+      if(detail&&(!event||user.role!=='JUDGE'||!/^심사위원[0-9]{2}$/.test(user.displayName)
+        ||!/^P0[1-5]$/.test(user.persona??'')
+        ||Date.parse(detail.registeredAt)<Date.parse(event.startsAt)
+        ||Date.parse(detail.registeredAt)>=Date.parse(event.endsAt))){
+        invalid=true;return {...user,judge:null};
+      }
+      return {...user,judge:detail};
+    });
+    return {...first,nextCursor:null,judgeEvent:invalid?null:event,judgeEvidenceInvalid:invalid,
+      users:invalid?verified.map(user=>({...user,judge:null})):verified};
   },
   async preview(token: string, input: PayrollScope, signal?: AbortSignal): Promise<AdminPreview> {
     if ((input.scope === 'ALL' && input.userIds.length !== 0)

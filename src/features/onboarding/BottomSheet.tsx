@@ -16,23 +16,18 @@ type Props = {
 export function BottomSheet({ title, onClose, children, lead, closable = true, className }: Props) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef({ onClose, closable });
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    closeRef.current = { onClose, closable };
-  }, [onClose, closable]);
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    const first = sheetRef.current?.querySelector<HTMLElement>('button:not(:disabled):not(.ob-sheet-close)');
-    // 입력 폼은 시트 자체에 포커스해 진입 즉시 키보드가 열리지 않게 한다.
-    const initial = sheetRef.current?.querySelector('input:not(:disabled):not([type="hidden"]), textarea:not(:disabled), select:not(:disabled)') ? sheetRef.current : first;
-    (initial ?? sheetRef.current?.querySelector<HTMLElement>('button:not(:disabled)') ?? sheetRef.current)?.focus({ preventScroll: true });
-    const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
-    root.style.overflow = 'hidden';
+    const first = sheetRef.current?.querySelector<HTMLElement>('input:not(:disabled):not([type="hidden"]), select:not(:disabled), button:not(:disabled):not(.ob-sheet-close)');
+    (first ?? sheetRef.current?.querySelector<HTMLElement>('button:not(:disabled)') ?? sheetRef.current)?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); if (closeRef.current.closable) closeRef.current.onClose(); return; }
+      if (event.key === 'Escape') { if (!event.defaultPrevented) onCloseRef.current(); return; }
       if (event.key !== 'Tab' || !sheetRef.current) return;
       // Tab·Shift+Tab이 시트 안에서만 돌게 해서 뒤 화면 버튼으로 빠져나가지 않게 한다.
       const items = Array.from(sheetRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'));
@@ -42,18 +37,17 @@ export function BottomSheet({ title, onClose, children, lead, closable = true, c
       const current = document.activeElement;
       const inside = sheetRef.current.contains(current);
       if (event.shiftKey && (current === first || !inside || current === sheetRef.current)) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && (current === last || !inside || current === sheetRef.current)) { event.preventDefault(); first.focus(); }
+      else if (!event.shiftKey && (current === last || !inside)) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      root.style.overflow = previousOverflow;
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      if (previous?.isConnected) previous.focus();
     };
   }, []);
 
   return (
-    <div className="ob-sheet-backdrop" onClick={(event) => { if (closable && event.target === event.currentTarget) onClose(); }}>
+    <div className="ob-sheet-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div aria-labelledby={titleId} aria-modal="true" className={`ob-sheet${className ? ` ${className}` : ''}`} ref={sheetRef} role="dialog" tabIndex={-1}>
         {closable && <button aria-label="닫기" className="ob-sheet-close" onClick={onClose} type="button"><X aria-hidden="true" size={22} /></button>}
         {lead && <p className="ob-sheet-lead">{lead}</p>}

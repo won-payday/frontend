@@ -1,7 +1,8 @@
 /* 첨부 PC 체험 시안의 스타일을 최상위 프레임에만 적용한다. */
 .desktop-presentation {
   --desktop-blue: #0067ac;
-  --desktop-bezel: 8px;
+  --desktop-bezel: clamp(7px, 1.1vh, 11px);
+  --desktop-phone-radius: clamp(30px, 4.2vh, 46px);
   position: fixed;
   inset: 0;
   display: grid;
@@ -64,11 +65,18 @@
   position: relative;
   width: calc(390px * var(--preview-scale, 1) + 2 * var(--desktop-bezel));
   height: calc(844px * var(--preview-scale, 1) + 2 * var(--desktop-bezel));
-  border-radius: 36px;
+  border-radius: var(--desktop-phone-radius);
   background: #10243a;
   box-shadow: 0 40px 80px #0e2d4a40, 0 2px 0 #ffffff40 inset;
 }
-.desktop-presentation__phone iframe {
+.desktop-presentation__screen {
+  position: absolute;
+  inset: var(--desktop-bezel);
+  border-radius: calc(var(--desktop-phone-radius) - var(--desktop-bezel));
+  overflow: hidden;
+  background: #fff;
+}
+.desktop-presentation__screen iframe {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -77,7 +85,7 @@
   height: 844px;
   transform: translate(-50%, -50%) scale(var(--preview-scale, 1));
   border: 0;
-  border-radius: 28px;
+  border-radius: 0;
   background: #fff;
   overflow: hidden;
 }

@@ -6,7 +6,6 @@ export type LoginData = {
   accessToken: string;
   tokenType: 'Bearer' | 'Cookie';
   expiresIn: number;
-  demoInvite?: boolean;
   user: { id: string; name: string };
 };
 
@@ -75,15 +74,15 @@ export async function login(loginId: string, password: string, signal: AbortSign
   return readLoginData(data, 'Invalid login response');
 }
 
-export async function restoreBrowserSession(signal: AbortSignal, judge = false): Promise<LoginData | null> {
-  const token = judge ? null : readDevBearerToken();
+export async function restoreBrowserSession(signal: AbortSignal): Promise<LoginData | null> {
+  const token = readDevBearerToken();
   try {
-    const { data } = await apiClient.get<ApiResponse<{ userId: string; demoInvite?: boolean }>>('/auth/session', {
+    const { data } = await apiClient.get<ApiResponse<{ userId: string }>>('/auth/session', {
       signal,
       headers: token ? { Authorization: `Bearer ${token}`, 'X-Payday-Browser': null } : undefined,
     });
     if (data?.success !== true || typeof data.data?.userId !== 'string' || !data.data.userId) throw new Error('Invalid session response');
-    return { accessToken: token ?? '', tokenType: token ? 'Bearer' : 'Cookie', expiresIn: 0, ...(typeof data.data.demoInvite === 'boolean' ? { demoInvite: data.data.demoInvite } : {}), user: { id: data.data.userId, name: '' } };
+    return { accessToken: token ?? '', tokenType: token ? 'Bearer' : 'Cookie', expiresIn: 0, user: { id: data.data.userId, name: '' } };
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
       if (!signal.aborted && token && readDevBearerToken() === token) clearDevBearerSession();
@@ -91,31 +90,6 @@ export async function restoreBrowserSession(signal: AbortSignal, judge = false):
     }
     throw error;
   }
-}
-
-export type JudgeCredentialKind = 'QR' | 'PC_CODE';
-
-export async function exchangeJudgeInvite(kind: JudgeCredentialKind, credential: string, signal: AbortSignal) {
-  const base = apiClient.defaults.baseURL || '/api/v1';
-  if (!window.isSecureContext || new URL(base, window.location.href).origin !== window.location.origin) {
-    throw new Error('Secure same-origin connection required');
-  }
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/demo-invite/exchange',
-    { kind, credential }, { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', Authorization: null } });
-  const result = readLoginData(data, 'Invalid invite response');
-  if (result.tokenType !== 'Cookie') throw new Error('Invalid invite session');
-  return result;
-}
-
-export type JudgeInviteFailure = 'invalid' | 'conflict' | 'limited' | 'unavailable' | 'unexpected';
-export function judgeInviteFailure(error: unknown): JudgeInviteFailure {
-  if (!isAxiosError<ApiResponse<unknown>>(error)) return 'unexpected';
-  const status = error.response?.status;
-  if (status === 401 || status === 400 || status === 403) return 'invalid';
-  if (status === 409 && error.response?.data?.error?.code === 'DEMO_INVITE_SESSION_CONFLICT') return 'conflict';
-  if (status === 429) return 'limited';
-  if (!status || status >= 500) return 'unavailable';
-  return 'unexpected';
 }
 
 export async function logoutBrowserSession() {
@@ -169,20 +143,4 @@ export async function getServiceEntry(signal: AbortSignal) {
     throw new Error('Invalid entry response');
   }
   return data.data;
-}
-
-export async function enterJudge(signal: AbortSignal) {
-  const base = apiClient.defaults.baseURL || '/api/v1';
-  if (!window.isSecureContext || new URL(base, window.location.href).origin !== window.location.origin) throw new Error('Secure same-origin connection required');
-  const config = { signal, withCredentials: true, headers: { 'X-Payday-Browser': '1', Authorization: null } };
-  const session = await restoreBrowserSession(signal, true);
-  if (session?.demoInvite && session.tokenType === 'Cookie') return session;
-  if (session) throw new Error('Existing session conflict');
-  await logoutBrowserSession();
-  const prepared = await apiClient.post<ApiResponse<null>>('/auth/judge/prepare', {}, config);
-  if (prepared.data.success !== true) throw new Error('Judge preparation failed');
-  const { data } = await apiClient.post<ApiResponse<LoginData>>('/auth/judge/enter', {}, config);
-  const result = readLoginData(data, 'Invalid judge response');
-  if (result.tokenType !== 'Cookie') throw new Error('Invalid judge session');
-  return result;
 }

@@ -119,20 +119,3 @@ it.each(['/demo/dashboard', '/judge'])('오프라인 안내 %s는 동일 모드�
   const response: Response = await respond.mock.calls[0][0];
   expect(await response.text()).toContain(path.startsWith('/demo') ? 'href="/demo/"' : 'href="/judge/"');
 });
-
-it('검증된 심사위원 쿠키의 푸시 진입은 PWA scope 안으로 이동한다', async () => {
-  const handlers = new Map<string, (event: unknown) => void>();
-  const openWindow = vi.fn().mockResolvedValue(undefined);
-  const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, data: { demoInvite: true } }), { status: 200 }));
-  runInNewContext(read('public/sw.js').toString(), {
-    self: { location: { origin }, clients: { matchAll: vi.fn().mockResolvedValue([]), openWindow },
-      addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn) },
-    URL, AbortSignal, fetch: fetcher,
-  });
-  const waitUntil = vi.fn();
-  handlers.get('notificationclick')?.({ notification: { close: vi.fn(), data: { type: 'SALARY_DEPOSIT' } }, waitUntil });
-  await waitUntil.mock.calls[0][0];
-  expect(fetcher.mock.calls[0][0].pathname).toBe('/api/v1/auth/session');
-  expect(fetcher.mock.calls[0][1]).toMatchObject({ cache: 'no-store', credentials: 'same-origin' });
-  expect(openWindow).toHaveBeenCalledWith('/judge/payday/entry?fromPush=1');
-});

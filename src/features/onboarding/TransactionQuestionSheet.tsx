@@ -46,7 +46,6 @@ export function TransactionQuestionSheet({ transaction, accountLabel, saving, er
         </dl>
       </section>
       {error && <p className="ob-sheet-error" role="alert">{error}</p>}
-      <p className="ob-question-save-status" role="status">{saving ? '답변을 저장하고 있어요.' : ''}</p>
       <div className="ob-choices">
         {[...choices].map((category) => {
           const Icon = ICONS[category];

@@ -1,4 +1,3 @@
-import { useResetPageScroll } from '../../hooks/useResetPageScroll';
 import { QuerySkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,8 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { assetsKey, OnboardingApiError, type Assets, type ClassificationCategory, type OnboardingService, type UnclearTransaction } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { getDefaultOnboardingService } from './mockOnboardingService';
-import { accountName, formatAsOf, GRADE_RULES, GROUP_ORDER, GROUP_VIEWS, holdingRows, profilePosition } from './onboardingView';
-import { AssetComposition } from './AssetComposition';
+import { accountName, formatAsOf, formatRatio, GRADE_RULES, GROUP_ORDER, GROUP_VIEWS, holdingRows, profilePosition } from './onboardingView';
 import { OnboardingStep } from './OnboardingStep';
 import { TransactionQuestionSheet } from './TransactionQuestionSheet';
 import '../../styles/payday-intro.css';
@@ -22,7 +20,7 @@ export function AssetOverviewPage({ service }: { service?: OnboardingService }) 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [onboarding] = useState(() => service ?? getDefaultOnboardingService(location.search));
-  useResetPageScroll();
+  useEffect(() => { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; }, []);
   const assetQueryKey = assetsKey(location.state?.syncId);
   const assets = useQuery({ queryKey: assetQueryKey, queryFn: ({ signal }) => onboarding.getAssets(signal) });
 
@@ -192,7 +190,16 @@ function AssetSummary({ assets }: { assets: Assets }) {
     <>
       {hasProblem && <p className="ob-warning" role="status">일부 금융정보를 불러오지 못했어요. 확인하지 못한 금액은 ‘확인 필요’로 표시해요.</p>}
       <section className="ob-section is-first" aria-label="자산 구성">
-        <AssetComposition assets={assets} groups={groups} />
+        <DonutChart assets={assets} groups={groups} />
+        <div className="ob-legend">
+          {groups.map((group) => (
+            <div className={`ob-legend-row${group.kind === 'DEBT' ? ' is-debt' : ''}`} key={group.kind}>
+              <span><i className="ob-swatch" style={{ background: GROUP_VIEWS[group.kind].color }} />{GROUP_VIEWS[group.kind].label}</span>
+              <b>{formatWon(group.amountKrw)}</b>
+              <em>{formatRatio(group.ratio)}</em>
+            </div>
+          ))}
+        </div>
 
         <details className="ob-disclosure">
           <summary>상세 보유 상품 보기</summary>
@@ -247,4 +254,30 @@ function HoldingName({ accounts, row }: { accounts: Assets['accounts']; row: Ret
   const securities = accounts.find((account) => account.accountRef === row.key && account.kind === 'SECURITIES' && account.maskedNumber);
   if (!securities) return <>{row.name}</>;
   return <>{securities.label}<span className="ob-holding-sub">{securities.maskedNumber}{!securities.label.includes('예수금') && ' · 예수금'}</span></>;
+}
+
+function DonutChart({ assets, groups }: { assets: Assets; groups: Assets['groups'] }) {
+  const radius = 62;
+  const circumference = 2 * Math.PI * radius;
+  const drawable = groups.every((group) => group.ratio != null);
+  const gap = groups.length > 1 ? 3 : 0;
+  // 서버가 준 비중(ratio)으로 원그래프 조각의 길이와 시작 위치만 정한다.
+  const lengths = groups.map((group) => (group.ratio ?? 0) * circumference);
+  const starts = lengths.map((_, index) => lengths.slice(0, index).reduce((total, length) => total + length, 0));
+  const label = `순금융자산 ${formatWon(assets.netAssetsKrw)}. ${groups.map((group) => `${GROUP_VIEWS[group.kind].label} ${formatRatio(group.ratio)}`).join(', ')}`;
+
+  return (
+    <div className="ob-donut" role="img" aria-label={label}>
+      <svg aria-hidden="true" viewBox="0 0 160 160">
+        <g transform="rotate(-90 80 80)">
+          <circle cx="80" cy="80" fill="none" r={radius} stroke="var(--ob-track)" strokeWidth="22" />
+          {drawable && groups.map((group, index) => {
+            const segment = Math.max(0, lengths[index] - Math.min(lengths[index] / 2, gap));
+            return <circle cx="80" cy="80" data-group={group.kind} fill="none" key={group.kind} r={radius} stroke={GROUP_VIEWS[group.kind].color} strokeDasharray={`${segment} ${circumference - segment}`} strokeDashoffset={-starts[index]} strokeWidth="22" />;
+          })}
+        </g>
+      </svg>
+      <div className="ob-donut-center" aria-hidden="true"><small>순금융자산</small><strong>{formatWon(assets.netAssetsKrw)}</strong></div>
+    </div>
+  );
 }
