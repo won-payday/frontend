@@ -92,3 +92,27 @@ describe('administrator transport',()=>{
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+it('preserves the common QR event and judge details across all roster pages, without inferring identities from IDs',async()=>{
+  const event={registeredAccounts:1,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const judge={...mockUser(51),role:'JUDGE',displayName:'심사위원01',judge:{registeredAt:'2026-12-09T06:59:00+09:00',analysisStatus:'READY',confirmedPlan:true}};
+  const fetchMock=vi.fn()
+    .mockResolvedValueOnce(wrap({...roster(1,50,51,'user_50'),judgeEvent:event}))
+    .mockResolvedValueOnce(wrap({...base,registeredUsers:51,users:[judge],judgeEvent:null}));
+  vi.stubGlobal('fetch',fetchMock);
+  const value=await adminApi.users(token);
+  expect(value.judgeEvent).toEqual(event);
+  expect(value.users[50].judge).toEqual(judge.judge);
+  expect(value.users[0].judge).toBeUndefined();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+it('rejects inconsistent judge evidence rather than displaying fabricated identities or counts',async()=>{
+  const event={registeredAccounts:1,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const detail={registeredAt:'2026-12-09T06:59:00+09:00',analysisStatus:'READY',confirmedPlan:false};
+  const fetchMock=vi.fn()
+    .mockResolvedValueOnce(wrap({...base,judgeEvent:event,users:[{...mockUser(1),judge:detail}]}))
+    .mockResolvedValueOnce(wrap({...base,judgeEvent:null,users:[{...mockUser(1),displayName:'심사위원01',role:'JUDGE',judge:detail}]}));
+  vi.stubGlobal('fetch',fetchMock);
+  await expect(adminApi.users(token)).rejects.toBeInstanceOf(AdminApiError);
+  await expect(adminApi.users(token)).rejects.toBeInstanceOf(AdminApiError);
+});

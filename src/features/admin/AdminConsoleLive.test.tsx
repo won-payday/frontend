@@ -355,3 +355,38 @@ it('accumulates observed changes until dismissed, counting reconnections as tran
   expect(adminApi.preview).not.toHaveBeenCalled();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });
+
+it('shows only current common QR judge evidence, event counts, status and four-account target',async()=>{
+  const event={registeredAccounts:3,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  const detail={registeredAt:'2026-12-09T06:59:00+09:00',analysisStatus:'READY' as const,confirmedPlan:true};
+  const common:AdminUser={...user,userId:'user_11',displayName:'심사위원01',role:'JUDGE',persona:'P03',
+    presence:'ONLINE',judge:detail,payrollStatus:'NO_APPROVED_SOURCE',amountKrw:null};
+  const other:AdminUser={...user,userId:'user_12',displayName:'FIXEDJUDGE',role:'JUDGE'};
+  const second:AdminUser={...common,userId:'user_13',displayName:'심사위원02',presence:'RECENT',
+    setupEvidence:'NOT_RECORDED',judge:{...detail,analysisStatus:'RUNNING',confirmedPlan:false}};
+  vi.mocked(adminApi.users).mockResolvedValue({...page,presenceEnabled:true,onlineUsers:1,judgeEvent:event,users:[user,common,other,second]});
+  await login();
+  const region=screen.getByRole('region',{name:/심사위원 체험 현황/});
+  expect(within(region).getByText('발표용 공통 QR 1개 · 예상 심사위원 4명')).toBeInTheDocument();
+  expect(within(region).getByText(/발급 기록과 확인된 상세 수가 달라요/)).toBeInTheDocument();
+  const first=within(region).getByRole('article',{name:'심사위원01 체험 현황'});
+  expect(within(first).getByText('접속 중')).toBeInTheDocument();
+  expect(within(first).getByText('분석 준비 완료')).toBeInTheDocument();
+  expect(within(first).getByText('확정 기록 있음')).toBeInTheDocument();
+  expect(within(region).getByRole('article',{name:'심사위원02 체험 현황'})).toBeInTheDocument();
+  expect(within(region).queryByText('FIXEDJUDGE')).not.toBeInTheDocument();
+  fireEvent.click(within(region).getByRole('button',{name:'사용자 관리 보기'}));
+  expect(adminApi.preview).not.toHaveBeenCalled();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('does not invent judge counts when event information is missing or presence is disabled',async()=>{
+  await login();
+  const region=screen.getByRole('region',{name:/심사위원 체험 현황/});
+  expect(within(region).getByText(/현재 행사 정보가 없어요/)).toBeInTheDocument();
+  const event={registeredAccounts:0,maxAccounts:4,startsAt:'2026-12-09T06:50:00+09:00',endsAt:'2026-12-09T08:00:00+09:00'};
+  vi.mocked(adminApi.users).mockResolvedValue({...page,judgeEvent:event,observedAt:'2026-12-09T07:00:05+09:00'});
+  fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
+  await within(region).findByText('확인된 공통 QR 체험 계정이 아직 없어요.');
+  expect(within(region).getByText('미확인')).toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});

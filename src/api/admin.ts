@@ -5,6 +5,12 @@ const userId = z.string().regex(/^user_[1-9][0-9]{0,18}$/);
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable();
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const notification = z.enum(['NOT_APPLICABLE','NOT_OPTED_IN','NOT_CREATED','PENDING','APP_ACKNOWLEDGED','OS_PROVIDER_ACCEPTED','FAILED_OR_UNKNOWN','SUPPRESSED','EXPIRED_UNCONFIRMED','UNKNOWN']);
+const dateTime=z.string().refine(s=>Number.isFinite(Date.parse(s)));
+const judgeDetail=z.object({registeredAt:dateTime,
+  analysisStatus:z.enum(['NOT_RECORDED','RUNNING','NEEDS_INPUT','READY','BLOCKED','FAILED','EXPIRED']),
+  confirmedPlan:z.boolean()});
+const judgeEvent=z.object({registeredAccounts:count,maxAccounts:count.min(1).max(50),
+  startsAt:dateTime,endsAt:dateTime}).refine(event=>Date.parse(event.startsAt)<Date.parse(event.endsAt));
 const row = z.object({
   userId, displayName: z.string(), role: z.enum(['JUDGE','PRESENTER','RESERVE','MEMBER','STUDENT']),
   persona: z.string().nullable(), accountActive: z.literal(true),
@@ -13,9 +19,10 @@ const row = z.object({
   salaryNotifications: z.boolean().nullable(), devicePushRegistered: z.boolean(),
   payrollStatus: z.enum(['NO_APPROVED_SOURCE','CHECK_REQUIRED','PAID_RECORDED']),
   amountKrw: money, notificationStatus: notification,
-});
+  judge:judgeDetail.nullable().optional(),
+}).refine(r=>!r.judge||(r.role==='JUDGE'&&/^심사위원[0-9]{2}$/.test(r.displayName)&&/^P0[1-5]$/.test(r.persona??'')));
 const page = z.object({ registeredUsers: count, onlineUsers: count.nullable(), presenceEnabled: z.boolean(),
-  observedAt: z.string().refine(s => Number.isFinite(Date.parse(s))), nextCursor: userId.nullable(), users: z.array(row).max(50) });
+  observedAt:dateTime, nextCursor:userId.nullable(), users:z.array(row).max(50), judgeEvent:judgeEvent.nullable().optional() });
 const session = z.object({ authenticated: z.literal(true), expiresAtEpochSeconds: count });
 const candidate = z.object({ userId, role: z.string(), persona: z.string().nullable(),
   status: z.enum(['READY','ALREADY_PAID','BLOCKED','NOT_APPROVED','NO_APPROVED_SOURCE','UNKNOWN']),
@@ -112,6 +119,12 @@ export const adminApi = {
       if (current.users.length !== 50 || cursor !== lastId || users.length >= first.registeredUsers)
         throw new AdminApiError(0);
       current = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),page,signal);
+    }
+    const event=first.judgeEvent;
+    for(const user of users){
+      if(!user.judge)continue;
+      if(!event||Date.parse(user.judge.registeredAt)<Date.parse(event.startsAt)
+        ||Date.parse(user.judge.registeredAt)>=Date.parse(event.endsAt))throw new AdminApiError(0);
     }
     return { ...first, nextCursor: null, users };
   },
