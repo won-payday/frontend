@@ -127,6 +127,8 @@ export const CATEGORY_CHOICES: Record<ClassificationCategory, string> = {
   VARIABLE_INCLUDED: '평소 생활비예요',
   VARIABLE_EXCLUDED: '이번 한 번 쓴 돈이에요',
   TRANSFER_DUPLICATE: '내 통장으로 옮겼어요',
+  SALARY: '월급이에요',
+  OTHER_INCOME: '월급이 아니에요',
   UNKNOWN: '잘 모르겠어요',
 };
 

@@ -284,6 +284,65 @@ it('실제 거래 ID가 Mock과 같아도 서버가 주지 않은 상세와 분�
   expect(within(sheet).getByRole('button', { name: /잘 모르겠어요/ })).toBeInTheDocument();
 });
 
+async function openSheetWith(service: OnboardingService, item: Record<string, unknown>) {
+  const user = userEvent.setup();
+  const expenses = await service.getExpenses();
+  vi.spyOn(service, 'getExpenses').mockResolvedValue({ ...expenses, needsClassification: [{ transactionId: 'TX-AUTO', label: '자동 거래', date: '2026-12-01', amountKrw: 50000, ...item }] });
+  renderPage(service);
+  const next = await screen.findByRole('button', { name: '급여와 정기지출 설정하기' });
+  await vi.waitFor(() => expect(next).toBeEnabled());
+  await user.click(next);
+  return user;
+}
+
+it('preselectsSuggestedCategory: 서버 추정값을 미리 선택하고 안내 문구를 보여준다', async () => {
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  const user = await openSheetWith(service, { candidateCategories: ['FIXED_LIVING', 'FIXED_DEBT'], suggested: 'FIXED_DEBT' });
+  const sheet = await screen.findByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' });
+  expect(within(sheet).getByText('자동으로 분류했어요. 맞는지 확인해 주세요.')).toBeInTheDocument();
+  const debt = within(sheet).getByRole('button', { name: /대출을 갚았어요/ });
+  expect(debt).toHaveAttribute('aria-pressed', 'true');
+  expect(within(sheet).getByRole('button', { name: '생활비로 보냈어요' })).toHaveAttribute('aria-pressed', 'false');
+  expect(classify).not.toHaveBeenCalled();
+  await user.click(within(sheet).getByRole('button', { name: '이대로 확인' }));
+  expect(classify).toHaveBeenCalledWith('TX-AUTO', 'FIXED_DEBT', expect.any(AbortSignal));
+});
+
+it('추정값이 없으면 안내 문구 없이 기존처럼 고른 즉시 저장한다', async () => {
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  const user = await openSheetWith(service, { candidateCategories: ['FIXED_LIVING'], suggested: null });
+  const sheet = await screen.findByRole('dialog', { name: '이 돈은 어디에 쓰셨나요?' });
+  expect(within(sheet).queryByText('자동으로 분류했어요. 맞는지 확인해 주세요.')).not.toBeInTheDocument();
+  await user.click(within(sheet).getByRole('button', { name: '생활비로 보냈어요' }));
+  expect(classify).toHaveBeenCalledWith('TX-AUTO', 'FIXED_LIVING', expect.any(AbortSignal));
+});
+
+it('incomeRowShowsSalaryQuestion: 월급 후보 입금은 월급 질문과 세 선택지를 보여준다', async () => {
+  const service = mock();
+  await openSheetWith(service, { candidateCategories: ['SALARY', 'OTHER_INCOME'], suggested: null });
+  const sheet = await screen.findByRole('dialog', { name: '이 입금이 월급 맞나요?' });
+  expect(within(sheet).getByText('입금 50,000원')).toBeInTheDocument();
+  expect(within(sheet).getByRole('button', { name: '월급이에요' })).toBeInTheDocument();
+  expect(within(sheet).getByRole('button', { name: '월급이 아니에요' })).toBeInTheDocument();
+  expect(within(sheet).getByRole('button', { name: /잘 모르겠어요/ })).toBeInTheDocument();
+  expect(within(sheet).queryByRole('button', { name: '생활비로 보냈어요' })).not.toBeInTheDocument();
+});
+
+it.each([
+  ['월급이에요', 'SALARY'],
+  ['월급이 아니에요', 'OTHER_INCOME'],
+  ['잘 모르겠어요', 'UNKNOWN'],
+])("salaryAnswerSendsSalaryCategory: '%s'는 %s로 저장한다", async (label, category) => {
+  const service = mock();
+  const classify = vi.spyOn(service, 'classifyTransaction');
+  const user = await openSheetWith(service, { candidateCategories: ['SALARY', 'OTHER_INCOME'], suggested: null });
+  const sheet = await screen.findByRole('dialog', { name: '이 입금이 월급 맞나요?' });
+  await user.click(within(sheet).getByRole('button', { name: new RegExp(label) }));
+  expect(classify).toHaveBeenCalledWith('TX-AUTO', category, expect.any(AbortSignal));
+});
+
 it.each([
   ['CONSENT_REQUIRED', '동의 화면으로 이동', '동의 화면'],
   ['SYNC_CONFLICT', '기관 연결로 이동', '기관 연결 화면'],

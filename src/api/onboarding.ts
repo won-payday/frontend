@@ -123,6 +123,8 @@ export type UnclearTransaction = {
   accountRef?: string | null;
   recurringDay?: number | null;
   candidateCategories?: ClassificationCategory[];
+  /** 서버가 미리 추정한 분류. 없으면 null이고 화면은 추정 없이 묻는다. */
+  suggested?: ClassificationCategory | null;
 };
 
 export type Expenses = { schedules: Expense[]; institutionSchedules: Expense[]; needsClassification: UnclearTransaction[] };
@@ -147,6 +149,8 @@ export type ClassificationCategory =
   | 'VARIABLE_INCLUDED'
   | 'VARIABLE_EXCLUDED'
   | 'TRANSFER_DUPLICATE'
+  | 'SALARY'
+  | 'OTHER_INCOME'
   | 'UNKNOWN';
 
 export type Entry = { next: 'INTRO' | 'CONNECT' | 'SETTINGS' | 'DASHBOARD'; completed: boolean };

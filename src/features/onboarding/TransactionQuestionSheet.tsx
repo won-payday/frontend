@@ -1,4 +1,5 @@
-import { ArrowLeftRight, CalendarDays, ChevronRight, CircleHelp, Landmark, PiggyBank, ShoppingBag, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Banknote, CalendarDays, ChevronRight, CircleHelp, Coins, Landmark, PiggyBank, ShoppingBag, Wallet, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import type { ClassificationCategory, UnclearTransaction } from '../../api/onboarding';
 import { formatWon } from '../../utils/format';
 import { BottomSheet } from './BottomSheet';
@@ -11,6 +12,8 @@ const ICONS: Record<ClassificationCategory, LucideIcon> = {
   VARIABLE_INCLUDED: ShoppingBag,
   VARIABLE_EXCLUDED: CalendarDays,
   TRANSFER_DUPLICATE: ArrowLeftRight,
+  SALARY: Banknote,
+  OTHER_INCOME: Coins,
   UNKNOWN: CircleHelp,
 };
 
@@ -34,23 +37,28 @@ export function TransactionQuestionSheet({ transaction, accountLabel, saving, er
   const choices = new Set<ClassificationCategory>([...(transaction.candidateCategories ?? []), 'UNKNOWN']);
   const repeatDay = transaction.recurringDay;
   const account = accountLabel;
+  // 월급 후보 입금은 선택지에 SALARY가 있다. 서버 응답에 방향 필드가 없어 선택지로 구분한다.
+  const isIncome = choices.has('SALARY');
+  const suggested = transaction.suggested && choices.has(transaction.suggested) ? transaction.suggested : null;
+  const [selected, setSelected] = useState<ClassificationCategory | null>(suggested);
 
   return (
-    <BottomSheet className="ob-question" closable={false} lead="잠깐, 확인하고 싶은 게 있어요!" onClose={() => { /* 명시적으로 선택하기 전에는 질문을 유지한다. */ }} title="이 돈은 어디에 쓰셨나요?">
+    <BottomSheet className="ob-question" closable={false} lead="잠깐, 확인하고 싶은 게 있어요!" onClose={() => { /* 명시적으로 선택하기 전에는 질문을 유지한다. */ }} title={isIncome ? '이 입금이 월급 맞나요?' : '이 돈은 어디에 쓰셨나요?'}>
       <section className="ob-record" aria-label="확인할 거래">
-        <strong>출금 {formatWon(transaction.amountKrw)}</strong>
+        <strong>{isIncome ? '입금' : '출금'} {formatWon(transaction.amountKrw)}</strong>
         <dl>
-          {account && <div><dt>출금 통장</dt><dd>{account}</dd></div>}
-          <div><dt>받는 분</dt><dd>{transaction.label}</dd></div>
+          {account && <div><dt>{isIncome ? '입금 통장' : '출금 통장'}</dt><dd>{account}</dd></div>}
+          <div><dt>{isIncome ? '보낸 분' : '받는 분'}</dt><dd>{transaction.label}</dd></div>
           <div><dt>거래일</dt><dd>{repeatDay ? `매월 ${repeatDay}일 · 반복` : formatDate(transaction.date)}</dd></div>
         </dl>
       </section>
+      {suggested && <p className="ob-note">자동으로 분류했어요. 맞는지 확인해 주세요.</p>}
       {error && <p className="ob-sheet-error" role="alert">{error}</p>}
       <div className="ob-choices">
         {[...choices].map((category) => {
           const Icon = ICONS[category];
           return (
-            <button className="ob-choice" disabled={saving} key={category} onClick={() => onChoose(category)} type="button">
+            <button className="ob-choice" disabled={saving} key={category} onClick={() => (suggested ? setSelected(category) : onChoose(category))} type="button" {...(suggested ? { 'aria-pressed': selected === category } : {})}>
               <span className="ob-choice-icon" aria-hidden="true"><Icon size={20} /></span>
               <span className="ob-choice-label">{CATEGORY_CHOICES[category]}{category === 'UNKNOWN' && <small> (분석에서 제외)</small>}</span>
               <ChevronRight aria-hidden="true" className="ob-choice-chevron" size={18} />
@@ -58,6 +66,7 @@ export function TransactionQuestionSheet({ transaction, accountLabel, saving, er
           );
         })}
       </div>
+      {suggested && <button className="button button--primary full-width" disabled={saving || !selected} onClick={() => selected && onChoose(selected)} type="button">이대로 확인</button>}
       <button className="ob-skip" disabled={saving} onClick={onSkip} type="button">건너뛰기</button>
     </BottomSheet>
   );

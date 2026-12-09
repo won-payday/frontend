@@ -157,6 +157,7 @@
 .ob-choices { display: grid; gap: 8px; margin-top: 14px; }
 .ob-choice { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border: 1px solid var(--pd-line); border-radius: 14px; background: #fff; color: var(--pd-text); cursor: pointer; font-size: 15px; font-weight: 600; text-align: left; }
 .ob-choice:hover:not(:disabled) { border-color: var(--pd-primary); }
+.ob-choice[aria-pressed="true"] { border-color: var(--pd-primary); background: var(--pd-primary-soft, #eef4ff); }
 .ob-choice:active { background: var(--pd-soft-blue); }
 .ob-choice:disabled { cursor: wait; opacity: .6; }
 .ob-choice-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--pd-soft-blue); color: var(--pd-primary); }
