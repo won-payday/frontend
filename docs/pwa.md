@@ -38,7 +38,7 @@ Node 24에서 `npm ci`, `npm run build`, `npm run preview -- --host 127.0.0.1` �
 
 ### iPhone/iPad 설치 안내 (#311)
 
-실제 main /judge/ 미인증 QR 진입에서 iOS Safari/Chrome 모두 '앱 설치하기'를 누르면 브라우저별 홈 화면 추가 방법을 표시한다. Safari는 공유 또는 페이지 메뉴 → 공유 → 홈 화면에 추가(없으면 동작 편집), Chrome은 주소 표시줄 오른쪽 공유 → 홈 화면에 추가. '웹 앱으로 열기' 옵션이 있으면 켜고 추가 후 홈 화면 아이콘에서 실행한다. Chrome 메뉴 미지원/일반 브라우저로만 열리는 경우 Safari 재시도 안내. Safari/Chrome을 감지하면 해당 브라우저의 안내만 표시하며 전환 버튼은 노출하지 않는다. 다른/인앱 브라우저에서만 Safari/Chrome에서 다시 열도록 안내하고 브라우저별 설명을 수동 선택할 수 있다. iPad 데스크톱 UA도 감지 후보에 포함하며 Whale/, DaumApps, BAND/ 등 알려진 국내 앱 표식을 먼저 제외한다. UA가 일반 Safari와 완전히 같거나 앱이 표식을 변경하면 식별이 불가능할 수 있다. 감지는 안내용이며 인증 판정은 아니다.
+실제 main /judge/ 미인증 QR 진입에서 iOS Safari/Chrome 모두 '앱 설치하기'를 누르면 브라우저별 홈 화면 추가 방법을 표시한다. Safari는 공유 또는 페이지 메뉴 → 공유 → 홈 화면에 추가(안 보이면 공유 메뉴 맨 아래 ‘동작 편집’에서 ‘홈 화면에 추가’ 선택), Chrome은 주소 표시줄 오른쪽 공유 → 홈 화면에 추가. '웹 앱으로 열기' 옵션이 있으면 켜고 추가 후 홈 화면 아이콘에서 실행한다. Chrome 메뉴 미지원/일반 브라우저로만 열리는 경우 Safari 재시도 안내. Safari/Chrome을 감지하면 해당 브라우저의 안내만 표시하며 전환 버튼은 노출하지 않는다. 다른/인앱 브라우저에서만 Safari/Chrome에서 다시 열도록 안내하고 브라우저별 설명을 수동 선택할 수 있다. iPad 데스크톱 UA도 감지 후보에 포함하며 Whale/, DaumApps, BAND/ 등 알려진 국내 앱 표식을 먼저 제외한다. UA가 일반 Safari와 완전히 같거나 앱이 표식을 변경하면 식별이 불가능할 수 있다. 감지는 안내용이며 인증 판정은 아니다.
 
 공식 참고: [Apple](https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios), [Google Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DiOS&hl=ko). iOS의 시스템 설치 팝업 직접 호출 또는 설치 완료를 자동 보장하지 않는다. Android 기존 prompt, standalone 진입, 기존 계정 전환/재시도, 서비스 워커 및 manifest는 유지한다. 학생·일반 페이지는 이번 심사위원 진입 Hotfix 범위 밖. #296의 develop 역반영 시 이 컴포넌트와 #299를 함께 조율한다.
 

@@ -60,7 +60,7 @@ for (const [browser, ua] of [['Safari', safari], ['Chrome', chrome]] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.screenshot({ path: info.outputPath('brand-ios-' + browser.toLowerCase() + '-' + width + 'x' + height + '.png'), fullPage: true });
       if (browser === 'Safari') {
-        await expect(guide).toContainText('동작 편집');
+        await expect(guide).toContainText('공유 메뉴 맨 아래 ‘동작 편집’에서 ‘홈 화면에 추가’를 선택해 주세요.');
         await expect(guide).toContainText('iOS 26');
         await expect(guide).toContainText('iOS 18');
         await expect(guide).toContainText('상단/하단 탭');
