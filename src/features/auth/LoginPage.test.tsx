@@ -86,7 +86,7 @@ it.each(['Abcd12! 가', '1234567890123456'])('조건에 맞지 않는 비밀번�
 
   expect(password).toHaveValue(value);
   expect(screen.getByRole('alert')).toHaveTextContent('비밀번호는 영문·숫자·특수문자 8~15자로 입력해 주세요.');
-  expect(screen.getByRole('button', { name: '로그인' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '로그인 중…' })).toBeDisabled();
 });
 
 it('비밀번호 글자 수를 표시하고 전체 삭제할 수 있다', () => {
