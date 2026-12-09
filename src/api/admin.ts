@@ -89,19 +89,30 @@ export const adminApi = {
   session: (token: string, signal?: AbortSignal) => request(token,'/session',session,signal),
   async users(token: string, signal?: AbortSignal): Promise<AdminPage> {
     const first = await request(token,'/users?size=50',page,signal);
-    const users = [...first.users];
-    let cursor = first.nextCursor;
-    const seen = new Set<string>();
-    while (cursor) {
-      if (seen.has(cursor) || seen.size >= 4 || signal?.aborted) throw new AdminApiError(0);
-      seen.add(cursor);
-      const next = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),page,signal);
-      users.push(...next.users);
-      if (users.length > 50) throw new AdminApiError(0);
-      cursor = next.nextCursor;
+    const users: AdminUser[] = [];
+    let current = first;
+    let lastId: string | null = null;
+    // keyset는 내부 bigint ID의 오름차순이다. Number 변환으로 큰 ID를 반올림하지 않는다.
+    const follows = (next: string, previous: string) =>
+      next.length > previous.length || (next.length === previous.length && next > previous);
+    for (;;) {
+      if (signal?.aborted || current.users.length > current.registeredUsers
+        || current.presenceEnabled !== first.presenceEnabled
+        || (!current.presenceEnabled && current.onlineUsers !== null)) throw new AdminApiError(0);
+      for (const user of current.users) {
+        if (lastId !== null && !follows(user.userId,lastId)) throw new AdminApiError(0);
+        users.push(user);
+        lastId = user.userId;
+      }
+      // 전체 등록 수는 첫 관측치다. 순회 도중 가입으로 범위를 넘으면 부분 목록 대신 오류로 처리한다.
+      // 다음 자동/수동 조회는 새 관측치에서 시작한다. 조회 총수에 지급 배치 50명 제한을 적용하지 않는다.
+      if (users.length > first.registeredUsers) throw new AdminApiError(0);
+      const cursor = current.nextCursor;
+      if (cursor === null) break;
+      if (current.users.length !== 50 || cursor !== lastId || users.length >= first.registeredUsers)
+        throw new AdminApiError(0);
+      current = await request(token,'/users?size=50&cursor='+encodeURIComponent(cursor),page,signal);
     }
-    if (new Set(users.map(u => u.userId)).size !== users.length || users.length > first.registeredUsers
-      || (!first.presenceEnabled && first.onlineUsers !== null)) throw new AdminApiError(0);
     return { ...first, nextCursor: null, users };
   },
   async preview(token: string, input: PayrollScope, signal?: AbortSignal): Promise<AdminPreview> {

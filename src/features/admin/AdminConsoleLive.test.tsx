@@ -27,7 +27,7 @@ async function login(){
 }
 it('shows real server students and unknown presence, not preview records; preview and confirm are separate',async()=>{
   await login();
-  expect(screen.getByText('상세 승인 학생 1명 포함')).toBeInTheDocument();
+  expect(screen.getByText('상세 학생 1명 포함')).toBeInTheDocument();
   expect(screen.getByText('학생 · P01')).toBeInTheDocument();
   expect(screen.getByText('미설정')).toBeInTheDocument();
   expect(screen.getByText('검산 필요',{selector:'span.ac-status'})).toBeInTheDocument();
@@ -160,7 +160,7 @@ it('blocks a selected payment when a refreshed roster loses a selected account',
   fireEvent.click(screen.getByLabelText('JUDGE02 선택'));
   vi.mocked(adminApi.users).mockResolvedValue({...page,users:[user]});
   fireEvent.click(screen.getByRole('button',{name:'수동 갱신'}));
-  await screen.findByText(/선택한 1명이 최신 승인 목록에 없어요/);
+  await screen.findByText(/선택한 1명이 최신 사용자 목록에 없어요/);
   expect(screen.getByRole('button',{name:'선택 월급 지급'})).toBeDisabled();
   expect(adminApi.preview).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'누락된 선택 해제'}));
@@ -234,4 +234,46 @@ it('keeps the successful reset result in this operator session after closing its
   fireEvent.click(screen.getByRole('button',{name:'초기화 관리 닫기'}));
   expect(await screen.findByText('2026-12-09 · 데이터 초기화 · 1명')).toBeInTheDocument();
   expect(screen.getByText('초기화 완료 · 재로그인 필요')).toBeInTheDocument();
+});
+
+it('shows ordinary mock members across pages, retains selections and keeps payment approval separate',async()=>{
+  const members:AdminUser[]=Array.from({length:51},(_,i)=>({...user,userId:'user_'+(i+2),
+    displayName:'ZZMEM'+String(i+1).padStart(2,'0'),role:'MEMBER',persona:'P02',
+    payrollStatus:'NO_APPROVED_SOURCE',amountKrw:null}));
+  vi.mocked(adminApi.users).mockResolvedValue({...page,registeredUsers:54,users:[user,...members]});
+  await login();
+  expect(screen.getByRole('button',{name:'일반 가입자 51'})).toBeInTheDocument();
+  expect(screen.getByText('전체 모의 가입자 52')).toBeInTheDocument();
+  expect(screen.queryByText('ZZMEM51')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('STUONE 선택'));
+  fireEvent.click(screen.getByRole('button',{name:'다음 사용자 페이지'}));
+  const last=screen.getByRole('row',{name:/ZZMEM51/});
+  expect(within(last).getByText('일반 가입 · P02')).toBeInTheDocument();
+  expect(within(last).getByRole('button',{name:'월급 지급'})).toBeDisabled();
+  expect(screen.getByText('다른 페이지 선택 1명 포함')).toBeInTheDocument();
+  fireEvent.click(within(last).getByLabelText('ZZMEM51 선택'));
+  fireEvent.click(screen.getByRole('button',{name:'일반 가입자 51'}));
+  expect(screen.getByText('필터 밖 선택 1명 포함')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('사용자 검색'),{target:{value:'ZZMEM51'}});
+  expect(screen.getByLabelText('ZZMEM51 선택')).toBeChecked();
+  expect(screen.getByRole('button',{name:'다음 사용자 페이지'})).not.toBeInTheDocument();
+  vi.mocked(adminApi.preview).mockImplementation(async()=>{const value=offer();return {...value,candidates:[
+    ...value.candidates,{userId:'user_52',role:'UNVERIFIED',persona:null,status:'NOT_APPROVED',reason:'NOT_APPROVED',amountKrw:null}
+  ]};});
+  fireEvent.click(screen.getByRole('button',{name:'선택 월급 지급'}));
+  const dialog=await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenCalledWith(token,{scope:'SELECTED',userIds:['user_1','user_52']});
+  expect(within(dialog).getByText(/승인 대상 아님/)).toBeInTheDocument();
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
+it('allows at most 50 selected payment targets even when 52 customers are listed',async()=>{
+  const users:AdminUser[]=[user,...Array.from({length:51},(_,i)=>({...user,userId:'user_'+(i+2),displayName:'ZZ'+String(i+1).padStart(2,'0')}))];
+  vi.mocked(adminApi.users).mockResolvedValue({...page,registeredUsers:52,users});
+  await login();
+  fireEvent.click(screen.getByLabelText('현재 사용자 페이지 전체 선택'));
+  expect(screen.getByText('50명 선택')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'다음 사용자 페이지'}));
+  expect(screen.getByLabelText('ZZ51 선택')).toBeDisabled();
+  expect(screen.getByLabelText('현재 사용자 페이지 전체 선택')).toBeDisabled();
+  expect(adminApi.preview).not.toHaveBeenCalled();
 });
