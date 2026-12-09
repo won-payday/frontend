@@ -317,8 +317,10 @@ function ServiceApp({
       }
       if (!initialRouteChecked.current) {
         initialRouteChecked.current = true;
-        // 최초 문서 진입은 홈을 경유한다. 이미 열린 SPA의 화면 이동 및 재인증은 건드리지 않는다.
-        if (next && routerWindow.location.pathname !== '/') {
+        // 최초 문서 진입은 홈을 경유하되, 학생 QR에서는 기존 로그인 안내를 먼저 보여 준다.
+        // 이미 열린 SPA의 화면 이동 및 재인증은 건드리지 않는다.
+        const path = routerWindow.location.pathname;
+        if (next && path !== '/' && !/^\/student\/signup\/?$/i.test(path)) {
           routerWindow.history.replaceState(null, '', '/');
         }
       }
@@ -405,7 +407,8 @@ function ServiceApp({
           {!teamPreview && session && session !== true && <PushNotifications key={session.user.id} token={session.accessToken} userId={session.user.id} settingsHost={pushSettingsHost} />}
           <Routes>
             <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <LoginRoute />} />
-            <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage />} />
+            <Route path="/signup" element={publicDemo ? <Navigate to="/" replace /> : <SignupPage key="regular" />} />
+            <Route path="/student/signup" element={publicDemo || judge ? <Navigate to="/" replace /> : <SignupPage key="student" student />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
                 <Route index element={<BankHomePage mockAccounts={mockHomeAccounts} />} />

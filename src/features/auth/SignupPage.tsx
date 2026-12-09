@@ -48,8 +48,8 @@ const FAILURE_MESSAGES: Record<Exclude<SignupFailure, 'loginIdUnavailable'>, str
   unexpected: '회원가입 요청을 처리하지 못했어요. 다시 시도해 주세요.',
 };
 
-export function SignupPage() {
-  const [loginId, setLoginId] = useState('');
+export function SignupPage({ student = false }: { student?: boolean } = {}) {
+  const [loginId, setLoginId] = useState(student ? 'STU' : '');
   const [loginIdRevision, setLoginIdRevision] = useState(0);
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
@@ -77,8 +77,9 @@ export function SignupPage() {
     : hasNameControlCharacter(name) ? '이름에 입력할 수 없는 문자가 있어요.'
     : /\s/u.test(normalizedName) ? '이름은 공백 없이 입력해 주세요.'
     : null;
+  const validId = isValidLoginId(loginId) && (!student || /^STU[A-Z0-9]{1,7}$/.test(loginId));
   const canSubmit =
-    isValidLoginId(loginId) &&
+    validId && (!student || liveAuth === true) &&
     (!liveAuth || checkedId === loginId) &&
     !checking && isValidNickname(name) &&
     isValidSignupPassword(password) &&
@@ -96,10 +97,25 @@ export function SignupPage() {
     loginIdSelectionRef.current = null;
   }, [loginIdRevision]);
 
-  if (isAuthenticated) return <Navigate to="/" replace />;
+  if (isAuthenticated) {
+    if (!student) return <Navigate to="/" replace />;
+    return <main className="login-page signup-page">
+      <section className="login-content signup-content" aria-labelledby="student-session-title">
+        <h1 id="student-session-title">이미 로그인되어 있어요</h1>
+        <p>다른 계정으로 자동 전환하지 않아요. 기존 계정을 확인하고 필요하면 로그아웃 후 학생용 QR을 다시 열어 주세요.</p>
+        <Link className="button button--primary" to="/">기존 계정 확인</Link>
+      </section>
+    </main>;
+  }
+  if (student && !liveAuth) return <main className="login-page signup-page">
+    <section className="login-content signup-content" aria-labelledby="student-unavailable-title">
+      <h1 id="student-unavailable-title">학생 체험 준비 중</h1>
+      <p>학생 체험은 서버에서 독립 계정을 만드는 방식이에요. 로컬 예시 계정으로 대체하지 않아요.</p>
+    </section>
+  </main>;
 
   async function handleCheck() {
-    if (!isValidLoginId(loginId) || pending || checkRef.current) return;
+    if (!validId || (student && !liveAuth) || pending || checkRef.current) return;
     const request = new AbortController();
     checkRef.current = request;
     setChecking(true);
@@ -108,7 +124,7 @@ export function SignupPage() {
     setFailure(null);
     try {
       const available = liveAuth
-        ? await checkSignupLoginId(loginId, request.signal)
+        ? await checkSignupLoginId(loginId, request.signal, student)
         : !isReservedSignupLoginId(loginId);
       if (!request.signal.aborted) {
         if (available) { setCheckedId(loginId); setCheckMessage('사용할 수 있는 아이디예요.'); }
@@ -143,8 +159,11 @@ export function SignupPage() {
     const input: SignupInput = { loginId, password, name: normalizedName };
     try {
       if (liveAuth) {
-        const session = await signup(input, request.signal);
-        if (!request.signal.aborted) signIn(session);
+        const session = await signup(input, request.signal, student);
+        if (!request.signal.aborted) {
+          signIn(session);
+          if (student) navigate('/', { replace: true });
+        }
       } else {
         // 시연 모드: 가짜 토큰을 API 세션에 넣지 않고 시연 로그인과 같은 방식으로 들어간다.
         await mockSignup(input, request.signal, readSignupScenario(location.search));
@@ -174,10 +193,10 @@ export function SignupPage() {
         <ChevronLeft aria-hidden="true" size={28} strokeWidth={2.2} />
       </button>
       <section className="login-content signup-content" aria-labelledby="signup-title">
-        <h1 id="signup-title">회원가입</h1>
+        <h1 id="signup-title">{student ? '학생 체험 회원가입' : '회원가입'}</h1>
         <ul className="signup-notice" aria-label="회원가입 안내">
-          <li>가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.</li>
-          <li>실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.</li>
+          <li>{student ? '학생마다 P01 금융 데이터가 별도로 준비돼요. 실제 금융 거래는 없어요.' : '가입하면 체험용 모의 금융 데이터가 자동으로 준비돼요.'}</li>
+          <li>실제 계좌나 이메일·전화번호 같은 개인정보는 입력하지 않아요.{student && ' 실명 대신 체험용 별칭을 사용해 주세요.'}</li>
           <li>아이디·비밀번호 찾기 기능이 없으니 꼭 기억해 주세요.</li>
         </ul>
         <form className="login-form signup-form" onSubmit={handleSubmit} noValidate>
@@ -211,14 +230,15 @@ export function SignupPage() {
                 setLoginIdRevision((revision) => revision + 1);
                 setFailure(null);
               }}
-              placeholder="영문 대문자·숫자 1~10자"
+              placeholder={student ? 'STU + 영문 대문자·숫자 1~7자' : '영문 대문자·숫자 1~10자'}
             />
               </label>
-              <button className={`button signup-id-check${checkedId === loginId && loginId ? ' is-checked' : ''}`} type="button" aria-label="아이디 중복 확인" disabled={!isValidLoginId(loginId) || checking || pending} onClick={() => void handleCheck()}>
+              <button className={`button signup-id-check${checkedId === loginId && loginId ? ' is-checked' : ''}`} type="button" aria-label="아이디 중복 확인" disabled={!validId || checking || pending} onClick={() => void handleCheck()}>
                 {checking ? '확인 중…' : '중복 확인'}
               </button>
             </div>
             <div className="signup-feedback">
+              {student && !checking && !checkMessage && !loginIdUnavailable && <p className="signup-field-message signup-hint">STU로 시작하는 아이디를 정하고 중복 확인을 해 주세요.</p>}
               {checkMessage && <p id={LOGIN_ID_CHECK_MESSAGE_ID} className={`signup-field-message ${checkedId === loginId ? 'signup-field-message--success' : 'signup-field-message--error'}`} role={checkedId === loginId ? 'status' : 'alert'}>{checkMessage}</p>}
               {loginIdUnavailable && (
                 <p className="signup-field-message signup-field-message--error" id={LOGIN_ID_UNAVAILABLE_ERROR_ID} role="alert">
