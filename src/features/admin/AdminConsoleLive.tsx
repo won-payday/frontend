@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Activity, ArrowRight, Bell, Clock3, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
-import { adminApi, AdminApiError, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope } from '../../api/admin';
+import { adminApi, AdminApiError, type AdminPreview, type AdminResult, type AdminSession, type AdminUser, type PayrollScope, type ResetResult } from '../../api/admin';
 import { AdminInfoTip } from './AdminInfoTip';
 import { AdminResetPanel } from './AdminResetPanel';
 import { describeSelection, filterAdminUsers, filterOptions, groups, presence, salary, scopeLabel, setupLabels, sortOptions, toggleVisibleIds, type Audience } from './adminUserView';
@@ -73,6 +73,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   const [activeSection,setActiveSection]=useState('ac-top');
   const [review,setReview]=useState<Review|null>(null);
   const [history,setHistory]=useState<AdminResult[]>([]);
+  const [resetHistory,setResetHistory]=useState<ResetResult[]>([]);
   const [message,setMessage]=useState('');
   const [uncertain,setUncertain]=useState(false);
   const [resetOpen,setResetOpen]=useState(false);
@@ -161,7 +162,7 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
   if(expired||fatal)return <div className="ac-console ac-live-login"><main className="ac-panel ac-live-login-panel">
     <h1>관리자 인증을 다시 확인해 주세요</h1>
     <p role="alert">{fatal?errorText(error):'운영 인증 또는 행사 시간이 만료됐어요.'}</p>
-    {(uncertain||busy==='confirm'||history.length>0||resetUnknown||resetBusy)&&<p>이전 지급·초기화 결과와 실제 원장을 대조하기 전 다시 실행하지 마세요.</p>}
+    {(uncertain||busy==='confirm'||history.length>0||resetUnknown||resetBusy||resetHistory.length>0)&&<p>이전 지급·초기화 결과와 실제 원장을 대조하기 전 다시 실행하지 마세요.</p>}
     <button className="ac-primary full" disabled={!!busy||resetBusy} onClick={logout}>운영자 재인증</button>
   </main></div>;
   return <div className="ac-console">
@@ -210,11 +211,11 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
         </section>
       </div>
       <AdminResetPanel token={token} expiresAt={session.expiresAtEpochSeconds} open={resetOpen} disabled={!!busy||!!review||uncertain||expired||query.isFetching} locked={resetUnknown}
-        onOpen={()=>setResetOpen(true)} onClose={()=>{setResetOpen(false);void query.refetch();}} onBusy={setResetBusy}
-        onSuccess={value=>{setMessage(value.results.length+'명 초기화 완료. 각 고객은 다시 로그인해야 해요.');setSelected([]);}}
+        onOpen={()=>{setResetOpen(true);setActiveSection('ac-reset');}} onClose={()=>{setResetOpen(false);void query.refetch();}} onBusy={setResetBusy}
+        onSuccess={value=>{setResetHistory(old=>[value,...old].slice(0,20));setMessage(value.results.length+'명 초기화 완료. 각 고객은 다시 로그인해야 해요.');setSelected([]);}}
         onUnknown={id=>{setResetUnknown(true);setMessage('초기화 결과 미확인 · '+id+' · 관리자 저널 확인 전 재실행하지 마세요.');}}
         onAuthLost={()=>setExpired(true)}/>
-      <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2>운영 내역</h2><p>현재 관리자 세션이 받은 서버 지급 응답입니다. 전체 감사 이력은 아닙니다.</p></div><span>{history.length}건</span></div>{history.length?history.map(h=><div className="ac-live-result" key={h.operationId}><strong>{h.demoDate} · 월급 지급</strong>{h.results.map(r=><div key={r.userId}><span>{rows.find(u=>u.userId===r.userId)?.displayName??r.userId}</span><span>{payments[r.state]} · {amount(r.amountKrw)}{r.reason?' · '+(reasons[r.reason]??r.reason):''} · {notifications[r.notificationStatus]}</span></div>)}</div>):<p className="ac-empty">현재 세션의 지급 응답이 없어요.</p>}</section>
+      <section id="ac-history" className="ac-panel ac-history"><div className="ac-panel-head"><div><h2>운영 내역</h2><p>현재 관리자 세션이 받은 지급·초기화 응답입니다. 전체 감사 이력은 아닙니다.</p></div><span>{history.length+resetHistory.length}건</span></div>{history.length?history.map(h=><div className="ac-live-result" key={h.operationId}><strong>{h.demoDate} · 월급 지급</strong>{h.results.map(r=><div key={r.userId}><span>{rows.find(u=>u.userId===r.userId)?.displayName??r.userId}</span><span>{payments[r.state]} · {amount(r.amountKrw)}{r.reason?' · '+(reasons[r.reason]??r.reason):''} · {notifications[r.notificationStatus]}</span></div>)}</div>):resetHistory.length===0&&<p className="ac-empty">현재 세션의 작업 응답이 없어요.</p>}{resetHistory.map(h=><div className="ac-live-result" key={h.operationId}><strong>{h.businessDate} · 데이터 초기화 · {h.results.length}명</strong><small className="ac-device">작업 번호 {h.operationId}</small>{h.results.map(r=><div key={r.userId}><span>{rows.find(u=>u.userId===r.userId)?.displayName??r.userId}</span><span>초기화 완료 · 재로그인 필요</span></div>)}</div>)}</section>
       {uncertain&&<section className="ac-panel ac-action-card"><h2>미확인 지급 처리</h2><p>수동 갱신과 원장 확인을 마친 운영자만 지급 잠금을 해제하세요. 이 버튼은 지급 요청을 하지 않습니다.</p><button className="ac-secondary" disabled={!!error||paused||expired||query.isFetching} onClick={()=>{setUncertain(false);setMessage('운영자 확인 후 지급 잠금을 해제했어요. 다시 검산부터 진행합니다.');}}>원장 확인 완료 · 잠금 해제</button></section>}
     </main>
     {review&&!expired&&!fatal&&<ReviewDialog review={review} busy={busy==='confirm'} blocked={expired||paused||!!error||uncertain} close={()=>setReview(null)} pay={()=>void pay()}/>}
