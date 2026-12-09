@@ -83,10 +83,8 @@ export function SalaryEntry({
         }
       }}
     >
-      <header className="salary-entry-intro">
-        <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
-        <p className="salary-deposit-caption">{salary.employer} · {salary.creditedDate} 입금</p>
-      </header>
+      <h1>{remainingMode ? '남은 돈, 얼마를 나눠볼까요?' : '이번 월급, 얼마를 나눠볼까요?'}</h1>
+      <p className="salary-deposit-caption">{salary.employer} · {salary.creditedDate} 입금</p>
       <div className="salary-summary">
         <dl>
           <div className="salary-deposit-total"><dt>이번 월급</dt><dd>{formatWon(salary.amount)}</dd></div>
@@ -94,7 +92,6 @@ export function SalaryEntry({
           {reserve !== undefined && <div><dt>필수 배정 예상액</dt><dd>{reserveKnown ? formatWon(reserve) : '확인 필요'}</dd></div>}
         </dl>
       </div>
-      <div className="salary-entry-editor">
       <div className="salary-entry-heading">
         <label htmlFor="salary-entry-amount">나눌 금액</label>
       <button
@@ -145,7 +142,8 @@ export function SalaryEntry({
           : '배분 가능액은 ' + formatWon(salary.available) + '이에요.')}
       </div>
       </div>
-      <div className="salary-quick" role="group" aria-label={supportedAmounts ? '시연용 금액 선택' : '금액 빠른 조정'}>
+      <div className="salary-pad">
+        <div className="salary-quick">
           {supportedAmounts ? supportedAmounts.map(value => <button key={value} type="button" aria-pressed={amount === value} onClick={() => { setAmount(value); setFresh(true); }}>{formatWon(value)}</button>) : [-100000, -50000, 50000, 100000].map((step) => (
             <button
               key={step}
@@ -162,9 +160,7 @@ export function SalaryEntry({
             </button>
           ))}
         </div>
-      </div>
-      <div className="salary-pad">
-        <div className="salary-keys" role="group" aria-label="금액 키패드">
+        <div className="salary-keys">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'back'].map(
             (key) => (
               <button
@@ -177,8 +173,6 @@ export function SalaryEntry({
             ),
           )}
         </div>
-      </div>
-      <div className="salary-entry-action">
         <Button
           disabled={disabled || !validAmount}
           onClick={() => { if (!disabled && validAmount) onStart(amount); }}

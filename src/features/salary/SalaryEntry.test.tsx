@@ -77,13 +77,3 @@ it('10자리 금액을 생략하지 않고 표시하며 상한 초과는 차단�
   expect(field).toHaveValue('9,999,999,999원');
   expect(submit).toBeDisabled();
 });
-
-
-it('빠른 금액 조정과 숫자 키패드를 구분하고 제출 금액을 유지한다', () => {
-  const { onStart, submit } = setup(0);
-  expect(screen.getByRole('group', { name: '금액 빠른 조정' })).toBeInTheDocument();
-  expect(screen.getByRole('group', { name: '금액 키패드' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '−10만' }));
-  fireEvent.click(submit);
-  expect(onStart).toHaveBeenCalledWith(2_200_000);
-});

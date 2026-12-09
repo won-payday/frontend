@@ -166,29 +166,21 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
   if (!consentIds) return <Navigate to="/payday/consent" replace />;
 
   return (
-    <div className="payday-scope connect-page institution-connect-page">
+    <div className="payday-scope connect-page">
       <div className="connect-step">
         <span className="connect-step-label">1 / 3 · 계좌 연결</span>
         <div className="connect-progress" aria-hidden="true"><i className="is-on" /><i /><i /></div>
       </div>
 
-      <header className="connect-intro-heading">
-        <div className="connect-intro-copy">
-          <h1 id="connect-title">월급 관리에 필요한 금융기관을 연결해요</h1>
-          <p>은행·카드·증권 정보를 모아 나에게 맞는 월급 배분안을 제안해요.</p>
-        </div>
-        <img alt="" src={wibeeArt} />
-      </header>
+      <h1 id="connect-title">월급 관리에 필요한<br />금융기관을 연결해요</h1>
 
-      <section className="connect-institutions" aria-label="연결 대상 금융기관">
-      <div className="connect-section-heading">
-        <h2>연결할 금융기관</h2>
-        <span role="status" aria-atomic="true">{completedCount} / {INSTITUTIONS.length}개 기관 완료</span>
+      <div className="connect-hero">
+        <p>은행·카드·증권 정보를 모아<br />나에게 맞는 월급 배분안을 제안해요.</p>
+        <img alt="" src={wibeeArt} />
       </div>
-      <div className="connect-task-progress" aria-hidden="true">{INSTITUTIONS.map(code => <i key={code} className={['SUCCESS','EMPTY'].includes(rowState(code)) ? 'is-complete' : undefined} />)}</div>
+
       {(!allLinked || checkingAll) ? (
         <button className="button connect-all" disabled={connecting || checkingAll} onClick={() => link(INSTITUTIONS)} type="button">
-          {(connecting || checkingAll) && <LoaderCircle className="connect-spinner" size={18} aria-hidden="true" />}
           {connecting || checkingAll ? '연결하는 중…' : '전체 연결하기'}
         </button>
       ) : (
@@ -223,7 +215,6 @@ export function InstitutionConnectPage({ service, requireConsent = false, pollMs
           />
         ))}
       </ul>
-      </section>
 
       <div className="consent-action connect-action">
         {hasProblem && <p className="connect-action-note">모든 기관의 정보를 불러와야 다음 단계로 갈 수 있어요.</p>}
@@ -269,18 +260,19 @@ function InstitutionRow({ assetSyncId, view, state, open, onConnect, onRetry, on
         <span className={`connect-icon connect-icon--${view.code.toLowerCase()}`} aria-hidden="true"><Icon size={20} strokeWidth={2} /></span>
         <div className="connect-name">
           <strong>{view.name}</strong>
-          {done && <span className="connect-check" aria-label="연결 완료"><Check size={14} strokeWidth={2.5} aria-hidden="true" />{state === 'EMPTY' ? '보유 상품 없음' : '연결 완료'}</span>}
-          {STATE_TEXT[state] && (
-            <p className="connect-state" role={state === 'LOADING' ? 'status' : undefined}>
-              {state === 'LOADING' && <LoaderCircle className="connect-spinner" size={14} aria-hidden="true" />}
-              {STATE_TEXT[state]}
-            </p>
-          )}
+          {done && <span className="connect-check" aria-label="연결 완료"><Check size={13} strokeWidth={3} aria-hidden="true" /></span>}
         </div>
         {state === 'IDLE' && <button className="connect-button" onClick={onConnect} type="button" aria-label={`${view.name} 연결하기`}>연결하기</button>}
         {(state === 'PARTIAL' || state === 'FAILED') && <button className="connect-button" disabled={retrying} onClick={onRetry} type="button" aria-label={`${view.name} 다시 조회`}>다시 조회</button>}
         {state === 'NOT_CONNECTED' && <button className="connect-button" onClick={onReconnect} type="button" aria-label={`${view.name} 다시 연결`}>다시 연결</button>}
       </div>
+
+      {STATE_TEXT[state] && (
+        <p className="connect-state" role={state === 'LOADING' ? 'status' : undefined}>
+          {state === 'LOADING' && <LoaderCircle className="connect-spinner" size={14} aria-hidden="true" />}
+          {STATE_TEXT[state]}
+        </p>
+      )}
 
       {done && (
         <div className="connect-detail">

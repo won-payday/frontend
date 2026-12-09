@@ -78,7 +78,6 @@ for (const global of [true, false]) {
           }[type],
         })
         .click();
-      await page.getByRole('button', { name: '위비 효율', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: '위비의 배분안' }),
       ).toBeVisible();
@@ -269,7 +268,6 @@ for (const execution of [
         },
       );
       await enterAllocation(page);
-      await page.getByRole('button', { name: '위비 효율', exact: true }).click();
       const choose = page
         .locator('section.pd-card')
         .filter({ has: page.getByRole('heading', { name: '위비의 배분안' }) })
@@ -302,9 +300,9 @@ for (const execution of [
         dispatchEvent(new PopStateEvent('popstate'));
       }, resumeUrl.pathname + resumeUrl.search);
       await button('수정안 최종 적용').click();
-      await expect(page.locator('.execution-product-summary').filter({ has: page.getByText('선택한 배분 원금', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.live-money-row').filter({ has: page.getByText('선택한 배분 원금', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await expect(page.locator('.live-money-row').filter({ has: page.getByText('미배분 급여', { exact: true }) }).getByText('0원', { exact: true })).toBeVisible();
-      await expect(page.locator('.execution-line-heading').getByLabel('계획 배분액 100,000원', { exact: true })).toBeVisible();
+      await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 배분액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await expect(page.locator('.live-money-row').filter({ has: page.getByText('계획 총출금액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
       await button('이 계획 승인하기').click();
       await expect(page.getByText(/견적이 바뀌었어요/)).toBeVisible();
@@ -317,7 +315,6 @@ for (const execution of [
       expect(keys[1]).toBeTruthy();
       expect(keys[1]).not.toBe(keys[0]);
       await button('실행 전 확인').click();
-      await expect(page.getByRole('heading', { name: '실행 전 확인 결과' })).toBeFocused();
       await button('확인한 금액으로 모의 실행').evaluate(
         (b: HTMLButtonElement) => {
           b.click();
@@ -325,14 +322,11 @@ for (const execution of [
         },
       );
       await button('다시 시도').click();
-      const resultHeading = page.getByRole('heading', { name: '실행 결과', exact: true });
-      await expect(resultHeading).toBeFocused();
-      const resultStatus = page.getByRole('region', { name: '실행 결과', exact: true }).getByRole('status');
-      await expect(resultStatus).toContainText('실행 완료');
-      await expect(resultStatus).toContainText('100,000원');
-      await expect(resultStatus).toContainText('0원');
-      await expect(page.getByRole('region', { name: '실행 결과', exact: true }).locator('.live-money-row').filter({ has: page.getByText('실제 실행액', { exact: true }) }).getByText('100,000원', { exact: true })).toBeVisible();
-      await expect(page.getByRole('region', { name: '실행 결과', exact: true }).locator('.live-money-row').filter({ has: page.getByText('현재 미실행 잔여액', { exact: true }) }).getByText('0원', { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('status').filter({ hasText: '실행 완료' }),
+      ).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '실제 실행액 100,000원' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '현재 미실행 잔여액 0원' })).toBeVisible();
       expect(executions).toBe(1);
       expect(reads).toBe(2);
     },
@@ -403,80 +397,8 @@ test('뒤로가기 확인 중 완료된 분석은 취소하지 않고 원금 화
   const confirmation = page.getByRole('dialog', { name: '분석을 취소할까요?' });
   await expect(confirmation).toBeVisible();
   completed = true;
-  await expect(page.getByRole('heading', { name: '세 친구의 배분안을 비교해 보세요', includeHidden: true })).toBeAttached({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: '위비의 배분안', includeHidden: true })).toBeAttached({ timeout: 20000 });
   await confirmation.getByRole('button', { name: '분석 취소', exact: true }).click();
   await expect(page).toHaveURL(/\/payday\?salaryId=/);
   expect(cancelled).toBe(0);
 });
-
-for (const [width, height] of [[320, 568], [360, 640], [390, 693], [390, 844], [430, 932]]) {
-  test.describe('배분 비교 모바일 ' + width + '×' + height, () => {
-    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
-    test('세 금액 열과 터치 그래프, 수정 화면을 검수한다', async ({ page }, testInfo) => {
-      const candidates = structuredClone(flow.candidates);
-      const pudding = candidates.data.candidates.find(c => c.role === 'PUDDING')!;
-      const dooji = candidates.data.candidates.find(c => c.role === 'DOOJI')!;
-      // Synthetic UI-only edge cases. Keep WIBEE unchanged for selection/edit.
-      pudding.lines.push({ ...pudding.lines[0], lineId: 'matrix-zero', category: 'LIVING', amountKrw: 0 });
-      dooji.lines.push({ ...dooji.lines[0], lineId: 'matrix-invalid', category: 'LIVING', amountKrw: -1 });
-      await page.route('**' + run, route => route.fulfill({ json: flow.meeting }));
-      await page.route('**' + run + '/candidates', route => route.fulfill({ json: candidates }));
-      await page.route('**' + run + '/selection', route => route.fulfill({ json: flow.selection.response }));
-      await enterAllocation(page);
-      const matrix = page.getByRole('region', { name: '항목별 배분 금액 비교' });
-      await expect(matrix).toBeVisible();
-      expect(await matrix.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      await expect(matrix.getByRole('group', { name: '생활비 · 푸딩 · 0원', exact: true })).toHaveText('0');
-      await expect(matrix.getByRole('group', { name: '생활비 · 위비 · 해당 항목 없음', exact: true })).toHaveText('—');
-      await expect(matrix.getByRole('group', { name: '생활비 · 두지 · 확인 필요', exact: true })).toHaveText('확인 필요');
-      const cells = matrix.locator('.plan-matrix-values > div');
-      expect(await cells.count()).toBeGreaterThan(0);
-      for (const cell of await cells.all()) {
-        const rect = await cell.boundingBox();
-        expect(rect).not.toBeNull();
-        expect(rect!.x).toBeGreaterThanOrEqual(0);
-        expect(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
-        expect(await cell.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      }
-      const capture = async (name: string) => {
-        await testInfo.attach(name + '-' + width + 'x' + height, {
-          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
-          contentType: 'image/png',
-        });
-      };
-      await capture('comparison');
-      await page.getByRole('button', {name:'위비 효율',exact:true}).tap();
-      const segment = page.locator('.plan-distribution').getByRole('button', { name: '저축 100,000원 100.0%', exact: true });
-      const segmentBox = await segment.boundingBox();
-      expect(segmentBox).not.toBeNull();
-      expect(segmentBox!.height).toBeGreaterThanOrEqual(44);
-      const hitTarget = await segment.evaluate(el => {
-        const rect = el.getBoundingClientRect();
-        const stack = el.parentElement!.getBoundingClientRect();
-        return rect.top >= stack.top - 1 && rect.bottom <= stack.bottom + 1;
-      });
-      expect(hitTarget).toBe(true);
-      await segment.tap();
-      await expect(segment).toHaveAttribute('aria-pressed', 'true');
-      const tooltip = page.locator('.plan-distribution').getByRole('tooltip');
-      await expect(tooltip).toBeVisible();
-      await expect(tooltip).toHaveText('저축 · 100,000원 · 100.0%');
-      await capture('graph-tooltip');
-      await page.getByRole('button', {name:'이 배분안 선택',exact:true}).tap();
-      await page.getByRole('button', {name:'금액·실행일 수정',exact:true}).tap();
-      await expect(page.getByRole('heading',{name:'금액과 실행일 수정'})).toBeVisible();
-      const balance = page.locator('.plan-edit-balance');
-      await expect(balance).toBeVisible();
-      await expect(balance).toHaveCSS('position', height <= 700 ? 'static' : 'sticky');
-      const editable = page.locator('.plan-product-editor input:not([readonly])').first();
-      await editable.tap();
-      await expect(editable).toBeFocused();
-      const unobscured = await editable.evaluate(el => {
-        const r = el.getBoundingClientRect();
-        return document.elementFromPoint(r.left + r.width/2, r.top + r.height/2) === el;
-      });
-      expect(unobscured).toBe(true);
-      await capture('edit');
-    });
-  });
-}

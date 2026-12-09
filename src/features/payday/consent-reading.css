@@ -35,33 +35,3 @@
 .consent-detail-page #consent-detail-title:focus:not(:focus-visible) { outline: none; }
 .consent-detail-page #consent-detail-title:focus-visible { outline: 2px solid #0067ac; outline-offset: 3px; }
 .consent-page .consent-detail-link { scroll-margin-block: 96px 144px; }
-
-/* Consent list: keep required information and selection in one reading flow.
-   Do not alter the fixed action area, its measurement, or document content. */
-.consent-page .consent-intro { margin:6px 0 24px; }
-.consent-page .consent-intro h1 { margin:0; font-size:27px; font-weight:750; line-height:1.4; letter-spacing:-.035em; word-break:keep-all; }
-.consent-page .consent-intro .body-copy { margin:10px 0 0; color:#4b5563; font-size:15px; line-height:1.6; word-break:keep-all; }
-.consent-page .consent-all { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:10px; padding:14px 12px; min-height:72px; background:#eff5f9; border:1px solid #dce8f1; border-radius:12px; }
-.consent-page .consent-all-copy { display:grid; gap:4px; min-width:0; }
-.consent-page .consent-all strong { font-size:16px; font-weight:700; }
-.consent-page .consent-all small { color:#4b5563; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
-.consent-page .consent-all .consent-count { display:block; font-size:14px; font-weight:650; color:var(--woori-blue); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.consent-page .consent-list { border-top:0; margin-top:20px; }
-.consent-page .consent-group + .consent-group { margin-top:20px; }
-.consent-page .consent-group-title { margin:0 0 5px; font-size:13px; line-height:1.5; font-weight:650; color:#4b5563; }
-.consent-page .consent-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:4px; padding:10px 0; }
-.consent-page .consent-row-main { min-width:0; }
-.consent-page .consent-checkbox { min-height:48px; gap:12px; }
-.consent-page .consent-label { gap:4px; }
-.consent-page .consent-label strong { font-size:15px; font-weight:600; line-height:1.45; }
-.consent-page .consent-label small { font-size:13px; line-height:1.4; }
-.consent-page .consent-detail-link { margin:0; align-self:center; }
-.consent-page .consent-notice { margin:18px 0 8px; padding:0 0 0 12px; background:transparent; border-radius:0; border-left:2px solid #dce8f1; font-size:13px; }
-.consent-reading-product > h1 { font-size:24px; line-height:1.45; letter-spacing:-.025em; }
-.consent-reading-product .legal-document { margin-top:20px; padding-top:14px; }
-.consent-reading-product .legal-document-title { font-size:15px; font-weight:650; line-height:1.5; }
-.consent-reading-product .legal-document-body { font-size:15px; line-height:1.85; }
-.consent-reading-product .document-section { padding-block:16px; }
-.consent-reading-product .document-section h2 { font-size:15px; font-weight:700; line-height:1.5; }
-.consent-reading-product .document-section p { line-height:1.75 !important; }
-@media(max-width:360px){.consent-page .consent-intro h1 {font-size:25px;} .consent-page .consent-intro {margin-bottom:18px;} .consent-page .consent-all {padding-inline:10px;gap:8px;} .consent-page .consent-checkbox {gap:8px;} }

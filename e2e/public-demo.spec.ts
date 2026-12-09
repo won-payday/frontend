@@ -152,14 +152,11 @@ test('공개 체험은 소개부터 모의 실행·새로고침까지 실제 API
   await button('건너뛰기').click();
   const duji = page.locator('section').filter({ has: page.getByRole('heading', { name: '두지의 배분안', exact: true }) }).filter({ has: button('이 배분안 선택') }).last();
   await expect(page.getByRole('heading', { name: '푸딩의 배분안' })).toBeVisible();
-  await button('위비 효율').click();
   await expect(page.getByRole('heading', { name: '위비의 배분안' })).toBeVisible();
-  await button('두지 성장').click();
   await expect(page.getByRole('heading', { name: '두지의 배분안' })).toBeVisible();
   await duji.getByRole('button', { name: '위비 의견 듣기' }).click();
   await expect(duji.getByRole('button', { name: '위비 의견 완료' })).toBeDisabled();
   await page.reload();
-  await button('두지 성장').click();
   await expect(duji.getByRole('button', { name: '위비 의견 완료' })).toBeDisabled();
   await duji.getByRole('button', { name: '이 배분안 선택' }).click();
   await button('원안 최종 적용').click();
