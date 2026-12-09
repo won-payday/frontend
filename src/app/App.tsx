@@ -151,7 +151,6 @@ function ServiceApp({
   dashboardPreview = false,
   publicDemo,
   judge,
-  initialJudgeInvite,
   routerWindow,
 }: AppProps & { publicDemo: boolean; judge: boolean; routerWindow: Window }) {
   const teamPreview = publicDemo || developerPreview;
@@ -195,8 +194,9 @@ function ServiceApp({
   const [fixedLiving, setFixedLiving] = useState(defaultFixedLiving);
   const startAtSalary = import.meta.env.DEV && developerPreview && !publicDemo && (salaryOnly || directDashboard);
   const [session, setSession] = useState<LoginData | true | null>(publicDemo || startAtSalary ? true : null);
-  const [pendingInvite, setPendingInvite] = useState<string | null>(judge ? initialJudgeInvite ?? null : null);
+  const [pendingInvite, setPendingInvite] = useState<string | null>(null);
   const [otherSession, setOtherSession] = useState(false);
+  const [judgeLoggedOut, setJudgeLoggedOut] = useState(false);
   const [judgeReview, setJudgeReview] = useState(false);
   const previousJudgeOwner = useRef<string | undefined>(undefined);
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -277,6 +277,7 @@ function ServiceApp({
   }, []);
   const completeJudge = useCallback((next: LoginData) => {
     discardInvite();
+    setJudgeLoggedOut(false);
     setOtherSession(false);
     routerWindow.history.replaceState(null, '', '/judge/');
     signIn(next);
@@ -303,6 +304,7 @@ function ServiceApp({
   };
   const signOut = () => {
     if (publicDemo) { resetDemo(); return; }
+    if (judge) setJudgeLoggedOut(true);
     clearRunReferences();
     const pushSession = !teamPreview && session && session !== true ? session : null;
     if (teamPreview || !session || session === true || session.tokenType === 'Bearer') {
@@ -424,7 +426,7 @@ function ServiceApp({
   );
 
   if (judge && (!isAuthenticated || pendingInvite !== null || judgeReview)) {
-    return <JudgeEntry invite={pendingInvite}
+    return <JudgeEntry manual={judgeLoggedOut}
       existing={isAuthenticated ? 'judge' : otherSession ? 'other' : null}
       onDiscard={discardInvite} onComplete={completeJudge} onSwitch={switchJudge} />;
   }
