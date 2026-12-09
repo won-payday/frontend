@@ -190,7 +190,12 @@ function Console({credentials,logout}:{credentials:Credentials;logout:()=>void})
     try{
       const value=await adminApi.preview(token,input);
       setReview({value,names:Object.fromEntries(rows.map(r=>[r.userId,r.displayName])),scope:scopeLabel(input,'전체 승인 계정')});
-    }catch(e){setPaused(true);if(authorizationLost(e))setExpired(true);setMessage(errorText(e));}
+    }catch(e){
+      if(!(e instanceof AdminApiError&&e.status===409&&e.code==='ADMIN_BATCH_LIMIT')){
+        setPaused(true);if(authorizationLost(e))setExpired(true);
+      }
+      setMessage(errorText(e));
+    }
     finally{operation.current=false;setBusy(null);}
   }
   async function pay(){

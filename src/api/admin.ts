@@ -50,8 +50,9 @@ export type AdminResult = z.infer<typeof result>;
 export type PayrollScope = { scope: 'ALL'; userIds: [] } | { scope: 'SELECTED'; userIds: string[] };
 
 export class AdminApiError extends Error {
-  constructor(public readonly status: number) {
-    super(status === 401 ? '관리자 자격을 다시 확인해 주세요.'
+  constructor(public readonly status: number, public readonly code?: 'ADMIN_BATCH_LIMIT') {
+    super(status === 409 && code === 'ADMIN_BATCH_LIMIT' ? '전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.'
+      : status === 401 ? '관리자 자격을 다시 확인해 주세요.'
       : status === 403 ? '승인된 HTTPS 출처 또는 관리자 권한을 확인해 주세요.'
       : status === 429 ? '요청 한도에 도달했어요. 잠시 후 직접 갱신해 주세요.'
       : status === 503 ? '관리자 운영이 중지되었거나 행사 시간이 끝났어요.'
@@ -79,7 +80,15 @@ async function request<T>(token: string, path: string, schema: z.ZodType<T>, sig
         ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!response.ok) throw new AdminApiError(response.status);
+    if (!response.ok) {
+      // 전체 지급의 업무 상한은 인증 실패가 아니다. 고정 코드만 해석하고 서버 원문은 표시하지 않는다.
+      if(path==='/payroll/preview'&&response.status===409){
+        const failure=await response.json().catch(()=>null);
+        if(failure?.success===false&&failure?.error?.code==='ADMIN_BATCH_LIMIT')
+          throw new AdminApiError(409,'ADMIN_BATCH_LIMIT');
+      }
+      throw new AdminApiError(response.status);
+    }
     const raw = await response.json();
     if (raw?.success !== true) throw new Error();
     return schema.parse(raw.data);

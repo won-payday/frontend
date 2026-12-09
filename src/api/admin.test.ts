@@ -116,3 +116,13 @@ it('rejects inconsistent judge evidence rather than displaying fabricated identi
   await expect(adminApi.users(token)).rejects.toBeInstanceOf(AdminApiError);
   await expect(adminApi.users(token)).rejects.toBeInstanceOf(AdminApiError);
 });
+
+it('maps only the known ALL preview batch limit to selection guidance, preserving other HTTP failures',async()=>{
+  const fetchMock=vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({success:false,data:null,error:{code:'ADMIN_BATCH_LIMIT',message:'ignored'}}),{status:409}))
+    .mockResolvedValueOnce(new Response('gateway conflict',{status:409}));
+  vi.stubGlobal('fetch',fetchMock);
+  await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({
+    status:409,code:'ADMIN_BATCH_LIMIT',message:'전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.'});
+  await expect(adminApi.preview(token,{scope:'ALL',userIds:[]})).rejects.toMatchObject({status:409,code:undefined});
+});

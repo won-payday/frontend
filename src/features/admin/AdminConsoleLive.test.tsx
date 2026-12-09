@@ -390,3 +390,19 @@ it('does not invent judge counts when event information is missing or presence i
   expect(within(region).getByText('미확인')).toBeInTheDocument();
   expect(adminApi.confirm).not.toHaveBeenCalled();
 });
+
+it('keeps the administrator session and individual preview usable after the ALL batch limit',async()=>{
+  vi.mocked(adminApi.preview).mockRejectedValueOnce(new AdminApiError(409,'ADMIN_BATCH_LIMIT'));
+  await login();
+  fireEvent.click(screen.getByRole('button',{name:/전체 월급 지급/}));
+  await screen.findByText('전체 승인 대상이 50명을 초과했어요. 50명 이하씩 선택해 월급을 지급해 주세요.');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('관리자 자격')).not.toBeInTheDocument();
+  const row=screen.getByRole('row',{name:/STUONE/});
+  const single=within(row).getByRole('button',{name:'월급 지급'});
+  await waitFor(()=>expect(single).toBeEnabled());
+  fireEvent.click(single);
+  await screen.findByRole('dialog');
+  expect(adminApi.preview).toHaveBeenLastCalledWith(token,{scope:'SELECTED',userIds:['user_1']});
+  expect(adminApi.confirm).not.toHaveBeenCalled();
+});
