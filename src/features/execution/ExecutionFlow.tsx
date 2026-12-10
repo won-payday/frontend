@@ -277,6 +277,9 @@ export function ExecutionFlow({
   ];
   return (
     <section className={'execution-overview payday-with-action tone-' + person}>
+      <p className="app-loading-sr" role="status" aria-live="polite">
+        {fetchingItem ? '실행 항목 상세 정보를 불러오는 중입니다.' : ''}
+      </p>
       <div className="exec-cheer">
         <div className="exec-cheer-top">
           <div>
