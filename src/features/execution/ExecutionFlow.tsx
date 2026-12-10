@@ -1,6 +1,5 @@
 import { PaydayActions } from '../../components/layout/PaydayActions';
 import { TransferSchedule } from '../../components/payday/TransferSchedule';
-import { RequestIndicator } from '../../components/ui/RequestIndicator';
 import { mockResponse } from '../allocation/mockResponse';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -278,7 +277,6 @@ export function ExecutionFlow({
   ];
   return (
     <section className={'execution-overview payday-with-action tone-' + person}>
-      {fetching && <RequestIndicator />}
       <div className="exec-cheer">
         <div className="exec-cheer-top">
           <div>
