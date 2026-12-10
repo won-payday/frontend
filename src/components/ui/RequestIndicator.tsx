@@ -16,7 +16,7 @@ export function RequestIndicator({ onCancel, blocking = false, message, executio
       dialog?.close();
     };
   }, [cancellable, blocking]);
-  if (!onCancel && !blocking) return <><div className="app-loading-sr" role="status">{visible ? "처리 중" : ""}</div><div className={`app-loading-progress${visible ? ' is-visible' : ''}`} role="progressbar" aria-label="처리 중" aria-hidden={!visible}><i /></div></>;
+  if (!onCancel && !blocking) return <><div className="app-loading-sr" role="status">{visible ? "처리 중" : ""}</div></>;
   return (
     <dialog
       className="request-indicator"
