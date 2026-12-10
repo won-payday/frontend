@@ -278,8 +278,9 @@ for (const execution of [
       });
       try {
         await expect(
-          page.getByRole('progressbar', { name: '처리 중' }),
-        ).toBeVisible();
+          page.getByRole('status').filter({ hasText: '처리 중' }),
+        ).toHaveCount(1);
+        await expect(page.getByRole('progressbar', { name: '처리 중' })).toHaveCount(0);
         await expect(choose).toBeDisabled();
         expect(selections).toBe(1);
       } finally {

@@ -1,6 +1,5 @@
 import { PaydayActions } from '../../components/layout/PaydayActions';
 import { TransferSchedule } from '../../components/payday/TransferSchedule';
-import { RequestIndicator } from '../../components/ui/RequestIndicator';
 import { mockResponse } from '../allocation/mockResponse';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -84,13 +83,13 @@ export function ExecutionFlow({
     location.state?.itemId ?? location.state?.lineId ?? null,
   );
   const pendingDetail = useRef<AbortController | null>(null);
-  const [fetching, setFetching] = useState(false);
+  const [fetchingItem, setFetchingItem] = useState<string | null>(null);
   useEffect(() => () => pendingDetail.current?.abort(), []);
   async function openItem(id: string) {
     if (pendingDetail.current) return;
     const controller = new AbortController();
     pendingDetail.current = controller;
-    setFetching(true);
+    setFetchingItem(id);
     try {
       await mockResponse(id, 450, controller.signal);
       if (!controller.signal.aborted) setActive(id);
@@ -98,7 +97,7 @@ export function ExecutionFlow({
       if (!controller.signal.aborted) throw error;
     } finally {
       pendingDetail.current = null;
-      if (!controller.signal.aborted) setFetching(false);
+      if (!controller.signal.aborted) setFetchingItem(null);
     }
   }
   const selected = plan.items.find((i) => i.id === active);
@@ -278,7 +277,9 @@ export function ExecutionFlow({
   ];
   return (
     <section className={'execution-overview payday-with-action tone-' + person}>
-      {fetching && <RequestIndicator />}
+      <p className="app-loading-sr" role="status" aria-live="polite">
+        {fetchingItem ? '실행 항목 상세 정보를 불러오는 중입니다.' : ''}
+      </p>
       <div className="exec-cheer">
         <div className="exec-cheer-top">
           <div>
@@ -348,12 +349,19 @@ export function ExecutionFlow({
                         : '실행 예정'}
                   </small>
                 </span>
-                <Button variant="secondary" onClick={() => openItem(i.id)}>
-                  {plan.completed.includes(i.id)
-                    ? '결과 보기'
-                    : i.available
-                      ? '실행하기'
-                      : '일정 보기'}
+                <Button
+                  variant="secondary"
+                  disabled={fetchingItem !== null}
+                  aria-busy={fetchingItem === i.id}
+                  onClick={() => openItem(i.id)}
+                >
+                  {fetchingItem === i.id
+                    ? '불러오는 중…'
+                    : plan.completed.includes(i.id)
+                      ? '결과 보기'
+                      : i.available
+                        ? '실행하기'
+                        : '일정 보기'}
                 </Button>
               </div>
             ))}
