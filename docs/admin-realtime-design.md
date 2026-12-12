@@ -1,5 +1,7 @@
 # 관리자 SSE 실시간 갱신 설계 검토안 (#294)
 
+> 2026-12-12 안내: #295는 develop에 병합되었습니다. 아래 첫 부분은 초기 제안 이력이며 후반의 구현·리뷰 후속 및 [기술 설계](engineering/README.md)를 우선 확인합니다. 실제 다중 WAS·Gateway·부하 검증은 별도입니다.
+
 상태: Draft / 미구현 / 기본 polling 변경 없음. 2026-12-09.
 관련: #212, #285(병합), won-payday/backend#220/#221, won-payday/infra#32.
 

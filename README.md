@@ -224,6 +224,8 @@ Windows E2E는 개발 서버를 별도 터미널에서 실행합니다. E2E의 �
 
 ## 07. Documentation & branch status
 
+**[기술 설계 및 구현 근거](docs/engineering/README.md) · [트러블슈팅 사례](docs/engineering/CASE_STUDIES.md)**
+
 | 문서 | 내용 |
 | :--- | :--- |
 | [실행 가이드](docs/GETTING_STARTED.md) | 로컬 실행, 인증, 의존성, 배포 연동 |
