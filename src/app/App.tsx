@@ -5,6 +5,7 @@ import { apiOnboardingService } from '../api/onboarding';
 import { apiSyncService } from '../api/sync';
 import { RequestIndicator } from '../components/ui/RequestIndicator';
 import { LoadingState } from '../components/ui/LoadingState';
+import { RouteLoadingOverlay } from '../components/ui/RouteLoadingOverlay';
 import { PushNavigation, PushNotifications } from '../pwa/PushNotifications';
 import { revokePushDevice } from '../pwa/pushDevice';
 import { PaydayShell } from '../components/layout/PaydayShell';
@@ -461,6 +462,7 @@ function ServiceApp({
               </Route>
             </Route>
           </Routes>
+          <RouteLoadingOverlay />
         </Router>
         {!teamPreview && <ApiRequestIndicator />}
       </QueryClientProvider>
