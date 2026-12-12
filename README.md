@@ -34,6 +34,10 @@
 
 ### 사용자 여정
 
+![서비스 사용자 여정 — 연결, 설정, 월급 확인, 배분안 비교, 승인·실행, 대시보드](docs/images/payday-service-journey.svg)
+
+[공개 Mock에서 화면 체험](https://payday-intro.vercel.app/demo/payday/intro)
+
 ```mermaid
 flowchart TD
     A["서비스 소개 · 로그인"] --> B["금융정보 동의 · 기관 연결"]
