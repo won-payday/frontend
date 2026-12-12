@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ChevronLeft, CircleX } from 'lucide-react';
+import { ChevronLeft, CircleX, Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authFailure, login } from '../../api/auth';
 import { useSession } from '../../app/SessionContext';
@@ -27,6 +27,7 @@ export function LoginPage() {
   const [userId, setUserId] = useState('');
   const [userIdInputRevision, setUserIdInputRevision] = useState(0);
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof authFailure> | null>(null);
   const [pending, setPending] = useState(false);
   const [loginNotice, setLoginNotice] = useState('');
@@ -80,6 +81,7 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit || requestRef.current) return;
+    setPasswordVisible(false);
 
     if (!liveAuth) {
       if (isDemoAccount(userId, password)) signIn();
@@ -113,6 +115,7 @@ export function LoginPage() {
 
   function handleLoginBack() {
     requestRef.current?.abort();
+    setPasswordVisible(false);
     setPending(false);
     if (loginNoticeTimerRef.current !== null) window.clearTimeout(loginNoticeTimerRef.current);
     loginNoticeTimerRef.current = null;
@@ -175,13 +178,13 @@ export function LoginPage() {
           )}
           <div className="form-field">
             <label htmlFor="login-password">비밀번호</label>
-            <div className="login-password-entry">
+            <div className="login-password-entry" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPasswordVisible(false); }}>
               <input
                 id="login-password"
                 autoComplete="current-password"
                 ref={passwordRef}
                 name="password"
-                type="password"
+                type={passwordVisible && password ? "text" : "password"}
                 value={password}
                 readOnly={!userId || pending}
                 onKeyDown={(event) => {
@@ -201,6 +204,7 @@ export function LoginPage() {
                 onChange={(event) => {
                   if (!userId) return;
                   setPassword(event.target.value);
+                  if (!event.target.value) setPasswordVisible(false);
                   setFailure(null);
                 }}
                 placeholder="비밀번호 입력"
@@ -208,12 +212,16 @@ export function LoginPage() {
               {password.length > 0 && (
                 <div className="login-password-tools">
                   <span aria-label="비밀번호 글자 수">{password.length}자</span>
+                  <button aria-label="비밀번호 표시" aria-pressed={passwordVisible} aria-controls="login-password" disabled={pending} onClick={() => setPasswordVisible(visible => !visible)} type="button">
+                    {passwordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+                  </button>
                   <button
                     aria-label="비밀번호 전체 삭제"
                     disabled={pending}
                     type="button"
                     onClick={() => {
                       setPassword('');
+                      setPasswordVisible(false);
                       setFailure(null);
                       passwordRef.current?.focus();
                     }}
