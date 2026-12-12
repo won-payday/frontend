@@ -18,6 +18,26 @@
 
 > 교육용 금융 서비스 프로토타입입니다. 합성 금융 데이터와 모의 거래를 사용하며 실제 금융 거래를 실행하지 않습니다. 공개 Mock은 사전 구성 응답을 사용하는 별도 체험 경로입니다. 외부 서비스의 현재 운영 가능 여부는 별도 확인이 필요합니다.
 
+## Try PAYDAY · 직접 체험하기
+
+| [공개 Mock 체험](https://payday-intro.vercel.app/demo/payday/intro) | [서버 연동 서비스](https://wonpayday.site/) |
+| :--- | :--- |
+| 별도 가입 없이 미리 구성한 월급 배분 시나리오를 체험 | 백엔드 인증·합성 고객 DB·REST API를 사용하는 경로 |
+| 세 친구의 배분안 비교, 선택·수정·모의 실행 화면 | 모델 승인 및 운영 설정에 따라 실제 AI 호출 가능 |
+| 브라우저 Mock이며 실제 금융 API·푸시를 호출하지 않음 | 현재 가용 여부와 체험 계정 지원은 별도 확인 필요 |
+
+처음 방문하는 분은 **공개 Mock**에서 화면을 먼저 경험할 수 있습니다. [로컬 실행 가이드](docs/GETTING_STARTED.md)에는 백엔드 없이 체험하는 방법과 서버 연동 조건을 각각 안내합니다.
+
+### Engineering highlights · 기술 검증 사례
+
+| 문제 | 구현 및 확인 범위 |
+| :--- | :--- |
+| 공개 체험이 실서비스 API와 섞일 위험 | 모드 가드·adapter·탭별 상태 분리. [#183](https://github.com/won-payday/frontend/pull/183)의 E2E에는 실제 API 전송 0건 검사와 사전 산출 변형 161개 대조 기록이 있습니다. |
+| 금융 요청 응답 유실·중복 실행 위험 | 같은 요청의 멱등성 키를 유지하고 기존 실행 결과를 재조회. [#70](https://github.com/won-payday/frontend/pull/70)의 당시 보고는 단위·컴포넌트 114건, Chromium E2E 16건 성공(합성 응답 조건)입니다. |
+| 계정 전환과 실시간 갱신의 정합성 | 인증 세션 분리, QueryClient 정리, SSE 갱신 신호와 GET 재조회·polling 복구. [#86](https://github.com/won-payday/frontend/pull/86) · [#295](https://github.com/won-payday/frontend/pull/295) |
+
+위 수치는 특정 PR의 기록이며 최신 전체 테스트 건수나 실제 운영 성능을 의미하지 않습니다. [기술 설계](docs/engineering/README.md) · [트러블슈팅 6개 사례](docs/engineering/CASE_STUDIES.md)
+
 ## 01. Service experience
 
 이번 월급에서 생활비와 필수 납부액을 먼저 확보하고, 남은 금액을 어떻게 배분할지 세 친구의 전략을 비교하여 선택하는 서비스입니다.
@@ -48,6 +68,9 @@
 
 [공개 Mock에서 화면 체험](https://payday-intro.vercel.app/demo/payday/intro)
 
+<details>
+<summary>사용자 여정 · Mermaid 원본 보기</summary>
+
 ```mermaid
 flowchart TD
     A["서비스 소개 · 로그인"] --> B["금융정보 동의 · 기관 연결"]
@@ -59,6 +82,8 @@ flowchart TD
     G --> H["고객 승인 · 항목별 모의 실행"]
     H --> I["대시보드 · 금융 캘린더 · 배분 이력"]
 ```
+
+</details>
 
 | 주요 화면 | 사용자 경험 | 대표 구현 |
 | :--- | :--- | :--- |
