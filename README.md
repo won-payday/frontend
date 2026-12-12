@@ -32,7 +32,21 @@
 </table>
 </div>
 
+### 실제 서비스 시연
+
+![발표 영상에서 발췌한 자산 조회, 월급 확인, AI 배분안 비교, 모의 실행 및 대시보드](docs/images/service-journey.jpg)
+
+<div align="center">
+  <img src="docs/images/service-demo.gif" width="294" alt="발표 영상 발췌 10초 시연 GIF" />
+</div>
+
+> 최종 발표 자료의 시연 영상 발췌입니다. 가상의 금융 데이터와 모의 거래 화면이며, 현재 배포 화면 및 실모델 검증 증빙으로 해석하지 않습니다. [정지 이미지 원본](docs/images/service-journey.jpg) · [GIF 원본](docs/images/service-demo.gif)
+
 ### 사용자 여정
+
+![서비스 사용자 여정 — 연결, 설정, 월급 확인, 배분안 비교, 승인·실행, 대시보드](docs/images/payday-service-journey.svg)
+
+[공개 Mock에서 화면 체험](https://payday-intro.vercel.app/demo/payday/intro)
 
 ```mermaid
 flowchart TD
